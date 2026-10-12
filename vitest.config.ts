@@ -1,8 +1,16 @@
+import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 import tsconfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
+  resolve: {
+    alias: {
+      // `server-only` throws outside the React Server Components condition. Tests import
+      // `buildUserCtx` from that module; the empty build is the same file Next resolves.
+      'server-only': path.resolve('node_modules/server-only/empty.js'),
+    },
+  },
   test: {
     projects: [
       {

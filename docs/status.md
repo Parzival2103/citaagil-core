@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 10 integrada (`317ba35`). Siguiente: Task 11.
+**Fase:** V0 en ejecución. Task 11 integrada (`00fc5f0`). Siguiente: Task 12.
 
 | Pieza | Estado |
 |---|---|
@@ -31,7 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 11** — `lib/authz` y `requireCtx`.
+**V0 Task 12** — módulo `auth-access`.
 
 ## Registro de cierre de tareas
 
@@ -49,6 +49,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 8 exclusión | sí: pruebas de rangos, `25a12dc` | CA-2 básico: un ganador, adyacentes, ADMIN_BLOCK vs EVENT (R5) | archivo de ocupación 6/6 | — | el sleep de 200 ms no prueba el bloqueo en `pg_locks` |
 | 2026-10-12 | V0 Task 9 idempotencia | sí: `withIdempotency`, `audit.record`, `06f70d4` | replay, mismatch 409, rollback de auditoría | unit 42 y db 13, reportados | — | el replay devuelve JSON (bigint → cadena) |
 | 2026-10-12 | V0 Task 10 Better Auth | sí: auth, cliente, sink, `317ba35` | registro HTTP 403; reset de un solo uso y sesiones en 0 | `pnpm test:db -- auth` 15 passed; typecheck | — | sin migración nueva; CLI 1.7.7 no está publicado |
+| 2026-10-12 | V0 Task 11 authz | sí: `lib/authz`, `00fc5f0` | matriz de rol; sistema no registra pagos | `pnpm test -- authz` 47 passed | — | ids de acción con punto (R6); el estado del evento lo aplican los casos de uso (R7) |
 
 ### Plantilla (copiar al cerrar)
 

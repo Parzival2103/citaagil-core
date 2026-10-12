@@ -1,0 +1,65 @@
+import { auth } from '@/lib/auth'
+import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
+import { prisma, withTx } from '@/lib/db'
+import { AppError, NotFoundError } from '@/lib/errors'
+import { audit } from '@/modules/audit/service'
+import { createUserSchema, type CreateUserInput } from './schemas'
+
+async function assertVenuesExist(venueIds: string[]): Promise<void> {
+  if (venueIds.length === 0) return
+  const n = await prisma.venue.count({ where: { id: { in: venueIds }, archivedAt: null } })
+  if (n !== new Set(venueIds).size) throw new AppError('VENUE_NOT_FOUND', 'Algún salón no existe', 422, 'venueIds')
+}
+
+export const authAccess = {
+  async createUser(ctx: Ctx, raw: CreateUserInput): Promise<{ id: string }> {
+    authorize(ctx, 'user.manage')
+    const input = createUserSchema.parse(raw)
+    await assertVenuesExist(input.venueIds)
+    // Better Auth crea el usuario fuera de nuestra transacción; después fijamos rol y asignaciones en una.
+    let created: { user: { id: string } }
+    try {
+      created = await auth.api.signUpEmail({ body: { email: input.email, password: input.password, name: input.name } })
+    } catch (e) {
+      throw new AppError('USER_CREATE_FAILED', e instanceof Error && /exist/i.test(e.message) ? 'Ese correo ya está registrado' : 'No se pudo crear el usuario', 422, 'email')
+    }
+    const id = created.user.id
+    await withTx(async (tx) => {
+      await tx.user.update({ where: { id }, data: { role: input.role, phone: input.phone ?? null, defaultCommissionBps: input.defaultCommissionBps } })
+      if (input.venueIds.length) await tx.userVenueAssignment.createMany({ data: input.venueIds.map((venueId) => ({ userId: id, venueId })) })
+      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'user.create', entity: 'User', entityId: id, after: { email: input.email, role: input.role, venueIds: input.venueIds } })
+    })
+    return { id }
+  },
+
+  async setVenueAssignments(ctx: Ctx, userId: string, venueIds: string[]): Promise<void> {
+    authorize(ctx, 'user.manage')
+    await assertVenuesExist(venueIds)
+    await withTx(async (tx) => {
+      const before = await tx.userVenueAssignment.findMany({ where: { userId }, select: { venueId: true } })
+      await tx.userVenueAssignment.deleteMany({ where: { userId } })
+      if (venueIds.length) await tx.userVenueAssignment.createMany({ data: venueIds.map((venueId) => ({ userId, venueId })) })
+      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'user.assignments', entity: 'User', entityId: userId, before: before.map((b) => b.venueId), after: venueIds })
+    })
+  },
+
+  async setRole(ctx: Ctx, userId: string, role: Role): Promise<void> {
+    authorize(ctx, 'user.manage')
+    await withTx(async (tx) => {
+      const u = await tx.user.findUnique({ where: { id: userId } })
+      if (!u) throw new NotFoundError('Usuario')
+      await tx.user.update({ where: { id: userId }, data: { role } })
+      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'user.role', entity: 'User', entityId: userId, before: u.role, after: role })
+    })
+  },
+
+  async archiveUser(ctx: Ctx, userId: string): Promise<void> {
+    authorize(ctx, 'user.manage')
+    if (ctx.actor.kind === 'user' && ctx.actor.id === userId) throw new AppError('SELF_ARCHIVE', 'No puedes archivar tu propio usuario', 422)
+    await withTx(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { archivedAt: new Date() } })
+      await tx.session.deleteMany({ where: { userId } })
+      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'user.archive', entity: 'User', entityId: userId })
+    })
+  },
+}
