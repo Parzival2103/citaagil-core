@@ -1,0 +1,10 @@
+---
+description: Normas del proyecto Cita Ágil
+alwaysApply: true
+---
+
+Lee y cumple `AGENTS.md` (normativo único). No dupliques sus reglas aquí.
+
+Continuidad: `docs/status.md`, `docs/decisions.md`.
+Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md`.
+Planes: `docs/superpowers/plans/`.

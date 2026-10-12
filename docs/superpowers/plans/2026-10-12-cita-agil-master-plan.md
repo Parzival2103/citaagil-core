@@ -1,0 +1,98 @@
+# Cita Ágil — Plan maestro de implementación (índice de entregas V0–V9)
+
+> **For agentic workers:** este documento es el índice. Cada entrega tiene (o tendrá) su propio plan ejecutable en `docs/superpowers/plans/2026-10-12-vN-<nombre>.md`. Ejecuta solo planes de entregas cuyos predecesores estén integrados. REQUIRED SUB-SKILL para cada plan: `superpowers:subagent-driven-development` (recomendado) o `superpowers:executing-plans`.
+
+**Goal:** Construir Cita Ágil (single tenant, varios salones) en diez entregas verticales verificables, priorizando el recorrido cliente → reserva → anticipo → saldo → contrato antes de ampliar módulos.
+
+**Architecture:** Monolito modular Next.js 16 App Router + worker pg-boss en el mismo repositorio e imagen; casos de uso en `src/usecases/` que abren una transacción Prisma, bloquean la fila `events`, aplican idempotencia y coordinan servicios de módulo; invariantes críticas en PostgreSQL (exclusión de rangos, FK compuesta, únicos).
+
+**Tech Stack:** TypeScript 5.9.3 · Next.js 16.4.0 · React 19.3.0 · Prisma 7.10.0 + `@prisma/adapter-pg` · PostgreSQL 16 + `btree_gist` · Better Auth 1.7.7 · pg-boss 12.37.1 · Zod 4.6.7 · React Hook Form 7.90.0 · Tailwind 4.3.3 + shadcn · `@react-pdf/renderer` 4.9.0 · `react-big-calendar` 1.20.0 · Vitest 5.0.4 · Playwright 1.64.0 · pnpm 12.11.2 · Docker Compose.
+
+**Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4). Continuidad: `AGENTS.md`, `docs/status.md`, `docs/decisions.md`. El plan argumenta desde el spec; cada ejecutor lee ambos.
+
+## Global Constraints (copiadas del spec; aplican a todas las entregas)
+
+- Versiones **exactas** en `package.json` (sin `^`/`~`), lockfile pnpm commiteado. `prisma`, `@prisma/client`, `@prisma/adapter-pg` = `7.10.0`. Prohibido `pnpm add prisma` sin versión (`prisma@latest` instala 8 RC). CI falla si `prisma` ≥ 8.
+- TypeScript `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`.
+- Node ≥ 22.12 (`.nvmrc` = `24`).
+- Dinero: `bigint` centavos en servidor; `BIGINT` en BD; cadena decimal entera en JSON; `parseMoney` para entrada; `applyBps` half-up simétrico; nunca `number` para importes salvo formateo con `assertSafeInteger`.
+- Tiempo: toda conversión en `src/lib/time`; zona del evento congelada; prohibido `new Date(y, m, d)` con offsets fijos; `Occupancy.period` es `tstzrange [)`.
+- Permisos: `ctx` solo desde `requireCtx()` (sesión en servidor); `authorize(ctx, action, venueId?)` en cada query, action y route handler; nunca confiar en `venueIds` del cliente.
+- Concurrencia: `READ COMMITTED`; `SELECT … FOR UPDATE` de `events` antes de leer saldos o mutar hijos; escrituras condicionales por estado; reintento solo ante `40P01`/`40001`; llamadas externas fuera de transacciones.
+- Idempotencia: `withIdempotency(tx, { scope, key, actorId, request }, run)` en toda mutación monetaria o de emisión; misma clave + payload distinto → `IDEMPOTENCY_MISMATCH`.
+- Módulos: `src/modules/<m>/{domain,service.ts,queries.ts,schemas.ts,components}`; un módulo no escribe tablas ajenas; solo `src/usecases/*` coordinan varios servicios con la misma `tx`; `reports` puede leer cualquier tabla con `scopeFilter(ctx)`.
+- Nada se borra físicamente salvo la categoría "operativos eliminables" (I-10). Auditoría en la misma transacción (I-09).
+- Español en UI, MXN, etiquetas textuales además de color, táctil ≥ 44 px, nunca éxito antes de confirmar en servidor. Colores solo por tokens semánticos (D-25). Pantalla de negocio: DoD incluye revisión renderizada móvil+escritorio (carga, error, vacío, overflow).
+- Demo = instalación aparte, misma imagen (`APP_MODE=rehearsal`). Módulos conmutables por instalación (D-24), sin forks ni plataforma de suscripciones.
+- Cada tarea cita `R-xx`/`CA-xx`. El coordinador registra el cierre en `docs/status.md` (implementado ≠ verificado). Los subagentes no sobrescriben `AGENTS.md`, `docs/status.md` ni `docs/decisions.md`.
+- Pruebas de integridad y concurrencia contra PostgreSQL real; carreras con dos conexiones y sincronización explícita.
+- Un solo responsable integra `prisma/schema.prisma` y `prisma/migrations/`; una migración por tarea; prohibido editar migraciones aplicadas.
+- Commits pequeños con mensajes `feat|fix|test|chore|docs(scope): …`.
+
+---
+
+## Entregas, dependencias y criterios
+
+```mermaid
+flowchart LR
+    V0[V0 Fundamentos] --> V05[V0.5 Sistema visual]
+    V05 -->|aprobacion visual| V1[V1 Clientes y calendario]
+    V1 --> V2[V2 Ocupacion y apartados]
+    V2 --> V3[V3 Pagos y saldo]
+    V3 --> V4[V4 Documentos PDF]
+    V4 --> Recorrido{{Recorrido completo}}
+    Recorrido --> V5[V5 Citas y WhatsApp]
+    Recorrido --> V6[V6 Comisiones, gastos, caja]
+    V5 --> V7[V7 Panel y reportes]
+    V6 --> V7
+    V7 --> V8[V8 Onboarding y movil]
+    V8 --> V9[V9 Operacion completa]
+```
+
+| Entrega | Plan | Produce (contratos que las siguientes consumen) | CA |
+|---|---|---|---|
+| **V0 Fundamentos** | `2026-10-12-v0-foundation.md` (escrito) | Repo, Compose dev/CI, `lib/{config,errors,result,money,time,db,authz}`, Prisma 7 + migración inicial (`Company`, `Settings`, `User`+auth, `Venue`, `UserVenueAssignment`, `Occupancy` con exclusión, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`), Better Auth con `requireCtx()`, `withIdempotency`, `audit.record`, módulos `settings`, `venues`, `auth-access` (servicios + páginas mínimas con tokens CSS, sin hex de marca), worker pg-boss mínimo con `fromPrisma(tx)`, `/api/health`, CLI `create-owner`/`reset-access`/`verify-restore`, Dockerfile, compose de producción, `install.sh`/`backup.sh`/`restore.sh` para instalación vacía, CI. `AGENTS.md` ya existe: Task 21 actualiza comandos y README | CA-2 (básico), CA-10 (parcial), CA-14 (checks), CA-21, CA-22, CA-23 (actor), CA-9 (dinero/tiempo) |
+| **V0.5 Sistema visual** | `2026-10-12-v0.5-visual-system.md` (alcance; TDD al integrar V0) | Tokens semánticos, contraste, persistencia de marca (nombre, logo, color, menú claro/oscuro, preview/reset), `enabledModules` (D-24), propuestas `/prototipo/{inicio,calendario,evento}` móvil+escritorio. **Puerta:** aprobación visual del usuario en `docs/status.md` | CA-25, CA-26 |
+| **V1 Clientes y calendario (lectura)** | pendiente; **no empieza sin puerta V0.5** | `customers`, `events` `DRAFT`/`QUOTED`, captura rápida, calendario lectura, shell. Reutiliza tokens y apariencia. DoD de pantalla §7.1 | CA-1 (clientes/eventos), CA-11 (parcial), CA-25 (DoD) |
+| **V2 Ocupación y apartados** | pendiente | `scheduling`: `computePeriod`, `holdEvent`, `rescheduleEvent` (UPDATE en sitio), `cancelEvent` con `cancellationChargeAmount`, `confirmWithoutDeposit`, `extendHold`, `expireHoldIfDue` (cron + en línea), `completeEvent`, `ADMIN_BLOCK`, FK compuesta `occupancies(event_id, venue_id)`, re-apartar `EXPIRED` | CA-2, CA-3 (sin pagos), CA-5, CA-14, CA-23 |
+| **V3 Pagos y saldo** | pendiente | `payments`: `registerPayment` (lock, idempotencia, confirmación automática por `depositRule`, D-14/D-15), `reversePayment`, `registerRefund`/`voidRefund` asignados a pago, `domain/balance.ts`, `CommissionEntry ACCRUAL/REVERSAL/REFUND_ADJ` con `baseAmount` (D-19) creados desde aquí, "Apartar y abonar", "Extender y abonar" | CA-3 (con pagos), CA-4, CA-16, CA-17, CA-12 (asientos) |
+| **V4 Documentos** | pendiente | `documents`: plantillas versionadas, `issueDocument` fase 1, cola `documents.render` fase 2 con `renderStatus`/hash/`MISSING`, folios por secuencia, recibo por pago, `GET /api/documents/{id}`; decide O-02 y O-04 | CA-6, CA-20 |
+| **Recorrido completo** | — | Playwright móvil: onboarding mínimo → cliente → captura → apartar → abono → confirmación → contrato | CA-11 (parcial) |
+| **V5 Citas y WhatsApp** | pendiente | Igual; `enabledModules.notifications=false` oculta Mensajes y no encola (D-24). Misma imagen; demo no se semilla aquí | CA-7, CA-15, CA-19 |
+| **V6 Comisiones, gastos y caja** | pendiente | Igual; si `enabledModules.commissions` o `expenses` es false, ocultar y rechazar (D-24). Misma imagen | CA-12 (completo), CA-13, CA-18 |
+| **V7 Panel y reportes** | pendiente | `reports` (lectura autorizada con `scopeFilter`), KPIs con fórmula, `GET /api/exports/{report}` CSV, Inicio con pendientes de P/A | CA-8 |
+| **V8 Onboarding y móvil** | pendiente | Onboarding 6 pasos (paso Empresa reutiliza apariencia V0.5), bloqueo de zona, pulido móvil. No rediseña tokens | CA-11 (completo) |
+| **V9 Operación completa** | pendiente | Scripts de operación; instalación demo **misma imagen** (`seed-demo`/`reset-demo`, `APP_MODE=rehearsal`); ensayo de restauración | CA-10, CA-24 |
+
+**Reglas de avance:** ningún plan Vn se escribe antes de integrar V(n−1), excepto el alcance de V0.5 ya fijado. V1 no se implementa sin aprobación visual de V0.5. Cada plan TDD se escribe con `writing-plans`. El coordinador cierra tareas en `docs/status.md`. Un integrador crea migraciones.
+
+## Mapa de archivos del repositorio (estructura fijada en V0)
+
+```
+citaagil-single/
+  AGENTS.md                      normativo único para agentes
+  .cursor/rules/citaagil.mdc     solo referencia a AGENTS.md
+  docs/decisions.md              índice de D-xx (coordinador)
+  docs/status.md                 estado y cierre de tareas (coordinador)
+  package.json  pnpm-lock.yaml  .nvmrc  tsconfig.json  next.config.ts  eslint.config.mjs  prettier.config.mjs
+  vitest.config.ts  playwright.config.ts (V1+)
+  prisma.config.ts  prisma/schema.prisma  prisma/migrations/<ts>_<nombre>/migration.sql
+  docker-compose.yml             dev/CI (perfil dev) y producción (perfil prod)
+  Dockerfile
+  scripts/ops/{install.sh,backup.sh,restore.sh,upgrade.sh(V9),healthcheck.sh(V9)}
+  scripts/ops/.env.template
+  src/
+    app/                         rutas; layouts; actions.ts por ruta (delgadas)
+    lib/{config,errors,result,money,time,db,authz,auth}.ts  (+ authz/server.ts)
+    modules/<m>/{domain/,service.ts,queries.ts,schemas.ts,components/}
+    usecases/<nombre>.ts
+    jobs/{boss.ts,queues.ts,worker.ts,handlers/}
+    cli/{index.ts,commands/}
+    generated/prisma/            salida de prisma generate (ignorada en git)
+  tests/
+    unit/                        sin BD
+    db/                          PostgreSQL real; setup aplica migraciones
+    e2e/                         Playwright (V1+)
+    helpers/{db.ts,sync.ts}      conexiones múltiples y barreras para carreras
+  docs/superpowers/{specs,plans}
+```

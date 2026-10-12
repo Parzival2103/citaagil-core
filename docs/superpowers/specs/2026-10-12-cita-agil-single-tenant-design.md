@@ -1,0 +1,770 @@
+# Cita Ágil — Especificación funcional y técnica (single tenant)
+
+Fecha: 2026-10-12 · Estado: **r4 — continuidad y sistema visual documentados; implementación no iniciada**
+
+Ubicación del proyecto nuevo: `/Users/ingbrandonmtz/Documents/citaagil-single/` (documentación de continuidad presente; sin código de aplicación ni git al redactar r4). Los sistemas anteriores (`../crmsalones`, `../villanovenasur`) permanecen intactos y solo se consultan en lectura.
+
+### Historial de revisión
+
+| Rev. | Fecha | Cambio |
+|---|---|---|
+| r1 | 2026-10-12 | Versión aprobada en brainstorming (secciones 1–12). |
+| r2 | 2026-10-12 | Revisión de consistencia: reprogramación por actualización en sitio; ocupaciones de eventos vs. bloqueos; política de concurrencia por bloqueo de fila; idempotencia completa; devoluciones asignadas a pagos; caja como vista de hechos fechados; comisiones por asientos con beneficiario/tasa de origen; representación monetaria; capa de casos de uso; PDF en dos fases; estados de mensajes; verificación pg-boss `fromPrisma` y ventana de idempotencia Lebytek; tiempo congelado; demo, recuperación de acceso, ventana de mantenimiento; versiones verificadas; nuevos CA-14…CA-24; matriz de hallazgos (§13). Decisiones de negocio abiertas marcadas B-xx. |
+| r4 | 2026-10-12 | Continuidad (`AGENTS.md`, `docs/decisions.md`, `docs/status.md`); D-24 módulos por instalación sin forks ni suscripciones; D-25 sistema visual temprano y personalización de marca; CA-25, CA-26, R-16; entrega V0.5 antes de pantallas de negocio; DoD de pantalla con revisión renderizada. |
+| r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
+| r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
+
+Convenciones del documento: **D-xx** decisión aprobada · **P-xx** propuesta técnica resuelta documentalmente en r2 · **B-xx** decisión de negocio resuelta en r3 (ver §11.1) · **I-xx** invariante · **CA-xx** criterio de aceptación · **H-xx** hallazgo de la revisión (§13). Índice de decisiones: `docs/decisions.md`. Estado de avance: `docs/status.md`.
+
+---
+
+## 1. Objetivo, usuarios, restricciones y decisiones aprobadas
+
+### 1.1 Objetivo
+
+Cita Ágil organiza reservas, clientes y pagos de salones, jardines y espacios de eventos en un solo lugar, sustituyendo libretas, hojas de cálculo y conversaciones de WhatsApp. Prioridades: captura rápida, claridad del saldo y disponibilidad confiable. Usuarios con poca experiencia tecnológica, incluidos adultos mayores, usando principalmente el celular.
+
+Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y políticas no son reglas universales: se configuran por instalación.
+
+### 1.2 Usuarios
+
+| Rol | Qué hace | Dónde |
+|---|---|---|
+| Propietario (P) | Todo, incluida configuración, usuarios, plantillas, auditoría y pago de comisiones | Todos los salones, implícito |
+| Administrador (A) | Gestión operativa: eventos, pagos, anulaciones, devoluciones, reprogramación, cancelación, gastos de sus salones, comisiones de sus salones (consulta/ajuste), reportes | Salones asignados |
+| Vendedor (V) | Clientes, citas, borradores/cotizaciones, apartar, registrar abonos, emitir documentos; ve sus comisiones | Salones asignados |
+| Sistema (worker/CLI) | Expirar apartados, completar eventos, enviar mensajes, renderizar PDF, procedimientos de operación | Todos los salones, solo acciones enumeradas (§4.4) |
+
+### 1.3 Decisiones aprobadas (D-xx)
+
+- **D-01 Single tenant.** Una instalación = una empresa cliente con uno o varios salones y varios empleados. Sin `tenant_id`, sin selector de empresas, sin registro público, sin subdominios por tenant, sin membresías multitenant. Mismo repo e imagen para todas las instalaciones; diferencias solo por configuración y plantillas.
+- **D-02 Salón como dimensión real.** Eventos, ocupación, citas, bloqueos y permisos identifican salón. Clientes y catálogos son compartidos.
+- **D-03 Ocupación por intervalo.** La disponibilidad se modela como intervalo de instantes `[inicio, fin)` por salón, con buffers de montaje/limpieza configurables. "Día completo" y "turnos" son modos de captura que rellenan el intervalo. Garantía con restricción de exclusión en PostgreSQL.
+- **D-04 Apartado explícito con vencimiento.** La captura rápida crea un borrador sin ocupar. "Apartar" ocupa con `holdExpiresAt` configurable (default 48 h). El anticipo mínimo confirma. P/A pueden extender o confirmar sin anticipo con motivo auditado. Solo expira automáticamente un `HOLD` sin ningún pago (D-14).
+- **D-05 Rol + asignación.** El rol define acciones; la asignación usuario↔salón define alcance. Propietario implícito en todos los salones.
+- **D-06 Recordatorios configurables.** Cuatro avisos de cita (al registrar, −60 min, −30 min, al inicio), cada uno con destinatario `STAFF | CUSTOMER | BOTH` y plantilla propia. **Default: los cuatro habilitados y dirigidos solo al personal (vendedor asignado).**
+- **D-07 Separación de citas por vendedor.** La cita tiene duración (default configurable 60 min); el solapamiento se valida por vendedor asignado como aviso bloqueante que P/A pueden anular con motivo. No se valida por salón ni con restricción SQL; se serializa por vendedor (§5.4).
+- **D-08 Precio en líneas congeladas.** El evento tiene líneas de precio con importe propio (no referencia viva al catálogo). Descuento es línea negativa con motivo. Cambios tras pagos: P/A con motivo y auditoría.
+- **D-09 Alcance de lanzamiento.** Núcleo + comisiones + gastos/caja + onboarding con barra de progreso (ver §2). Cierre de caja diferido a v1.1 (D-18).
+- **D-10 Stack.** Prisma 7.10 pinneado + Better Auth 1.7 con adaptador oficial; Next.js 16.4 App Router monolito modular; pg-boss sobre PostgreSQL; `@react-pdf/renderer`; `react-big-calendar` (§6.2).
+- **D-11 Dinero exacto.** Centavos enteros (`bigint`); porcentajes en basis points; redondeo half-up simétrico a centavo, una vez por movimiento (§5.6).
+- **D-12 Pagos inmutables.** Un pago no se edita ni borra; se anula (corrección de registro) o se registra una devolución asignada a ese pago (dinero real). Idempotencia por clave con comparación de solicitud (§5.5).
+- **D-13 Tres ejes de estado.** Etapa comercial del cliente, estado de reserva del evento y saldo derivado de movimientos son independientes.
+- **D-14 Dinero recibido nunca libera ni regresa estado (B-01).** Con cualquier `Payment POSTED` el sistema no expira un `HOLD` ni regresa un `CONFIRMED`; marca `apartadoVencidoConAbono` o `anticipoInsuficiente` y solo P/A deciden (extender, confirmar por excepción, cancelar y devolver).
+- **D-15 Pagos solo con ocupación (B-02).** No se aceptan pagos en `DRAFT`/`QUOTED`; la UI ofrece "Apartar y abonar" atómico. Sobre un `HOLD` vencido o `EXPIRED`, V no puede abonar; P/A usan "Extender y abonar" / "Re-apartar y abonar" con motivo.
+- **D-16 Cargo por cancelación manual (B-03).** Al cancelar, P/A fijan `cancellationChargeAmount` (default 0, máximo el contratado) con motivo; sin penalizaciones automáticas.
+- **D-17 Ocupación histórica y re-apartar (B-04).** La ocupación de un `COMPLETED` se conserva; un `EXPIRED` puede re-apartarse reutilizando el flujo de "Apartar".
+- **D-18 Cierre de caja diferido (B-05).** v1 entrega la vista `cash_movements` con reporte diario por método; apertura/arqueo/bloqueo de periodos en v1.1.
+- **D-19 Comisiones (B-06).** La tasa del evento se congela al asignar vendedor y **no es editable en v1**. La base comisionable se limita al total contratado: el exceso cobrado no genera comisión (regla exacta en §5.6).
+- **D-20 Catálogo, cotización y visibilidad (B-07).** Solo P edita el catálogo. V cotiza con líneas de catálogo a precio vigente, cantidades y descuento acotado; sin importes libres. No se revela ninguna actividad fuera del alcance del usuario.
+- **D-21 Aviso de reprogramación (B-08).** Plantilla `appointment.rescheduled` (default STAFF, deshabilitable); no se repite `appointment.created`.
+- **D-22 Demo separada (B-09).** Datos de ejemplo solo en una instalación demo (perfil `demo` de Compose, `APP_MODE=rehearsal`, seed propio). No existe `isDemo` en el modelo.
+- **D-23 Zona horaria bloqueada (B-10).** Se elige en onboarding y se bloquea al crear la primera ocupación; en v1 no se cambia. `cli change-timezone` asistido queda para v1.1.
+- **D-24 Módulos por instalación.** El mismo repo e imagen exponen todo el producto. Cada instalación habilita o deshabilita módulos de producto en `Settings.enabledModules` (solo P) y, cuando aplique, por variables de esa instalación (`WHATSAPP_PROVIDER`, `APP_MODE`). Default de v1: todos en `true`. Núcleo no conmutable: clientes, calendario, eventos, pagos, configuración. Conmutables: `commissions`, `expenses`, `notifications`, `documents`. Módulo off = oculto en navegación, `authorize` rechaza y el worker no programa sus colas. No hay forks, planes comerciales, feature flags de suscripción ni panel que cobre módulos.
+- **D-25 Sistema visual temprano.** Tokens semánticos centralizados (color, tipografía, espaciado, componentes). Propuestas de Inicio, Calendario y Detalle del evento con pagos (móvil y escritorio, datos realistas) se aprueban visualmente **antes** de implementar pantallas de negocio. Personalización por instalación, solo P: nombre, logo, color principal, menú claro/oscuro; vista previa y restablecer. Variantes del color principal con contraste verificable; se rechaza o ajusta un color que no permita pares legibles. La configuración se persiste y se aplica desde la primera pintura. DoD de cada pantalla: revisión renderizada móvil + escritorio (carga, error, vacío, contenido extenso).
+
+### 1.4 Restricciones
+
+- TypeScript estricto, PostgreSQL autohospedado, Prisma con migraciones versionadas (SQL manual permitido y versionado).
+- Reglas de negocio en módulos/servicios comprobables, no en componentes ni acciones.
+- Permisos validados en servidor en cada consulta (incluidos Server Components), mutación, exportación, documento y descarga; el contexto de autorización se construye solo desde la sesión en servidor.
+- Sin temporizadores en memoria para recordatorios; sin Redis/BullMQ (no hay necesidad demostrada).
+- Secretos solo en servidor; proveedor WhatsApp simulado para desarrollo y pruebas.
+- Español y MXN iniciales; zona horaria elegida en onboarding (`America/Tijuana` sugerida); nunca offsets fijos.
+
+---
+
+## 2. Alcance de lanzamiento, entregas posteriores y exclusiones
+
+### 2.1 Lanzamiento (v1)
+
+| Módulo | Incluye |
+|---|---|
+| Configuración y onboarding | Empresa, identidad visual (D-25: nombre, logo, color principal, menú claro/oscuro, preview/reset), zona horaria, moneda, módulos habilitados de esa instalación (D-24), salones (modo de ocupación, buffers, capacidad, turnos), políticas (horas de apartado, anticipo, días de liquidación, descuento máximo de vendedor), paquetes y servicios, plantillas, canales de contacto, usuarios y asignaciones. Onboarding de 6 pasos con barra de progreso (reutiliza la apariencia ya definida). |
+| Clientes | Datos, origen, notas, etapa comercial, aviso de duplicados, historial filtrado por alcance. |
+| Citas comerciales | Visita o llamada, vendedor, salón opcional, fecha de interés, duración, aviso de solapamiento por vendedor serializado. |
+| Calendario y disponibilidad | Vista mes y agenda/lista, filtros, captura rápida, borrador, apartado con vencimiento, reserva confirmada, bloqueo administrativo, reprogramación atómica en sitio, cancelación con cargo manual, evento realizado con ocupación histórica conservada, re-apartado de vencidos. |
+| Eventos y cotizaciones | Líneas de precio congeladas, cotización convertible a reserva, vendedor responsable, asistentes, tipo, comentarios. |
+| Documentos | Plantillas versionadas de contrato, estado de cuenta y recibo; emisión en dos fases (snapshot + render recuperable); folio; descarga y preparación para compartir por WhatsApp. |
+| Pagos y saldos | Abonos en efectivo/transferencia/otro, idempotencia completa, anulación, devolución asignada a pago, anulación de devolución, sobrepago, confirmación automática por anticipo, liquidación configurable. |
+| Comisiones | Tasa congelada por evento (no editable), base limitada al contratado, asientos con beneficiario y tasa de origen, ajustes manuales, pagos de comisión por saldo. |
+| Gastos y caja | Gastos generales y por evento (inmutables, anulables), caja como vista de hechos fechados por fecha efectiva, separación efectivo/transferencia, reporte diario. Sin cierre de caja en v1. |
+| Notificaciones WhatsApp | Cuatro avisos de cita más aviso de reprogramación, plantillas, adaptador Lebytek + simulado, worker persistente, estados precisos, conciliación de inciertos, pantalla de mensajes. |
+| Panel y reportes | KPIs con fórmula explícita, reportes por fecha de evento y fecha efectiva de cobro, exportación CSV con permisos. |
+| Operación | Docker Compose por instalación (y para desarrollo/CI desde V0), scripts install/upgrade (ventana de mantenimiento)/backup/restore, health, alertas por webhook, logs, auditoría, recuperación de acceso del propietario. |
+
+### 2.2 Entregas posteriores (priorizar por separado, no en v1)
+
+Proveedores como entidad · inventario básico · importación Excel/CSV · sincronización unidireccional a Google Calendar · recordatorios de cobro y avisos de evento por WhatsApp al cliente · envío de PDF por API de WhatsApp · gráficas · portales de clientes y proveedores · crédito a favor transferible entre eventos · penalizaciones automáticas por cancelación · fidelidad HTML arbitraria en PDF · cierre de caja con apertura/arqueo y bloqueo de periodos (v1.1) · `cli change-timezone` asistido con recálculo (v1.1) · edición de la tasa de comisión por evento · penalizaciones automáticas por cancelación.
+
+### 2.3 Exclusiones (salvo aprobación expresa)
+
+Multitenancy compartido; facturación de suscripciones de Cita Ágil; planes y feature flags comerciales (distinto de D-24: un interruptor local de módulo no es un plan de cobro); app nativa; marketplace; contabilidad fiscal; CFDI; pagos en línea; firma electrónica avanzada; IA integrada; automatizador genérico; inventario avanzado; panel central de instalaciones. Los pagos de un evento no se confunden con los pagos por contratar el software. El mismo código corre en la instalación demo y en las reales (D-22).
+
+---
+
+## 3. Flujos principales y estados/transiciones
+
+### 3.1 Flujo principal (recorrido vertical prioritario)
+
+```mermaid
+flowchart LR
+    Captura["Captura rapida: nombre, telefono, fecha"] --> Draft["Event DRAFT (sin ocupacion)"]
+    Draft --> Quote["Lineas de precio: QUOTED"]
+    Quote --> Hold["Apartar: HOLD + Occupancy con vencimiento"]
+    Hold -->|"abono >= anticipo minimo"| Confirmed["CONFIRMED: ocupacion sin vencimiento"]
+    Hold -->|"vence sin dinero"| Expired["EXPIRED: libera fecha"]
+    Confirmed --> Contract["Contrato PDF (snapshot)"]
+    Confirmed --> Payments["Abonos hasta liquidar"]
+    Payments --> Completed["COMPLETED al terminar la ocupacion"]
+```
+
+### 3.2 Estado de reserva `Event.status`
+
+| Desde | Hacia | Quién | Efecto |
+|---|---|---|---|
+| — | `DRAFT` | P, A, V | Crea cliente (o enlaza existente) y evento sin ocupación |
+| `DRAFT` | `QUOTED` | P, A, V | Al guardar al menos una línea de precio |
+| `DRAFT`, `QUOTED` | `HOLD` | P, A, V | Inserta `Occupancy(kind=EVENT)`; `holdExpiresAt = now + holdHours`; opcionalmente "Apartar y abonar" en la misma transacción |
+| `HOLD` | `CONFIRMED` | Sistema al registrar pago que cumple `depositRule`; P, A manual con motivo | `holdExpiresAt = null`; la fila de `Occupancy` no cambia; solicita contrato si `autoIssueContract` |
+| `HOLD` | `EXPIRED` | Sistema (cron `holds.expire` o en línea al chocar un nuevo apartado) | Solo si `now ≥ holdExpiresAt` **y no existe ningún `Payment POSTED`** (D-14). Borra la fila `Occupancy`; registra `expiredAt`; aviso interno al vendedor. Un `HOLD` vencido con abonos no expira: queda marcado `apartadoVencidoConAbono` y sigue ocupando hasta que P/A decidan |
+| `HOLD` | `HOLD` (extender) | P, A con motivo | Actualiza `holdExpiresAt`; "Extender y abonar" registra además el pago en la misma transacción (D-15) |
+| `EXPIRED` | `HOLD` (re-apartar) | P, A, V (con abono: solo P, A) | Nueva `Occupancy` si la fecha sigue libre; nuevo `holdExpiresAt`; `expiredAt` queda en el historial (D-17) |
+| `DRAFT`, `QUOTED`, `HOLD`, `CONFIRMED` | `CANCELLED` | P, A con motivo | Borra la fila `Occupancy`; pagos intactos; fija `cancellationChargeAmount` (default 0, máximo contratado; D-16); devoluciones aparte |
+| `CONFIRMED` | `COMPLETED` | Sistema (`events.complete`) al pasar `upper(Occupancy.period)` (fin de ocupación, incluye buffer posterior); manual P, A | Conserva la fila `Occupancy` (histórica; D-17); cierra edición de fechas y líneas; pagos y devoluciones siguen permitidos |
+| `HOLD`, `CONFIRMED` | mismo estado (reprogramar) | P, A | `UPDATE` en sitio de `Occupancy.period`/`venue_id` y de los campos locales del evento en una transacción; si la exclusión falla, rollback total (P-01) |
+
+Completar un evento **no** equivale a liquidarlo: el saldo sigue derivándose de movimientos (§3.4).
+
+**Expiración como política temporal (P-03).** Un apartado es expirable cuando `now ≥ holdExpiresAt` y no tiene ningún `Payment POSTED`, independientemente de si el cron ya corrió. La función única `scheduling.expireHoldIfDue(eventId)` la aplica (a) el cron cada minuto (demora esperada ≤ 2 min) y (b) en línea el servicio `hold()`/`reschedule()` cuando la exclusión choca con una `Occupancy` cuyo evento es expirable: lo expira bajo su bloqueo de fila y reintenta una sola vez. El resultado no depende de quién gana la carrera: después de `holdExpiresAt` un apartado sin pagos ya no puede confirmarse por pago de V (D-15) ni bloquear a terceros. Un `HOLD` vencido **con** pagos sigue bloqueando la fecha (D-14): el nuevo apartado recibe `ConflictError` y el evento aparece en la lista de pendientes de P/A.
+
+### 3.3 Etapa comercial `Customer.pipelineStage`
+
+`CONTACTADO → COTIZADO → SEGUIMIENTO → GANADO | PERDIDO`. Editable manualmente; el sistema sugiere avance al crear cotización (`COTIZADO`) o confirmar reserva (`GANADO`), sin forzar. No afecta disponibilidad ni dinero.
+
+### 3.4 Saldo (derivado, nunca almacenado como estado editable)
+
+```
+contratado  = Σ EventLine.amount
+cobrado     = Σ Payment.amount  WHERE status = POSTED
+            − Σ Refund.amount   WHERE status = POSTED
+exigible    = contratado                      si status ≠ CANCELLED
+            = cancellationChargeAmount        si status = CANCELLED   (D-16)
+pendiente   = max(exigible − cobrado, 0)
+saldoAFavor = max(cobrado − exigible, 0)
+```
+`cobrado` nunca es negativo: una devolución se asigna a un pago y no puede exceder su disponible; un pago con devoluciones vigentes no se anula (§5.5). Indicadores: `sinPagos`, `conAnticipo` (cobrado ≥ anticipo mínimo vigente), `anticipoInsuficiente` (confirmado y cobrado < anticipo mínimo vigente, por anulación, devolución o subida de precio; D-14), `apartadoVencidoConAbono` (`HOLD`, `now ≥ holdExpiresAt`, cobrado > 0; D-14), `liquidado` (pendiente = 0 y saldoAFavor = 0), `conSaldoAFavor`. Los dos indicadores de D-14 alimentan la lista de pendientes de P/A en Inicio; ninguno cambia el estado.
+
+**Estados que admiten movimientos (P-04, D-15):**
+
+| Movimiento | Estados permitidos | Excepciones |
+|---|---|---|
+| Registrar pago | `HOLD` (no vencido), `CONFIRMED`, `COMPLETED` | `HOLD` vencido o `EXPIRED`: solo P/A mediante "Extender y abonar" / "Re-apartar y abonar" con motivo (una transacción). `DRAFT`/`QUOTED`: no; la UI ofrece "Apartar y abonar" |
+| Anular pago | Cualquier estado donde exista el pago | Rechazado si el pago tiene devoluciones `POSTED` |
+| Registrar devolución | `HOLD`, `CONFIRMED`, `COMPLETED`, `CANCELLED`, `EXPIRED` (si hay dinero) | Máximo = disponible del pago asignado |
+| Anular devolución | Igual que devolución | P/A con motivo |
+
+### 3.5 Citas `Appointment.status`
+
+`SCHEDULED → DONE | NO_SHOW | CANCELLED`. Reprogramar incrementa `scheduleVersion` y recalcula mensajes cancelables. No ocupa calendario de salón.
+
+### 3.6 Pago, anulación y devolución (caso de uso `registerPayment`, §6.4)
+
+```mermaid
+flowchart LR
+    Form["Solicitud con idempotencyKey"] --> Lock["Bloquear fila Event"]
+    Lock --> Idem["IdempotencyRecord: nuevo / repetido / distinto"]
+    Idem -->|repetido| Replay["Devolver resultado original"]
+    Idem -->|distinto| Mismatch["Error IDEMPOTENCY_MISMATCH"]
+    Idem -->|nuevo| Posted["Payment POSTED"]
+    Posted --> Deposit{"cobrado >= anticipo y HOLD vigente?"}
+    Deposit -->|si| Confirm["HOLD -> CONFIRMED"]
+    Posted --> Comm["CommissionEntry ACCRUAL"]
+    Posted --> Receipt["IssuedDocument RECEIPT (PENDING render)"]
+```
+
+Anulación (`PaymentReversal`) y devolución (`Refund`) siguen el mismo patrón: bloqueo de evento, idempotencia, asiento de comisión inverso con beneficiario y tasa del asiento original, auditoría.
+
+### 3.7 Mensajes de cita
+
+Ver §8.1. Estados: `PENDING → SENDING → ACCEPTED → SENT | FAILED_PROVIDER`; terminales locales `FAILED`, `CANCELLED`, `UNCERTAIN`; marca `staleAt` para mensajes ya aceptados cuya cita cambió después.
+
+---
+
+## 4. Matriz de permisos y alcance por salón
+
+### 4.1 Contexto de autorización
+
+`ctx = { actor, venueIds, role }` se construye **solo en servidor** desde la sesión Better Auth + consulta de rol y `UserVenueAssignment`; nunca desde parámetros del cliente. Toda función de `queries.ts` y de servicio recibe `ctx`; los Server Components obtienen `ctx` con `requireCtx()` y pasan por `authorize()` igual que las Server Actions y los Route Handlers (PDF, CSV, health no requiere). "Todos los salones" para A significa todos sus salones asignados. Tras adquirir el bloqueo de fila de un evento, el servicio vuelve a comprobar `inScope(ctx, event.venueId)` con el valor ya bloqueado (un cambio concurrente de salón no amplía el alcance).
+
+### 4.2 Alcance
+
+- P: todos los salones (implícito, incluye futuros).
+- A y V: `UserVenueAssignment`; sin asignación = sin acceso operativo.
+- Clientes y catálogos: visibles para todo usuario activo. Historial del cliente (citas, eventos, pagos) filtrado por `venueIds`. Fuera de alcance no se revela nada, ni conteos (D-20).
+- Citas sin salón (llamadas): pertenecen al alcance de los salones del vendedor asignado; las ve quien comparta al menos un salón con ese vendedor, y P.
+- Gastos generales (`venueId = null`) y cualquier operación global de caja: solo P. A ve y registra gastos de sus salones.
+- Comisiones: los asientos pertenecen al salón del evento. A ve y ajusta asientos de sus salones; el saldo total por vendedor cruza salones, por lo que el **pago de comisiones es solo P** (P-15).
+- Catálogo compartido (paquetes/servicios) y plantillas: solo P edita; A y V consultan y lo usan al cotizar (D-20).
+
+### 4.3 Matriz acción × estado × rol
+
+| Acción | Estados | P | A | V |
+|---|---|---|---|---|
+| Configurar empresa, apariencia (nombre, logo, color principal, menú claro/oscuro), módulos habilitados, salones, usuarios, roles, asignaciones, políticas, % de comisión por defecto, plantillas | — | ✔ | — | — |
+| Catálogo de paquetes/servicios: editar | — | ✔ | — | — |
+| Clientes: crear/editar | — | ✔ | ✔ | ✔ |
+| Clientes: archivar, fusionar duplicados | — | ✔ | ✔ | — |
+| Citas propias: crear/editar/cancelar/reprogramar | — | ✔ | ✔ | ✔ |
+| Citas de otros vendedores; anular aviso de solapamiento (motivo) | — | ✔ | ✔ | — |
+| Evento: crear borrador, editar datos no monetarios | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ✔ |
+| Evento: editar datos no monetarios | `CONFIRMED` | ✔ | ✔ | Solo comentarios y asistentes si no hay línea `PER_PERSON` |
+| Evento: líneas desde catálogo a precio de catálogo, cantidades y asistentes | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ✔ |
+| Evento: líneas con importe libre, cambiar unitarios | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | — |
+| Evento: descuento | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ≤ `sellerMaxDiscountPct` (default 0) |
+| Evento: cualquier cambio de líneas (motivo) | `CONFIRMED`; cualquier estado con pagos | ✔ | ✔ | — |
+| Evento: cambio de líneas | `COMPLETED`, `CANCELLED` | — | — | — |
+| Apartar / re-apartar | `DRAFT`, `QUOTED`, `EXPIRED` | ✔ | ✔ | ✔ |
+| Extender apartado; confirmar sin anticipo (motivo) | `HOLD` | ✔ | ✔ | — |
+| Reprogramar (fecha/horario/salón destino en alcance) | `HOLD`, `CONFIRMED` | ✔ | ✔ | — |
+| Cambiar vendedor (motivo) | `DRAFT`…`CONFIRMED` | ✔ | ✔ | — |
+| Cambiar tasa de comisión del evento | — | — (no existe en v1; D-19) | — | — |
+| Cancelar (motivo, `cancellationChargeAmount`) | `DRAFT`…`CONFIRMED` | ✔ | ✔ | — |
+| Marcar completado manual | `CONFIRMED` | ✔ | ✔ | — |
+| Registrar abono | según §3.4 | ✔ | ✔ | ✔ (no en apartado vencido) |
+| Extender/re-apartar y abonar (motivo) | `HOLD` vencido, `EXPIRED` | ✔ | ✔ | — |
+| Anular pago; registrar/anular devolución (motivo) | según §3.4 | ✔ | ✔ | — |
+| Ver pagos del evento | — | ✔ | ✔ | ✔ |
+| Comisiones: ver propias | — | ✔ | ✔ | ✔ |
+| Comisiones: ver y ajustar asientos de sus salones (motivo) | — | ✔ | ✔ | — |
+| Comisiones: pagar (saldo por vendedor) | — | ✔ | — | — |
+| Gastos de evento y de salón: registrar/anular | — | ✔ | ✔ | — |
+| Gastos generales: registrar/anular | — | ✔ | — | — |
+| Bloqueo administrativo de fechas | — | ✔ | ✔ | — |
+| Emitir contrato (primera versión), estado de cuenta, recibo; descargar | en alcance | ✔ | ✔ | ✔ |
+| Emitir nueva versión de contrato (motivo) | `CONFIRMED` | ✔ | ✔ | — |
+| Reintentar render de PDF fallido | en alcance | ✔ | ✔ | ✔ |
+| Reportes y CSV | sus salones | ✔ | ✔ | Panel propio |
+| Mensajes WhatsApp: ver, reintentar, conciliar inciertos | sus salones | ✔ | ✔ | — |
+| Auditoría | — | ✔ | — | — |
+| Generar enlace de recuperación de acceso para otro usuario | — | ✔ | — | — |
+
+### 4.4 Actor de sistema
+
+El worker y la CLI operan con `ctx.actor = { kind: 'system', name: 'worker:<job>' | 'cli:<comando>', operator?: string }`, alcance = todos los salones y una lista cerrada de acciones: `expireHoldIfDue`, `completeEvent`, `sendOutboundMessage`, `pollMessageStatus`, `renderDocument`, `cleanup`, `createOwner`, `resetAccess`, `verifyRestore`, `postRestore`. Cualquier otra acción lanza `Forbidden`. `AuditLog.actorId` es nulo y `actorLabel` guarda el nombre del sistema (y el operador para CLI, tomado de `OPERATOR` en el entorno del comando).
+
+---
+
+## 5. Modelo conceptual, invariantes y fronteras transaccionales
+
+### 5.1 Entidades
+
+**Compartidas:** `Company` (una sola fila: nombre, datos para contratos, logo, `primaryColor`, `menuScheme: LIGHT | DARK`, `timeZone`, `timeZoneLockedAt`, moneda, canales de contacto; ninguna tabla la referencia), `Settings` (`holdHours`, `depositRule {type: PERCENT|FIXED, value}`, `settlementDaysBefore`, `sellerMaxDiscountPct`, `reminderLateToleranceMin`, `appointmentDefaultDurationMin`, `autoIssueContract`, `enabledModules { commissions, expenses, notifications, documents }` todos `true` por defecto; D-24), `User` (Better Auth + `role`, `defaultCommissionBps`, `phone`, `archivedAt`), `Customer`, `Package`, `Service`, `DocumentTemplate`, `MessageTemplate`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`.
+
+**Con `venueId`:** `Venue` (nombre, capacidad, `occupancyMode: FULL_DAY | SHIFTS | TIME_RANGE`, `shifts[]`, `bufferBeforeMin`, `bufferAfterMin`, `depositRule?`, `archivedAt`), `UserVenueAssignment`, `Appointment` (`venueId?`), `Event`, `Occupancy`, `Expense` (`venueId` nulo = general).
+
+**Del evento:** `Event` (`customerId, venueId, sellerId, commissionRateBps, status, eventDate, startLocal, endLocal, endsNextDay, timeZone, attendees, type, notes, holdExpiresAt?, expiredAt?, cancelledAt?, cancellationChargeAmount?, cancelReason?, completedAt?`), `EventLine` (`kind: BASE | PACKAGE | SERVICE | PER_PERSON | DISCOUNT`, descripción, `quantity` entero, `unitAmount`, `amount`, `sourceId?`), `Payment` (`amount, method: CASH|TRANSFER|OTHER, paidAt` = fecha efectiva, `recordedAt`, `reference?, note?, registeredById, status: POSTED|REVERSED`), `PaymentReversal` (`paymentId unique, reason, byId, at`), `Refund` (`paymentId, eventId, amount, method, refundedAt` = fecha efectiva, `recordedAt, reason, byId, status: POSTED|VOIDED`), `RefundVoid` (`refundId unique, reason, byId, at`), `CommissionEntry` (`eventId, beneficiaryUserId, rateBps, kind: ACCRUAL | REVERSAL | REFUND_ADJ | MANUAL_ADJ | PAYOUT, amount` con signo, `baseAmount` con signo, `sourceType, sourceId, reason?, createdAt`), `CommissionPayment` (`beneficiaryUserId, amount, method, paidAt, note, byId`), `Expense` (`amount, category, method, spentAt` = fecha efectiva, `recordedAt, venueId?, eventId?, supplierName?, note, byId, status: POSTED|VOIDED`), `ExpenseVoid`, `IssuedDocument`.
+
+**Ocupación:** `Occupancy(id, venueId, period tstzrange, kind: EVENT | ADMIN_BLOCK, eventId?, reason?, createdById, createdAt)`.
+
+**De la cita:** `Appointment(customerId, venueId?, sellerId, startsAt, durationMin, kind: VISIT|CALL, interestDate?, status, scheduleVersion, overlapOverrideReason?)`, `OutboundMessage` (§8.1).
+
+```mermaid
+erDiagram
+    Customer ||--o{ Appointment : atiende
+    Customer ||--o{ Event : contrata
+    Venue ||--o{ Event : en
+    Venue ||--o{ Occupancy : ocupa
+    Event ||--o| Occupancy : "ocupa (EVENT, maximo una)"
+    Event ||--o{ EventLine : desglose
+    Event ||--o{ Payment : cobros
+    Payment ||--o| PaymentReversal : anulacion
+    Payment ||--o{ Refund : devoluciones
+    Refund ||--o| RefundVoid : anulacion
+    Event ||--o{ CommissionEntry : comision
+    User ||--o{ CommissionEntry : beneficiario
+    User ||--o{ CommissionPayment : cobra
+    Event ||--o{ Expense : gastos
+    Event ||--o{ IssuedDocument : documentos
+    Payment ||--o| IssuedDocument : recibo
+    DocumentTemplate ||--o{ IssuedDocument : version
+    Appointment ||--o{ OutboundMessage : avisos
+    User ||--o{ UserVenueAssignment : alcance
+    Venue ||--o{ UserVenueAssignment : asigna
+    User ||--o{ Event : vendedor
+```
+
+### 5.2 Invariantes
+
+- **I-01 Sin doble ocupación.** `occupancies` con `EXCLUDE USING gist (venue_id WITH =, period WITH &&)` (extensión `btree_gist`, migración SQL versionada). Aplica a `INSERT` y `UPDATE`; al actualizar una fila, PostgreSQL la compara con las demás filas vivas, no con su propia versión anterior, por lo que mover una ocupación en sitio no choca consigo misma. Error `23P01` → `ConflictError` legible.
+- **I-01b Intervalos válidos.** `CHECK (NOT isempty(period) AND NOT lower_inf(period) AND NOT upper_inf(period) AND lower_inc(period) AND NOT upper_inc(period))`, `venue_id NOT NULL`. Duración mínima 15 min y máxima 7 días validadas en servicio.
+- **I-02 Ocupación de evento ⇔ estado.** Existe exactamente una `Occupancy(kind=EVENT, eventId)` si y solo si `Event.status ∈ {HOLD, CONFIRMED, COMPLETED}`; ninguna si `DRAFT, QUOTED, EXPIRED, CANCELLED`. Garantías: índice único parcial `occupancies(event_id) WHERE event_id IS NOT NULL`; `CHECK ((kind = 'EVENT') = (event_id IS NOT NULL))`; creación/borrado en la misma transacción que el cambio de estado (§5.4). Los `ADMIN_BLOCK` no tienen evento y se crean/eliminan por P/A.
+- **I-02b Coherencia evento–ocupación.** Índice único `events(id, venue_id)` y clave foránea compuesta `occupancies(event_id, venue_id) REFERENCES events(id, venue_id)`: el salón de la ocupación es siempre el del evento. `period` se deriva de `eventDate/startLocal/endLocal/endsNextDay/timeZone` + buffers del salón **en el momento de escribir** por la única función `scheduling.computePeriod()`; el servicio escribe ambos bajo el mismo bloqueo; prueba de integración verifica la correspondencia (CA-14).
+- **I-03 Pagos y hechos monetarios inmutables.** `Payment`, `Refund`, `Expense`, `CommissionPayment` no admiten `UPDATE` de importe, fecha, método ni beneficiario; solo `status`. Correcciones = nuevo hecho (`PaymentReversal`, `RefundVoid`, `ExpenseVoid`, asiento de ajuste) con su propia fecha.
+- **I-04 Saldo derivado.** Nunca se almacena `pendiente`/`cobrado`; se calculan con `domain/balance.ts`.
+- **I-05 Documentos inmutables.** Contenido, snapshot, plantilla/versión y folio de `IssuedDocument` no cambian; solo su estado técnico de render (§8.2).
+- **I-06 Precio congelado.** `EventLine.amount` no cambia al editar `Package`/`Service`.
+- **I-07 Tasa y beneficiario de origen (D-19).** `Event.commissionRateBps` se copia de `User.defaultCommissionBps` al asignar (o cambiar) vendedor y **no es editable en v1**; cambiar el default del usuario no altera eventos existentes. Cada asiento guarda `beneficiaryUserId`, `rateBps` y `baseAmount` propios; anulaciones y devoluciones generan asientos inversos con el beneficiario, la tasa y la base del asiento origen, nunca del vendedor actual.
+- **I-07c Base comisionable limitada al contratado (D-19).** La suma de `baseAmount` de los asientos vigentes de un evento nunca excede el contratado vigente al momento de cada registro; el exceso cobrado no genera comisión (regla en §5.6).
+- **I-07b Unicidad de asientos.** `UNIQUE (source_type, source_id, kind, beneficiary_user_id)` en `commission_entries`.
+- **I-08 Dinero entero.** Columnas monetarias `BIGINT` (centavos); porcentajes `INTEGER` (bps). En código: `bigint`; en JSON: cadena decimal entera (§5.6).
+- **I-09 Auditoría en transacción.** Cambios críticos escriben `AuditLog` dentro de la misma transacción.
+- **I-10 Trazabilidad por categoría de registro (P-05).**
+  - *Históricos, nunca se borran:* `Event`, `EventLine`, `Payment`, `PaymentReversal`, `Refund`, `RefundVoid`, `Expense`, `ExpenseVoid`, `CommissionEntry`, `CommissionPayment`, `IssuedDocument`, `AuditLog`, `Appointment`, `OutboundMessage` (retención ≥ 12 meses, luego archivable), `IdempotencyRecord` (retención 30 días).
+  - *Archivables con `archivedAt`:* `Customer`, `User`, `Venue`, `Package`, `Service`, `DocumentTemplate`, `MessageTemplate`.
+  - *Operativos eliminables:* filas `Occupancy` de eventos liberados (`EXPIRED`, `CANCELLED`; el evento conserva sus fechas y `AuditLog` el cambio), `ADMIN_BLOCK` retirados (auditados), trabajos pg-boss (retención propia de pg-boss), `WorkerHeartbeat`, archivos temporales de render, intentos de render.
+- **I-11 Idempotencia con comparación.** Toda mutación con efectos monetarios o de emisión usa `IdempotencyRecord` (§5.5).
+
+### 5.3 Tiempo (P-16)
+
+- **Fuente de verdad.** Para disponibilidad y conflicto: `Occupancy.period` (instantes UTC). Para intención del usuario, calendario, documentos y reportes por fecha de evento: `Event.eventDate`, `startLocal`, `endLocal`, `endsNextDay`, `timeZone`. Ambos se escriben juntos; `period` se deriva de los locales con la zona **congelada en el evento** (`Event.timeZone`, copiada de `Company.timeZone` al crear/reprogramar) y los buffers del salón vigentes en ese momento (congelados en `period`).
+- **Instantes** (`timestamptz`): `Occupancy.period`, `Payment.paidAt`, `Appointment.startsAt`, `OutboundMessage.scheduledFor`, auditoría.
+- **Conversión** exclusivamente en `lib/time` con `@date-fns/tz`. Hora local inexistente por DST → se desplaza al primer instante válido posterior; hora ambigua → primera ocurrencia (offset anterior). `FULL_DAY` = `[inicio del día local, inicio del día local siguiente)` ± buffers, por lo que dura 23/24/25 h según corresponda. Cruce de medianoche: `endsNextDay = true`.
+- **Cambio de zona horaria (D-23).** Se elige en onboarding; al crear la primera ocupación se fija `Company.timeZoneLockedAt` y el servicio de configuración rechaza cualquier cambio posterior (`TIMEZONE_LOCKED`). El comando asistido `cli change-timezone` (recálculo de `period` de ocupaciones futuras con detección de conflictos, reprogramación de mensajes pendientes, informe y auditoría) queda para v1.1.
+- **Cambios de buffers o turnos** del salón afectan solo ocupaciones nuevas o reprogramadas; nunca se reinterpretan las existentes.
+- **Citas**: solapamiento por vendedor serializado con `pg_advisory_xact_lock(hashtext('appointment-seller:' || sellerId))` dentro de la transacción de alta/reprogramación antes de la consulta de solapamiento; la anulación por P/A guarda `overlapOverrideReason` y `AuditLog` (CA-15).
+
+### 5.4 Concurrencia y fronteras transaccionales (P-06)
+
+**Política única:** `READ COMMITTED` + **bloqueo pesimista de la fila agregada** + escrituras condicionales. No se usa `SERIALIZABLE`. Las restricciones de base (exclusión, únicos, FK compuesta, checks) son la última línea, no la estrategia.
+
+- **Agregado y orden de bloqueo.** Toda operación que lee saldos o modifica pagos, devoluciones, líneas, vendedor, tasa, estado, ocupación, comisiones o documentos de un evento empieza con `SELECT id, venue_id, status FROM events WHERE id = $1 FOR UPDATE`. Orden global: (1) `users` del beneficiario (solo pago de comisiones), (2) `events` en orden ascendente de id si se tocan varios (no ocurre en v1 salvo fusión de clientes, que no toca eventos), (3) filas hijas por id ascendente. Las citas serializan por vendedor con advisory lock (§5.3). Los bloqueos administrativos solo dependen de la exclusión.
+- **Escrituras condicionales.** Cambios de estado se escriben como `UPDATE … WHERE id = $1 AND status = $esperado` y se verifica `count = 1`; si no, `ConflictError('STATE_CHANGED')`.
+- **Reintentos.** Los bloqueos esperan, no fallan. Solo `40P01` (deadlock) y `40001` se reintentan hasta 2 veces con la misma clave de idempotencia; `23P01`/`23505` no se reintentan (son conflictos de negocio), salvo el reintento único por apartado vencido de §3.2.
+- **Transacción compartida.** El caso de uso abre `db.$transaction(async tx => …, { isolationLevel: 'ReadCommitted', timeout })` y pasa `tx` a todos los servicios de módulo; ningún servicio abre su propia transacción cuando recibe `tx`. Trabajos pg-boss se encolan con `{ db: fromPrisma(tx) }` dentro de la misma transacción.
+- **Timeouts.** `idle_in_transaction_session_timeout = 10s` y `statement_timeout = 15s` en la conexión de la app; las llamadas externas (WhatsApp, render de PDF) nunca ocurren dentro de una transacción.
+
+| Operación (caso de uso) | Dentro de la transacción |
+|---|---|
+| `holdEvent` | Lock evento → `inScope` → estado esperado → `Occupancy` INSERT (choque: si el ocupante es un `HOLD` expirable —vencido y sin pagos—, `expireHoldIfDue` sobre ese evento y reintento único; si tiene pagos, `ConflictError`) → `status=HOLD`, `holdExpiresAt` → opcional pago (`registerPayment` reutilizado) → `AuditLog` |
+| `rescheduleEvent` | Lock evento → `inScope` origen y destino → `UPDATE occupancies SET period, venue_id WHERE event_id` → `UPDATE events SET eventDate…, timeZone` → `AuditLog`; la exclusión fallida revierte todo (CA-5) |
+| `registerPayment` | Lock evento → idempotencia → estado permitido (§3.4) → `Payment` → saldo → si `HOLD` vigente y cumple anticipo: `status=CONFIRMED` condicional → `CommissionEntry ACCRUAL` → `IssuedDocument RECEIPT (PENDING)` + job `documents.render` vía `fromPrisma(tx)` → si `autoIssueContract` y acaba de confirmarse: `IssuedDocument CONTRACT (PENDING)` → `AuditLog` → respuesta en `IdempotencyRecord` |
+| `reversePayment` | Lock evento → idempotencia → rechazar si hay `Refund POSTED` del pago → `PaymentReversal`, `status=REVERSED` condicional → `CommissionEntry REVERSAL` (negativo exacto del `ACCRUAL` origen) → `AuditLog` |
+| `registerRefund` / `voidRefund` | Lock evento → idempotencia → disponible del pago ≥ importe → `Refund` / `RefundVoid` → `CommissionEntry REFUND_ADJ` (o su inverso exacto) con beneficiario/tasa del `ACCRUAL` origen → `AuditLog` |
+| `confirmWithoutDeposit`, `extendHold`, `cancelEvent`, `changeSeller`, `changeEventLines`, `completeEvent`, `expireHoldIfDue` | Lock evento → escritura condicional de estado → efectos (borrar/crear `Occupancy`, `cancellationChargeAmount`, nueva tasa congelada) → `AuditLog` |
+| `payCommission` | Lock `users` del beneficiario → idempotencia → saldo = Σ `CommissionEntry.amount` del beneficiario ≥ importe → `CommissionPayment` + `CommissionEntry PAYOUT` (negativo) → `AuditLog` |
+| `scheduleAppointment` / `rescheduleAppointment` / `cancelAppointment` | Advisory lock por vendedor → solapamiento (o override con motivo) → `Appointment` (`scheduleVersion++`) → cancelar `OutboundMessage PENDING` de versión anterior → crear nuevos → jobs vía `fromPrisma(tx)` → `AuditLog` |
+| `issueDocument` (fase 1) | Lock evento → idempotencia → snapshot → plantilla activa (id+versión) → folio (secuencia) → `IssuedDocument(renderStatus=PENDING)` → job `documents.render` vía `fromPrisma(tx)` |
+
+### 5.5 Idempotencia (P-07)
+
+`IdempotencyRecord(scope, key, requestHash, actorId, responseJson, createdAt)` con `UNIQUE(scope, key)`. `scope` = nombre del caso de uso (`payment.register`, `payment.reverse`, `refund.register`, `refund.void`, `expense.register`, `expense.void`, `commission.pay`, `document.issue`, `event.hold`, `event.reschedule`, `event.cancel`). La clave la genera el cliente al abrir el formulario (UUID) y el worker/CLI la deriva determinísticamente (`doc:<issuedDocumentId>`, `hold-expire:<eventId>:<holdExpiresAt>`).
+
+Flujo dentro de la transacción, después del bloqueo de fila: `INSERT … ON CONFLICT (scope, key) DO NOTHING RETURNING id`. Si inserta: ejecutar efectos y guardar `responseJson` antes del commit (todo o nada). Si no inserta: leer el registro; si `requestHash` (SHA-256 del payload normalizado: claves ordenadas, importes como cadena de centavos, fechas ISO) difiere → `IDEMPOTENCY_MISMATCH` (409); si coincide → re-autorizar al actor actual contra el recurso y devolver `responseJson` sin repetir efectos. Como los efectos derivados (comisión, recibo, confirmación) están en la misma transacción que el registro, no pueden repetirse parcialmente. Reforzado por `I-07b` (asientos) y `UNIQUE(payment_id)` en `issued_documents WHERE kind='RECEIPT'`.
+
+### 5.6 Representación monetaria (P-08)
+
+- Dominio y servidor: `type Cents = bigint`; `type Bps = number` entero `0…10000`. BD: `BIGINT` / `INTEGER`. DTO/JSON/Server Actions: cadena decimal entera de centavos (`"1250000"`), nunca `number`. UI: entrada como texto decimal (`"12,500.00"`, `"12500"`, `"12500.5"`) → `parseMoney(text, { maxDecimals: 2 }): Cents` (rechaza más de 2 decimales, signos no permitidos y vacío); salida con `formatMoney(cents)`; conversión a `number` solo en formateo y gráficas, con `assertSafeInteger` (límite `2^53 − 1` centavos; además límite de negocio `|amount| ≤ 10^13` centavos).
+- Aritmética: solo enteros `bigint`. `applyBps(amount, bps) = roundHalfUp(amount × bps / 10000)` con `roundHalfUp(n/d)` = `sign(n) × floor((|n| + d/2) / d)`: **half-up simétrico** (`.5` centavo sube en magnitud; `−0.5` → `−1`). Frontera exacta: numerador `|n| × 2 ≥ d` tras la división entera.
+- Líneas: `quantity` entero ≥ 1 (unidades o asistentes), `unitAmount` centavos ≥ 0, `amount = quantity × unitAmount` (exacto, sin redondeo). `DISCOUNT`: `amount` negativo; si se captura como porcentaje, `amount = −applyBps(Σ líneas positivas, bps)` calculado una vez al guardar. Total contratado ≥ 0.
+- **Comisión por movimiento con base limitada al contratado (D-19).** Todo se evalúa bajo el bloqueo del evento al registrar cada hecho y se guarda en el asiento; nada se recalcula después.
+  - `baseConsumida(evento) = Σ baseAmount` de todos los asientos vigentes del evento (los `REVERSAL` y `REFUND_ADJ` llevan `baseAmount` negativo, por lo que liberan base).
+  - `ACCRUAL` de un pago: `baseAmount = min(payment.amount, max(contratado − baseConsumida, 0))`; `amount = applyBps(baseAmount, Event.commissionRateBps)`; beneficiario = vendedor actual del evento. Un pago que excede el contratado tiene base parcial o cero y no genera comisión por el exceso.
+  - `REVERSAL` (anulación del pago): `amount = −ACCRUAL.amount`, `baseAmount = −ACCRUAL.baseAmount` (copia exacta del asiento origen: mismo beneficiario y tasa).
+  - `REFUND_ADJ` (devolución asignada a un pago): `baseLiberada = min(refund.amount, ACCRUAL.baseAmount + Σ baseAmount de REFUND_ADJ previos de ese pago)`; `amount = −applyBps(baseLiberada, ACCRUAL.rateBps)`, `baseAmount = −baseLiberada`, beneficiario del `ACCRUAL` origen. Regla de orden declarada: las devoluciones de un pago liberan primero su base comisionada y al final el exceso sin base; devolver un exceso cuando la base del pago ya está liberada no genera ajuste. `RefundVoid` crea el asiento inverso exacto.
+  - Cambios de precio posteriores no tocan asientos: si el contratado baja por debajo de `baseConsumida`, el evento muestra `comisionSobreBase` y P/A pueden registrar `MANUAL_ADJ` con motivo; si sube, los pagos siguientes vuelven a tener base disponible.
+  - Cambio de vendedor: los asientos previos conservan su beneficiario; los pagos posteriores acumulan para el nuevo vendedor con la tasa copiada de su default en ese momento.
+  - `PAYOUT`: `amount = −importe pagado`, `baseAmount = 0`; el saldo por pagar de un beneficiario = `Σ amount` de todos sus asientos; `payCommission` exige `saldo ≥ importe` bajo el bloqueo de `users`. Un saldo negativo tras anulaciones posteriores al pago queda visible y se compensa con asientos futuros o `MANUAL_ADJ`.
+  - Redondeo: por movimiento con `applyBps`. Fraccionar un cobro en varios abonos puede diferir en ≤ 1 centavo por abono respecto a un pago único; es la regla declarada, no un error (CA-9).
+
+---
+
+## 6. Arquitectura, módulos, stack y razones
+
+### 6.1 Forma
+
+Monolito modular Next.js (App Router) en un solo paquete pnpm, sin monorepo, sin backend separado, sin GraphQL/CQRS/bus. Dos procesos del mismo repositorio: `web` (Next.js) y `worker` (pg-boss). La imagen Docker única incluye el `standalone` de Next **y** el bundle del worker (`worker.js` compilado con `tsup`/`esbuild` desde `src/jobs/worker.ts` con sus dependencias), porque el output standalone de Next solo traza lo que importan las rutas (P-21).
+
+### 6.2 Stack verificado (registro npm y documentación oficial consultados el 2026-10-12)
+
+Versiones exactas previstas para el lockfile inicial; se revalidan al ejecutar V0. "Verificado" = comprobado en `npm view` o documentación oficial en la fecha indicada; lo marcado "pendiente" se confirma en V0 sin inventar valores.
+
+| Paquete | Versión exacta | Licencia | Requisitos verificados | Fuente |
+|---|---|---|---|---|
+| Node.js | 24.x (línea LTS activa; ≥ 22.12 obligatorio) | — | pg-boss `>=22.12`, Prisma `^20.19 ∥ ^22.12 ∥ >=24`, Next `>=20.9` | engines de cada paquete; estado LTS exacto de 24.x: pendiente confirmar en nodejs.org |
+| pnpm | 12.11.2 | MIT | — | npm `latest` |
+| typescript | 5.9.3 | Apache-2.0 | `latest` es 7.0.2 (port nativo); compatibilidad de TS 7 con Next/ESLint/Prisma no verificada → se pinnea 5.9.3 | npm |
+| next | 16.4.0 | MIT | engines `>=20.9.0`; peer `react ^19`, `@playwright/test ^1.51.1` | npm, blog 16.4 (2026-10-06) |
+| react / react-dom | 19.3.0 | MIT | — | npm |
+| prisma / @prisma/client / @prisma/adapter-pg | 7.10.0 (los tres) | Apache-2.0 | `prisma@latest` resuelve a `8.0.0-rc.22` → **pinnear 7.10.0**; adapter-pg depende de `pg ^8.16.3` | npm; docs "Coming from Prisma ORM 7" |
+| pg | 8.23.1 | MIT | — | npm |
+| better-auth / @better-auth/prisma-adapter | 1.7.7 / 1.7.7 | MIT | peer `prisma ^5∥^6∥^7`, `next ^14∥^15∥^16`, `react ^18∥^19`, `vitest ^2…^5` | npm; docs adaptador Prisma |
+| pg-boss | 12.37.1 | MIT | engines `>=22.12.0`; exporta `fromPrisma` (requiere Prisma v7+ con adapter-pg), `singletonKey`, `startAfter`, `retryLimit`, `retryBackoff`, `expireInSeconds`, `deadLetter`, schedules con `missed`, workers `transactional` | tarball `dist/index.d.ts`, `types.d.ts`; pgboss.io/api/adapters |
+| @react-pdf/renderer | 4.9.0 | MIT | sin navegador | npm |
+| react-big-calendar | 1.20.0 | MIT | peer `react ^16.14∥17∥18∥19`; vistas month/week/day/**agenda**; última publicación 2026-06-01 (mantenimiento moderado: riesgo R-07) | npm, README |
+| date-fns / @date-fns/tz | 4.4.0 / 1.5.0 | MIT | localizador de react-big-calendar y conversión de zonas | npm |
+| zod | 4.6.7 | MIT | — | npm |
+| react-hook-form | 7.90.0 | MIT | — | npm |
+| tailwindcss | 4.3.3 | MIT | — | npm |
+| shadcn (CLI) | 4.21.4 | MIT | Los componentes se **copian** al repo (`src/components/ui`) y se versionan; la CLI es herramienta de desarrollo | npm |
+| lucide-react | 1.55.0 | ISC | — | npm |
+| vitest | 5.0.4 | MIT | peer aceptado por better-auth | npm |
+| playwright / @playwright/test | 1.64.0 | Apache-2.0 | solo pruebas | npm |
+| PostgreSQL | 16.x (imagen oficial) + `btree_gist` | PostgreSQL | exclusión de rangos; `transaction_timeout` requiere 17 (no se usa) | docs PostgreSQL |
+| ESLint / Prettier | pendiente fijar en V0 (ESLint 9 flat config) | MIT | — | — |
+
+Afirmaciones retiradas respecto a r1: tamaño de imágenes con Chromium; parche de seguridad de Next "del 14-oct" (no publicado a la fecha del spec; V0 revisa avisos de seguridad vigentes al instalar); fechas de GA de Prisma 8.
+
+Descartes y razones: Prisma 8 RC (API y tipos cambian entre RCs; sin adaptador oficial de Better Auth; sin `isolationLevel`); Auth.js (sin ventaja para email/contraseña); Redis/BullMQ (pg-boss cubre colas, cron y encolado transaccional); Playwright/Chromium para PDF (dependencia de navegador en la imagen; layout fijo basta en v1); FullCalendar Premium (licencia comercial para vistas por recurso no necesarias).
+
+### 6.3 Módulos y capa de casos de uso (P-09)
+
+```
+src/
+  lib/            money, time, db, authz, result, config, errors, theme
+  modules/<m>/    domain/ (puro)  service.ts  queries.ts  schemas.ts  components/
+  usecases/       registerPayment.ts, holdEvent.ts, rescheduleEvent.ts, cancelEvent.ts,
+                  reversePayment.ts, registerRefund.ts, payCommission.ts, issueDocument.ts,
+                  scheduleAppointment.ts, expireHoldIfDue.ts, completeEvent.ts, ...
+  app/            rutas, layouts, actions.ts por ruta (delgadas)  → llaman usecases o queries
+  jobs/           definición de colas, worker.ts, handlers → llaman usecases
+  cli/            comandos de operación → llaman usecases
+prisma/           schema.prisma, migrations/ (SQL versionado)
+```
+
+Módulos: `settings` · `appearance` (tokens y marca; puede vivir bajo `settings` si no hay frontera de tablas) · `auth-access` · `venues` · `customers` · `appointments` · `scheduling` · `events` · `payments` · `commissions` · `expenses-cash` · `documents` · `notifications` · `reports` · `audit`.
+
+**Reglas de dependencia (mutaciones):**
+- `modules/*` importan solo `lib/*` y su propio módulo. **Ningún módulo importa el `service.ts` de otro.** Pueden importar `domain/` puro de otro módulo cuando una regla es compartida (p. ej. `commissions/domain` usa tipos de `payments/domain`); la dirección permitida es `commissions → payments → events → scheduling`, `documents → events/payments/customers`, `notifications → appointments`; no se permiten ciclos (verificado por regla ESLint `import/no-cycle` + lista blanca).
+- `usecases/*` coordinan varios servicios de módulo dentro de **una** transacción que ellos abren y pasan como `tx`. Son el único lugar donde pagos generan comisiones, confirmaciones solicitan documentos y citas generan avisos.
+- Un servicio de módulo escribe solo en sus tablas. `audit.service` es la excepción explícita: lo invocan todos con `tx`.
+
+**Reglas de dependencia (lecturas):** `reports/queries.ts` y `exports` pueden leer **cualquier tabla** mediante SQL de solo lectura (`$queryRaw` tipado o vistas), con dos obligaciones: aplicar `scopeFilter(ctx)` y calcular saldos/comisiones con los helpers de `domain/` de cada módulo (nunca fórmulas propias). Esta excepción de lectura está declarada; la prohibición "no tocar tablas ajenas" aplica a escrituras.
+
+### 6.4 Vía única por tipo de operación
+
+- Lecturas: Server Components → `requireCtx()` → `queries.ts` (con `ctx`); nunca Prisma desde UI.
+- Mutaciones: Server Action = `parse(Zod) → requireCtx() → usecase(ctx, input)`; el caso de uso aplica `authorize`, bloqueo, idempotencia, transacción y auditoría. Resultado tipado `{ ok, data } | { ok: false, error: { code, message, field? } }`.
+- Route Handlers solo para Better Auth, descargas (PDF/CSV con `authorize`), `/api/health`.
+- Worker y CLI: llaman a los mismos casos de uso con actor de sistema.
+- `domain/` se prueba sin BD.
+
+### 6.5 Intercambio single tenant
+
+Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento se particiona, ninguna autorización cruza tenants. A cambio, actualizar, respaldar, monitorear y restaurar se repite por instalación con scripts versionados en el repo (§10). No existe panel central; el inventario de instalaciones es un archivo `installations.yml` en el host.
+
+---
+
+## 7. Pantallas, navegación y flujos móviles
+
+### 7.1 Sistema visual y apariencia (D-25) — entrega V0.5, antes de pantallas de negocio
+
+**Tokens.** Colores semánticos (`background`, `foreground`, `primary` + variantes, `muted`, `border`, `success`, `warning`, `danger`, `info`), tipografía (base 16 px) y espaciado viven en un solo mapa (`src/lib/theme` + variables CSS). Los componentes no escriben hex de marca ni clases de color de producto. Fondos, textos y colores de estado los controla el sistema.
+
+**Color principal.** A partir del hex persistido se derivan variantes (texto sobre primario, primario suave, borde) con reglas de contraste WCAG 2.2 AA (4.5:1 texto normal, 3:1 texto grande / componentes). Un color que no permita un par legible contra fondo y contra su texto se **rechaza** o se **ajusta** (el algoritmo elige la variante de texto negra o blanca que cumpla; si ninguna cumple contra el fondo de página, se rechaza). Las pruebas unitarias fijan los umbrales (CA-26).
+
+**Marca por instalación (solo P).** Nombre, logo, color principal, menú claro/oscuro. Vista previa aplica tokens en sesión sin persistir; restablecer vuelve a los tokens de producto. Persistido en `Company`. El layout de servidor inyecta las variables en `<html>` para que la primera pintura ya use la marca (sin flash).
+
+**Propuestas.** Antes de V1 se renderizan Inicio, Calendario y Detalle del evento con pestaña Pagos, en 390×844 y ≥1280, con datos realistas (fixtures; no lorem). El usuario aprueba o pide cambios. Sin esa aprobación no se implementan esas pantallas de negocio.
+
+**DoD de pantalla (todas las de negocio, V1+):** además de CA y pruebas del riesgo, revisión renderizada en móvil y escritorio de carga, error, vacío y contenido extenso (desbordes, tablas, nombres largos). El coordinador anota el resultado en `docs/status.md` (verificado ≠ implementado).
+
+### 7.2 Navegación y pantallas de producto
+
+**Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración, Perfil). Los ítems de módulos deshabilitados (D-24) no se muestran. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
+
+**Onboarding (P, primer inicio, barra de progreso, pasos guardables y retomables):** 1 Empresa (zona horaria + apariencia ya persistible desde V0.5: nombre, logo, color, menú) → 2 Primer salón → 3 Políticas → 4 Paquetes/servicios (opcional) → 5 Equipo (opcional) → 6 Primera operación guiada. Checklist en Inicio hasta completar. No hay datos de ejemplo en instalaciones reales: la demostración se hace en la instalación demo separada (D-22, §10).
+
+**Pantallas:**
+
+- **Inicio:** tarjetas con etiqueta textual y número (eventos del mes, próximas 5 citas, próximos 5 eventos, cobros del periodo, pendiente 7/30 días; P/A: ventas por vendedor, flujo neto). Pendientes de P/A: apartados vencidos con abono, confirmados con anticipo insuficiente (D-14), eventos con comisión sobre base, mensajes inciertos, PDFs fallidos. Sin gráficas en v1.
+- **Calendario:** mes por defecto con chips de texto (Apartado/Confirmado/Realizado/Bloqueo); vista agenda 60 días; filtros salón/estado; tocar día → hoja con eventos + "Nueva reserva"; tocar evento → detalle.
+- **Captura rápida:** hoja de 3 campos (nombre, teléfono, fecha de interés; + salón si hay varios). Crea/enlaza `Customer` y `Event DRAFT`. Mensaje: "Guardado como borrador; la fecha no está apartada". Acciones: "Completar" / "Apartar ahora" / "Apartar y abonar".
+- **Detalle de evento:** cabecera fija con fecha (con día de la semana), salón, estado (texto+color), contratado/cobrado/pendiente/saldo a favor; pestañas Datos · Precio · Pagos · Documentos · Historial; acciones por permiso y estado (§4.3).
+- **Registrar abono:** importe con teclado numérico (texto decimal), método, fecha efectiva (default hoy), referencia; saldo resultante antes de confirmar; botón bloqueado hasta respuesta; éxito solo tras confirmación del servidor; el recibo aparece "Generando…" hasta `READY`.
+- **Clientes:** búsqueda nombre/teléfono; ficha con Datos · Citas · Eventos · Pagos (en alcance); aviso de duplicados al crear.
+- **Citas:** lista día/semana del vendedor; alta con cliente, salón opcional, tipo, fecha/hora, duración, fecha de interés; aviso de solapamiento.
+- **Cobros:** movimientos del periodo por fecha efectiva con filtros por método; anular/devolver (P/A); gastos.
+- **Reportes (P/A):** definición en una línea por reporte; "Exportar CSV".
+- **Mensajes (P/A):** pendientes/aceptados/enviados/fallidos/inciertos; reintentar; conciliar incierto ("confirmar enviado" / "reenviar como nuevo"); ver error.
+- **Configuración (P):** secciones del onboarding + apariencia (preview/reset, D-25) + módulos habilitados (D-24) + usuarios/roles/asignaciones, enlaces de recuperación de acceso, plantillas de documentos (editor de texto con variables y vista previa PDF), plantillas de WhatsApp, auditoría.
+
+**Reglas transversales:** confirmación con resumen en acciones irreversibles; errores en lenguaje llano; estados vacíos con acción; skeletons; foco/teclado/etiquetas accesibles; táctil ≥ 44 px; tipografía base 16 px; etiquetas textuales además de color; nunca éxito antes de confirmar. Colores solo vía tokens (D-25). DoD de pantalla: §7.1.
+
+---
+
+## 8. Contratos conceptuales: integraciones, documentos y trabajos
+
+### 8.1 WhatsApp (P-12, P-13, P-14)
+
+```ts
+interface WhatsAppProvider {
+  send(input: { to: string; body: string; idempotencyKey: string; timeoutMs: number }):
+    Promise<
+      | { kind: 'accepted'; providerMessageId: string }            // 202 queued
+      | { kind: 'rejected'; code: 'INVALID_RECIPIENT' | 'AUTH' | 'VALIDATION'; detail: string } // 4xx definitivo
+      | { kind: 'throttled'; retryAfterSec?: number }              // 429
+      | { kind: 'transient'; detail: string }                      // 5xx / red
+      | { kind: 'uncertain'; detail: string }                      // timeout sin respuesta
+    >;
+  getStatus(providerMessageId: string): Promise<'queued' | 'sent' | 'failed' | 'unknown'>;
+}
+```
+
+**Contrato Lebytek verificado** (`WhatsApiLebytek/docs/integration/waapi-api-contract.md` y `app/Http/Middleware/ApiIdempotencyKey.php`, leídos el 2026-10-12): `POST {LEBYTEK_API_URL}/messages` con `Authorization: Bearer {token por tenant}`, `Idempotency-Key` (UUID, obligatorio), body `{ recipient: E.164 sin "+", body, instancePublicId }` → `202 { publicId, status: 'queued' }`; `GET /messages/{publicId}` → `queued | sent | failed`; `429` por ritmo (60 req/min) o cuota mensual; `422` validación; `401/403` token. **Idempotencia del proveedor:** respuesta cacheada por `sha256(usuarioToken:clave)` durante **24 h**, solo si la respuesta original fue 2xx/4xx; no compara payload; un replay devuelve el mismo `202` con el mismo `publicId`. No existe webhook hacia clientes ni `Retry-After` documentado. Cita Ágil no provisiona instancias.
+
+Consecuencias: (a) reintento con la **misma** clave dentro de 24 h es seguro y recupera el `publicId` si el primer intento llegó; (b) pasadas 24 h sin resolución el mensaje queda `UNCERTAIN` para conciliación manual, nunca se reenvía automáticamente; (c) un `uncertain` sin `providerMessageId` no se puede consultar: solo se reintenta con la misma clave.
+
+`FakeProvider`: persiste en tabla local, responde `accepted` y `getStatus = 'sent'`; configurable para simular cada tipo de resultado en pruebas; panel de inspección en desarrollo. Variables: `WHATSAPP_PROVIDER=fake|lebytek`, `LEBYTEK_API_URL`, `LEBYTEK_API_TOKEN`, `LEBYTEK_INSTANCE_ID`, `WHATSAPP_HTTP_TIMEOUT_MS` (30 000). Solo servidor.
+
+**Plantillas (`MessageTemplate`):** `appointment.created`, `appointment.h1`, `appointment.m30`, `appointment.start`, `appointment.rescheduled` (D-21); `recipients: STAFF | CUSTOMER | BOTH`; `enabled`. Default: las cinco habilitadas, **STAFF**. Variables cerradas: `cliente.nombre`, `cliente.telefono`, `cita.fecha`, `cita.hora`, `cita.tipo`, `salon.nombre`, `vendedor.nombre`, `evento.fechaInteres`.
+
+**`OutboundMessage`:** `id, appointmentId, templateKey, recipientRole: STAFF|CUSTOMER, scheduleVersion, scheduledFor, dedupeKey = appointmentId:templateKey:recipientRole:scheduleVersion (unique), status, providerIdempotencyKey (UUID fijo por mensaje), providerMessageId?, recipientPhone? (resuelto al enviar), renderedBody? (al enviar), attempts, lastErrorKind?, lastErrorDetail?, cancelReason?, claimedAt?, acceptedAt?, sentAt?, staleAt?, staleReason?`.
+
+**Estados y responsabilidades.** pg-boss garantiza *cuándo* y *cuántas veces* se intenta; `OutboundMessage` es la verdad del *resultado*:
+
+| Estado | Significado | Quién lo fija |
+|---|---|---|
+| `PENDING` | Programado localmente, cancelable | caso de uso |
+| `SENDING` | Reclamado por el worker (`UPDATE … SET status='SENDING', claimedAt WHERE id AND status IN ('PENDING','SENDING') AND scheduleVersion = $v`) | worker |
+| `ACCEPTED` | Proveedor respondió 202 con `providerMessageId` | worker |
+| `SENT` / `FAILED_PROVIDER` | `getStatus` devolvió `sent` / `failed` | job `reminders.status` |
+| `FAILED` | Error definitivo local o del proveedor (`rejected`, teléfono inválido, plantilla deshabilitada al enviar) | worker |
+| `CANCELLED` | Cancelado antes de reclamarse: `TOO_LATE`, `LATE`, `RESCHEDULED`, `APPOINTMENT_CANCELLED`, `TEMPLATE_DISABLED`, `DUPLICATE_PHONE` | caso de uso / worker |
+| `UNCERTAIN` | Sin respuesta concluyente tras agotar intentos o ventana de 24 h | worker / cron de conciliación |
+
+Comprobaciones **antes de enviar** (en el handler, fuera de transacción larga): la cita sigue `SCHEDULED`, `scheduleVersion` coincide, plantilla habilitada, destinatario resuelto **en ese momento** (vendedor actual → `User.phone`; cliente actual → `Customer.phone`), `now − scheduledFor ≤ reminderLateToleranceMin`. Cuerpo renderizado con los datos actuales. Si `STAFF` y `CUSTOMER` resuelven al mismo teléfono para el mismo `(appointment, templateKey, version)`, se envía solo el de `STAFF` y el otro queda `CANCELLED(DUPLICATE_PHONE)`.
+
+Reprogramar/cancelar la cita: cancela solo los `PENDING` de la versión anterior; los que estén `SENDING`, `ACCEPTED` o `SENT` **no se retiran** (no hay API para ello) y se marcan `staleAt/staleReason` para la pantalla de Mensajes. Un mensaje `SENDING` cuya cita cambió durante la llamada externa termina como `ACCEPTED` + `stale`. Los nuevos avisos (`h1`, `m30`, `start`) se crean para la nueva versión; `appointment.created` no se repite; se envía `appointment.rescheduled` de inmediato si está habilitada (D-21).
+
+Reintentos y clasificación: `rejected` → `FAILED`, sin reintento; `throttled` → reintento con backoff (respeta `retryAfterSec` si llega); `transient` → reintento con backoff; `uncertain` → reintento con la **misma** `providerIdempotencyKey` mientras `now − primerIntento < 24 h`. Cola `reminders.send` con `retryLimit: 4` ⇒ **5 intentos totales**; `attempts` del mensaje cuenta intentos reales. Al agotar: `FAILED` si el último resultado fue `rejected`/`transient`, `UNCERTAIN` si fue `uncertain`; el trabajo pasa a `reminders.dlq` para inspección. Reintento manual (P/A): si `FAILED`, nueva clave; si `UNCERTAIN`, misma clave dentro de 24 h, o conciliación ("marcar enviado" con evidencia / "reenviar como nuevo" con nueva clave, ambos auditados).
+
+### 8.2 Documentos en dos fases (P-10, P-11)
+
+- `DocumentTemplate(kind: CONTRACT | STATEMENT | RECEIPT, version, body, isActive, createdAt)`: `UNIQUE(kind, version)`; editar = nueva versión activa; las anteriores se conservan. Texto con marcadores sobre layout fijo de `@react-pdf/renderer`.
+- `IssuedDocument` — **parte inmutable:** `kind, eventId, paymentId? (UNIQUE WHERE kind='RECEIPT'), templateId, templateVersion, dataSnapshot JSONB, folio, issuedAt, issuedById, supersedesId?`. **Estado técnico modificable:** `renderStatus: PENDING | READY | FAILED | MISSING`, `renderAttempts, lastRenderError?, pdfPath?, contentHash? (SHA-256), readyAt?`.
+- **Fase 1 (transacción corta, en el caso de uso):** snapshot coherente bajo el bloqueo del evento, plantilla activa por `(id, version)`, folio desde secuencia por tipo (`doc_folio_contract_seq`, …), fila `PENDING`, job `documents.render` con `singletonKey = issuedDocumentId` vía `fromPrisma(tx)`. Un pago confirmado nunca depende del PDF.
+- **Fase 2 (worker, fuera de transacción):** render **exclusivamente** desde `dataSnapshot` + `(templateId, templateVersion)`; escribe `FILES_DIR/documents/<id>.pdf.tmp` → `fsync` → `rename` atómico; calcula hash; `UPDATE … SET renderStatus='READY', pdfPath, contentHash WHERE id AND renderStatus IN ('PENDING','FAILED','MISSING')`. Reintentos: `retryLimit 3`; al agotar `FAILED` con error visible y botón "Reintentar" (mismo `singletonKey`). Si el archivo ya existe con hash igual, solo actualiza estado (idempotente).
+- **Descarga:** `GET /api/documents/{id}` → `authorize(ctx, event.venueId)` → solo `READY`; verifica existencia; si falta el archivo (`ENOENT`) marca `MISSING` y encola re-render desde el snapshot (mismo contenido, mismo folio); si el hash del archivo difiere del registrado → `MISSING` + alerta (archivo alterado).
+- **Folios:** secuencias PostgreSQL por tipo; **pueden tener huecos** (transacciones fallidas); formato O-04 (diferible, V4).
+- **Emisión:** contrato (primera versión) al confirmar si `autoIssueContract` (O-02, diferible, V4) o manual por P/A/V; nueva versión de contrato solo P/A con motivo, `supersedesId` enlaza y ambas quedan descargables; estado de cuenta: documento nuevo por solicitud (idempotencia por clave de formulario); recibo: uno por pago (`UNIQUE(payment_id)`), creado en `registerPayment`. Recibo de un pago anulado: el PDF no cambia; la lista muestra "Recibo de pago anulado el <fecha>" tomando el estado del pago.
+- Compartir: `wa.me/<tel>?text=<mensaje>` + el usuario adjunta el PDF descargado.
+
+### 8.3 Trabajos (pg-boss 12.37.1)
+
+| Cola | Disparo | Política verificada |
+|---|---|---|
+| `reminders.send` | `boss.send(..., { db: fromPrisma(tx), startAfter: scheduledFor, singletonKey: dedupeKey })` en la transacción del caso de uso | `retryLimit 4`, `retryBackoff true`, `retryDelay 30`, `retryDelayMax 600`, `expireInSeconds 120` (HTTP timeout 30 s), `deadLetter: 'reminders.dlq'` |
+| `reminders.status` | tras `ACCEPTED`, `startAfter` +60 s; `singletonKey = providerMessageId` | hasta 5 consultas con backoff; después queda el último estado; cron diario `reminders.reconcile` revisa `ACCEPTED` > 24 h y `UNCERTAIN` para la pantalla de conciliación |
+| `documents.render` | `boss.send` en la transacción de fase 1; `singletonKey = issuedDocumentId` | `retryLimit 3`, `retryBackoff`, `expireInSeconds 180` |
+| `holds.expire` | `boss.schedule('holds.expire', '* * * * *', {}, { missed: 'once' })` | recorre `events WHERE status='HOLD' AND hold_expires_at < now()` (índice parcial) y llama `expireHoldIfDue` por evento, cada uno en su transacción con bloqueo de fila; la función vuelve a comprobar vencimiento y ausencia de `Payment POSTED` bajo el bloqueo (D-14) |
+| `events.complete` | cron horario | `CONFIRMED` con `upper(period) < now()` → `completeEvent` |
+| `maintenance.cleanup` | cron diario | temporales de render, `IdempotencyRecord` > 30 días, latidos antiguos |
+
+**Encolado atómico vs. ejecución (P-12).** El encolado es atómico con la escritura de negocio (`fromPrisma(tx)`, verificado en pg-boss 12.37.1: "si la transacción hace rollback, el trabajo también"). La ejecución **no** lo es: completar el trabajo y escribir el resultado son pasos distintos, por eso los handlers son idempotentes mediante la reclamación condicional de `OutboundMessage`/`IssuedDocument` y la reutilización de `providerIdempotencyKey`. No se usan workers `transactional: true` de pg-boss en v1 porque las operaciones de los handlers incluyen llamadas externas que no deben vivir dentro de una transacción.
+
+Worker: un proceso, `boss.start()` con `schema: 'pgboss'`; apagado ordenado con `boss.stop({ graceful: true, timeout: 30000 })`. Registra latido por cron en `WorkerHeartbeat`; `/api/health` reporta BD, migración aplicada, versión y antigüedad del último `holds.expire`.
+
+### 8.4 Exportación CSV
+
+`GET /api/exports/{report}?from&to&venueId` con `authorize` y `scopeFilter`; columnas documentadas por reporte; UTF-8 con BOM; fechas locales ISO; importes en pesos con dos decimales (conversión desde centavos solo en la salida).
+
+### 8.5 Caja, movimientos y reportes (P-17)
+
+**Fuente única:** las tablas de hechos (`payments`, `payment_reversals`, `refunds`, `refund_voids`, `expenses`, `expense_voids`, `commission_payments`). La caja es la **vista** SQL `cash_movements` (`UNION ALL`) con una fila por hecho, **fechada por su propia fecha efectiva**, firmada:
+
+| Origen | Signo | Fecha efectiva | Método |
+|---|---|---|---|
+| `Payment` (POSTED o REVERSED) | + | `paidAt` | del pago |
+| `PaymentReversal` | − | `reversal.at` | del pago |
+| `Refund` (POSTED o VOIDED) | − | `refundedAt` | de la devolución |
+| `RefundVoid` | + | `void.at` | de la devolución |
+| `Expense` (POSTED o VOIDED) | − | `spentAt` | del gasto |
+| `ExpenseVoid` | + | `void.at` | del gasto |
+| `CommissionPayment` | − | `paidAt` | del pago de comisión |
+
+Así, anular hoy un pago de octubre deja intacto el flujo de octubre y muestra la corrección en el periodo actual; cada movimiento conserva `recordedAt` para auditoría de registros retroactivos. Reportes: *Flujo del periodo* (por fecha efectiva, total y separado por `CASH`/`TRANSFER`/`OTHER`), *Venta contratada* (por `eventDate`, eventos `CONFIRMED/COMPLETED`), *Pendiente a 7/30 días* (`pendiente` de eventos activos con `eventDate` en ventana), *Resultado operativo del evento* (`cobrado − gastos del evento − comisión generada`; sin gastos generales; nunca "utilidad"), *Flujo neto del periodo* (entradas − salidas), *Ocupación* (`días/turnos vendidos ÷ vendibles`, vendibles = días × turnos − `ADMIN_BLOCK`), *Ventas por vendedor*. Registros retroactivos: permitidos a P/A con fecha efectiva pasada; `recordedAt` los hace visibles en el detalle y en el CSV. Sin cierre de caja ni bloqueo de periodos en v1 (D-18).
+
+---
+
+## 9. Requisitos, criterios de aceptación y verificación
+
+Las pruebas descritas **se especifican para la implementación; ninguna se ha ejecutado**.
+
+### 9.1 Trazabilidad requisito → criterio
+
+| Req. | Enunciado | Criterios |
+|---|---|---|
+| R-01 | Rol y alcance por salón validados en servidor en toda vía, incluidos Server Components y actor de sistema | CA-1, CA-23 |
+| R-02 | Ocupación atómica por intervalo y salón; eventos y bloqueos separados | CA-2, CA-5, CA-14 |
+| R-03 | Cita no bloquea; apartado explícito vence por política temporal | CA-3, CA-15 |
+| R-04 | Pagos idempotentes con comparación, inmutables, anulables, devoluciones asignadas | CA-4, CA-16, CA-17 |
+| R-05 | Reprogramación atómica en sitio | CA-5 |
+| R-06 | Precios y plantillas históricos intactos; PDF recuperable | CA-6, CA-20 |
+| R-07 | Recordatorios persistentes, recalculados, inspeccionables; sin retirar enviados | CA-7, CA-19, CA-21 |
+| R-08 | Reportes por fecha de evento vs. fecha efectiva; caja estable entre periodos | CA-8, CA-18 |
+| R-09 | Dinero y tiempo exactos | CA-9 |
+| R-10 | Instalación reproducible, actualización con ventana, respaldo y restauración medidos | CA-10, CA-24 |
+| R-11 | Flujo principal completo desde móvil | CA-11 |
+| R-12 | Comisiones por asientos con beneficiario/tasa de origen; sin doble pago | CA-12, CA-16 |
+| R-13 | Caja sin doble ingreso; KPIs con fórmula | CA-8, CA-13 |
+| R-14 | Carreras financieras resueltas por bloqueo de fila | CA-16 |
+| R-15 | Recuperación de acceso del propietario sin puertas traseras | CA-22 |
+| R-16 | Sistema visual centralizado, marca por instalación con contraste, módulos conmutables sin fork | CA-25, CA-26 |
+
+### 9.2 Criterios de aceptación
+
+Las pruebas de concurrencia usan **dos conexiones PostgreSQL distintas** y sincronización explícita (la transacción A adquiere el bloqueo y señala; B intenta y queda bloqueada; A commitea; se comprueba el resultado de B). `Promise.all` sin sincronización no cuenta como evidencia.
+
+- **CA-1** P con 2 salones y V asignado solo a Salón A: P lista eventos de ambos; V recibe `Forbidden` al pedir evento, lista, CSV o PDF de Salón B por Server Component (URL directa), Server Action y Route Handler, aunque envíe `venueId` manipulado. El `ctx` se construye desde la sesión; una prueba inyecta `venueIds` en el payload y verifica que se ignora.
+- **CA-2** Dos transacciones sincronizadas intentan `HOLD` sobre intervalos solapados del mismo salón: exactamente una commitea; la otra recibe `ConflictError` con salón y fecha. Adyacentes `[a,b)` y `[b,c)` no chocan; con buffer sí si se solapan. Un `ADMIN_BLOCK` bloquea un `HOLD` y viceversa.
+- **CA-3** Cita con `interestDate = X` no crea `Occupancy`; otra cita para X es válida. Apartar X con `holdHours=48` fija `holdExpiresAt`; un nuevo apartado solapado a `holdExpiresAt + 1 s` **antes** de que corra el cron expira el anterior en línea (sin pagos) y commitea; el cron posterior no hace nada. Si el `HOLD` vencido tiene un `Payment POSTED`, el nuevo apartado recibe `ConflictError`, el cron no lo expira y el evento aparece como `apartadoVencidoConAbono`; un intento de abono de V sobre ese `HOLD` vencido → `HOLD_EXPIRED_ADMIN_REQUIRED`; "Extender y abonar" de A actualiza vencimiento, registra el pago y deja `AuditLog` con motivo en una transacción. `EXPIRED` → re-apartar crea nueva ocupación y conserva `expiredAt` en el historial.
+- **CA-4** Misma clave + mismo payload dos veces: un solo `Payment`, una sola `CommissionEntry ACCRUAL`, un solo `IssuedDocument RECEIPT`, y la segunda respuesta es idéntica a la primera. Misma clave + importe distinto → `IDEMPOTENCY_MISMATCH` sin efectos. Anular deja `status=REVERSED`, el pago sigue listado, `cobrado` baja, `CommissionEntry REVERSAL` = `−ACCRUAL.amount` exacto, `AuditLog` con motivo.
+- **CA-5** Reprogramar `CONFIRMED` (a) 2 h más tarde solapando parcialmente su propio intervalo original → éxito (sin autoconflicto); (b) a otro salón libre → éxito, `Occupancy.venue_id` y `Event.venueId` cambian juntos; (c) a un intervalo ocupado por otra reserva → `ConflictError`, la ocupación y las fechas originales quedan intactas; (d) a un salón fuera del alcance de A → `Forbidden`. Reprogramación contra cancelación concurrente: la segunda en obtener el bloqueo recibe `STATE_CHANGED`.
+- **CA-6** Tras emitir contrato v1 (`READY`), editar `Package.price`, `EventLine` y `DocumentTemplate` no modifica `dataSnapshot` ni `contentHash`; emitir de nuevo (P/A con motivo) produce v2 con folio nuevo y `supersedesId`; v1 sigue descargable.
+- **CA-7** Cita a 3 h genera 4 `OutboundMessage PENDING` al vendedor con `scheduledFor` correctos en la zona del evento. Reprogramar antes de cualquier envío cancela los 4 (`RESCHEDULED`) y crea 4 nuevos con `scheduleVersion+1`. Cancelar la cita deja `CANCELLED(APPOINTMENT_CANCELLED)` solo los `PENDING`. Cita a 20 min: `h1` y `m30` quedan `CANCELLED(TOO_LATE)`; `created` y `start` activos. `FakeProvider` que devuelve `transient` 2 veces y luego `accepted`: `attempts=3`, `ACCEPTED` → `SENT` tras `getStatus`; 5 resultados `transient` → `FAILED`, trabajo en `reminders.dlq`, visible con `lastErrorDetail`, reintento manual con nueva clave.
+- **CA-8** Evento con `eventDate` en noviembre y pagos en octubre: "flujo de octubre" incluye los pagos; "venta contratada de noviembre" incluye el evento; "pendiente a 30 días" = `exigible − cobrado`; `Σ cash_movements` del periodo = `Σ Payment(paidAt∈periodo) − Σ Reversal(at∈periodo) − Σ Refund(refundedAt∈periodo) + Σ RefundVoid(at∈periodo) − Σ Expense(spentAt∈periodo) + Σ ExpenseVoid(at∈periodo) − Σ CommissionPayment(paidAt∈periodo)`, separado por método.
+- **CA-9** (entradas como texto decimal; resultados en centavos) `parseMoney("12,500.00") = 1250000`; `parseMoney("0.1") + parseMoney("0.2") = 30`; `parseMoney("10.005")` → error (máximo 2 decimales); `applyBps(333333, 1250) = 41667` (416 666 250 / 10 000 = 41 666.625); `applyBps(100, 50) = 1` (0.5 sube); `applyBps(-100, 50) = -1` (simétrico); `applyBps(100, 49) = 0`; `DISCOUNT` 10 % sobre `1250000` = `−125000`; `FULL_DAY` con `bufferAfterMin=120` termina a las 02:00 del día siguiente; `TIME_RANGE` 20:00–02:00 cruza medianoche y choca con 01:00–03:00; `FULL_DAY` en día de cambio de horario dura 23 o 25 h; hora inexistente 02:30 se desplaza a 03:00; hora ambigua 01:30 toma la primera ocurrencia. `America/Tijuana` **sí observa horario de verano** (calendario de EE. UU.: segundo domingo de marzo y primer domingo de noviembre), por lo que estos casos se prueban directamente con la zona inicial; `America/Mexico_City` (sin DST desde 2022) sirve como caso de offset constante.
+- **CA-10** `install.sh demo` levanta instalación vacía, aplica migraciones y crea propietario; `backup.sh demo` produce dump + archivos en orden dump→archivos; `restore.sh demo2 <respaldo>` en instalación nueva con `APP_MODE=rehearsal` (proveedor fake forzado, envíos deshabilitados) deja los mismos conteos, `contentHash` de PDFs verificados, login del propietario y lectura de un evento funcionando; se registra la duración frente al RTO. `upgrade.sh` con una migración que falla **antes de reabrir** restaura el respaldo de la ventana y la imagen anterior; una falla simulada **después de reabrir** no restaura nada y produce el aviso de conciliación. Ejecutado en CI con Compose.
+- **CA-11** Playwright en viewport 390×844: onboarding → cliente → captura rápida → apartar → abono → confirmación automática → contrato PDF `READY` descargado, sin pasos ocultos ni elementos inaccesibles por teclado.
+- **CA-12** (importes en centavos; contratado `1 500 000` = MXN $15 000.00; S1 default 1000 bps, S2 default 800 bps). Evento asignado a S1 → `Event.commissionRateBps = 1000`; cambiar después el default de S1 a 1500 no altera el evento; no existe acción para editar la tasa del evento (D-19). Pago 1 de `1 000 000`: `ACCRUAL S1 base 1 000 000, +100 000`. Cambiar vendedor a S2 → `Event.commissionRateBps = 800`. Pago 2 de `700 000`: base disponible `500 000` → `ACCRUAL S2 base 500 000, +40 000`; los `200 000` que exceden el contratado no generan comisión. Anular el pago 1: `REVERSAL S1 base −1 000 000, −100 000` (beneficiario y tasa de origen aunque el vendedor actual sea S2); base consumida vuelve a `500 000`. Pago 3 de `300 000`: `ACCRUAL S2 base 300 000, +24 000`. Devolver `200 000` del pago 2: base restante del pago 2 = `500 000` → `REFUND_ADJ S2 base −200 000, −16 000` (800 bps de origen). Devolver otros `200 000` del pago 2 (el exceso original): base restante `300 000` → `REFUND_ADJ S2 base −200 000, −16 000`; una tercera devolución de `300 000` del pago 2 (disponible del pago = `300 000`, base restante `100 000`) → `REFUND_ADJ S2 base −100 000, −8 000`. Saldos: S1 = 0; S2 = 40 000 + 24 000 − 16 000 − 16 000 − 8 000 = `24 000`. `payCommission(S2, 24 000)` crea `CommissionPayment` y `PAYOUT −24 000`, saldo 0; misma clave → misma respuesta sin duplicar; otra clave con saldo 0 → `INSUFFICIENT_BALANCE`. Anular después el pago 3 → `REVERSAL S2 −24 000`, saldo `−24 000` visible; el `CommissionPayment` no se borra. Reducir el contratado a `200 000` con pagos vigentes no modifica ningún asiento y activa `comisionSobreBase`.
+- **CA-13** Registrar anticipo y luego cualquier reporte/cierre no crea un segundo ingreso: `cash_movements` tiene exactamente una fila por `Payment`; el esperado del día = Σ movimientos del día del salón.
+- **CA-14** Para toda `Occupancy(kind=EVENT)`, `venue_id = events.venue_id` (FK compuesta) y `period = computePeriod(event, venue buffers congelados)`; intentar insertar una ocupación de evento con otro `venue_id` falla por FK; intentar una segunda ocupación para el mismo evento falla por índice único; `period` vacío o infinito falla por `CHECK`. Al pasar a `COMPLETED` la fila permanece y un `HOLD` retroactivo solapado recibe `ConflictError` (D-17); al `CANCELLED`/`EXPIRED` desaparece y el evento conserva sus fechas.
+- **CA-15** Dos altas simultáneas de cita del mismo vendedor con horarios solapados, sincronizadas: la segunda recibe `OverlapError`; con override de A se crea con `overlapOverrideReason` y `AuditLog`. Dos vendedores distintos a la misma hora en el mismo salón: ambas se crean.
+- **CA-16 Carreras financieras** (dos conexiones, sincronizadas con el bloqueo de `events`): (a) dos abonos de `300 000` sobre un `HOLD` con anticipo mínimo `500 000`: el segundo en obtener el bloqueo ve `cobrado = 600 000` y confirma; exactamente una transición `HOLD→CONFIRMED`, un `AuditLog` de confirmación y dos `ACCRUAL` con bases `300 000` y `300 000` (o la base restante si el contratado es menor). (b) Dos devoluciones de `1 500` sobre un pago de `2 000`: la segunda recibe `REFUND_EXCEEDS_AVAILABLE`. (c) Expiración (cron) contra extensión (A): la que obtenga el bloqueo primero decide; la otra ve `STATE_CHANGED` o un `holdExpiresAt` futuro y no expira. (d) Expiración contra pago confirmatorio: igual, nunca ambas. (e) Anulación contra devolución del mismo pago: si gana la devolución, la anulación falla con `PAYMENT_HAS_REFUNDS`; si gana la anulación, la devolución falla con `PAYMENT_REVERSED`. (f) Reprogramación contra cancelación: ver CA-5. (g) Dos `payCommission` del mismo beneficiario por el saldo total: uno commitea, el otro `INSUFFICIENT_BALANCE`.
+- **CA-17 Devoluciones y anulaciones** (centavos): pago `200 000`, devolución `50 000` → `cobrado = 150 000`, disponible del pago `150 000`; intento de anular el pago → `PAYMENT_HAS_REFUNDS`, nada cambia; anular la devolución (`RefundVoid`, motivo) → `cobrado = 200 000`, `REFUND_ADJ` inverso exacto; ahora anular el pago → permitido, `cobrado = 0`. Devolución de `250 000` sobre pago de `200 000` → `REFUND_EXCEEDS_AVAILABLE`. `cobrado` nunca es negativo en ninguna secuencia.
+- **CA-18 Caja entre periodos**: pago fechado 15-oct; el 3-nov se anula: el flujo de octubre no cambia; el de noviembre muestra `−amount` con origen `PaymentReversal`; `recordedAt` de un pago retroactivo (`paidAt` 15-oct registrado 3-nov) aparece en el detalle; el reporte por método separa efectivo de transferencias.
+- **CA-19 Mensajes ya enviados**: cita con `created` `SENT` y `h1` `ACCEPTED`; reprogramar: `created` y `h1` conservan su estado y reciben `staleAt/staleReason=RESCHEDULED`; solo `m30` y `start` (`PENDING`) pasan a `CANCELLED(RESCHEDULED)`; se crean nuevos `h1`, `m30`, `start` y un `rescheduled` inmediato al vendedor (D-21); con `appointment.rescheduled` deshabilitada no se crea. Cambiar el vendedor antes del envío: el mensaje `STAFF` se envía al teléfono del nuevo vendedor sin crear mensaje nuevo. `FakeProvider` en modo `uncertain` sin `providerMessageId`: reintento con la misma `providerIdempotencyKey`; tras 5 intentos → `UNCERTAIN`, visible para conciliación; conciliar "enviado" cambia estado y audita.
+- **CA-20 PDF recuperable**: `registerPayment` commitea aunque el worker de render esté detenido (`RECEIPT PENDING`); al arrancar el worker el documento pasa a `READY` con hash; borrar el archivo y descargar → `MISSING` → re-render desde snapshot produce el **mismo hash**; alterar el archivo → `MISSING` + alerta; fallo de render 4 veces → `FAILED` con "Reintentar"; dos solicitudes de recibo para el mismo pago → una sola fila (`UNIQUE`).
+- **CA-21 Rollback de cola** (V0): dentro de `db.$transaction`, crear una fila de prueba y `boss.send(..., { db: fromPrisma(tx) })`, luego lanzar error: ni la fila ni el trabajo existen; sin error: ambos existen y el worker lo procesa.
+- **CA-22 Recuperación de acceso**: `cli reset-access --email <p>` genera enlace de un solo uso válido 30 min, registra `AuditLog` con `actorLabel=cli:reset-access` y operador; usar el enlace permite fijar nueva contraseña, invalida todas las sesiones previas del usuario y el enlace deja de funcionar; un enlace caducado o reutilizado falla. No existe contraseña por defecto ni cuenta de servicio con login web.
+- **CA-23 Actor de sistema**: el worker ejecuta `expireHoldIfDue` sobre un evento de cualquier salón; intentar `registerPayment` con actor de sistema → `Forbidden`; `AuditLog` de expiración registra `actorLabel=worker:holds.expire`.
+- **CA-24 Ventana de mantenimiento**: durante `upgrade.sh`, una Server Action de mutación recibe `503 MAINTENANCE`; el worker termina el trabajo activo y no toma nuevos; el respaldo se toma sin escrituras concurrentes; `migrate deploy` corre antes de levantar `web/worker`; el smoke incluye health, login y lectura de un evento; la ventana se reabre solo si todo pasa.
+- **CA-25 Sistema visual y propuestas (V0.5):** no existe hex de marca en componentes de producto ni en prototipos (búsqueda en `src/` salvo `src/lib/theme`). Las propuestas `/prototipo/inicio`, `/prototipo/calendario` y `/prototipo/evento` renderizan en 390×844 y ≥1280 con datos realistas (evento con saldo, abonos y estado textual). P cambia nombre, logo, color principal y menú claro/oscuro, ve la preview, guarda y, tras recargar, la primera pintura ya usa esos tokens; Restablecer recupera los defaults de producto. A y V reciben `Forbidden` al mutar apariencia. El cierre de V0.5 registra aprobación visual del usuario en `docs/status.md`. Toda pantalla de negocio posterior documenta revisión móvil+escritorio de carga, error, vacío y overflow.
+- **CA-26 Contraste y persistencia:** `deriveBrand(hex)` sobre `#0B5FFF` produce texto sobre primario con ratio ≥ 4.5; sobre `#FFFF00` elige texto oscuro ≥ 4.5; sobre `#F5F5F5` (casi fondo) → `CONTRAST_UNSAFE` y no persiste. `Company.primaryColor` inválido o inseguro no se escribe. Un test de layout (dev) comprueba que el HTML inicial contiene las variables CSS del `Company` persistido (sin esperar a JS de cliente).
+
+### 9.3 Estrategia
+
+- Unitarias (Vitest, sin BD): `domain/` de dinero, tiempo, saldos, comisiones, cálculo de avisos, transiciones.
+- Integración (Vitest + PostgreSQL real efímero vía Compose, `migrate deploy` previo): CA-1…CA-8, CA-12…CA-21, CA-23; las de concurrencia con dos conexiones y sincronización explícita.
+- E2E (Playwright móvil): CA-11; revisión visual de propuestas V0.5 (CA-25) no sustituye CA-11.
+- Operación (CI con Compose): CA-10, CA-22, CA-24; pruebas básicas de backup/restore empiezan en V0 (install + backup + restore de instalación vacía) y se completan en V9.
+- Unitarias de tema: CA-26.
+- Sin meta de cobertura; "terminado" = pruebas de riesgo del cambio presentes y verdes + `typecheck` + `lint` + `build`. Una pantalla de negocio añade revisión renderizada (§7.1). **Implementado** (código en el árbol) no implica **verificado** (comando o revisión ejecutados y anotados en `docs/status.md`).
+
+---
+
+## 10. Despliegue, configuración, migraciones, respaldos y recuperación
+
+- **Instalación demo (D-22):** una instalación más del mismo tipo (`/srv/citaagil/demo/`) con **la misma imagen y el mismo código** que producción; perfil `demo` de Compose: `APP_MODE=rehearsal` (proveedor fake forzado, SMTP apagado) y `pnpm cli seed-demo` que carga clientes, eventos, pagos y citas ficticios; se reinicia con `cli reset-demo`. Ninguna instalación real contiene datos de ejemplo ni la marca `isDemo`. Los módulos se encienden en esa instalación como en cualquier otra (D-24).
+- **Instalación:** `/srv/citaagil/<cliente>/` con `docker-compose.yml` del repo (por versión) y `.env` propio con credenciales de PostgreSQL únicas. Servicios: `web`, `worker` (misma imagen, comandos distintos), `postgres:16` con volumen `pgdata_<cliente>`, volumen `files_<cliente>`. PostgreSQL **sin puertos publicados**; `web` publica solo `127.0.0.1:<puerto>` para el reverse proxy del host (`cliente.dominio → 127.0.0.1:<puerto>`). El mismo `docker-compose.yml` con perfil `dev` sirve para desarrollo y CI desde V0 (P-21).
+- **Imagen única:** `ghcr.io/<org>/citaagil:<semver>` con Next standalone + `worker.js` + CLI; `APP_VERSION` en `.env`; cero forks. Las diferencias entre clientes son `.env`, volúmenes, plantillas, `Company`/`Settings` (incluidos `enabledModules` y apariencia) — no otra rama.
+- **Configuración validada** con Zod al arrancar: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_URL`, `FILES_DIR`, `WHATSAPP_PROVIDER`, `LEBYTEK_*`, `APP_MODE=production|rehearsal|dev`, `ALERT_WEBHOOK_URL?`, `SMTP_*?`, `LOG_LEVEL`. Falla rápido si falta algo; `APP_MODE=rehearsal` fuerza `WHATSAPP_PROVIDER=fake` y deshabilita SMTP.
+- **Recuperación de acceso (P-19, cierra O-01):** (1) autoservicio por correo solo si `SMTP_*` está configurado (Better Auth, enlace con caducidad); (2) P genera desde Configuración un enlace de un solo uso (30 min) para cualquier usuario, auditado; (3) para el propio P o sin SMTP: `docker compose exec web node cli reset-access --email <correo>` ejecutado por el operador en el servidor (`OPERATOR=<nombre>`), que imprime un enlace de un solo uso, 30 min, audita y, al usarse, invalida todas las sesiones del usuario. Sin contraseñas por defecto ni cuentas de servicio con login web.
+- **Actualización con ventana de mantenimiento (P-20, `upgrade.sh <cliente> <versión>`):** 1) activar modo mantenimiento (archivo `MAINTENANCE` en volumen compartido: `web` responde `503` a mutaciones y muestra aviso); 2) `worker` apagado ordenado (`boss.stop graceful`, espera ≤ 60 s a trabajos activos); 3) respaldo consistente: `pg_dump -Fc` (snapshot de una transacción) y después `tar` de `files` (los PDF son inmutables y solo se añaden, por lo que el orden dump→archivos garantiza que todo documento del dump tenga archivo); 4) `docker pull` de la imagen; 5) `prisma migrate deploy` como paso explícito; 6) levantar `web` y `worker`; 7) smoke: `/api/health`, login de prueba del operador, lectura de un evento; 8) desactivar mantenimiento. Si falla en 4–7 **antes de reabrir**: restaurar el respaldo del paso 3 y la imagen anterior (no hubo escrituras nuevas). Si algo falla **después** de reabrir: no se restaura automáticamente; runbook de conciliación manual. El dump incluye el esquema `pgboss`, las tablas de Better Auth y las secuencias (misma base).
+- **Migraciones:** una por tarea, solo hacia adelante, compatibles con la versión anterior durante la ventana (expand/contract); SQL manual permitido para exclusión, FK compuesta, checks, índices parciales y secuencias; prohibido editar migraciones aplicadas; revertir código no revierte datos.
+- **Respaldos (`backup.sh`, cron del host, diario):** mismo orden dump→archivos; sin ventana (los PDF inmutables toleran la asincronía; las filas sin archivo se detectan como `MISSING` y se regeneran). Destino externo con `rclone` (O-05, diferible, V9); retención 14 diarios + 8 semanales. Supervisión: `healthcheck.sh` (cron del host cada 5 min) consulta `/api/health`, la antigüedad del último respaldo exitoso (< 26 h) y envía alertas a `ALERT_WEBHOOK_URL` (ntfy/Slack/Telegram compatibles) con reintento; un endpoint por sí solo no alerta.
+- **Restauración (`restore.sh <cliente> <respaldo>`):** solo a instalación vacía. Ensayo: `APP_MODE=rehearsal` obligatorio (proveedor fake, SMTP apagado) aunque el respaldo contenga trabajos pendientes. Producción: tras restaurar, `cli post-restore --backup-at <ts>` cancela `OutboundMessage PENDING` con `scheduledFor < now` (`cancelReason=RESTORED`), purga trabajos `reminders.send` anteriores al punto de respaldo y lista mensajes `ACCEPTED/SENT` del intervalo perdido para revisión manual; el operador decide reenvíos. `cli verify-restore` comprueba: migración aplicada = esperada, conteos por tabla, `contentHash` de todos los `IssuedDocument READY`, login del propietario, lectura de un evento.
+- **Objetivos medidos:** RPO 24 h (respaldo diario) y RTO 2 h; cada ensayo de restauración (CI mensual y antes de cada release) registra duración y resultado de `verify-restore`.
+- **Observabilidad:** logs JSON a stdout sin secretos, `requestId` por error, `/api/health` (BD, migración, versión, latido del worker). Alertas: health caído, `holds.expire` sin latido > 5 min, `reminders.dlq` no vacía, mensajes `UNCERTAIN` > 0 por 24 h, documentos `FAILED/MISSING`, respaldo atrasado.
+- **Seguridad:** sesiones Better Auth en BD con cookies `Secure/HttpOnly/SameSite=Lax`, rate limit en login y en enlaces de recuperación, secretos fuera del repo, descargas por `authorize`, sin criptografía propia.
+
+---
+
+## 11. Decisiones abiertas, supuestos, riesgos y alternativas descartadas
+
+### 11.1 Decisiones de negocio cerradas en r3 (B-xx → D-xx)
+
+| ID | Pregunta | Resolución del usuario | Decisión | Afecta |
+|---|---|---|---|---|
+| B-01 | ¿Un evento con dinero recibido puede liberarse o regresar de estado automáticamente? | Nunca; marcar y que P/A decidan; solo `HOLD` sin pagos expira (= recomendación) | D-14 | §3.2, §3.4, CA-3, CA-16 |
+| B-02 | ¿Pagos en `DRAFT`/`QUOTED`? ¿Pago sobre `HOLD` vencido? | No en borrador ("Apartar y abonar"); vencido/`EXPIRED` solo P/A con motivo (= recomendación) | D-15 | §3.4, §4.3, CA-3 |
+| B-03 | Saldo exigible de un evento cancelado | Cargo por cancelación capturado por P/A, default 0 (= recomendación) | D-16 | §3.4, CA-8 |
+| B-04 | ¿Conservar ocupación de `COMPLETED` y re-apartar `EXPIRED`? | Sí a ambas (= recomendación) | D-17 | I-02, CA-3, CA-14 |
+| B-05 | ¿Cierre de caja en v1? | Diferir a v1.1 (= recomendación) | D-18 | §2, §8.5, CA-13 |
+| B-06 | ¿Tasa del evento editable? ¿Sobrepago genera comisión? | **No editable en v1; base limitada al contratado** (distinto de la recomendación: exigió la regla de `baseAmount` de §5.6) | D-19 | I-07, §5.6, CA-12 |
+| B-07 | Catálogo, cotización de V, conteos fuera de alcance | Catálogo solo P; V líneas de catálogo sin importes libres; no revelar nada (= recomendación) | D-20 | §4.2, §4.3, CA-1 |
+| B-08 | Aviso al reprogramar cita | Plantilla `appointment.rescheduled`, default STAFF (= recomendación) | D-21 | §8.1, CA-19 |
+| B-09 | Datos de ejemplo | Instalación demo separada; sin `isDemo` (= recomendación) | D-22 | §7, §10 |
+| B-10 | Zona horaria | Bloquear tras la primera ocupación; comando asistido en v1.1 (= recomendación) | D-23 | §5.3 |
+
+### 11.1b Continuidad y diseño (r4; no reabrir B-xx)
+
+| ID | Pregunta | Resolución | Decisión | Afecta |
+|---|---|---|---|---|
+| — | ¿Demo y producto comparten código? | Sí: misma imagen; instalación aparte; `APP_MODE=rehearsal` | D-22 (reafirmado) | §10 |
+| — | ¿Módulos distintos por cliente sin fork ni suscripciones? | `Settings.enabledModules` + env de esa instalación; default todos on; sin planes comerciales | D-24 | §2.1, §5.1, §7 |
+| — | ¿Cuándo se fija el diseño visual? | V0.5, con aprobación de propuestas, antes de pantallas de negocio | D-25 | §7.1, CA-25, CA-26 |
+
+### 11.2 Detalles diferibles (O-xx; se resuelven en la entrega indicada)
+
+- **O-02** `autoIssueContract` default (propuesto: manual) — V4.
+- **O-04** Formato de folio (propuesto `C-000123`, `R-000123`, `E-000123`; con huecos) — V4.
+- **O-05** Destino de respaldos externos por instalación — V9.
+- **O-06** Versiones exactas de ESLint/Prettier y confirmación de LTS de Node 24 — V0.
+
+### 11.3 Supuestos
+
+- Una sola moneda y zona horaria por instalación.
+- Lebytek entrega un token por tenant e `instancePublicId` por instalación; la ventana de idempotencia de 24 h depende de que su caché persista (Redis en su despliegue); si se vacía antes, un reintento puede duplicar un envío; riesgo aceptado y documentado.
+- El VPS tiene reverse proxy, cron del host y un destino de alertas por webhook.
+- Volumen de datos pequeño (miles de eventos/año); sin particionado ni réplicas.
+
+### 11.4 Riesgos
+
+- **R-01 Prisma 8** sustituirá a 7 durante la vida del proyecto; migración 7→8 será trabajo real. Mitigación: pinneo exacto, lógica en casos de uso y servicios, ruta oficial documentada.
+- **R-02 `prisma@latest` instala RC**: un agente que ejecute `pnpm add prisma` sin versión rompe el proyecto. Mitigación: versiones exactas, regla en `AGENTS.md`, CI que falla si `prisma` ≥ 8.
+- **R-03 Entrega de WhatsApp incierta**: mitigación §8.1 (clave reutilizada 24 h, `UNCERTAIN`, conciliación).
+- **R-04 Operación multi-instalación manual**: scripts versionados, `installations.yml`, ensayo de restauración.
+- **R-05 TypeScript 7 como `latest`**: pinneo 5.9.3; revisar en tarea separada.
+- **R-06 Zona horaria**: bloqueo tras primera ocupación (D-23); una instalación que necesite cambiarla antes de v1.1 requiere intervención manual documentada.
+- **R-07 react-big-calendar** con publicaciones espaciadas: se encapsula en `modules/scheduling/components/Calendar` para poder sustituirlo; alternativa evaluada si bloquea React 19.3 en V1.
+- **R-08 Caché de idempotencia de Lebytek** no garantizada: ver supuestos.
+
+### 11.5 Alternativas descartadas
+
+- Multitenant compartido con `tenant_id` (D-01).
+- Prisma 8 RC; Auth.js; Redis + BullMQ; Playwright/Chromium para PDF en v1; FullCalendar Premium.
+- `UNIQUE(venue_id, date)` o `(venue_id, date, shift)` (no admiten horarios ni cruce de medianoche).
+- Reprogramar insertando nueva ocupación y borrando la anterior (autoconflicto con la exclusión; sustituido por `UPDATE` en sitio).
+- `SERIALIZABLE` con reintentos (válido, pero el bloqueo de fila por evento es más simple y previsible con pocos agregados).
+- Tabla `LedgerEntry` duplicando hechos monetarios (sustituida por la vista `cash_movements` sobre las tablas de hechos: una sola fuente de verdad).
+- Outbox propio para trabajos (innecesario: `fromPrisma(tx)` encola en la misma transacción).
+- Workers `transactional: true` de pg-boss (los handlers llaman a servicios externos).
+- `isDemo` conviviendo con datos reales (D-22).
+- Comisión sobre todo pago sin límite por contratado (más simple; descartada por D-19).
+- Tasa de comisión editable por evento en v1 (descartada por D-19).
+- Pipeline único que mezcla etapa comercial, reserva y pago; borrado físico de pagos.
+- Forks por cliente o plataforma de suscripciones / feature flags comerciales para encender módulos (D-24).
+- Hex de marca incrustado en cada pantalla; diseñar el producto después de cablear Inicio/Calendario/Detalle (D-25).
+
+---
+
+## 12. Lo que debe leer `writing-plans`
+
+- §3, §4.3, §5, §7.1 y §9.2 definen el contrato de cada entrega; §11.1 y §11.1b están cerrados (D-14…D-25); solo quedan los detalles diferibles de §11.2.
+- Orden de entregas: **V0** fundamentos (CA-2 básico, CA-10 parcial, CA-14 parcial, CA-21, CA-22, CA-23, CA-9 dinero/tiempo) → **V0.5** sistema visual, marca, contraste, propuestas Inicio/Calendario/Detalle y `enabledModules` (CA-25, CA-26); **puerta: aprobación visual del usuario** → **V1** clientes, captura rápida, calendario lectura **reutilizando tokens** → **V2** ocupación y apartados → **V3** pagos y saldo → **V4** documentos → recorrido completo → **V5** citas/WhatsApp → **V6** comisiones/gastos/caja (respetan `enabledModules`) → **V7** panel → **V8** onboarding (reutiliza apariencia de V0.5) → **V9** operación, demo misma imagen (CA-10, CA-24). CA-1 y CA-9 en cada entrega que toque permisos o dinero/tiempo.
+- Coordinador mantiene `docs/status.md`; los subagentes no lo sobrescriben. Cada tarea cita R/CA; el cierre distingue implementado vs verificado.
+- `AGENTS.md` ya existe (protocolo de continuidad). V0 Task 21 actualiza comandos reales y el README; no reescribe el protocolo.
+- El schema Prisma de V0 no incluye aún `primaryColor` / `enabledModules`; los añade la migración de V0.5.
+
+---
+
+## 13. Matriz de hallazgos de la revisión (r2 técnica, r3 negocio)
+
+| ID | Sección | Hallazgo | Resolución | Estado | CA |
+|---|---|---|---|---|---|
+| H-01 | 2.1 | Reprogramar insertando y borrando chocaba consigo misma | P-01: `UPDATE` en sitio de `Occupancy`; exclusión ignora la versión anterior de la misma fila | Resuelto | CA-5 |
+| H-02 | 2.2 | I-02 omitía bloqueos y `COMPLETED` | I-02/I-02b: `kind EVENT|ADMIN_BLOCK`, índice único parcial, FK compuesta, checks de intervalo; `COMPLETED` dispara al terminar la ocupación; ocupación histórica conservada (D-17) | Resuelto | CA-14 |
+| H-03 | 2.3 | Apartados con dinero, pagos tardíos, `EXPIRED`, pagos en borrador, saldo de cancelados | P-03 (expiración temporal, en línea + cron), P-04 (estados que admiten movimientos), D-14, D-15, D-16, D-17 | Resuelto | CA-3, CA-16 |
+| H-04 | 2.4 | I-10 contradecía borrar ocupaciones y demo | P-05: categorías histórico/archivable/operativo; demo separada (D-22) | Resuelto | CA-14 |
+| H-05 | 3.1 | "ReadCommitted basta" | P-06: bloqueo de fila `events`, orden, escrituras condicionales, reintentos acotados, `tx` compartida | Resuelto | CA-16 |
+| H-06 | 3.2 | `ON CONFLICT DO NOTHING` insuficiente | P-07: `IdempotencyRecord` con hash, replay autorizado, mismatch 409; unicidad de asientos | Resuelto | CA-4, CA-16 |
+| H-07 | 4.1 | Devoluciones sin asignación; anulación con devoluciones | Devolución asignada a pago, disponible, `PAYMENT_HAS_REFUNDS`, `RefundVoid` | Resuelto | CA-17 |
+| H-08 | 4.2 | Caja reescribía periodos históricos | P-17: vista `cash_movements` por fecha efectiva de cada hecho; `recordedAt`; método | Resuelto; cierre de caja diferido (D-18) | CA-8, CA-13, CA-18 |
+| H-09 | 4.3 | Contradicción tasa congelada / cambio de vendedor; redondeo; sobrepago | I-07/I-07b/I-07c: tasa no editable, beneficiario/tasa/base de origen, reversal exacto, base limitada al contratado con `baseAmount` por asiento, redondeo por movimiento, `PAYOUT` por saldo (D-19) | Resuelto | CA-12 |
+| H-10 | 4.4 | Representación monetaria incompleta | P-08: `bigint`, cadenas en JSON, `parseMoney`, half-up simétrico, límites | Resuelto | CA-9 |
+| H-11 | 5 | Matriz sin estados; citas sin salón; gastos generales; comisiones multi-salón; `ctx` | §4.1–4.4 reescritas; pago de comisiones solo P (P-15); actor de sistema | Resuelto; catálogo solo P, V cotiza de catálogo, nada fuera de alcance (D-20) | CA-1, CA-23 |
+| H-12 | 6 | Mapa de módulos no cubría flujos cruzados | P-09: capa `usecases/` con `tx` compartida; excepción de lectura para `reports` | Resuelto | CA-4 |
+| H-13 | 7 | PDF dentro de transacción / borrado ante error | P-10/P-11: dos fases, estado técnico separado, hash, `MISSING`, folios con huecos | Resuelto | CA-20 |
+| H-14 | 8.1 | Transacción compartida con pg-boss | Verificado `fromPrisma` en 12.37.1; prueba temprana; ejecución no atómica → reclamación condicional | Resuelto | CA-21 |
+| H-15 | 8.2 | Estados de mensaje imprecisos; cancelar enviados | P-13: estados, `stale`, comprobaciones previas, resolución de destinatario al enviar | Resuelto; `appointment.rescheduled` (D-21) | CA-7, CA-19 |
+| H-16 | 8.3 | Garantías del proveedor no verificadas | Leído contrato y middleware: 24 h, sin comparación de payload; clasificación de errores; 5 intentos; `UNCERTAIN` | Resuelto | CA-19 |
+| H-17 | 9 | Fuente de verdad temporal; cambio de zona; DST; citas simultáneas | P-16: zona congelada en evento, reglas DST, advisory lock por vendedor | Resuelto; zona bloqueada tras primera ocupación (D-23) | CA-9, CA-15 |
+| H-18 | 10.1 | `isDemo` no aísla | Instalación demo separada con `APP_MODE=rehearsal` y seed propio (D-22) | Resuelto | CA-10 |
+| H-19 | 10.2 | Recuperación del propietario | P-19: CLI en servidor + enlace por P + SMTP opcional | Resuelto | CA-22 |
+| H-20 | 10.3 | Restauración ciega; consistencia dump/archivos; alertas | P-20: ventana de mantenimiento, orden dump→archivos, `post-restore`, `verify-restore`, webhook de alertas | Resuelto | CA-10, CA-24 |
+| H-21 | 11 | Rangos en vez de versiones; afirmaciones no verificadas | Tabla §6.2 con versiones exactas, licencias, engines/peers y fuentes; retiradas afirmaciones | Resuelto (pendientes O-06) | — |
+| H-22 | 12 | Entregas: Compose en V0, worker en imagen, confirmación por excepción en V2, comisiones desde V3 | §12 y §6.1 actualizados | Resuelto | CA-21, CA-24 |
+| H-23 | 2.3 / 10 | Módulos por cliente vs. exclusión de feature flags comerciales | D-24: interruptor local + env; misma imagen; sin planes ni forks | Resuelto (r4) | CA-25 |
+| H-24 | 7 | Riesgo de pintar negocio antes de un sistema visual | D-25: V0.5 + puerta de aprobación; DoD de pantalla | Resuelto (r4) | CA-25, CA-26 |
