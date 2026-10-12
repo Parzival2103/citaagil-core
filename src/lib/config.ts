@@ -1,0 +1,44 @@
+import 'dotenv/config'
+import { z } from 'zod'
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: z.string().url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.string().url(),
+  APP_URL: z.string().url(),
+  APP_MODE: z.enum(['production', 'rehearsal', 'dev']),
+  FILES_DIR: z.string().min(1),
+  WHATSAPP_PROVIDER: z.enum(['fake', 'lebytek']),
+  LEBYTEK_API_URL: z.string().url().optional(),
+  LEBYTEK_API_TOKEN: z.string().min(1).optional(),
+  LEBYTEK_INSTANCE_ID: z.string().min(1).optional(),
+  SMTP_URL: z.string().min(1).optional(),
+  ALERT_WEBHOOK_URL: z.string().url().optional(),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  APP_VERSION: z.string().default('dev'),
+})
+export type Env = z.infer<typeof schema>
+
+export function parseEnv(raw: Record<string, string | undefined>): Env {
+  const parsed = schema.safeParse(raw)
+  if (!parsed.success) {
+    const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+    throw new Error(`Configuración inválida: ${detail}`)
+  }
+  const e = parsed.data
+  if (e.APP_MODE === 'rehearsal') {
+    return { ...e, WHATSAPP_PROVIDER: 'fake', SMTP_URL: undefined }
+  }
+  if (
+    e.WHATSAPP_PROVIDER === 'lebytek' &&
+    !(e.LEBYTEK_API_URL && e.LEBYTEK_API_TOKEN && e.LEBYTEK_INSTANCE_ID)
+  ) {
+    throw new Error(
+      'Configuración inválida: WHATSAPP_PROVIDER=lebytek requiere LEBYTEK_API_URL, LEBYTEK_API_TOKEN y LEBYTEK_INSTANCE_ID',
+    )
+  }
+  return e
+}
+
+export const env: Env = parseEnv(process.env)
