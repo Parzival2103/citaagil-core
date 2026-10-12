@@ -24,6 +24,10 @@ export const authAccess = {
       throw new AppError('USER_CREATE_FAILED', e instanceof Error && /exist/i.test(e.message) ? 'Ese correo ya está registrado' : 'No se pudo crear el usuario', 422, 'email')
     }
     const id = created.user.id
+    const persisted = await prisma.user.findUnique({ where: { id }, select: { email: true } })
+    if (!persisted || persisted.email !== input.email) {
+      throw new AppError('USER_CREATE_FAILED', 'Ese correo ya está registrado', 422, 'email')
+    }
     await withTx(async (tx) => {
       await tx.user.update({ where: { id }, data: { role: input.role, phone: input.phone ?? null, defaultCommissionBps: input.defaultCommissionBps } })
       if (input.venueIds.length) await tx.userVenueAssignment.createMany({ data: input.venueIds.map((venueId) => ({ userId: id, venueId })) })
