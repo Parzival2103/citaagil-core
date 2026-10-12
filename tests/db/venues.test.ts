@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
+import { MAX_ABS_CENTS } from '@/lib/money'
 import { venuesQueries } from '@/modules/venues/queries'
 import { venuesService } from '@/modules/venues/service'
 import { truncateAll } from '../helpers/db'
@@ -24,5 +25,25 @@ describe('venues', () => {
     await venuesService.create(owner, { ...base, occupancyMode: 'SHIFTS', shifts: [{ name: 'Matutino', start: '09:00', end: '15:00', endsNextDay: false }, { name: 'Nocturno', start: '19:00', end: '02:00', endsNextDay: true }] })
     const seller: Ctx = { actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' }, venueIds: [] }
     await expect(venuesService.create(seller, base)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+  it('anticipo: 10001 rechaza, 10000 persiste, centavos sobre el techo no se escriben', async () => {
+    await expect(venuesService.create(owner, { ...base, depositRuleType: 'PERCENT', depositRuleValue: '10001' })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    expect(await venuesQueries.listForCtx(owner)).toEqual([])
+    const { id } = await venuesService.create(owner, { ...base, depositRuleType: 'PERCENT', depositRuleValue: '10000' })
+    expect((await venuesQueries.getInScope(owner, id)).depositRuleValue).toBe(10000n)
+    await expect(venuesService.create(owner, { ...base, name: 'Techo', depositRuleType: 'FIXED', depositRuleValue: (MAX_ABS_CENTS + 1n).toString() })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    expect((await venuesQueries.listForCtx(owner)).map((v) => v.id)).toEqual([id])
+  })
+  it('actualizar solo el tipo conserva la fila; null limpia el anticipo', async () => {
+    const { id } = await venuesService.create(owner, { ...base, depositRuleType: 'FIXED', depositRuleValue: '500000' })
+    await expect(venuesService.update(owner, id, { ...base, name: 'No debe guardarse', depositRuleType: 'PERCENT' })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    const kept = await venuesQueries.getInScope(owner, id)
+    expect(kept.name).toBe('Salón Norte')
+    expect(kept.depositRuleType).toBe('FIXED')
+    expect(kept.depositRuleValue).toBe(500000n)
+    await venuesService.update(owner, id, { ...base, depositRuleType: null, depositRuleValue: null })
+    const cleared = await venuesQueries.getInScope(owner, id)
+    expect(cleared.depositRuleType).toBeNull()
+    expect(cleared.depositRuleValue).toBeNull()
   })
 })

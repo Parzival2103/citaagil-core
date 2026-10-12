@@ -1,6 +1,7 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { NotFoundError, ValidationError } from '@/lib/errors'
+import { MAX_ABS_CENTS } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { venueSchema, type VenueInput } from './schemas'
 
@@ -8,6 +9,22 @@ function parse(raw: VenueInput) {
   const r = venueSchema.safeParse(raw)
   if (!r.success) throw new ValidationError(r.error.issues[0]?.message ?? 'Datos inválidos', String(r.error.issues[0]?.path[0] ?? ''))
   return r.data
+}
+
+type DepositType = 'PERCENT' | 'FIXED' | null
+
+/** El alta trata un lado ausente como null. La edición ya resolvió undefined contra la fila. */
+function assertDeposit(type: DepositType, value: bigint | null): void {
+  if (type === null && value === null) return
+  if (type === null || value === null) {
+    throw new ValidationError('Indica tipo e importe del anticipo, o ninguno', 'depositRuleValue')
+  }
+  if (type === 'PERCENT' && value > 10_000n) {
+    throw new ValidationError('El porcentaje no puede exceder 100 %', 'depositRuleValue')
+  }
+  if (type === 'FIXED' && value > MAX_ABS_CENTS) {
+    throw new ValidationError('Importe fuera de límite', 'depositRuleValue')
+  }
 }
 
 /** `exactOptionalPropertyTypes`: Prisma no acepta `campo?: T | undefined` explícito. */
@@ -28,6 +45,7 @@ export const venuesService = {
   async create(ctx: Ctx, raw: VenueInput): Promise<{ id: string }> {
     authorize(ctx, 'venue.manage')
     const input = parse(raw)
+    assertDeposit(input.depositRuleType ?? null, input.depositRuleValue ?? null)
     return withTx(async (tx) => {
       const v = await tx.venue.create({ data: venueData(input) })
       await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'venue.create', entity: 'Venue', entityId: v.id, after: input })
@@ -40,6 +58,9 @@ export const venuesService = {
     await withTx(async (tx) => {
       const before = await tx.venue.findUnique({ where: { id } })
       if (!before || before.archivedAt) throw new NotFoundError('Salón')
+      const depositRuleType = input.depositRuleType === undefined ? before.depositRuleType : input.depositRuleType
+      const depositRuleValue = input.depositRuleValue === undefined ? before.depositRuleValue : input.depositRuleValue
+      assertDeposit(depositRuleType, depositRuleValue)
       await tx.venue.update({ where: { id }, data: venueData(input) })
       await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'venue.update', entity: 'Venue', entityId: id, before, after: input })
     })
