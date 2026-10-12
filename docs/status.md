@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 8 integrada (`25a12dc`). Siguiente: Task 9. `pnpm test:db` ocupación 6/6.
+**Fase:** V0 en ejecución. Task 9 integrada (`06f70d4`). Siguiente: Task 10.
 
 | Pieza | Estado |
 |---|---|
@@ -31,7 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 9** — idempotencia y auditoría.
+**V0 Task 10** — Better Auth.
 
 ## Registro de cierre de tareas
 
@@ -47,6 +47,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 6 config + logger | sí: `src/lib/config.ts`, `src/lib/logger.ts`, `465c9bd` | parseEnv + redacción de secretos de raíz | `pnpm test -- logger` rojo luego 41 passed | — | R4 amplió las rutas de redacción del brief |
 | 2026-10-12 | V0 Task 7 Prisma | sí: schema + migración `20261012213505_init`, `e70eea5` | `pnpm test:db` 3/3; `pnpm typecheck` exit 0 | esos comandos, reportados y aceptados | — | no editar la migración aplicada; la siguiente debe conservar la exclusión SQL |
 | 2026-10-12 | V0 Task 8 exclusión | sí: pruebas de rangos, `25a12dc` | CA-2 básico: un ganador, adyacentes, ADMIN_BLOCK vs EVENT (R5) | archivo de ocupación 6/6 | — | el sleep de 200 ms no prueba el bloqueo en `pg_locks` |
+| 2026-10-12 | V0 Task 9 idempotencia | sí: `withIdempotency`, `audit.record`, `06f70d4` | replay, mismatch 409, rollback de auditoría | unit 42 y db 13, reportados | — | el replay devuelve JSON (bigint → cadena) |
 
 ### Plantilla (copiar al cerrar)
 
