@@ -35,7 +35,7 @@ export function parseMoney(text: string, opts: { maxDecimals?: number; allowNega
   if (decPart.length > maxDecimals) throw new ValidationError(`Máximo ${maxDecimals} decimales`, 'amount')
   const cents = BigInt(intPart) * 100n + BigInt(decPart.padEnd(2, '0').slice(0, 2))
   const signed = negative ? -cents : cents
-  if (signed >= MAX_ABS_CENTS || signed <= -MAX_ABS_CENTS) throw new ValidationError('Importe fuera de límite', 'amount')
+  if (signed > MAX_ABS_CENTS || signed < -MAX_ABS_CENTS) throw new ValidationError('Importe fuera de límite', 'amount')
   return signed
 }
 
@@ -44,7 +44,7 @@ export function centsToJson(c: Cents): string { return c.toString() }
 export function centsFromJson(s: string): Cents {
   if (!/^-?\d+$/.test(s)) throw new ValidationError('Importe JSON inválido')
   const v = BigInt(s)
-  if (v >= MAX_ABS_CENTS || v <= -MAX_ABS_CENTS) throw new ValidationError('Importe fuera de límite')
+  if (v > MAX_ABS_CENTS || v < -MAX_ABS_CENTS) throw new ValidationError('Importe fuera de límite')
   return v
 }
 

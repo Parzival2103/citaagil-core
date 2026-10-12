@@ -10,7 +10,10 @@ describe('parseMoney', () => {
     expect(() => parseMoney('')).toThrow(); expect(() => parseMoney('abc')).toThrow(); expect(() => parseMoney('-5')).toThrow()
   })
   it('permite negativos si se pide', () => { expect(parseMoney('-5.25', { allowNegative: true })).toBe(-525n) })
-  it('rechaza por encima del límite de negocio', () => { expect(() => parseMoney('100000000000.00')).toThrow() })
+  it('acepta el techo inclusive y rechaza un centavo más', () => {
+    expect(parseMoney('100000000000.00')).toBe(10n ** 13n)
+    expect(() => parseMoney('100000000000.01')).toThrow()
+  })
 })
 
 describe('applyBps (half-up simétrico)', () => {
