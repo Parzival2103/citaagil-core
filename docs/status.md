@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 13 integrada (`8fea1af`). Siguiente: Task 14.
+**Fase:** V0 en ejecución. Task 14 integrada (`954b3c6`). Siguiente: Task 15.
 
 | Pieza | Estado |
 |---|---|
@@ -31,7 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 14** — módulo `venues`.
+**V0 Task 15** — UI mínima (login, shell, configuración). No prototipos de negocio.
 
 ## Registro de cierre de tareas
 
@@ -52,6 +52,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 11 authz | sí: `lib/authz`, `00fc5f0` | matriz de rol; sistema no registra pagos | `pnpm test -- authz` 47 passed | — | ids de acción con punto (R6); el estado del evento lo aplican los casos de uso (R7) |
 | 2026-10-12 | V0 Task 12 auth-access | sí: alta, roles, asignaciones, `3996b31` | correo duplicado → `USER_CREATE_FAILED` sin segundo usuario | `pnpm test:db -- auth-access` 19 passed | — | `name` mínimo 1 para el fixture del brief |
 | 2026-10-12 | V0 Task 13 settings | sí: empresa y políticas, `8fea1af` | cabecera pública sin RFC; anticipo parcial no pasa de 100% (R8) | `pnpm test:db -- settings` 25 passed | — | — |
+| 2026-10-12 | V0 Task 14 venues | sí: alta, alcance, archivo, `954b3c6` | anticipo del salón con los mismos topes (R9) | `pnpm test:db -- venues` 29 passed | — | archivar dos veces no es NotFound |
 
 ### Plantilla (copiar al cerrar)
 

@@ -1,0 +1,29 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { isRole } from '@/lib/authz'
+import { requireCtx } from '@/lib/authz/server'
+import { ok, toResult, type Result } from '@/lib/result'
+import { authAccess } from '@/modules/auth-access/service'
+
+export async function createUserAction(
+  _prev: Result<{ id: string }> | null,
+  fd: FormData,
+): Promise<Result<{ id: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const role = String(fd.get('role') ?? 'SELLER')
+    const r = await authAccess.createUser(ctx, {
+      email: String(fd.get('email') ?? ''),
+      name: String(fd.get('name') ?? ''),
+      password: String(fd.get('password') ?? ''),
+      role: isRole(role) ? role : 'SELLER',
+      venueIds: fd.getAll('venueIds').map(String),
+      defaultCommissionBps: 0,
+    })
+    revalidatePath('/configuracion/equipo')
+    return ok(r)
+  } catch (e) {
+    return toResult(e)
+  }
+}
