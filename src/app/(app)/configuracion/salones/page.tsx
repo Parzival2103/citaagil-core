@@ -1,21 +1,21 @@
 import { Suspense } from 'react'
-import { authorize } from '@/lib/authz'
+import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { venuesQueries } from '@/modules/venues/queries'
+import { ArchiveVenueButton } from './archive-venue-button'
 import { VenueForm } from './venue-form'
-import { archiveVenueFormAction } from './actions'
 
-export default function VenuesPage() {
+export default async function VenuesPage() {
+  const ctx = await requireCtx()
+  authorize(ctx, 'venue.manage')
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <VenuesSettings />
+      <VenuesSettings ctx={ctx} />
     </Suspense>
   )
 }
 
-async function VenuesSettings() {
-  const ctx = await requireCtx()
-  authorize(ctx, 'venue.manage')
+async function VenuesSettings({ ctx }: { ctx: Ctx }) {
   const venues = await venuesQueries.listForCtx(ctx)
   return (
     <section className="grid max-w-xl gap-6">
@@ -35,9 +35,7 @@ async function VenuesSettings() {
                   : 'Horario'}{' '}
               · cap. {v.capacity}
             </span>
-            <form action={archiveVenueFormAction.bind(null, v.id)}>
-              <button className="min-h-11 px-3 text-sm text-muted-foreground">Archivar</button>
-            </form>
+            <ArchiveVenueButton id={v.id} />
           </li>
         ))}
       </ul>

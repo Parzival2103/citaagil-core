@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { authorize } from '@/lib/authz'
+import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { authAccessQueries } from '@/modules/auth-access/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -11,17 +11,17 @@ const ROLE_LABEL: Record<string, string> = {
   SELLER: 'Vendedor',
 }
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  const ctx = await requireCtx()
+  authorize(ctx, 'user.manage')
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <TeamSettings />
+      <TeamSettings ctx={ctx} />
     </Suspense>
   )
 }
 
-async function TeamSettings() {
-  const ctx = await requireCtx()
-  authorize(ctx, 'user.manage')
+async function TeamSettings({ ctx }: { ctx: Ctx }) {
   const [users, venues] = await Promise.all([
     authAccessQueries.listUsers(ctx),
     venuesQueries.listForCtx(ctx),

@@ -12,7 +12,11 @@ export class AppError extends Error {
 export class ValidationError extends AppError {
   constructor(message: string, field?: string) { super('VALIDATION', message, 422, field) }
 }
+/** Digest que llega al cliente aunque producción oculte `error.message`. */
+export const FORBIDDEN_DIGEST = 'FORBIDDEN'
+
 export class ForbiddenError extends AppError {
+  readonly digest = FORBIDDEN_DIGEST
   constructor(message = 'No tienes permiso para esta acción') { super('FORBIDDEN', message, 403) }
 }
 export class NotFoundError extends AppError {

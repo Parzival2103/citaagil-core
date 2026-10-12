@@ -1,7 +1,9 @@
 'use client'
 
-export default function AppError({ error }: { error: Error }) {
-  const forbidden = error.message.includes('permiso') || error.message.includes('alcance')
+import { FORBIDDEN_DIGEST } from '@/lib/errors'
+
+export default function AppError({ error }: { error: Error & { digest?: string } }) {
+  const forbidden = error.digest === FORBIDDEN_DIGEST
   return (
     <div role="alert" className="p-6">
       <h2 className="font-semibold">

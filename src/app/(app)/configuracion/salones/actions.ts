@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
-import { ok, toResult, type Result } from '@/lib/result'
+import { formError } from '../../form-error'
+import { ok, type Result } from '@/lib/result'
 import { venuesService } from '@/modules/venues/service'
 
 export async function createVenueAction(
@@ -25,7 +26,7 @@ export async function createVenueAction(
     revalidatePath('/configuracion/salones')
     return ok(r)
   } catch (e) {
-    return toResult(e)
+    return formError(e)
   }
 }
 
@@ -36,11 +37,6 @@ export async function archiveVenueAction(id: string): Promise<Result<null>> {
     revalidatePath('/configuracion/salones')
     return ok(null)
   } catch (e) {
-    return toResult(e)
+    return formError(e)
   }
-}
-
-/** `<form action>` exige `Promise<void>`; el resultado de archivar no se muestra en esta pantalla. */
-export async function archiveVenueFormAction(id: string): Promise<void> {
-  await archiveVenueAction(id)
 }

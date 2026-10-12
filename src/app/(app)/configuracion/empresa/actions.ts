@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
-import { ok, toResult, type Result } from '@/lib/result'
+import { formError } from '../../form-error'
+import { ok, type Result } from '@/lib/result'
 import { settingsService } from '@/modules/settings/service'
 
 export async function updateCompanyAction(
@@ -22,6 +23,6 @@ export async function updateCompanyAction(
     revalidatePath('/configuracion/empresa')
     return ok(null)
   } catch (e) {
-    return toResult(e)
+    return formError(e)
   }
 }

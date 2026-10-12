@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { isRole } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { ok, toResult, type Result } from '@/lib/result'
+import { formError } from '../../form-error'
+import { ok, type Result } from '@/lib/result'
 import { authAccess } from '@/modules/auth-access/service'
 
 export async function createUserAction(
@@ -24,6 +25,6 @@ export async function createUserAction(
     revalidatePath('/configuracion/equipo')
     return ok(r)
   } catch (e) {
-    return toResult(e)
+    return formError(e)
   }
 }

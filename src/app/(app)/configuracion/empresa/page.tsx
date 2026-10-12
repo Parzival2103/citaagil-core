@@ -1,20 +1,20 @@
 import { Suspense } from 'react'
-import { authorize } from '@/lib/authz'
+import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { settingsQueries } from '@/modules/settings/queries'
 import { CompanyForm } from './company-form'
 
-export default function CompanyPage() {
+export default async function CompanyPage() {
+  const ctx = await requireCtx()
+  authorize(ctx, 'settings.manage')
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <CompanySettings />
+      <CompanySettings ctx={ctx} />
     </Suspense>
   )
 }
 
-async function CompanySettings() {
-  const ctx = await requireCtx()
-  authorize(ctx, 'settings.manage')
+async function CompanySettings({ ctx }: { ctx: Ctx }) {
   const company = await settingsQueries.getCompanyPrivate(ctx)
   return (
     <section className="grid max-w-xl gap-4">
