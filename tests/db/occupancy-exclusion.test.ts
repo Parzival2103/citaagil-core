@@ -29,6 +29,25 @@ describe('exclusión de ocupación (CA-2 básico, CA-14 checks)', () => {
     expect(rows[0].n).toBe(1)
   })
 
+  it('ADMIN_BLOCK bloquea un EVENT solapado y al revés', async () => {
+    const v = await withPgClient((c) => createVenue(c))
+    await withPgClient(async (c) => {
+      await insertBlock(c, v, '2026-11-14T08:00Z', '2026-11-14T12:00Z')
+      await expect(c.query(
+        `INSERT INTO occupancies (id, venue_id, period, kind, event_id, created_at)
+         VALUES ('ev-overlap', $1, tstzrange('2026-11-14T10:00Z', '2026-11-14T14:00Z', '[)'), 'EVENT', 'evt-1', now())`,
+        [v],
+      )).rejects.toMatchObject({ code: '23P01' })
+
+      await c.query(
+        `INSERT INTO occupancies (id, venue_id, period, kind, event_id, created_at)
+         VALUES ('ev-free', $1, tstzrange('2026-11-15T08:00Z', '2026-11-15T12:00Z', '[)'), 'EVENT', 'evt-2', now())`,
+        [v],
+      )
+      await expect(insertBlock(c, v, '2026-11-15T10:00Z', '2026-11-15T14:00Z')).rejects.toMatchObject({ code: '23P01' })
+    })
+  })
+
   it('adyacentes [a,b) y [b,c) no chocan; otro salón no choca', async () => {
     const v1 = await withPgClient((c) => createVenue(c, 'A'))
     const v2 = await withPgClient((c) => createVenue(c, 'B'))
