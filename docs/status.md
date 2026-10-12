@@ -13,8 +13,8 @@
 | Plan V0 | en ejecución: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | alcance y puerta visual: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` (plan TDD detallado se escribe tras integrar V0) |
 | Planes V1–V9 | no escritos (regla: un plan Vn después de integrar el predecesor) |
-| Código de aplicación | ausente (`src/`, `package.json`, `prisma/` no existen) |
-| Git | no inicializado (lo hace V0 Task 1) |
+| Código de aplicación | scaffold Next.js en `main` (`245426f`) |
+| Git | inicializado; `main` en `245426f` |
 | `AGENTS.md` y `.cursor/rules/citaagil.mdc` | creados (V0 Task 21 solo actualizará comandos y README) |
 
 Nada de lo anterior está **verificado** en runtime: no hay `pnpm`, tests ni servidor.
@@ -31,9 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 1** — inicializar repositorio y scaffold Next.js con versiones exactas. El usuario pidió ejecutar el plan el 2026-10-12.
-
-No construir propuestas visuales (V0.5) en esta entrega.
+**V0 Task 2** — Docker Compose de desarrollo y Vitest (`unit` / `db`).
 
 Contraste con el árbol (2026-10-12): existen solo `AGENTS.md`, `.cursor/rules/citaagil.mdc`, `docs/**`. Coherente con “sin implementación”.
 
@@ -43,7 +41,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 
 | Fecha | Tarea | Implementado | Verificado | Pruebas ejecutadas | Resultado | Pendientes |
 |---|---|---|---|---|---|---|
-| 2026-10-12 | Protocolo de continuidad + r4 (spec/planes/AGENTS) | docs listados arriba | lectura cruzada spec ↔ planes; sin runtime | ninguna de producto | — | implementación V0; propuestas visuales V0.5 |
+| 2026-10-12 | V0 Task 1 scaffold | sí: Next 16.4, versiones exactas, scripts, `245426f` | sí: `pnpm check:versions`, `pnpm tsc --noEmit` (sin `.next`), `pnpm lint` exit 0 (1 warning de Prettier, plan-mandated) | esos tres comandos, reportados por el ejecutor y aceptados en revisión | warning `import/no-anonymous-default-export` en `prettier.config.mjs` | `pnpm format` rojo por el scaffold; no reescribir docs |
 
 ### Plantilla (copiar al cerrar)
 
