@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
+import { MAX_ABS_CENTS } from '@/lib/money'
 import { settingsQueries } from '@/modules/settings/queries'
 import { settingsService } from '@/modules/settings/service'
 import { truncateAll } from '../helpers/db'
@@ -30,5 +31,22 @@ describe('settings', () => {
     const s = await settingsQueries.getSettings(owner)
     expect(s.depositRuleValue).toBe(500000n); expect(s.holdHours).toBe(24)
     expect(await prisma.auditLog.count({ where: { entity: 'Settings' } })).toBe(1)
+  })
+  it('cabecera pública sin RFC; la fila completa exige settings.manage', async () => {
+    await settingsService.updateCompany(owner, { taxId: 'XAXX010101000' })
+    await expect(settingsQueries.getCompanyPrivate(admin)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect((await settingsQueries.getCompanyPrivate(owner)).taxId).toBe('XAXX010101000')
+    expect(await settingsQueries.getCompany()).not.toHaveProperty('taxId')
+  })
+  it('anticipo parcial: por ciento sobre 100 % o centavos sobre el techo no se guardan', async () => {
+    await expect(settingsService.updateSettings(owner, { depositRuleValue: '20000' })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    expect((await settingsQueries.getSettings(owner)).depositRuleValue).toBe(3000n)
+    await settingsService.updateSettings(owner, { depositRuleType: 'FIXED', depositRuleValue: '500000' })
+    await expect(settingsService.updateSettings(owner, { depositRuleType: 'PERCENT' })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    const kept = await settingsQueries.getSettings(owner)
+    expect(kept.depositRuleType).toBe('FIXED'); expect(kept.depositRuleValue).toBe(500000n)
+    const over = (MAX_ABS_CENTS + 1n).toString()
+    await expect(settingsService.updateSettings(owner, { depositRuleValue: over })).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
+    expect((await settingsQueries.getSettings(owner)).depositRuleValue).toBe(500000n)
   })
 })

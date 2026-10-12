@@ -1,6 +1,7 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { AppError, ValidationError } from '@/lib/errors'
+import { MAX_ABS_CENTS } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { companySchema, settingsSchema, type CompanyInput, type SettingsInput } from './schemas'
 
@@ -41,6 +42,14 @@ export const settingsService = {
     if (!parsed.success) throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', String(parsed.error.issues[0]?.path[0] ?? ''))
     await withTx(async (tx) => {
       const before = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+      const depositRuleType = parsed.data.depositRuleType ?? before.depositRuleType
+      const depositRuleValue = parsed.data.depositRuleValue ?? before.depositRuleValue
+      if (depositRuleType === 'PERCENT' && depositRuleValue > 10_000n) {
+        throw new ValidationError('El porcentaje no puede exceder 100 %', 'depositRuleValue')
+      }
+      if (depositRuleType === 'FIXED' && depositRuleValue > MAX_ABS_CENTS) {
+        throw new ValidationError('Importe fuera de límite', 'depositRuleValue')
+      }
       const after = await tx.settings.update({ where: { id: 1 }, data: definedFields(parsed.data) })
       await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'settings.update', entity: 'Settings', entityId: '1', before, after })
     })
