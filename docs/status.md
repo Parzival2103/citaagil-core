@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución (subagent-driven-development). Siguiente: Task 1.
+**Fase:** V0 en ejecución. Task 2 integrada (`56db792`). Siguiente: Task 3.
 
 | Pieza | Estado |
 |---|---|
@@ -13,8 +13,8 @@
 | Plan V0 | en ejecución: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | alcance y puerta visual: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` (plan TDD detallado se escribe tras integrar V0) |
 | Planes V1–V9 | no escritos (regla: un plan Vn después de integrar el predecesor) |
-| Código de aplicación | scaffold Next.js en `main` (`245426f`) |
-| Git | inicializado; `main` en `245426f` |
+| Código de aplicación | scaffold + harness Vitest/Compose (`56db792`) |
+| Git | `main` en `56db792` |
 | `AGENTS.md` y `.cursor/rules/citaagil.mdc` | creados (V0 Task 21 solo actualizará comandos y README) |
 
 Nada de lo anterior está **verificado** en runtime: no hay `pnpm`, tests ni servidor.
@@ -31,7 +31,9 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 2** — Docker Compose de desarrollo y Vitest (`unit` / `db`).
+**V0 Task 3** — `lib/errors` y `lib/result`.
+
+Nada de producto está verificado en runtime de negocio. `pnpm test` (unit) pasó 1/1 en Task 2. `pnpm test:db` falla a propósito hasta el schema de Task 7. Postgres de desarrollo está arriba en `127.0.0.1:5433`.
 
 Contraste con el árbol (2026-10-12): existen solo `AGENTS.md`, `.cursor/rules/citaagil.mdc`, `docs/**`. Coherente con “sin implementación”.
 
@@ -41,7 +43,8 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 
 | Fecha | Tarea | Implementado | Verificado | Pruebas ejecutadas | Resultado | Pendientes |
 |---|---|---|---|---|---|---|
-| 2026-10-12 | V0 Task 1 scaffold | sí: Next 16.4, versiones exactas, scripts, `245426f` | sí: `pnpm check:versions`, `pnpm tsc --noEmit` (sin `.next`), `pnpm lint` exit 0 (1 warning de Prettier, plan-mandated) | esos tres comandos, reportados por el ejecutor y aceptados en revisión | warning `import/no-anonymous-default-export` en `prettier.config.mjs` | `pnpm format` rojo por el scaffold; no reescribir docs |
+| 2026-10-12 | V0 Task 1 scaffold | sí: Next 16.4, versiones exactas, `245426f` | `check:versions`, `tsc --noEmit` sin `.next`, `lint` exit 0 | esos tres, reportados y aceptados en revisión | warning Prettier en `prettier.config.mjs` (no reescribir) | `pnpm format` rojo |
+| 2026-10-12 | V0 Task 2 Compose + Vitest | sí: compose dev, helpers, humo unit | unit 1/1; `test:db` falla en migrate hasta Task 7 | `pnpm test` exit 0; `pnpm test:db` exit 1 (esperado); Postgres healthy | — | `test:db` verde en Task 7 |
 
 ### Plantilla (copiar al cerrar)
 

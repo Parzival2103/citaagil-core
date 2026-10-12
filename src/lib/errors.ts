@@ -1,0 +1,27 @@
+export class AppError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number = 400,
+    public readonly field?: string,
+  ) {
+    super(message)
+    this.name = new.target.name
+  }
+}
+export class ValidationError extends AppError {
+  constructor(message: string, field?: string) { super('VALIDATION', message, 422, field) }
+}
+export class ForbiddenError extends AppError {
+  constructor(message = 'No tienes permiso para esta acción') { super('FORBIDDEN', message, 403) }
+}
+export class NotFoundError extends AppError {
+  constructor(entity: string) { super('NOT_FOUND', `${entity} no encontrado`, 404) }
+}
+export class ConflictError extends AppError {
+  constructor(code: string, message: string) { super(code, message, 409) }
+}
+export class IdempotencyMismatchError extends ConflictError {
+  constructor() { super('IDEMPOTENCY_MISMATCH', 'La misma clave ya se usó con datos distintos') }
+}
+export function isAppError(e: unknown): e is AppError { return e instanceof AppError }
