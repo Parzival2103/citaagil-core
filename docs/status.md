@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 15 integrada (`11d3d7c`). Siguiente: Task 16.
+**Fase:** V0 en ejecución. Task 16 integrada (`fbc2488`). Siguiente: Task 17.
 
 | Pieza | Estado |
 |---|---|
@@ -31,7 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 16** — worker pg-boss y prueba de rollback.
+**V0 Task 17** — `GET /api/health`.
 
 ## Registro de cierre de tareas
 
@@ -54,6 +54,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 13 settings | sí: empresa y políticas, `8fea1af` | cabecera pública sin RFC; anticipo parcial no pasa de 100% (R8) | `pnpm test:db -- settings` 25 passed | — | — |
 | 2026-10-12 | V0 Task 14 venues | sí: alta, alcance, archivo, `954b3c6` | anticipo del salón con los mismos topes (R9) | `pnpm test:db -- venues` 29 passed | — | archivar dos veces no es NotFound |
 | 2026-10-12 | V0 Task 15 UI mínima | sí: login, shell, configuración, `11d3d7c` | sin sesión, `/inicio` y configuración responden 307 a `/login` (R10) | typecheck, lint, build; curl sin cookie | — | el flujo con sesión de propietario se prueba cuando exista el CLI (Task 18) |
+| 2026-10-12 | V0 Task 16 pg-boss | sí: worker, fromPrisma, latido, `fbc2488` | CA-21: rollback no deja fila ni trabajo; el commit sí | `pnpm test:db -- pgboss` 31 passed; worker arrancó y salió con SIGINT | — | `getBoss` no se reinicia tras `stop` |
 
 ### Plantilla (copiar al cerrar)
 
