@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 5 integrada (`7b4fce1`). Siguiente: Task 6.
+**Fase:** V0 en ejecución. Task 6 integrada (`465c9bd`). Siguiente: Task 7.
 
 | Pieza | Estado |
 |---|---|
@@ -13,11 +13,11 @@
 | Plan V0 | en ejecución: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | alcance y puerta visual: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` (plan TDD detallado se escribe tras integrar V0) |
 | Planes V1–V9 | no escritos (regla: un plan Vn después de integrar el predecesor) |
-| Código de aplicación | scaffold + harness Vitest/Compose (`56db792`) |
-| Git | `main` en `56db792` |
+| Código de aplicación | libs de errores, dinero, tiempo y config; harness Vitest/Compose (`465c9bd`) |
+| Git | `main` en `465c9bd` |
 | `AGENTS.md` y `.cursor/rules/citaagil.mdc` | creados (V0 Task 21 solo actualizará comandos y README) |
 
-Nada de lo anterior está **verificado** en runtime: no hay `pnpm`, tests ni servidor.
+Unitarias de dinero, tiempo y config están verdes. `pnpm test:db` sigue fallando hasta el schema de Task 7. Postgres de desarrollo está en `127.0.0.1:5433`.
 
 ## Bloqueantes
 
@@ -31,11 +31,9 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 6** — `lib/config` y `lib/logger`.
+**V0 Task 7** — Prisma 7, esquema base y migración inicial con exclusión.
 
-Nada de producto está verificado en runtime de negocio. `pnpm test` (unit) pasó 1/1 en Task 2. `pnpm test:db` falla a propósito hasta el schema de Task 7. Postgres de desarrollo está arriba en `127.0.0.1:5433`.
-
-Contraste con el árbol (2026-10-12): existen solo `AGENTS.md`, `.cursor/rules/citaagil.mdc`, `docs/**`. Coherente con “sin implementación”.
+`pnpm test:db` falla a propósito hasta que exista el schema.
 
 ## Registro de cierre de tareas
 
@@ -48,6 +46,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 3 errors + Result | sí: `src/lib/errors.ts`, `src/lib/result.ts`, `165bdd0` | 4 casos del brief en verde tras el rojo por módulo ausente | `pnpm test -- errors` 5 passed (incluye humo) | — | `field` y subclases sin caso propio (el brief no los pide) |
 | 2026-10-12 | V0 Task 4 dinero | sí: `src/lib/money.ts`, `5743b16` | CA-9 dinero; techo `≤ 10^13` inclusive (R3) | `pnpm test -- money` 23 passed | — | el plan pedía rechazar el techo exacto; el spec manda `≤` |
 | 2026-10-12 | V0 Task 5 tiempo | sí: `src/lib/time.ts`, `7b4fce1` | CA-9 tiempo (Tijuana DST, México constante, 23/25 h, 02:30→03:00) | `pnpm test -- time` 35 passed | — | tope de 7 días no tiene assert propio |
+| 2026-10-12 | V0 Task 6 config + logger | sí: `src/lib/config.ts`, `src/lib/logger.ts`, `465c9bd` | parseEnv + redacción de secretos de raíz | `pnpm test -- logger` rojo luego 41 passed | — | R4 amplió las rutas de redacción del brief |
 
 ### Plantilla (copiar al cerrar)
 

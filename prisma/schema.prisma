@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Better Auth (modelos estándar + campos propios) ----------
+model User {
+  id                   String    @id
+  name                 String
+  email                String
+  emailVerified        Boolean   @default(false)
+  image                String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  role                 String    @default("SELLER")
+  phone                String?
+  defaultCommissionBps Int       @default(0)
+  archivedAt           DateTime?
+  sessions             Session[]
+  accounts             Account[]
+  venueAssignments     UserVenueAssignment[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------- Empresa y configuración (una sola fila cada una) ----------
+model Company {
+  id               Int       @id @default(1)
+  name             String
+  legalName        String?   @map("legal_name")
+  taxId            String?   @map("tax_id")
+  address          String?
+  phone            String?
+  email            String?
+  logoPath         String?   @map("logo_path")
+  timeZone         String    @default("America/Tijuana") @map("time_zone")
+  timeZoneLockedAt DateTime? @map("time_zone_locked_at")
+  currency         String    @default("MXN")
+  locale           String    @default("es-MX")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@map("company")
+}
+
+enum DepositRuleType {
+  PERCENT
+  FIXED
+}
+
+model Settings {
+  id                            Int             @id @default(1)
+  holdHours                     Int             @default(48) @map("hold_hours")
+  depositRuleType               DepositRuleType @default(PERCENT) @map("deposit_rule_type")
+  depositRuleValue              BigInt          @default(3000) @map("deposit_rule_value") // bps si PERCENT, centavos si FIXED
+  settlementDaysBefore          Int             @default(7) @map("settlement_days_before")
+  sellerMaxDiscountBps          Int             @default(0) @map("seller_max_discount_bps")
+  reminderLateToleranceMin      Int             @default(15) @map("reminder_late_tolerance_min")
+  appointmentDefaultDurationMin Int             @default(60) @map("appointment_default_duration_min")
+  autoIssueContract             Boolean         @default(false) @map("auto_issue_contract")
+  updatedAt                     DateTime        @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+// ---------- Salones ----------
+enum OccupancyMode {
+  FULL_DAY
+  SHIFTS
+  TIME_RANGE
+}
+
+model Venue {
+  id               String           @id @default(uuid(7))
+  name             String
+  capacity         Int              @default(0)
+  occupancyMode    OccupancyMode    @default(FULL_DAY) @map("occupancy_mode")
+  shifts           Json             @default("[]") // [{ name, start: 'HH:mm', end: 'HH:mm', endsNextDay }]
+  bufferBeforeMin  Int              @default(0) @map("buffer_before_min")
+  bufferAfterMin   Int              @default(0) @map("buffer_after_min")
+  depositRuleType  DepositRuleType? @map("deposit_rule_type")
+  depositRuleValue BigInt?          @map("deposit_rule_value")
+  archivedAt       DateTime?        @map("archived_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  assignments      UserVenueAssignment[]
+  occupancies      Occupancy[]
+
+  @@map("venues")
+}
+
+model UserVenueAssignment {
+  userId    String   @map("user_id")
+  venueId   String   @map("venue_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@id([userId, venueId])
+  @@map("user_venue_assignments")
+}
+
+// ---------- Ocupación (I-01, I-01b, I-02 parcial; FK a events en V2) ----------
+enum OccupancyKind {
+  EVENT
+  ADMIN_BLOCK
+}
+
+model Occupancy {
+  id          String                   @id @default(uuid(7))
+  venueId     String                   @map("venue_id")
+  period      Unsupported("tstzrange")
+  kind        OccupancyKind
+  eventId     String?                  @unique @map("event_id")
+  reason      String?
+  createdById String?                  @map("created_by_id")
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  venue       Venue                    @relation(fields: [venueId], references: [id])
+
+  @@index([venueId])
+  @@map("occupancies")
+}
+
+// ---------- Transversales ----------
+model IdempotencyRecord {
+  id           String   @id @default(uuid(7))
+  scope        String
+  key          String
+  requestHash  String   @map("request_hash")
+  actorId      String?  @map("actor_id")
+  responseJson Json?    @map("response_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@unique([scope, key])
+  @@index([createdAt])
+  @@map("idempotency_records")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7))
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  action     String
+  entity     String
+  entityId   String   @map("entity_id")
+  before     Json?
+  after      Json?
+  reason     String?
+  at         DateTime @default(now())
+
+  @@index([entity, entityId, at])
+  @@map("audit_log")
+}
+
+model WorkerHeartbeat {
+  name      String   @id
+  lastRunAt DateTime @map("last_run_at")
+  lastOk    Boolean  @default(true) @map("last_ok")
+  detail    String?
+
+  @@map("worker_heartbeats")
+}
