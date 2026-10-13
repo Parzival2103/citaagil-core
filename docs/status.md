@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 18 integrada (`40fd9cd`). Siguiente: Task 19.
+**Fase:** V0 en ejecución. Task 19 integrada (`ee6e210`). Siguiente: Task 20.
 
 | Pieza | Estado |
 |---|---|
@@ -31,7 +31,7 @@ Puertas posteriores (no bloquean V0):
 
 ## Siguiente tarea
 
-**V0 Task 19** — Dockerfile, Compose de producción y scripts de instalación vacía.
+**V0 Task 20** — CI en GitHub Actions.
 
 ## Registro de cierre de tareas
 
@@ -57,6 +57,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 16 pg-boss | sí: worker, fromPrisma, latido, `fbc2488` | CA-21: rollback no deja fila ni trabajo; el commit sí | `pnpm test:db -- pgboss` 31 passed; worker arrancó y salió con SIGINT | — | `getBoss` no se reinicia tras `stop` |
 | 2026-10-12 | V0 Task 17 health | sí: `GET /api/health`, `b9f835d` | 200 con latido fresco; 503 si el latido pasa de 300 s | `pnpm test:db -- health` 33 passed | — | rama `down` sin prueba |
 | 2026-10-12 | V0 Task 18 CLI | sí: create-owner, reset-access, verify-restore, `40fd9cd` | CA-22: enlace de un solo uso, sesiones en 0, auditoría `cli:reset-access` | `pnpm test:db -- cli` 37 passed | — | el login en el puerto 3001 choca con el origen de confianza en 3000 |
+| 2026-10-12 | V0 Task 19 imagen y scripts | sí: Dockerfile, install/backup/restore, `ee6e210` | CA-10 parcial: install vacío, backup, restore, verify-restore ok (R11) | `bash scripts/ops/ci-smoke.sh` exit 0; Postgres de dev siguió en 5433 | — | el healthcheck de la imagen trata 503 como sano |
 
 ### Plantilla (copiar al cerrar)
 

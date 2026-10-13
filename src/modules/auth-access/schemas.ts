@@ -2,7 +2,10 @@ import { z } from 'zod'
 import { ROLES } from '@/lib/authz'
 
 export const createUserSchema = z.object({
-  email: z.string().email().transform((s) => s.trim().toLowerCase()),
+  email: z
+    .string()
+    .email()
+    .transform((s) => s.trim().toLowerCase()),
   name: z.string().trim().min(1).max(120),
   password: z.string().min(10).max(128),
   role: z.enum(ROLES),
@@ -12,4 +15,7 @@ export const createUserSchema = z.object({
 })
 /** Entrada de `parse`: los `.default()` hacen opcionales `venueIds` y `defaultCommissionBps`. */
 export type CreateUserInput = z.input<typeof createUserSchema>
-export const setAssignmentsSchema = z.object({ userId: z.string().min(1), venueIds: z.array(z.string().min(1)) })
+export const setAssignmentsSchema = z.object({
+  userId: z.string().min(1),
+  venueIds: z.array(z.string().min(1)),
+})

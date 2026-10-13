@@ -6,7 +6,10 @@ import { isRole, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 
 export async function buildUserCtx(userId: string): Promise<Ctx | null> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, include: { venueAssignments: { select: { venueId: true } } } })
+  const u = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { venueAssignments: { select: { venueId: true } } },
+  })
   if (!u || u.archivedAt || !isRole(u.role)) return null
   return {
     actor: { kind: 'user', id: u.id, role: u.role, name: u.name },

@@ -2,11 +2,19 @@ import type pg from 'pg'
 
 export function createBarrier() {
   let release!: () => void
-  const gate = new Promise<void>((res) => { release = res })
+  const gate = new Promise<void>((res) => {
+    release = res
+  })
   return { arrive: () => gate, release }
 }
 
-export async function insertBlock(c: pg.Client, venueId: string, startIso: string, endIso: string, reason = 'test'): Promise<void> {
+export async function insertBlock(
+  c: pg.Client,
+  venueId: string,
+  startIso: string,
+  endIso: string,
+  reason = 'test',
+): Promise<void> {
   await c.query(
     `INSERT INTO occupancies (id, venue_id, period, kind, reason, created_at)
      VALUES (gen_random_uuid()::text, $1, tstzrange($2::timestamptz, $3::timestamptz, '[)'), 'ADMIN_BLOCK', $4, now())`,

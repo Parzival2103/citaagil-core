@@ -61,12 +61,16 @@ describe('CLI de operación', () => {
     const { url } = await resetAccess({ email: 'p@test.local', operator: 'brandon' })
     const token = new URL(url).searchParams.get('token')!
     expect(url.startsWith('http://localhost:3000/restablecer?token=')).toBe(true)
-    const v = await prisma.verification.findFirstOrThrow({ where: { identifier: { contains: token } } })
+    const v = await prisma.verification.findFirstOrThrow({
+      where: { identifier: { contains: token } },
+    })
     expect(v.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(30 * 60_000 + 5_000)
     expect(v.expiresAt.getTime() - Date.now()).toBeGreaterThan(29 * 60_000)
     await auth.api.resetPassword({ body: { newPassword: 'NuevaContraseña456', token } })
     expect(await prisma.session.count()).toBe(0)
-    await expect(auth.api.resetPassword({ body: { newPassword: 'Otra789Contraseña', token } })).rejects.toThrow()
+    await expect(
+      auth.api.resetPassword({ body: { newPassword: 'Otra789Contraseña', token } }),
+    ).rejects.toThrow()
     expect(
       await prisma.auditLog.count({
         where: { action: 'access.reset-link', actorLabel: 'cli:reset-access (brandon)' },

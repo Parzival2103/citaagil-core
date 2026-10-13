@@ -9,7 +9,12 @@ const TIME_RE = /^(\d{2}):(\d{2})$/
 const MINUTE = 60_000
 
 export function isValidTimeZone(tz: string): boolean {
-  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true } catch { return false }
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
 }
 
 function parseDate(d: LocalDate): [number, number, number] {
@@ -20,7 +25,8 @@ function parseDate(d: LocalDate): [number, number, number] {
 function parseTime(t: LocalTime): [number, number] {
   const m = TIME_RE.exec(t)
   if (!m) throw new ValidationError('Hora inválida (HH:mm)', 'time')
-  const h = Number(m[1]), mi = Number(m[2])
+  const h = Number(m[1]),
+    mi = Number(m[2])
   if (h > 23 || mi > 59) throw new ValidationError('Hora inválida', 'time')
   return [h, mi]
 }
@@ -28,10 +34,19 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 export function instantToLocal(d: Date, timeZone: string): { date: LocalDate; time: LocalTime } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
   }).formatToParts(d)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00'
-  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  }
 }
 
 /** Hora inexistente → primer instante válido posterior; ambigua → primera ocurrencia. */
@@ -43,7 +58,10 @@ export function localToInstant(date: LocalDate, time: LocalTime, timeZone: strin
   const off1 = tzOffset(timeZone, new Date(wallUtc))
   const off2 = tzOffset(timeZone, new Date(wallUtc - off1 * MINUTE))
   const candidates = [...new Set([off1, off2])].map((off) => new Date(wallUtc - off * MINUTE))
-  const valid = candidates.filter((c) => { const l = instantToLocal(c, timeZone); return l.date === date && l.time === time })
+  const valid = candidates.filter((c) => {
+    const l = instantToLocal(c, timeZone)
+    return l.date === date && l.time === time
+  })
   if (valid.length > 0) return new Date(Math.min(...valid.map((v) => v.getTime())))
   // Hueco de DST: buscar el primer minuto posterior cuyo offset ya sea el nuevo.
   let lo = Math.min(...candidates.map((c) => c.getTime()))
@@ -51,7 +69,8 @@ export function localToInstant(date: LocalDate, time: LocalTime, timeZone: strin
   const offAfter = tzOffset(timeZone, new Date(hi))
   while (hi - lo > MINUTE) {
     const mid = lo + Math.floor((hi - lo) / 2 / MINUTE) * MINUTE
-    if (tzOffset(timeZone, new Date(mid)) === offAfter) hi = mid; else lo = mid
+    if (tzOffset(timeZone, new Date(mid)) === offAfter) hi = mid
+    else lo = mid
   }
   return new Date(hi)
 }
@@ -62,7 +81,9 @@ export function addLocalDays(date: LocalDate, n: number): LocalDate {
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`
 }
 
-export function startOfLocalDay(date: LocalDate, timeZone: string): Date { return localToInstant(date, '00:00', timeZone) }
+export function startOfLocalDay(date: LocalDate, timeZone: string): Date {
+  return localToInstant(date, '00:00', timeZone)
+}
 
 export type PeriodInput = {
   mode: 'FULL_DAY' | 'TIME_RANGE'
@@ -84,7 +105,8 @@ export function computePeriod(input: PeriodInput): { start: Date; end: Date } {
     start = startOfLocalDay(input.eventDate, input.timeZone)
     end = startOfLocalDay(addLocalDays(input.eventDate, 1), input.timeZone)
   } else {
-    if (!input.startLocal || !input.endLocal) throw new ValidationError('Horario requerido', 'startLocal')
+    if (!input.startLocal || !input.endLocal)
+      throw new ValidationError('Horario requerido', 'startLocal')
     start = localToInstant(input.eventDate, input.startLocal, input.timeZone)
     const endDate = input.endsNextDay ? addLocalDays(input.eventDate, 1) : input.eventDate
     end = localToInstant(endDate, input.endLocal, input.timeZone)
@@ -92,7 +114,9 @@ export function computePeriod(input: PeriodInput): { start: Date; end: Date } {
   start = new Date(start.getTime() - input.bufferBeforeMin * MINUTE)
   end = new Date(end.getTime() + input.bufferAfterMin * MINUTE)
   const minutes = (end.getTime() - start.getTime()) / MINUTE
-  if (minutes < MIN_DURATION_MIN) throw new ValidationError('El fin debe ser posterior al inicio (mínimo 15 min)', 'endLocal')
-  if (minutes > MAX_DURATION_MIN) throw new ValidationError('La ocupación no puede exceder 7 días', 'endLocal')
+  if (minutes < MIN_DURATION_MIN)
+    throw new ValidationError('El fin debe ser posterior al inicio (mínimo 15 min)', 'endLocal')
+  if (minutes > MAX_DURATION_MIN)
+    throw new ValidationError('La ocupación no puede exceder 7 días', 'endLocal')
   return { start, end }
 }

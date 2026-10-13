@@ -21,6 +21,9 @@ export async function GET() {
       { status: degraded ? 503 : 200 },
     )
   } catch {
-    return NextResponse.json({ status: 'down', version: env.APP_VERSION, db: 'error' }, { status: 503 })
+    return NextResponse.json(
+      { status: 'down', version: env.APP_VERSION, db: 'error' },
+      { status: 503 },
+    )
   }
 }

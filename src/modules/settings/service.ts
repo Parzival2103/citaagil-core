@@ -17,29 +17,54 @@ function definedFields<T extends object>(input: T): { [K in keyof T]?: Exclude<T
 
 export const settingsService = {
   async ensureDefaults(): Promise<void> {
-    await prisma.company.upsert({ where: { id: 1 }, update: {}, create: { id: 1, name: 'Mi empresa' } })
+    await prisma.company.upsert({
+      where: { id: 1 },
+      update: {},
+      create: { id: 1, name: 'Mi empresa' },
+    })
     await prisma.settings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } })
   },
 
   async updateCompany(ctx: Ctx, raw: CompanyInput): Promise<void> {
     authorize(ctx, 'settings.manage')
     const parsed = companySchema.safeParse(raw)
-    if (!parsed.success) throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', String(parsed.error.issues[0]?.path[0] ?? ''))
+    if (!parsed.success)
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? 'Datos inválidos',
+        String(parsed.error.issues[0]?.path[0] ?? ''),
+      )
     const input = parsed.data
     await withTx(async (tx) => {
       const before = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
       if (input.timeZone && input.timeZone !== before.timeZone && before.timeZoneLockedAt) {
-        throw new AppError('TIMEZONE_LOCKED', 'La zona horaria quedó fija al crear la primera reserva', 409, 'timeZone')
+        throw new AppError(
+          'TIMEZONE_LOCKED',
+          'La zona horaria quedó fija al crear la primera reserva',
+          409,
+          'timeZone',
+        )
       }
       const after = await tx.company.update({ where: { id: 1 }, data: definedFields(input) })
-      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'company.update', entity: 'Company', entityId: '1', before, after })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'company.update',
+        entity: 'Company',
+        entityId: '1',
+        before,
+        after,
+      })
     })
   },
 
   async updateSettings(ctx: Ctx, raw: SettingsInput): Promise<void> {
     authorize(ctx, 'settings.manage')
     const parsed = settingsSchema.safeParse(raw)
-    if (!parsed.success) throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', String(parsed.error.issues[0]?.path[0] ?? ''))
+    if (!parsed.success)
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? 'Datos inválidos',
+        String(parsed.error.issues[0]?.path[0] ?? ''),
+      )
     await withTx(async (tx) => {
       const before = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
       const depositRuleType = parsed.data.depositRuleType ?? before.depositRuleType
@@ -51,7 +76,15 @@ export const settingsService = {
         throw new ValidationError('Importe fuera de límite', 'depositRuleValue')
       }
       const after = await tx.settings.update({ where: { id: 1 }, data: definedFields(parsed.data) })
-      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'settings.update', entity: 'Settings', entityId: '1', before, after })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'settings.update',
+        entity: 'Settings',
+        entityId: '1',
+        before,
+        after,
+      })
     })
   },
 }

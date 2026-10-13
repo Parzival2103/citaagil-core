@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addLocalDays, computePeriod, instantToLocal, isValidTimeZone, localToInstant } from '@/lib/time'
+import {
+  addLocalDays,
+  computePeriod,
+  instantToLocal,
+  isValidTimeZone,
+  localToInstant,
+} from '@/lib/time'
 
 const TJ = 'America/Tijuana'
 const hours = (a: Date, b: Date) => (b.getTime() - a.getTime()) / 3_600_000
@@ -19,7 +25,9 @@ describe('localToInstant', () => {
     expect(localToInstant('2026-11-01', '01:30', TJ).toISOString()).toBe('2026-11-01T08:30:00.000Z')
   })
   it('Mexico_City sin DST desde 2022', () => {
-    expect(localToInstant('2026-07-15', '10:00', 'America/Mexico_City').toISOString()).toBe('2026-07-15T16:00:00.000Z')
+    expect(localToInstant('2026-07-15', '10:00', 'America/Mexico_City').toISOString()).toBe(
+      '2026-07-15T16:00:00.000Z',
+    )
   })
 })
 
@@ -28,28 +36,74 @@ describe('computePeriod', () => {
   it('FULL_DAY normal dura 24 h y con buffer termina a las 02:00 del día siguiente', () => {
     const p = computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-11-14' })
     expect(hours(p.start, p.end)).toBe(24)
-    const q = computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-11-14', bufferAfterMin: 120 })
+    const q = computePeriod({
+      ...base,
+      mode: 'FULL_DAY',
+      eventDate: '2026-11-14',
+      bufferAfterMin: 120,
+    })
     expect(instantToLocal(q.end, TJ)).toEqual({ date: '2026-11-15', time: '02:00' })
   })
   it('FULL_DAY en cambio de horario dura 23 o 25 h', () => {
-    expect(hours(...Object.values(computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-03-08' })) as [Date, Date])).toBe(23)
-    expect(hours(...Object.values(computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-11-01' })) as [Date, Date])).toBe(25)
+    expect(
+      hours(
+        ...(Object.values(
+          computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-03-08' }),
+        ) as [Date, Date]),
+      ),
+    ).toBe(23)
+    expect(
+      hours(
+        ...(Object.values(
+          computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-11-01' }),
+        ) as [Date, Date]),
+      ),
+    ).toBe(25)
   })
   it('TIME_RANGE 20:00–02:00 cruza medianoche', () => {
-    const p = computePeriod({ ...base, mode: 'TIME_RANGE', eventDate: '2026-11-14', startLocal: '20:00', endLocal: '02:00', endsNextDay: true })
+    const p = computePeriod({
+      ...base,
+      mode: 'TIME_RANGE',
+      eventDate: '2026-11-14',
+      startLocal: '20:00',
+      endLocal: '02:00',
+      endsNextDay: true,
+    })
     expect(hours(p.start, p.end)).toBe(6)
     expect(instantToLocal(p.end, TJ)).toEqual({ date: '2026-11-15', time: '02:00' })
   })
   it('buffers amplían el intervalo', () => {
-    const p = computePeriod({ ...base, mode: 'TIME_RANGE', eventDate: '2026-11-14', startLocal: '20:00', endLocal: '23:00', bufferBeforeMin: 60, bufferAfterMin: 30 })
-    expect(instantToLocal(p.start, TJ).time).toBe('19:00'); expect(instantToLocal(p.end, TJ).time).toBe('23:30')
+    const p = computePeriod({
+      ...base,
+      mode: 'TIME_RANGE',
+      eventDate: '2026-11-14',
+      startLocal: '20:00',
+      endLocal: '23:00',
+      bufferBeforeMin: 60,
+      bufferAfterMin: 30,
+    })
+    expect(instantToLocal(p.start, TJ).time).toBe('19:00')
+    expect(instantToLocal(p.end, TJ).time).toBe('23:30')
   })
   it('rechaza fin ≤ inicio sin endsNextDay y duración > 7 días', () => {
-    expect(() => computePeriod({ ...base, mode: 'TIME_RANGE', eventDate: '2026-11-14', startLocal: '20:00', endLocal: '18:00' })).toThrow()
+    expect(() =>
+      computePeriod({
+        ...base,
+        mode: 'TIME_RANGE',
+        eventDate: '2026-11-14',
+        startLocal: '20:00',
+        endLocal: '18:00',
+      }),
+    ).toThrow()
   })
 })
 
 describe('utilidades', () => {
-  it('addLocalDays cruza mes', () => { expect(addLocalDays('2026-01-31', 1)).toBe('2026-02-01') })
-  it('valida zonas', () => { expect(isValidTimeZone(TJ)).toBe(true); expect(isValidTimeZone('Marte/Base')).toBe(false) })
+  it('addLocalDays cruza mes', () => {
+    expect(addLocalDays('2026-01-31', 1)).toBe('2026-02-01')
+  })
+  it('valida zonas', () => {
+    expect(isValidTimeZone(TJ)).toBe(true)
+    expect(isValidTimeZone('Marte/Base')).toBe(false)
+  })
 })

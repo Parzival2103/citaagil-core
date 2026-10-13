@@ -16,9 +16,7 @@ export async function createVenueAction(
       name: String(fd.get('name') ?? ''),
       capacity: Number(fd.get('capacity') ?? 0),
       occupancyMode: String(fd.get('occupancyMode') ?? 'FULL_DAY') as
-        | 'FULL_DAY'
-        | 'SHIFTS'
-        | 'TIME_RANGE',
+        'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE',
       shifts: [],
       bufferBeforeMin: Number(fd.get('bufferBeforeMin') ?? 0),
       bufferAfterMin: Number(fd.get('bufferAfterMin') ?? 0),

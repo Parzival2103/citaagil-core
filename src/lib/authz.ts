@@ -2,7 +2,8 @@ import { ForbiddenError } from './errors'
 
 export const ROLES = ['OWNER', 'ADMIN', 'SELLER'] as const
 export type Role = (typeof ROLES)[number]
-export const isRole = (x: unknown): x is Role => typeof x === 'string' && (ROLES as readonly string[]).includes(x)
+export const isRole = (x: unknown): x is Role =>
+  typeof x === 'string' && (ROLES as readonly string[]).includes(x)
 
 export type Actor =
   | { kind: 'user'; id: string; role: Role; name: string }
@@ -10,22 +11,89 @@ export type Actor =
 export type Ctx = { actor: Actor; venueIds: 'ALL' | string[] }
 
 export type Action =
-  | 'settings.manage' | 'venue.manage' | 'user.manage' | 'catalog.manage' | 'template.manage' | 'audit.read'
-  | 'venue.read' | 'venue.block'
-  | 'customer.write' | 'customer.archive'
-  | 'event.write' | 'event.hold' | 'event.manage' | 'event.price.free' | 'event.price.catalog'
-  | 'payment.register' | 'payment.reverse' | 'refund.manage'
-  | 'commission.read.own' | 'commission.manage' | 'commission.pay'
-  | 'expense.venue' | 'expense.general'
-  | 'document.issue' | 'document.reissue'
-  | 'report.read' | 'message.manage'
-  | 'system.expireHold' | 'system.completeEvent' | 'system.sendMessage' | 'system.pollMessage' | 'system.renderDocument' | 'system.cleanup'
-  | 'system.createOwner' | 'system.resetAccess' | 'system.verifyRestore' | 'system.postRestore'
+  | 'settings.manage'
+  | 'venue.manage'
+  | 'user.manage'
+  | 'catalog.manage'
+  | 'template.manage'
+  | 'audit.read'
+  | 'venue.read'
+  | 'venue.block'
+  | 'customer.write'
+  | 'customer.archive'
+  | 'event.write'
+  | 'event.hold'
+  | 'event.manage'
+  | 'event.price.free'
+  | 'event.price.catalog'
+  | 'payment.register'
+  | 'payment.reverse'
+  | 'refund.manage'
+  | 'commission.read.own'
+  | 'commission.manage'
+  | 'commission.pay'
+  | 'expense.venue'
+  | 'expense.general'
+  | 'document.issue'
+  | 'document.reissue'
+  | 'report.read'
+  | 'message.manage'
+  | 'system.expireHold'
+  | 'system.completeEvent'
+  | 'system.sendMessage'
+  | 'system.pollMessage'
+  | 'system.renderDocument'
+  | 'system.cleanup'
+  | 'system.createOwner'
+  | 'system.resetAccess'
+  | 'system.verifyRestore'
+  | 'system.postRestore'
 
-const OWNER_ONLY: Action[] = ['settings.manage', 'venue.manage', 'user.manage', 'catalog.manage', 'template.manage', 'audit.read', 'commission.pay', 'expense.general']
-const ADMIN_PLUS: Action[] = ['venue.block', 'customer.archive', 'event.manage', 'event.price.free', 'payment.reverse', 'refund.manage', 'commission.manage', 'expense.venue', 'document.reissue', 'report.read', 'message.manage']
-const SELLER_PLUS: Action[] = ['venue.read', 'customer.write', 'event.write', 'event.hold', 'event.price.catalog', 'payment.register', 'commission.read.own', 'document.issue']
-const SYSTEM: Action[] = ['system.expireHold', 'system.completeEvent', 'system.sendMessage', 'system.pollMessage', 'system.renderDocument', 'system.cleanup', 'system.createOwner', 'system.resetAccess', 'system.verifyRestore', 'system.postRestore']
+const OWNER_ONLY: Action[] = [
+  'settings.manage',
+  'venue.manage',
+  'user.manage',
+  'catalog.manage',
+  'template.manage',
+  'audit.read',
+  'commission.pay',
+  'expense.general',
+]
+const ADMIN_PLUS: Action[] = [
+  'venue.block',
+  'customer.archive',
+  'event.manage',
+  'event.price.free',
+  'payment.reverse',
+  'refund.manage',
+  'commission.manage',
+  'expense.venue',
+  'document.reissue',
+  'report.read',
+  'message.manage',
+]
+const SELLER_PLUS: Action[] = [
+  'venue.read',
+  'customer.write',
+  'event.write',
+  'event.hold',
+  'event.price.catalog',
+  'payment.register',
+  'commission.read.own',
+  'document.issue',
+]
+const SYSTEM: Action[] = [
+  'system.expireHold',
+  'system.completeEvent',
+  'system.sendMessage',
+  'system.pollMessage',
+  'system.renderDocument',
+  'system.cleanup',
+  'system.createOwner',
+  'system.resetAccess',
+  'system.verifyRestore',
+  'system.postRestore',
+]
 
 const MATRIX: Record<Role, ReadonlySet<Action>> = {
   OWNER: new Set([...OWNER_ONLY, ...ADMIN_PLUS, ...SELLER_PLUS]),
@@ -47,7 +115,8 @@ export function inScope(ctx: Ctx, venueId: string | null): boolean {
 
 export function authorize(ctx: Ctx, action: Action, venueId?: string | null): void {
   if (!can(ctx, action)) throw new ForbiddenError()
-  if (venueId !== undefined && !inScope(ctx, venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
+  if (venueId !== undefined && !inScope(ctx, venueId))
+    throw new ForbiddenError('Este salón está fuera de tu alcance')
 }
 
 export function scopeFilter(ctx: Ctx): { venueId?: { in: string[] } } {
@@ -59,9 +128,17 @@ export function visibleVenueIds(ctx: Ctx, all: string[]): string[] {
 }
 
 export function systemCtx(name: string, operator?: string): Ctx {
-  return { actor: operator ? { kind: 'system', name, operator } : { kind: 'system', name }, venueIds: 'ALL' }
+  return {
+    actor: operator ? { kind: 'system', name, operator } : { kind: 'system', name },
+    venueIds: 'ALL',
+  }
 }
 
-export const actorId = (ctx: Ctx): string | null => (ctx.actor.kind === 'user' ? ctx.actor.id : null)
+export const actorId = (ctx: Ctx): string | null =>
+  ctx.actor.kind === 'user' ? ctx.actor.id : null
 export const actorLabel = (ctx: Ctx): string =>
-  ctx.actor.kind === 'user' ? `user:${ctx.actor.id}` : ctx.actor.operator ? `${ctx.actor.name} (${ctx.actor.operator})` : ctx.actor.name
+  ctx.actor.kind === 'user'
+    ? `user:${ctx.actor.id}`
+    : ctx.actor.operator
+      ? `${ctx.actor.name} (${ctx.actor.operator})`
+      : ctx.actor.name

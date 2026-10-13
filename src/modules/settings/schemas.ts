@@ -13,15 +13,31 @@ export const companySchema = z.object({
 })
 export type CompanyInput = z.infer<typeof companySchema>
 
-const centsOrBps = z.string().regex(/^\d+$/, 'Debe ser un entero').transform((s) => BigInt(s))
-export const settingsSchema = z.object({
-  holdHours: z.number().int().min(1).max(24 * 30).optional(),
-  depositRuleType: z.enum(['PERCENT', 'FIXED']).optional(),
-  depositRuleValue: centsOrBps.optional(),
-  settlementDaysBefore: z.number().int().min(0).max(365).optional(),
-  sellerMaxDiscountBps: z.number().int().min(0).max(10_000).optional(),
-  reminderLateToleranceMin: z.number().int().min(0).max(240).optional(),
-  appointmentDefaultDurationMin: z.number().int().min(15).max(480).optional(),
-  autoIssueContract: z.boolean().optional(),
-}).refine((s) => s.depositRuleType !== 'PERCENT' || s.depositRuleValue === undefined || s.depositRuleValue <= 10_000n, { message: 'El porcentaje no puede exceder 100 %', path: ['depositRuleValue'] })
+const centsOrBps = z
+  .string()
+  .regex(/^\d+$/, 'Debe ser un entero')
+  .transform((s) => BigInt(s))
+export const settingsSchema = z
+  .object({
+    holdHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 30)
+      .optional(),
+    depositRuleType: z.enum(['PERCENT', 'FIXED']).optional(),
+    depositRuleValue: centsOrBps.optional(),
+    settlementDaysBefore: z.number().int().min(0).max(365).optional(),
+    sellerMaxDiscountBps: z.number().int().min(0).max(10_000).optional(),
+    reminderLateToleranceMin: z.number().int().min(0).max(240).optional(),
+    appointmentDefaultDurationMin: z.number().int().min(15).max(480).optional(),
+    autoIssueContract: z.boolean().optional(),
+  })
+  .refine(
+    (s) =>
+      s.depositRuleType !== 'PERCENT' ||
+      s.depositRuleValue === undefined ||
+      s.depositRuleValue <= 10_000n,
+    { message: 'El porcentaje no puede exceder 100 %', path: ['depositRuleValue'] },
+  )
 export type SettingsInput = z.input<typeof settingsSchema>

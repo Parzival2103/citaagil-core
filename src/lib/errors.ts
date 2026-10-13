@@ -10,22 +10,34 @@ export class AppError extends Error {
   }
 }
 export class ValidationError extends AppError {
-  constructor(message: string, field?: string) { super('VALIDATION', message, 422, field) }
+  constructor(message: string, field?: string) {
+    super('VALIDATION', message, 422, field)
+  }
 }
 /** Digest que llega al cliente aunque producción oculte `error.message`. */
 export const FORBIDDEN_DIGEST = 'FORBIDDEN'
 
 export class ForbiddenError extends AppError {
   readonly digest = FORBIDDEN_DIGEST
-  constructor(message = 'No tienes permiso para esta acción') { super('FORBIDDEN', message, 403) }
+  constructor(message = 'No tienes permiso para esta acción') {
+    super('FORBIDDEN', message, 403)
+  }
 }
 export class NotFoundError extends AppError {
-  constructor(entity: string) { super('NOT_FOUND', `${entity} no encontrado`, 404) }
+  constructor(entity: string) {
+    super('NOT_FOUND', `${entity} no encontrado`, 404)
+  }
 }
 export class ConflictError extends AppError {
-  constructor(code: string, message: string) { super(code, message, 409) }
+  constructor(code: string, message: string) {
+    super(code, message, 409)
+  }
 }
 export class IdempotencyMismatchError extends ConflictError {
-  constructor() { super('IDEMPOTENCY_MISMATCH', 'La misma clave ya se usó con datos distintos') }
+  constructor() {
+    super('IDEMPOTENCY_MISMATCH', 'La misma clave ya se usó con datos distintos')
+  }
 }
-export function isAppError(e: unknown): e is AppError { return e instanceof AppError }
+export function isAppError(e: unknown): e is AppError {
+  return e instanceof AppError
+}

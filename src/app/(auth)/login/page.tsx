@@ -5,7 +5,9 @@ import { LoginForm } from './login-form'
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-sm p-6 text-muted-foreground">Cargando…</main>}>
+    <Suspense
+      fallback={<main className="mx-auto max-w-sm p-6 text-muted-foreground">Cargando…</main>}
+    >
       <LoginGate />
     </Suspense>
   )

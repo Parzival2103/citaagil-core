@@ -1,0 +1,65 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
+env:
+  BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
+  BETTER_AUTH_URL: http://localhost:3000
+  APP_URL: http://localhost:3000
+  APP_MODE: dev
+  FILES_DIR: ./files
+  WHATSAPP_PROVIDER: fake
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 12.11.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:versions
+      - run: pnpm prisma generate
+      - run: pnpm lint
+      - run: pnpm tsc --noEmit
+      - run: pnpm format
+      - run: pnpm test
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: citaagil, POSTGRES_PASSWORD: citaagil, POSTGRES_DB: citaagil_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U citaagil" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://citaagil:citaagil@localhost:5432/citaagil_test
+      TEST_DATABASE_URL: postgresql://citaagil:citaagil@localhost:5432/citaagil_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 12.11.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma generate
+      - run: pnpm test:db
+  build:
+    runs-on: ubuntu-latest
+    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 12.11.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+  ops-smoke:
+    if: github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'ops')
+    runs-on: ubuntu-latest
+    needs: [quality, db]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/ops/ci-smoke.sh

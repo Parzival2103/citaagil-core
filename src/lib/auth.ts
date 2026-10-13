@@ -37,8 +37,12 @@ export const auth = betterAuth({
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
   rateLimit: {
     enabled: env.NODE_ENV === 'production',
-    window: 60, max: 30,
-    customRules: { '/sign-in/email': { window: 60, max: 5 }, '/request-password-reset': { window: 300, max: 3 } },
+    window: 60,
+    max: 30,
+    customRules: {
+      '/sign-in/email': { window: 60, max: 5 },
+      '/request-password-reset': { window: 300, max: 3 },
+    },
   },
   advanced: {
     useSecureCookies: env.NODE_ENV === 'production',

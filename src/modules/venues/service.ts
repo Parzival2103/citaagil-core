@@ -7,7 +7,11 @@ import { venueSchema, type VenueInput } from './schemas'
 
 function parse(raw: VenueInput) {
   const r = venueSchema.safeParse(raw)
-  if (!r.success) throw new ValidationError(r.error.issues[0]?.message ?? 'Datos inválidos', String(r.error.issues[0]?.path[0] ?? ''))
+  if (!r.success)
+    throw new ValidationError(
+      r.error.issues[0]?.message ?? 'Datos inválidos',
+      String(r.error.issues[0]?.path[0] ?? ''),
+    )
   return r.data
 }
 
@@ -48,7 +52,14 @@ export const venuesService = {
     assertDeposit(input.depositRuleType ?? null, input.depositRuleValue ?? null)
     return withTx(async (tx) => {
       const v = await tx.venue.create({ data: venueData(input) })
-      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'venue.create', entity: 'Venue', entityId: v.id, after: input })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'venue.create',
+        entity: 'Venue',
+        entityId: v.id,
+        after: input,
+      })
       return { id: v.id }
     })
   },
@@ -58,11 +69,21 @@ export const venuesService = {
     await withTx(async (tx) => {
       const before = await tx.venue.findUnique({ where: { id } })
       if (!before || before.archivedAt) throw new NotFoundError('Salón')
-      const depositRuleType = input.depositRuleType === undefined ? before.depositRuleType : input.depositRuleType
-      const depositRuleValue = input.depositRuleValue === undefined ? before.depositRuleValue : input.depositRuleValue
+      const depositRuleType =
+        input.depositRuleType === undefined ? before.depositRuleType : input.depositRuleType
+      const depositRuleValue =
+        input.depositRuleValue === undefined ? before.depositRuleValue : input.depositRuleValue
       assertDeposit(depositRuleType, depositRuleValue)
       await tx.venue.update({ where: { id }, data: venueData(input) })
-      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'venue.update', entity: 'Venue', entityId: id, before, after: input })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'venue.update',
+        entity: 'Venue',
+        entityId: id,
+        before,
+        after: input,
+      })
     })
   },
   async archive(ctx: Ctx, id: string): Promise<void> {
@@ -71,7 +92,13 @@ export const venuesService = {
       const v = await tx.venue.findUnique({ where: { id } })
       if (!v) throw new NotFoundError('Salón')
       await tx.venue.update({ where: { id }, data: { archivedAt: new Date() } })
-      await audit.record(tx, { actorId: actorId(ctx), actorLabel: actorLabel(ctx), action: 'venue.archive', entity: 'Venue', entityId: id })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'venue.archive',
+        entity: 'Venue',
+        entityId: id,
+      })
     })
   },
 }

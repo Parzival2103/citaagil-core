@@ -6,7 +6,10 @@ export const venuesQueries = {
   listForCtx(ctx: Ctx) {
     authorize(ctx, 'venue.read')
     const scope = scopeFilter(ctx)
-    return prisma.venue.findMany({ where: { archivedAt: null, ...(scope.venueId ? { id: scope.venueId } : {}) }, orderBy: { name: 'asc' } })
+    return prisma.venue.findMany({
+      where: { archivedAt: null, ...(scope.venueId ? { id: scope.venueId } : {}) },
+      orderBy: { name: 'asc' },
+    })
   },
   async getInScope(ctx: Ctx, id: string) {
     authorize(ctx, 'venue.read')

@@ -8,7 +8,11 @@ export const fail = (error: ResultError): Result<never> => ({ ok: false, error }
 
 export function toResult(e: unknown): Result<never> {
   if (isAppError(e)) {
-    return fail(e.field ? { code: e.code, message: e.message, field: e.field } : { code: e.code, message: e.message })
+    return fail(
+      e.field
+        ? { code: e.code, message: e.message, field: e.field }
+        : { code: e.code, message: e.message },
+    )
   }
   return fail({ code: 'INTERNAL', message: 'Ocurrió un error inesperado' })
 }

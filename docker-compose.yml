@@ -2,24 +2,24 @@ name: citaagil
 services:
   postgres:
     image: postgres:16
-    profiles: ["dev"]
+    profiles: ['dev']
     environment:
       POSTGRES_USER: citaagil
       POSTGRES_PASSWORD: citaagil
       POSTGRES_DB: citaagil_dev
     ports:
-      - "127.0.0.1:5433:5432"
+      - '127.0.0.1:5433:5432'
     volumes:
       - pgdata_dev:/var/lib/postgresql/data
       - ./scripts/db/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U citaagil -d citaagil_dev"]
+      test: ['CMD-SHELL', 'pg_isready -U citaagil -d citaagil_dev']
       interval: 3s
       timeout: 3s
       retries: 20
   db:
     image: postgres:16
-    profiles: ["prod"]
+    profiles: ['prod']
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-citaagil}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-citaagil}
@@ -27,26 +27,26 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-citaagil} -d ${POSTGRES_DB:-citaagil}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-citaagil} -d ${POSTGRES_DB:-citaagil}']
       interval: 5s
       timeout: 3s
       retries: 30
   web:
     image: ${CITAAGIL_IMAGE:-citaagil:dev}
-    profiles: ["prod"]
+    profiles: ['prod']
     env_file: .env
     depends_on:
       db: { condition: service_healthy }
     ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
     volumes:
       - files:/app/files
     restart: unless-stopped
   worker:
     image: ${CITAAGIL_IMAGE:-citaagil:dev}
-    profiles: ["prod"]
+    profiles: ['prod']
     env_file: .env
-    command: ["pnpm", "worker"]
+    command: ['pnpm', 'worker']
     depends_on:
       db: { condition: service_healthy }
     volumes:

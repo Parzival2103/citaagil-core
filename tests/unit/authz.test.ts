@@ -4,26 +4,39 @@ import { ForbiddenError } from '@/lib/errors'
 
 const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
 const admin: Ctx = { actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' }, venueIds: ['v1'] }
-const seller: Ctx = { actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' }, venueIds: ['v1'] }
+const seller: Ctx = {
+  actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
+  venueIds: ['v1'],
+}
 
 describe('authz', () => {
   it('rol define acciones', () => {
-    expect(can(owner, 'settings.manage')).toBe(true); expect(can(admin, 'settings.manage')).toBe(false)
-    expect(can(admin, 'venue.block')).toBe(true); expect(can(seller, 'venue.block')).toBe(false)
+    expect(can(owner, 'settings.manage')).toBe(true)
+    expect(can(admin, 'settings.manage')).toBe(false)
+    expect(can(admin, 'venue.block')).toBe(true)
+    expect(can(seller, 'venue.block')).toBe(false)
     expect(can(seller, 'customer.write')).toBe(true)
   })
   it('alcance define salones', () => {
-    expect(inScope(owner, 'v9')).toBe(true); expect(inScope(admin, 'v1')).toBe(true); expect(inScope(admin, 'v2')).toBe(false)
-    expect(inScope(admin, null)).toBe(false); expect(inScope(owner, null)).toBe(true)   // null = ámbito global (gastos generales)
+    expect(inScope(owner, 'v9')).toBe(true)
+    expect(inScope(admin, 'v1')).toBe(true)
+    expect(inScope(admin, 'v2')).toBe(false)
+    expect(inScope(admin, null)).toBe(false)
+    expect(inScope(owner, null)).toBe(true) // null = ámbito global (gastos generales)
   })
   it('authorize lanza Forbidden', () => {
     expect(() => authorize(admin, 'venue.block', 'v2')).toThrow(ForbiddenError)
     expect(() => authorize(seller, 'venue.block', 'v1')).toThrow(ForbiddenError)
     expect(() => authorize(admin, 'venue.block', 'v1')).not.toThrow()
   })
-  it('scopeFilter', () => { expect(scopeFilter(owner)).toEqual({}); expect(scopeFilter(admin)).toEqual({ venueId: { in: ['v1'] } }) })
+  it('scopeFilter', () => {
+    expect(scopeFilter(owner)).toEqual({})
+    expect(scopeFilter(admin)).toEqual({ venueId: { in: ['v1'] } })
+  })
   it('actor de sistema solo acciones enumeradas', () => {
     const sys = systemCtx('worker:holds.expire')
-    expect(can(sys, 'system.expireHold')).toBe(true); expect(can(sys, 'payment.register')).toBe(false); expect(inScope(sys, 'v7')).toBe(true)
+    expect(can(sys, 'system.expireHold')).toBe(true)
+    expect(can(sys, 'payment.register')).toBe(false)
+    expect(inScope(sys, 'v7')).toBe(true)
   })
 })

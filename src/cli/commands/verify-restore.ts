@@ -26,5 +26,10 @@ export async function verifyRestore(): Promise<{
     problems.push('Faltan filas de empresa/configuración')
   }
   if (counts.user === 0) problems.push('No hay usuarios')
-  return { ok: problems.length === 0, migration: mig?.migration_name ?? 'ninguna', counts, problems }
+  return {
+    ok: problems.length === 0,
+    migration: mig?.migration_name ?? 'ninguna',
+    counts,
+    problems,
+  }
 }

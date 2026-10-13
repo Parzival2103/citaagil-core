@@ -7,7 +7,9 @@ export default function ResetPage({
   searchParams: Promise<{ token?: string; error?: string }>
 }) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-sm p-6 text-muted-foreground">Cargando…</main>}>
+    <Suspense
+      fallback={<main className="mx-auto max-w-sm p-6 text-muted-foreground">Cargando…</main>}
+    >
       <ResetGate searchParams={searchParams} />
     </Suspense>
   )

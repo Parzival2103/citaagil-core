@@ -6,7 +6,10 @@ import { NotFoundError } from '@/lib/errors'
 import { setResetLinkHandler } from '@/lib/reset-link-sink'
 import { audit } from '@/modules/audit/service'
 
-export async function resetAccess(p: { email: string; operator: string }): Promise<{ url: string }> {
+export async function resetAccess(p: {
+  email: string
+  operator: string
+}): Promise<{ url: string }> {
   const ctx = systemCtx('cli:reset-access', p.operator)
   const email = p.email.trim().toLowerCase()
   const user = await prisma.user.findUnique({ where: { email } })

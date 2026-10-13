@@ -7,13 +7,19 @@ export function toJsonSafe(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString()
   if (Array.isArray(value)) return value.map(toJsonSafe)
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map((k) => [k, toJsonSafe((value as Record<string, unknown>)[k])]))
+    return Object.fromEntries(
+      Object.keys(value as Record<string, unknown>)
+        .sort()
+        .map((k) => [k, toJsonSafe((value as Record<string, unknown>)[k])]),
+    )
   }
   return value
 }
 
 export function hashRequest(request: unknown): string {
-  return createHash('sha256').update(JSON.stringify(toJsonSafe(request))).digest('hex')
+  return createHash('sha256')
+    .update(JSON.stringify(toJsonSafe(request)))
+    .digest('hex')
 }
 
 export async function withIdempotency<T>(
@@ -28,11 +34,16 @@ export async function withIdempotency<T>(
     ON CONFLICT (scope, key) DO NOTHING
     RETURNING id`
   if (inserted.length === 0) {
-    const existing = await tx.idempotencyRecord.findUniqueOrThrow({ where: { scope_key: { scope: p.scope, key: p.key } } })
+    const existing = await tx.idempotencyRecord.findUniqueOrThrow({
+      where: { scope_key: { scope: p.scope, key: p.key } },
+    })
     if (existing.requestHash !== requestHash) throw new IdempotencyMismatchError()
     return { replayed: true, data: existing.responseJson as T }
   }
   const data = await run()
-  await tx.idempotencyRecord.update({ where: { id: inserted[0]!.id }, data: { responseJson: toJsonSafe(data) as object } })
+  await tx.idempotencyRecord.update({
+    where: { id: inserted[0]!.id },
+    data: { responseJson: toJsonSafe(data) as object },
+  })
   return { replayed: false, data }
 }

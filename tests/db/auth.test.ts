@@ -12,10 +12,17 @@ describe('Better Auth', () => {
   it('crea usuario desde servidor y rechaza registro público por HTTP', async () => {
     const r = await auth.api.signUpEmail({ body: creds })
     expect(r.user.email).toBe(creds.email)
-    const res = await auth.handler(new Request('http://localhost:3000/api/auth/sign-up/email', {
-      method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
-      body: JSON.stringify({ email: 'otro@test.local', password: 'ContraseñaLarga123', name: 'Otro' }),
-    }))
+    const res = await auth.handler(
+      new Request('http://localhost:3000/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({
+          email: 'otro@test.local',
+          password: 'ContraseñaLarga123',
+          name: 'Otro',
+        }),
+      }),
+    )
     expect(res.status).toBe(403)
     expect(await prisma.user.count()).toBe(1)
   })
@@ -26,16 +33,24 @@ describe('Better Auth', () => {
     expect(await prisma.session.count()).toBe(1)
 
     let captured = ''
-    setResetLinkHandler(async (_email, url) => { captured = url })
-    await auth.api.requestPasswordReset({ body: { email: creds.email, redirectTo: 'http://localhost:3000/restablecer' } })
+    setResetLinkHandler(async (_email, url) => {
+      captured = url
+    })
+    await auth.api.requestPasswordReset({
+      body: { email: creds.email, redirectTo: 'http://localhost:3000/restablecer' },
+    })
     setResetLinkHandler(null)
     const token = new URL(captured).searchParams.get('token')!
     expect(token).toBeTruthy()
 
     await auth.api.resetPassword({ body: { newPassword: 'OtraContraseña456', token } })
     expect(await prisma.session.count()).toBe(0)
-    await expect(auth.api.resetPassword({ body: { newPassword: 'TerceraContraseña789', token } })).rejects.toThrow()
-    const ok = await auth.api.signInEmail({ body: { email: creds.email, password: 'OtraContraseña456' } })
+    await expect(
+      auth.api.resetPassword({ body: { newPassword: 'TerceraContraseña789', token } }),
+    ).rejects.toThrow()
+    const ok = await auth.api.signInEmail({
+      body: { email: creds.email, password: 'OtraContraseña456' },
+    })
     expect(ok.user.email).toBe(creds.email)
   })
 })
