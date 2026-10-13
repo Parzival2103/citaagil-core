@@ -20,13 +20,13 @@ export function AgendaList({ items, note }: { items: AgendaItem[]; note: string 
           <li key={item.id} className="border-t border-border">
             <Link
               href={item.href}
-              className="grid min-h-11 grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="grid min-h-11 grid-cols-[10.5rem_minmax(0,1fr)] items-center gap-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="text-3xl leading-none">
                 {item.showDate ? (
                   <>
                     <span className="block font-semibold tabular-nums">{item.day}</span>
-                    <span className="mt-1 block text-xs font-semibold text-muted-foreground">
+                    <span className="mt-1 block font-semibold whitespace-nowrap text-muted-foreground">
                       {item.weekday} {item.month}
                     </span>
                   </>
