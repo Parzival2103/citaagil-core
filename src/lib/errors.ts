@@ -38,6 +38,11 @@ export class IdempotencyMismatchError extends ConflictError {
     super('IDEMPOTENCY_MISMATCH', 'La misma clave ya se usó con datos distintos')
   }
 }
+export class ContrastError extends AppError {
+  constructor(message = 'Ese color no se puede leer sobre el fondo') {
+    super('CONTRAST_UNSAFE', message, 422, 'primaryColor')
+  }
+}
 export function isAppError(e: unknown): e is AppError {
   return e instanceof AppError
 }
