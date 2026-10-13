@@ -10,6 +10,7 @@ export const instant = false
 const NAV = [
   { href: '/inicio', label: 'Inicio' },
   { href: '/configuracion/empresa', label: 'Empresa' },
+  { href: '/configuracion/apariencia', label: 'Apariencia' },
   { href: '/configuracion/salones', label: 'Salones' },
   { href: '/configuracion/equipo', label: 'Equipo' },
 ]
@@ -38,7 +39,11 @@ async function CompanyHeader() {
 
 function AppNav({ ctx }: { ctx: Ctx }) {
   const isOwner = ctx.actor.kind === 'user' && ctx.actor.role === 'OWNER'
-  const items = isOwner ? NAV : NAV.slice(0, 1)
+  const items = NAV.filter((item) => {
+    if (item.href === '/configuracion/apariencia') return isOwner
+    if (item.href === '/inicio') return true
+    return isOwner
+  })
   return (
     <nav
       aria-label="Principal"
