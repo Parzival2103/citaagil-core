@@ -1,0 +1,31 @@
+import { deriveBrand } from './contrast'
+import { DEFAULT_PRIMARY, PRODUCT_DARK, PRODUCT_LIGHT, type MenuScheme } from './tokens'
+
+export { DEFAULT_PRIMARY }
+export type { MenuScheme }
+
+export function themeStyle(input: { scheme: MenuScheme; primary: string }): Record<string, string> {
+  const palette = input.scheme === 'LIGHT' ? PRODUCT_LIGHT : PRODUCT_DARK
+  const brand = deriveBrand(input.primary, input.scheme)
+  return {
+    '--background': palette.background,
+    '--foreground': palette.foreground,
+    '--card': palette.card,
+    '--primary': brand.primary,
+    '--primary-foreground': brand.primaryForeground,
+    '--muted': palette.muted,
+    '--muted-foreground': palette.mutedForeground,
+    '--border': palette.border,
+    '--success': palette.success,
+    '--warning': palette.warning,
+    '--danger': palette.danger,
+    '--info': palette.info,
+  }
+}
+
+/** `clave:valor;clave:valor` sin espacios, para el atributo `style` de `<html>`. */
+export function themeStyleToString(vars: Record<string, string>): string {
+  return Object.entries(vars)
+    .map(([key, value]) => `${key}:${value}`)
+    .join(';')
+}

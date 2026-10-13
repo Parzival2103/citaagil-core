@@ -1,0 +1,42 @@
+export const DEFAULT_PRIMARY = '#1F4D3A'
+
+export type MenuScheme = 'LIGHT' | 'DARK'
+
+type ProductPalette = {
+  background: string
+  foreground: string
+  card: string
+  muted: string
+  mutedForeground: string
+  border: string
+  success: string
+  warning: string
+  danger: string
+  info: string
+}
+
+export const PRODUCT_LIGHT: ProductPalette = {
+  background: '#EEF1F4',
+  foreground: '#1B2430',
+  card: '#F8F9FB',
+  muted: '#E2E7EC',
+  mutedForeground: '#4E5966',
+  border: '#D5DCE3',
+  success: '#145C38',
+  warning: '#6E4A12',
+  danger: '#8C2F2F',
+  info: '#1E3A5F',
+}
+
+export const PRODUCT_DARK: ProductPalette = {
+  background: '#14181E',
+  foreground: '#E8EDF2',
+  card: '#1C222B',
+  muted: '#2A313B',
+  mutedForeground: '#B7C0CA',
+  border: '#343D49',
+  success: '#8FCBB0',
+  warning: '#E2C48A',
+  danger: '#F0B4B0',
+  info: '#B9D0EA',
+}
