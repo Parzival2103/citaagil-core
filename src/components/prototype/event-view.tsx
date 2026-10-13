@@ -331,28 +331,32 @@ function Data({ event }: { event: ProtoEvent }) {
   )
 }
 
-function Documents({
-  failedContract,
-  payments,
-}: {
-  failedContract: boolean
-  payments: ProtoPayment[]
-}) {
+function Documents({ eventId, payments }: { eventId: string; payments: ProtoPayment[] }) {
   const [retried, setRetried] = useState(false)
+  if (eventId !== 'e3') {
+    return payments.length === 0 ? (
+      <div className="grid gap-2">
+        <p>Todavía no hay documentos</p>
+        <p>El recibo aparece cuando un abono queda confirmado.</p>
+      </div>
+    ) : (
+      <ul>
+        {payments.map((payment) => (
+          <li key={`${payment.date}-${payment.ref}`} className="border-t border-border py-3">
+            {shortDate(payment.date)} · {payment.receipt}
+          </li>
+        ))}
+      </ul>
+    )
+  }
   return (
     <div className="grid gap-4">
       <section className="grid gap-2">
         <h2 className="text-sm font-semibold">Contrato</h2>
-        <p>{failedContract ? 'No se pudo generar' : 'Listo'}</p>
-        {failedContract ? (
-          <button
-            type="button"
-            className={`${primaryButton} w-fit`}
-            onClick={() => setRetried(true)}
-          >
-            Reintentar
-          </button>
-        ) : null}
+        <p>No se pudo generar</p>
+        <button type="button" className={`${primaryButton} w-fit`} onClick={() => setRetried(true)}>
+          Reintentar
+        </button>
         {retried ? <p>Reintento pedido. El contrato sigue sin confirmarse.</p> : null}
       </section>
       <section className="grid gap-2">
@@ -462,9 +466,7 @@ export function EventView({ eventId, estado }: { eventId: string; estado?: strin
         ) : null}
         {tab === 'precio' ? <Price event={event} /> : null}
         {tab === 'datos' ? <Data event={event} /> : null}
-        {tab === 'documentos' ? (
-          <Documents failedContract={event.id === 'e3'} payments={payments} />
-        ) : null}
+        {tab === 'documentos' ? <Documents eventId={event.id} payments={payments} /> : null}
         {tab === 'historial' ? <History event={event} payments={payments} /> : null}
       </div>
     </div>
