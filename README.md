@@ -15,7 +15,7 @@ cp .env.example .env
 pnpm install
 pnpm db:up
 pnpm db:migrate
-OPERATOR=tu-nombre pnpm cli create-owner --email tu@correo --name "Tu nombre" --password 'ContraseñaLarga123'
+OPERATOR=tu-nombre pnpm cli create-owner --email tu@correo.local --name "Tu nombre" --password 'ContraseñaLarga123'
 pnpm dev
 ```
 
