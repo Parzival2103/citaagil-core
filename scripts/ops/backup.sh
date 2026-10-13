@@ -7,6 +7,6 @@ cd "$DIR"; mkdir -p "$DEST"
 DEST_ABS="$(cd "$DEST" && pwd)"
 set -a; source .env; set +a
 docker compose --profile prod exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "$DEST_ABS/db-$TS.dump"
-docker compose --profile prod run --rm --no-deps -v "$DEST_ABS:/backup" web tar -czf "/backup/files-$TS.tgz" -C /app files
+docker compose --profile prod exec -T web tar -czf - -C /app files > "$DEST_ABS/files-$TS.tgz"
 printf '%s\n' "$TS" > "$DEST_ABS/LATEST"
 echo "respaldo $TS en $DEST_ABS"

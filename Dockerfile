@@ -1,21 +1,32 @@
 FROM node:24-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_HOME=/pnpm/corepack
 # Prisma no detecta libssl en bookworm-slim si falta el binario openssl.
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN corepack enable && corepack prepare pnpm@12.11.2 --activate
+RUN mkdir -p "$COREPACK_HOME" \
+ && corepack enable \
+ && corepack prepare pnpm@12.11.2 --activate \
+ && pnpm --version \
+ && bin="$(find "$COREPACK_HOME" -type f -name pnpm | head -n 1)" \
+ && test -n "$bin" \
+ && ln -sfn "$bin" /pnpm/pnpm \
+ && chown -R node:node /pnpm \
+ && chmod -R a+rX /pnpm \
+ && su -s /bin/sh node -c "export PATH='$PATH' COREPACK_HOME='$COREPACK_HOME' COREPACK_ENABLE_NETWORK=0; pnpm --version"
 WORKDIR /app
 
 FROM base AS build
 COPY package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN CI=true pnpm install --frozen-lockfile
 COPY . .
 ARG APP_VERSION=dev
-ENV APP_VERSION=$APP_VERSION NEXT_TELEMETRY_DISABLED=1
-# Variables mínimas para que la validación de configuración no falle durante el build (no se usan en runtime)
-ENV DATABASE_URL=postgresql://build:build@localhost:5432/build BETTER_AUTH_SECRET=build-secret-build-secret-build-secret-1234 \
-    BETTER_AUTH_URL=http://localhost:3000 APP_URL=http://localhost:3000 APP_MODE=production FILES_DIR=/app/files WHATSAPP_PROVIDER=fake
-RUN pnpm prisma generate && pnpm next build
-RUN pnpm prune --prod
+ENV APP_VERSION=$APP_VERSION NEXT_TELEMETRY_DISABLED=1 \
+    DATABASE_URL=postgresql://build:build@localhost:5432/build \
+    APP_URL=http://localhost:3000 APP_MODE=production FILES_DIR=/app/files WHATSAPP_PROVIDER=fake
+RUN BETTER_AUTH_SECRET=build-secret-build-secret-build-secret-1234 \
+    BETTER_AUTH_URL=http://localhost:3000 \
+    CI=true \
+    sh -c 'pnpm prisma generate && pnpm next build'
+RUN CI=true pnpm prune --prod
 
 FROM base AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
