@@ -1,37 +1,31 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-12 (protocolo de continuidad, r4). Coordinador únicamente.
+Última actualización: 2026-10-12 (cierre de V0). Coordinador únicamente.
 
 ## Estado actual
 
-**Fase:** V0 en ejecución. Task 19 integrada (`ee6e210`). Siguiente: Task 20.
+**Fase:** V0 integrado en `main` (`9357eea`, etiqueta local `v0.0.0-v0`). No se ha hecho push. Siguiente entrega: redactar el plan TDD de V0.5 (todavía no implementarlo).
 
 | Pieza | Estado |
 |---|---|
-| Spec | r4 en `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` |
-| Plan maestro | `docs/superpowers/plans/2026-10-12-cita-agil-master-plan.md` (V0 → V0.5 → V1…V9) |
-| Plan V0 | en ejecución: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
-| Plan V0.5 | alcance y puerta visual: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` (plan TDD detallado se escribe tras integrar V0) |
-| Planes V1–V9 | no escritos (regla: un plan Vn después de integrar el predecesor) |
-| Código de aplicación | libs de errores, dinero, tiempo y config; harness Vitest/Compose (`465c9bd`) |
-| Git | `main` en `465c9bd` |
-| `AGENTS.md` y `.cursor/rules/citaagil.mdc` | creados (V0 Task 21 solo actualizará comandos y README) |
+| Spec | r4 |
+| Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
+| Plan V0.5 | solo alcance; el TDD se escribe ahora que V0 está integrado |
+| Código | scaffold, auth, permisos, dinero, tiempo, schema con exclusión, worker, CLI, imagen, CI |
+| Git | `main` en `9357eea` |
+| Pruebas de cierre | unitarias 47, base de datos 37, `pnpm build`, `ci-smoke` exit 0 (reportadas en las tareas; la revisión final no las reejecutó) |
 
-Unitarias de dinero, tiempo y config están verdes. `pnpm test:db` sigue fallando hasta el schema de Task 7. Postgres de desarrollo está en `127.0.0.1:5433`.
+La pantalla de configuración con sesión de propietario no se recorrió en el navegador en esta sesión. Sin cookie, `/inicio` y `/configuracion/empresa` responden 307 a `/login`.
 
 ## Bloqueantes
 
-Ninguno para **empezar V0**, salvo la orden explícita del usuario de implementar.
+Ninguno para redactar el plan de V0.5. Antes de implementar prototipos: ampliar el matcher de `src/proxy.ts` para que esas rutas también redirijan sin sesión, y la migración de apariencia no debe borrar el SQL escrito a mano de la migración inicial (exclusión, checks, `btree_gist`).
 
-Puertas posteriores (no bloquean V0):
-
-1. **Aprobación visual del usuario** de las propuestas de Inicio, Calendario y Detalle (móvil + escritorio) al cerrar V0.5. Sin eso no se implementan pantallas de negocio (V1+).
-2. Confirmación opcional de D-24: lista de módulos conmutables (propuesta en spec §2.1). Si no hay objeción, se implementa así en V0.5/V8.
-3. O-06 (Node 24 LTS exacto, ESLint/Prettier) se cierra en V0, no ahora.
+Puerta de pantallas de negocio: tu aprobación visual al cerrar V0.5.
 
 ## Siguiente tarea
 
-**V0 Task 20** — CI en GitHub Actions.
+Redactar el plan ejecutable de V0.5. No implementar propuestas visuales hasta ese plan.
 
 ## Registro de cierre de tareas
 
@@ -58,6 +52,8 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 17 health | sí: `GET /api/health`, `b9f835d` | 200 con latido fresco; 503 si el latido pasa de 300 s | `pnpm test:db -- health` 33 passed | — | rama `down` sin prueba |
 | 2026-10-12 | V0 Task 18 CLI | sí: create-owner, reset-access, verify-restore, `40fd9cd` | CA-22: enlace de un solo uso, sesiones en 0, auditoría `cli:reset-access` | `pnpm test:db -- cli` 37 passed | — | el login en el puerto 3001 choca con el origen de confianza en 3000 |
 | 2026-10-12 | V0 Task 19 imagen y scripts | sí: Dockerfile, install/backup/restore, `ee6e210` | CA-10 parcial: install vacío, backup, restore, verify-restore ok (R11) | `bash scripts/ops/ci-smoke.sh` exit 0; Postgres de dev siguió en 5433 | — | el healthcheck de la imagen trata 503 como sano |
+| 2026-10-12 | V0 Task 20 CI | sí: `.github/workflows/ci.yml`, `461f9a5` | cadena local: versions, lint, tsc, format, unit 47, db 37, build | esos comandos, exit 0 | — | GitHub Actions no se ejecutó (no hubo push) |
+| 2026-10-12 | V0 Task 21 README | sí: README y nota de comandos, `9357eea` | el correo de ejemplo es `tu@correo.local` | revisión del diff | — | etiqueta local `v0.0.0-v0`; sin push |
 
 ### Plantilla (copiar al cerrar)
 
