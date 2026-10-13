@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 
-export const dynamic = 'force-dynamic'
-
 export async function GET() {
   try {
     const [mig] = await prisma.$queryRaw<{ migration_name: string }[]>`

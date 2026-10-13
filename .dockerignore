@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+files
+backups
+tests
+docs
+*.md
+.env*
