@@ -77,21 +77,28 @@ model Verification {
 }
 
 // ---------- Empresa y configuración (una sola fila cada una) ----------
+enum MenuScheme {
+  LIGHT
+  DARK
+}
+
 model Company {
-  id               Int       @id @default(1)
+  id               Int        @id @default(1)
   name             String
-  legalName        String?   @map("legal_name")
-  taxId            String?   @map("tax_id")
+  legalName        String?    @map("legal_name")
+  taxId            String?    @map("tax_id")
   address          String?
   phone            String?
   email            String?
-  logoPath         String?   @map("logo_path")
-  timeZone         String    @default("America/Tijuana") @map("time_zone")
-  timeZoneLockedAt DateTime? @map("time_zone_locked_at")
-  currency         String    @default("MXN")
-  locale           String    @default("es-MX")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  logoPath         String?    @map("logo_path")
+  primaryColor     String     @default("#1F4D3A") @map("primary_color")
+  menuScheme       MenuScheme @default(LIGHT) @map("menu_scheme")
+  timeZone         String     @default("America/Tijuana") @map("time_zone")
+  timeZoneLockedAt DateTime?  @map("time_zone_locked_at")
+  currency         String     @default("MXN")
+  locale           String     @default("es-MX")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
 
   @@map("company")
 }
@@ -111,6 +118,7 @@ model Settings {
   reminderLateToleranceMin      Int             @default(15) @map("reminder_late_tolerance_min")
   appointmentDefaultDurationMin Int             @default(60) @map("appointment_default_duration_min")
   autoIssueContract             Boolean         @default(false) @map("auto_issue_contract")
+  enabledModules                Json            @default("{\"commissions\":true,\"expenses\":true,\"notifications\":true,\"documents\":true}") @map("enabled_modules")
   updatedAt                     DateTime        @updatedAt @map("updated_at")
 
   @@map("settings")

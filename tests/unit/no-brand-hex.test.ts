@@ -6,12 +6,14 @@ describe('sin hex de marca fuera del tema', () => {
   it('src no tiene #RRGGBB salvo src/lib/theme', () => {
     const root = join(process.cwd(), 'src')
     const themeDir = join(root, 'lib', 'theme')
+    const generatedDir = join(root, 'generated')
     const hits: string[] = []
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name)
         if (statSync(p).isDirectory()) {
-          if (p === themeDir) continue
+          // El cliente de Prisma incrusta el schema, incluido el default de primary_color.
+          if (p === themeDir || p === generatedDir) continue
           walk(p)
           continue
         }
