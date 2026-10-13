@@ -1,9 +1,17 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
-import { withTx } from '@/lib/db'
+import { prisma, withTx, type Tx } from '@/lib/db'
+import { env } from '@/lib/config'
 import { ForbiddenError, ValidationError } from '@/lib/errors'
 import { deriveBrand } from '@/lib/theme/contrast'
 import { DEFAULT_PRIMARY } from '@/lib/theme/tokens'
 import { audit } from '@/modules/audit/service'
+import {
+  assertLogo,
+  discardStagedLogo,
+  publishStagedLogo,
+  stageLogoBytes,
+  type LogoExt,
+} from './logo'
 import {
   ALL_MODULES_ON,
   appearanceUpdateSchema,
@@ -50,6 +58,64 @@ export function assertModule(modules: EnabledModules, key: ModuleKey): void {
   if (!modules[key]) throw new ForbiddenError('Módulo apagado')
 }
 
+type AppearanceInput = {
+  name?: string | undefined
+  primaryColor?: string | undefined
+  menuScheme?: 'LIGHT' | 'DARK' | undefined
+  logoPath?: string | null | undefined
+}
+
+async function writeAppearance(tx: Tx, ctx: Ctx, input: AppearanceInput): Promise<void> {
+  const before = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
+  const scheme = input.menuScheme ?? before.menuScheme
+  const hex = input.primaryColor ?? before.primaryColor
+  // El ajuste de oscuro solo pinta. Aquí se guarda el hex que mandó el propietario.
+  deriveBrand(hex, scheme)
+  const after = await tx.company.update({
+    where: { id: 1 },
+    data: definedFields({
+      name: input.name,
+      primaryColor: input.primaryColor,
+      menuScheme: input.menuScheme,
+      logoPath: input.logoPath,
+    }),
+  })
+  await audit.record(tx, {
+    actorId: actorId(ctx),
+    actorLabel: actorLabel(ctx),
+    action: 'appearance.update',
+    entity: 'Company',
+    entityId: '1',
+    before,
+    after,
+  })
+}
+
+async function writeModules(
+  tx: Tx,
+  ctx: Ctx,
+  input: { [K in ModuleKey]?: boolean | undefined },
+): Promise<void> {
+  const before = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+  const next: EnabledModules = {
+    ...parseEnabledModules(before.enabledModules),
+    ...definedFields(input),
+  }
+  const after = await tx.settings.update({
+    where: { id: 1 },
+    data: { enabledModules: next },
+  })
+  await audit.record(tx, {
+    actorId: actorId(ctx),
+    actorLabel: actorLabel(ctx),
+    action: 'modules.update',
+    entity: 'Settings',
+    entityId: '1',
+    before,
+    after,
+  })
+}
+
 export const appearanceService = {
   async update(
     ctx: Ctx,
@@ -62,31 +128,50 @@ export const appearanceService = {
   ): Promise<void> {
     authorize(ctx, 'settings.manage')
     const input = parseUpdate(raw)
-    await withTx(async (tx) => {
-      const before = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
-      const scheme = input.menuScheme ?? before.menuScheme
-      const hex = input.primaryColor ?? before.primaryColor
-      // El ajuste de oscuro solo pinta. Aquí se guarda el hex que mandó el propietario.
-      deriveBrand(hex, scheme)
-      const after = await tx.company.update({
-        where: { id: 1 },
-        data: definedFields({
-          name: input.name,
-          primaryColor: input.primaryColor,
-          menuScheme: input.menuScheme,
-          logoPath: input.logoPath,
-        }),
-      })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'appearance.update',
-        entity: 'Company',
-        entityId: '1',
-        before,
-        after,
-      })
+    await withTx((tx) => writeAppearance(tx, ctx, input))
+  },
+
+  /**
+   * Marca y módulos en una sola transacción. El archivo del logo se publica
+   * solo si esa transacción confirma; si falla, el logo vigente no se toca.
+   */
+  async save(
+    ctx: Ctx,
+    appearanceRaw: {
+      name?: string
+      primaryColor?: string
+      menuScheme?: 'LIGHT' | 'DARK'
+    },
+    modulesRaw: Partial<EnabledModules>,
+    logo?: { type: string; size: number; bytes: Uint8Array },
+  ): Promise<void> {
+    authorize(ctx, 'settings.manage')
+    const appearance = parseUpdate(appearanceRaw)
+    const modules = parseModules(modulesRaw)
+    const ext: LogoExt | null = logo ? assertLogo(logo) : null
+    const current = await prisma.company.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { primaryColor: true, menuScheme: true },
     })
+    deriveBrand(
+      appearance.primaryColor ?? current.primaryColor,
+      appearance.menuScheme ?? current.menuScheme,
+    )
+    try {
+      if (logo && ext) await stageLogoBytes(env.FILES_DIR, logo)
+      await withTx(async (tx) => {
+        await writeAppearance(
+          tx,
+          ctx,
+          ext ? { ...appearance, logoPath: `brand/logo.${ext}` } : appearance,
+        )
+        await writeModules(tx, ctx, modules)
+      })
+    } catch (error) {
+      if (ext) await discardStagedLogo(env.FILES_DIR, ext)
+      throw error
+    }
+    if (ext) await publishStagedLogo(env.FILES_DIR, ext)
   },
 
   async reset(ctx: Ctx): Promise<void> {
@@ -131,25 +216,6 @@ export const appearanceService = {
   async setModules(ctx: Ctx, raw: Partial<EnabledModules>): Promise<void> {
     authorize(ctx, 'settings.manage')
     const input = parseModules(raw)
-    await withTx(async (tx) => {
-      const before = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
-      const next: EnabledModules = {
-        ...parseEnabledModules(before.enabledModules),
-        ...definedFields(input),
-      }
-      const after = await tx.settings.update({
-        where: { id: 1 },
-        data: { enabledModules: next },
-      })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'modules.update',
-        entity: 'Settings',
-        entityId: '1',
-        before,
-        after,
-      })
-    })
+    await withTx((tx) => writeModules(tx, ctx, input))
   },
 }

@@ -1,10 +1,16 @@
+import { access, readFile, rm } from 'node:fs/promises'
+import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
+import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { appearanceService, assertModule } from '@/modules/appearance/service'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { settingsService } from '@/modules/settings/service'
 import { truncateAll } from '../helpers/db'
+
+const incomingLogo = path.join(env.FILES_DIR, 'brand', '.incoming-logo.png')
+const publishedLogo = path.join(env.FILES_DIR, 'brand', 'logo.png')
 
 const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
 const admin: Ctx = { actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' }, venueIds: ['v'] }
@@ -51,6 +57,66 @@ describe('appearance', () => {
     expect(back.primaryColor).toBe('#1F4D3A')
     expect(back.menuScheme).toBe('LIGHT')
     expect(back.name).toBe('Jardines del Valle')
+  })
+  it('guarda marca y módulos en una sola confirmación', async () => {
+    await rm(publishedLogo, { force: true })
+    await rm(incomingLogo, { force: true })
+    await appearanceService.save(
+      owner,
+      { name: 'Norte', primaryColor: '#0B5FFF', menuScheme: 'DARK' },
+      { documents: false },
+      { type: 'image/png', size: 4, bytes: Buffer.from('logo') },
+    )
+    const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+    expect(row.name).toBe('Norte')
+    expect(row.primaryColor).toBe('#0B5FFF')
+    expect(row.menuScheme).toBe('DARK')
+    expect(row.logoPath).toBe('brand/logo.png')
+    expect((await readFile(publishedLogo)).toString()).toBe('logo')
+    await expect(access(incomingLogo)).rejects.toThrow()
+    const mods = await appearanceQueries.getModules(owner)
+    expect(mods.documents).toBe(false)
+    expect(mods.commissions).toBe(true)
+    await rm(publishedLogo, { force: true })
+  })
+  it('un color ilegible no cambia marca, módulos ni el archivo', async () => {
+    await rm(publishedLogo, { force: true })
+    await rm(incomingLogo, { force: true })
+    await appearanceService.setModules(owner, { commissions: false })
+    await expect(
+      appearanceService.save(
+        owner,
+        { name: 'Otra', primaryColor: '#F5F5F5', menuScheme: 'LIGHT' },
+        { documents: false },
+        { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) },
+      ),
+    ).rejects.toMatchObject({ code: 'CONTRAST_UNSAFE' })
+    const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+    expect(row.name).toBe('Mi empresa')
+    expect(row.primaryColor).toBe('#1F4D3A')
+    expect(row.logoPath).toBeNull()
+    await expect(access(incomingLogo)).rejects.toThrow()
+    await expect(access(publishedLogo)).rejects.toThrow()
+    const mods = await appearanceQueries.getModules(owner)
+    expect(mods.commissions).toBe(false)
+    expect(mods.documents).toBe(true)
+  })
+  it('quien no es propietario no escribe el logo', async () => {
+    await rm(incomingLogo, { force: true })
+    await expect(
+      appearanceService.save(
+        admin,
+        { name: 'X' },
+        { documents: false },
+        { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) },
+      ),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+    expect(row.name).toBe('Mi empresa')
+    expect(row.logoPath).toBeNull()
+    await expect(access(incomingLogo)).rejects.toThrow()
+    const mods = await appearanceQueries.getModules(owner)
+    expect(mods.documents).toBe(true)
   })
   it('apagar comisiones se lee y assertModule rechaza', async () => {
     await appearanceService.setModules(owner, { commissions: false })

@@ -8,7 +8,7 @@ import { ValidationError } from '@/lib/errors'
 import { ok, type Result } from '@/lib/result'
 import { deriveBrand } from '@/lib/theme/contrast'
 import { encodePreview, PREVIEW_COOKIE } from '@/lib/theme/preview'
-import { saveLogo } from '@/modules/appearance/logo'
+import { assertLogo } from '@/modules/appearance/logo'
 import { appearanceService } from '@/modules/appearance/service'
 import { formError } from '../../form-error'
 
@@ -89,23 +89,36 @@ export async function setModulesAction(
 }
 
 export async function saveAppearanceAction(
-  prev: Result<null> | null,
+  _prev: Result<null> | null,
   fd: FormData,
 ): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()
+    authorize(ctx, 'settings.manage')
+    const menuScheme = readScheme(fd)
     const logo = fd.get('logo')
-    const logoPath = logo instanceof File && logo.size > 0 ? await saveLogo(logo) : undefined
-    await appearanceService.update(ctx, {
-      name: String(fd.get('name') ?? ''),
-      primaryColor: String(fd.get('primaryColor') ?? ''),
-      menuScheme: readScheme(fd),
-      ...(logoPath !== undefined ? { logoPath } : {}),
-    })
-    const modules = await setModulesAction(prev, fd)
+    const upload =
+      logo instanceof File && logo.size > 0
+        ? {
+            type: logo.type,
+            size: logo.size,
+            bytes: new Uint8Array(await logo.arrayBuffer()),
+          }
+        : undefined
+    if (upload) assertLogo(upload)
+    await appearanceService.save(
+      ctx,
+      {
+        name: String(fd.get('name') ?? ''),
+        primaryColor: String(fd.get('primaryColor') ?? ''),
+        menuScheme,
+      },
+      readModules(fd),
+      upload,
+    )
     await clearPreview()
     refreshAppearance()
-    return modules
+    return ok(null)
   } catch (e) {
     return formError(e)
   }
