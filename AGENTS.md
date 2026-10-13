@@ -56,7 +56,7 @@ Una pantalla de negocio no se declara verificada sin revisión renderizada en m�
 
 ## Comandos de verificación
 
-Hasta que V0 Task 1 exista, estos nombres son el contrato; las tareas de V0 los materializan. Tras V0, Task 21 actualiza solo esta sección si un script cambió de nombre.
+Alineados a `package.json` al cierre de V0. Ningún script de esta lista cambió de nombre.
 
 - `pnpm typecheck` · `pnpm lint` · `pnpm build` · `pnpm check:versions`
 - `pnpm test` (unitarias, sin BD) · `pnpm test:db` (PostgreSQL real) · `pnpm test:all`
