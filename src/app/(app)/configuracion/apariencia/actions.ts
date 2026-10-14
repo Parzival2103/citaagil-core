@@ -2,11 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
-import { authorize } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { ValidationError } from '@/lib/errors'
 import { ok, type Result } from '@/lib/result'
-import { deriveBrand } from '@/lib/theme/contrast'
 import { encodePreview, PREVIEW_COOKIE } from '@/lib/theme/preview'
 import { assertLogo } from '@/modules/appearance/logo'
 import { appearanceService } from '@/modules/appearance/service'
@@ -58,13 +56,12 @@ export async function previewAppearanceAction(
 ): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()
-    authorize(ctx, 'settings.manage')
     const menuScheme = readScheme(fd)
     const primaryColor = String(fd.get('primaryColor') ?? '')
     if (!HEX.test(primaryColor)) {
       throw new ValidationError('El color debe ser #RRGGBB', 'primaryColor')
     }
-    deriveBrand(primaryColor, menuScheme)
+    await appearanceService.preview(ctx, { primaryColor, menuScheme })
     const jar = await cookies()
     jar.set(PREVIEW_COOKIE, encodePreview({ primaryColor, menuScheme }), PREVIEW_COOKIE_OPTIONS)
     refreshAppearance()
@@ -94,7 +91,6 @@ export async function saveAppearanceAction(
 ): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()
-    authorize(ctx, 'settings.manage')
     const menuScheme = readScheme(fd)
     const logo = fd.get('logo')
     const upload =

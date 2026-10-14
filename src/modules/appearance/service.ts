@@ -11,6 +11,7 @@ import {
   publishStagedLogo,
   stageLogoBytes,
   type LogoExt,
+  type StagedLogo,
 } from './logo'
 import {
   ALL_MODULES_ON,
@@ -117,6 +118,15 @@ async function writeModules(
 }
 
 export const appearanceService = {
+  /** Valida y autoriza una combinación color/esquema sin persistir nada. Para la vista previa. */
+  async preview(
+    ctx: Ctx,
+    raw: { primaryColor: string; menuScheme: 'LIGHT' | 'DARK' },
+  ): Promise<void> {
+    authorize(ctx, 'settings.manage')
+    deriveBrand(raw.primaryColor, raw.menuScheme)
+  },
+
   async update(
     ctx: Ctx,
     raw: {
@@ -132,8 +142,9 @@ export const appearanceService = {
   },
 
   /**
-   * Marca y módulos en una sola transacción. El archivo del logo se publica
-   * solo si esa transacción confirma; si falla, el logo vigente no se toca.
+   * Marca y módulos en una sola transacción. El logo se publica (se mueve a su ruta final)
+   * ANTES de confirmar esa transacción: así, si algo falla, la base nunca queda con un
+   * `logoPath` apuntando a un archivo que nunca llegó a existir.
    */
   async save(
     ctx: Ctx,
@@ -157,8 +168,10 @@ export const appearanceService = {
       appearance.primaryColor ?? current.primaryColor,
       appearance.menuScheme ?? current.menuScheme,
     )
+    let staged: StagedLogo | null = null
     try {
-      if (logo && ext) await stageLogoBytes(env.FILES_DIR, logo)
+      if (logo && ext) staged = await stageLogoBytes(env.FILES_DIR, logo)
+      if (staged) await publishStagedLogo(env.FILES_DIR, staged)
       await withTx(async (tx) => {
         await writeAppearance(
           tx,
@@ -168,10 +181,9 @@ export const appearanceService = {
         await writeModules(tx, ctx, modules)
       })
     } catch (error) {
-      if (ext) await discardStagedLogo(env.FILES_DIR, ext)
+      if (staged) await discardStagedLogo(env.FILES_DIR, staged)
       throw error
     }
-    if (ext) await publishStagedLogo(env.FILES_DIR, ext)
   },
 
   async reset(ctx: Ctx): Promise<void> {

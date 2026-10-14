@@ -118,6 +118,22 @@ describe('appearance', () => {
     const mods = await appearanceQueries.getModules(owner)
     expect(mods.documents).toBe(true)
   })
+  it('preview autoriza igual que las demás mutaciones: A/V reciben Forbidden', async () => {
+    await expect(
+      appearanceService.preview(admin, { primaryColor: '#0B5FFF', menuScheme: 'LIGHT' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      appearanceService.preview(seller, { primaryColor: '#0B5FFF', menuScheme: 'LIGHT' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      appearanceService.preview(owner, { primaryColor: '#0B5FFF', menuScheme: 'LIGHT' }),
+    ).resolves.toBeUndefined()
+  })
+  it('preview rechaza un color ilegible sin tocar la base', async () => {
+    await expect(
+      appearanceService.preview(owner, { primaryColor: '#F5F5F5', menuScheme: 'LIGHT' }),
+    ).rejects.toMatchObject({ code: 'CONTRAST_UNSAFE' })
+  })
   it('apagar comisiones se lee y assertModule rechaza', async () => {
     await appearanceService.setModules(owner, { commissions: false })
     const mods = await appearanceQueries.getModules(seller)
