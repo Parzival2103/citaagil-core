@@ -13,7 +13,7 @@ describe('/api/health', () => {
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.db).toBe('ok')
-    expect(body.migration).toBe('20261013203336_appearance_and_modules')
+    expect(body.migration).toBe('20261014194003_customers_events_catalog')
     expect(body.workerHeartbeatAgeSec).toBeLessThan(5)
   })
   it('degradado sin latido reciente', async () => {
