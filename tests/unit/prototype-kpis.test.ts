@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { prototypesAllowed, showVenueSelect } from '@/modules/prototypes/access'
+import type { Ctx } from '@/lib/authz'
+import { ownerOnly, prototypesAllowed, showVenueSelect } from '@/modules/prototypes/access'
 import { octoberKpis } from '@/modules/prototypes/kpis'
 
 describe('octoberKpis', () => {
@@ -28,5 +29,18 @@ describe('acceso del prototipo', () => {
     expect(prototypesAllowed('production')).toBe(false)
     expect(prototypesAllowed('dev')).toBe(true)
     expect(prototypesAllowed('rehearsal')).toBe(true)
+  })
+  it('solo el propietario pasa ownerOnly', () => {
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const admin: Ctx = { actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' }, venueIds: ['v'] }
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
+      venueIds: ['v'],
+    }
+    const system: Ctx = { actor: { kind: 'system', name: 'cron' }, venueIds: 'ALL' }
+    expect(ownerOnly(owner)).toBe(true)
+    expect(ownerOnly(admin)).toBe(false)
+    expect(ownerOnly(seller)).toBe(false)
+    expect(ownerOnly(system)).toBe(false)
   })
 })
