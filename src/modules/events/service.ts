@@ -31,15 +31,19 @@ async function loadInScope(tx: Tx, ctx: Ctx, id: string) {
   return event
 }
 
+function assertDraftOrQuoted(status: string) {
+  if (status !== 'DRAFT' && status !== 'QUOTED') {
+    throw new ValidationError('El evento ya no admite cambios de datos en este estado')
+  }
+}
+
 export const eventsService = {
   async updateNonMonetary(ctx: Ctx, id: string, raw: UpdateNonMonetaryInput): Promise<void> {
     authorize(ctx, 'event.write')
     const input = parseWith(updateNonMonetarySchema, raw)
     await withTx(async (tx) => {
       const before = await loadInScope(tx, ctx, id)
-      if (before.status !== 'DRAFT' && before.status !== 'QUOTED') {
-        throw new ValidationError('El evento ya no admite cambios de datos en este estado')
-      }
+      assertDraftOrQuoted(before.status)
       await tx.event.update({
         where: { id },
         data: {
@@ -68,6 +72,7 @@ export const eventsService = {
     const input = parseWith(changeSellerSchema, raw)
     await withTx(async (tx) => {
       const before = await loadInScope(tx, ctx, id)
+      assertDraftOrQuoted(before.status)
       const seller = await tx.user.findUnique({ where: { id: input.sellerId } })
       if (!seller || seller.archivedAt) throw new NotFoundError('Vendedor')
       await tx.event.update({
@@ -91,9 +96,7 @@ export const eventsService = {
     const input = parseWith(cancelEventSchema, raw)
     await withTx(async (tx) => {
       const before = await loadInScope(tx, ctx, id)
-      if (before.status === 'CANCELLED' || before.status === 'COMPLETED') {
-        throw new ValidationError('El evento ya está cerrado')
-      }
+      assertDraftOrQuoted(before.status)
       await tx.event.update({
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: input.reason },
