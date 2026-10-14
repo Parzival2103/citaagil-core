@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Ctx } from '@/lib/authz'
+import { prisma } from '@/lib/db'
+import { eventsService } from '@/modules/events/service'
+import { truncateAll } from '../helpers/db'
+
+async function seedEvent() {
+  const venue = await prisma.venue.create({ data: { name: 'Salón' } })
+  const seller = await prisma.user.create({
+    data: { id: 's1', name: 'Vendedor 1', email: 's1@x.test', role: 'SELLER' },
+  })
+  const other = await prisma.user.create({
+    data: { id: 's2', name: 'Vendedor 2', email: 's2@x.test', role: 'SELLER' },
+  })
+  const customer = await prisma.customer.create({ data: { name: 'Cliente', phone: '6640000000' } })
+  const event = await prisma.event.create({
+    data: {
+      customerId: customer.id,
+      venueId: venue.id,
+      sellerId: seller.id,
+      commissionRateBps: 0,
+      eventDate: '2026-11-14',
+      timeZone: 'America/Tijuana',
+    },
+  })
+  return { venue, seller, other, event }
+}
+
+describe('events service — no monetario', () => {
+  beforeEach(truncateAll)
+
+  it('P/A/V editan asistentes/tipo/notas/fecha de interés', async () => {
+    const { venue, event } = await seedEvent()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    await eventsService.updateNonMonetary(seller, event.id, {
+      attendees: 120,
+      type: 'Boda',
+      notes: 'Pide mariachi',
+      interestDate: '2026-11-21',
+    })
+    const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updated.attendees).toBe(120)
+    expect(updated.type).toBe('Boda')
+    expect(updated.eventDate).toBe('2026-11-21')
+  })
+
+  it('cambiar vendedor exige motivo y es solo P/A', async () => {
+    const { venue, other, event } = await seedEvent()
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    await expect(
+      eventsService.changeSeller(seller, event.id, { sellerId: other.id, reason: 'reasignación' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      eventsService.changeSeller(admin, event.id, { sellerId: other.id, reason: '' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    await eventsService.changeSeller(admin, event.id, {
+      sellerId: other.id,
+      reason: 'Vendedor original de vacaciones',
+    })
+    const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updated.sellerId).toBe(other.id)
+  })
+
+  it('cancelar exige motivo, solo P/A, y deja CANCELLED', async () => {
+    const { venue, event } = await seedEvent()
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    await expect(
+      eventsService.cancel(seller, event.id, { reason: 'cliente canceló' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await eventsService.cancel(admin, event.id, { reason: 'cliente canceló' })
+    const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updated.status).toBe('CANCELLED')
+    expect(updated.cancelReason).toBe('cliente canceló')
+    expect(updated.cancelledAt).not.toBeNull()
+  })
+
+  it('fuera de alcance recibe Forbidden al editar', async () => {
+    const { event } = await seedEvent()
+    const sellerOtherVenue: Ctx = {
+      actor: { kind: 'user', id: 's3', role: 'SELLER', name: 'S3' },
+      venueIds: ['otro-salon'],
+    }
+    await expect(
+      eventsService.updateNonMonetary(sellerOtherVenue, event.id, { attendees: 10 }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+})
