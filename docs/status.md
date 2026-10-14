@@ -1,31 +1,31 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-13 (plan TDD de V0.5). Coordinador únicamente.
+Última actualización: 2026-10-14 (cierre de V0.5, puerta visual aprobada). Coordinador únicamente.
 
 ## Estado actual
 
-**Fase:** V0 integrado en `main` (`9357eea`, etiqueta local `v0.0.0-v0`). No se ha hecho push. La dirección visual de V0.5 está aprobada en `docs/superpowers/proposals/2026-10-12-v0.5-propuesta-visual.html` (2026-10-13). Esa nota no cierra V0.5: la puerta se anota cuando el usuario recorra `/prototipo/*`. Siguiente tarea: ejecutar Task 1 del plan TDD. No implementar V1.
+**Fase:** V0.5 (Sistema visual) integrado en la rama `v0.5-visual` (fusionada con `main` en `1ca8a48` + merge de cierre), pendiente de push. Las 11 tareas del plan TDD están implementadas y verificadas (ver registro abajo). El usuario recorrió `/prototipo/inicio` (y `?salones=1`), `/prototipo/calendario` (mes y `?vista=agenda`, incluida la hoja de día), `/prototipo/evento?id=e3` y `/configuracion/apariencia` en móvil (390×844) y escritorio (≥1280) con sesión de propietario, y **aprobó visualmente** el 2026-10-14. **La puerta de V0.5 queda cerrada: V1 puede empezar a planearse/implementarse.**
 
 | Pieza | Estado |
 |---|---|
 | Spec | r4 |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
-| Plan V0.5 | TDD: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
-| Código | scaffold, auth, permisos, dinero, tiempo, schema con exclusión, worker, CLI, imagen, CI. Sin tema ni prototipos |
-| Git | `main` en `9357eea` |
-| Pruebas de cierre | unitarias 47, base de datos 37, `pnpm build`, `ci-smoke` exit 0 (reportadas en las tareas; la revisión final no las reejecutó) |
+| Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
+| Código | V0 + tokens semánticos, contraste (`deriveBrand`), marca/`enabledModules` por instalación, primera pintura sin flash, pantalla de apariencia, prototipos `/prototipo/{inicio,calendario,evento}` |
+| Git | rama `v0.5-visual` en `1ca8a48` (merge de `main`), sin push |
+| Pruebas de cierre (Task 11, reejecutadas en esta sesión) | unitarias 80/80 (`pnpm test`); BD 46/46 (`pnpm test:db -- appearance`); `pnpm typecheck` exit 0; `pnpm lint` exit 0 (solo el warning preexistente de `prettier.config.mjs`); `pnpm build` exit 0 |
 
-La pantalla de configuración con sesión de propietario no se recorrió en el navegador en esta sesión. Sin cookie, `/inicio` y `/configuracion/empresa` responden 307 a `/login`.
+La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión de propietario en esta sesión (CLI `reset-access` + login), en ambos tamaños de viewport.
 
 ## Bloqueantes
 
-Ninguno para ejecutar el plan TDD de V0.5. Antes de los prototipos: ampliar el matcher de `src/proxy.ts` (Task 8) y la migración de apariencia no debe borrar el SQL escrito a mano de la migración inicial (exclusión, checks, `btree_gist`).
+Ninguno. `src/proxy.ts` ya amplía el matcher para `/prototipo/*` (307 sin sesión); la migración de apariencia conservó el SQL manual de la migración inicial (exclusión, checks, `btree_gist`) — no se tocó `20261012213505_init`.
 
-Puerta de pantallas de negocio: tu aprobación visual al cerrar V0.5.
+Antes de implementar V1: fusionar `v0.5-visual` a `main` y hacer push (pendiente, fuera de esta sesión de cierre).
 
 ## Siguiente tarea
 
-Ejecutar Task 1 de `docs/superpowers/plans/2026-10-13-v0.5-implementation.md` (contraste). No implementar V1. La aprobación de la propuesta HTML no sustituye la puerta de `/prototipo/*`.
+Integrar `v0.5-visual` a `main` (fast-forward o merge; sin conflictos verificados). Después, retomar el brainstorming de V1 "Clientes y calendario (lectura)" (spec de alcance → plan TDD), que había quedado pausado esperando esta puerta.
 
 ## Registro de cierre de tareas
 
@@ -54,6 +54,17 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-12 | V0 Task 19 imagen y scripts | sí: Dockerfile, install/backup/restore, `ee6e210` | CA-10 parcial: install vacío, backup, restore, verify-restore ok (R11) | `bash scripts/ops/ci-smoke.sh` exit 0; Postgres de dev siguió en 5433 | — | el healthcheck de la imagen trata 503 como sano |
 | 2026-10-12 | V0 Task 20 CI | sí: `.github/workflows/ci.yml`, `461f9a5` | cadena local: versions, lint, tsc, format, unit 47, db 37, build | esos comandos, exit 0 | — | GitHub Actions no se ejecutó (no hubo push) |
 | 2026-10-12 | V0 Task 21 README | sí: README y nota de comandos, `9357eea` | el correo de ejemplo es `tu@correo.local` | revisión del diff | — | etiqueta local `v0.0.0-v0`; sin push |
+| 2026-10-13 | V0.5 Task 1 contraste | sí: `src/lib/theme/contrast.ts`, `ContrastError`, `d66b3a5` | CA-26: `#0B5FFF`/`#FFFF00` aceptados ≥4.5, `#F5F5F5` rechazado, oscuro se aclara | incluida en la corrida agregada de cierre (Task 11) | — | implementado en una sesión previa sin ledger SDD propio; esta sesión reejecutó y confirmó el conjunto completo, no cada task por separado |
+| 2026-10-13 | V0.5 Task 2 tokens y CSS | sí: `src/lib/theme/tokens.ts`, `apply.ts`, `42f2560` | `tests/unit/no-brand-hex.test.ts`: cero hex de marca fuera de `src/lib/theme/**` | idem | — | idem |
+| 2026-10-13 | V0.5 Task 3 migración de marca/módulos | sí: `primaryColor`, `menuScheme`, `enabledModules` en `Company`/`Settings`, `068a614` | migración nueva sin editar `20261012213505_init` | idem | — | idem |
+| 2026-10-13 | V0.5 Task 4 guardar/restablecer/módulos | sí: `src/modules/appearance/{service,schemas,queries,logo}.ts`, `c8d0221` + fix `8b15a17` | CA-25: A/V reciben `Forbidden` al mutar apariencia; marca y módulos se confirman juntos | idem | — | idem |
+| 2026-10-13 | V0.5 Task 5 primera pintura y preview | sí: `src/lib/theme/preview.ts`, layout inyecta variables, `32401b9` | recargar ya pinta con la marca guardada (sin flash); preview no persiste | idem | — | idem |
+| 2026-10-13 | V0.5 Task 6 pantalla de apariencia | sí: `/configuracion/apariencia` (nombre, color, esquema, logo, módulos, preview/guardar/restablecer) | revisada en esta sesión, escritorio y móvil | revisión renderizada (Task 11) | — | — |
+| 2026-10-13 | V0.5 Task 7 cifras y regla de salones | sí: `src/modules/prototypes/{kpis,access,balance,calendar,fixtures}.ts`, `0d6b6fc` | selector de salón solo con >1 salón (`?salones=`) | `pnpm test -- prototype` incluido en los 80 unitarios | — | — |
+| 2026-10-13 | V0.5 Task 8 prototipo Inicio | sí: `/prototipo/inicio`, ficha del próximo evento + cifras de octubre, `7e7d3f3` | revisado 390×844 y escritorio en esta sesión | revisión renderizada (Task 11) | — | — |
+| 2026-10-13 | V0.5 Task 9 prototipo Calendario | sí: `/prototipo/calendario` mes (puntos) y agenda, `6daf8ce` + fix `f9a89e3` | tocar día 18 abre hoja con 2 eventos + "Nueva reserva"; revisado en ambos tamaños | revisión renderizada (Task 11) | — | — |
+| 2026-10-13 | V0.5 Task 10 prototipo Detalle | sí: `/prototipo/evento`, pestañas fijas al hacer scroll, pagos con "Generando…", `d7542c0` + fix `a7dc04b` | revisado en ambos tamaños; saldo resultante antes de registrar abono | revisión renderizada (Task 11) | — | — |
+| 2026-10-14 | V0.5 Task 11 puerta | sí: verificación agregada + recorrido de URLs | CA-25/CA-26: unit 80/80, db(appearance) 46/46, typecheck, lint, build exit 0; usuario aprobó visualmente móvil+escritorio | `pnpm test && pnpm test:db -- appearance && pnpm typecheck && pnpm lint && pnpm build`, todos exit 0 | **V0.5 cerrado** | integrar `v0.5-visual` a `main` y hacer push queda para la siguiente sesión |
 
 ### Plantilla (copiar al cerrar)
 
