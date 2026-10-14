@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ValidationError } from '@/lib/errors'
@@ -13,8 +14,12 @@ const MAX_BYTES = 1_000_000
 
 export type LogoExt = (typeof EXTS)[number]
 
-function incomingName(ext: LogoExt): string {
-  return `.incoming-logo.${ext}`
+/** Identifica un archivo entrante concreto. Cada llamada a `stageLogoBytes` genera uno nuevo,
+ *  así dos guardados a la vez (mismo tipo de archivo) nunca comparten el mismo nombre en disco. */
+export type StagedLogo = { ext: LogoExt; token: string }
+
+function incomingName(staged: StagedLogo): string {
+  return `.incoming-logo.${staged.token}.${staged.ext}`
 }
 
 export function assertLogo(file: { type: string; size: number }): LogoExt {
@@ -24,30 +29,32 @@ export function assertLogo(file: { type: string; size: number }): LogoExt {
   return ext
 }
 
-/** Escribe un archivo entrante. No toca `brand/logo.*`. Devuelve la ruta final relativa. */
+/** Escribe un archivo entrante con nombre único. No toca `brand/logo.*`. */
 export async function stageLogoBytes(
   root: string,
   file: { type: string; size: number; bytes: Uint8Array },
-): Promise<string> {
+): Promise<StagedLogo> {
   const ext = assertLogo(file)
+  const staged: StagedLogo = { ext, token: randomUUID() }
   const dir = path.join(root, 'brand')
   await mkdir(dir, { recursive: true })
-  await writeFile(path.join(dir, incomingName(ext)), file.bytes)
-  return `brand/logo.${ext}`
+  await writeFile(path.join(dir, incomingName(staged)), file.bytes)
+  return staged
 }
 
-/** Sustituye el logo vigente y borra las otras extensiones. Solo después de confirmar. */
-export async function publishStagedLogo(root: string, ext: LogoExt): Promise<void> {
+/** Sustituye el logo vigente y borra las otras extensiones. Se llama antes de confirmar la
+ *  transacción: así la base nunca guarda un `logoPath` que apunte a un archivo que no existe. */
+export async function publishStagedLogo(root: string, staged: StagedLogo): Promise<void> {
   const dir = path.join(root, 'brand')
-  await rename(path.join(dir, incomingName(ext)), path.join(dir, `logo.${ext}`))
+  await rename(path.join(dir, incomingName(staged)), path.join(dir, `logo.${staged.ext}`))
   await Promise.all(
-    EXTS.filter((other) => other !== ext).map((other) =>
+    EXTS.filter((other) => other !== staged.ext).map((other) =>
       rm(path.join(dir, `logo.${other}`), { force: true }),
     ),
   )
 }
 
 /** Borra solo el archivo entrante. El logo vigente se queda. */
-export async function discardStagedLogo(root: string, ext: LogoExt): Promise<void> {
-  await rm(path.join(root, 'brand', incomingName(ext)), { force: true })
+export async function discardStagedLogo(root: string, staged: StagedLogo): Promise<void> {
+  await rm(path.join(root, 'brand', incomingName(staged)), { force: true })
 }
