@@ -137,7 +137,11 @@ export default async function CalendarioPage({
       days.push({
         iso,
         day: d,
-        href: withQuery(PATH, { ...viewQuery, dia: iso }),
+        href: withQuery(PATH, {
+          ...viewQuery,
+          dia: iso,
+          reserva: onDate.length === 0 ? '1' : undefined,
+        }),
         ariaLabel:
           onDate.length > 0
             ? `${d} de ${formatMonthTitle(monthStart).split(' ')[0]}, ${onDate.length} con interés`

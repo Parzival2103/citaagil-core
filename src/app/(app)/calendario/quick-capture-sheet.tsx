@@ -24,11 +24,19 @@ export function QuickCaptureSheet({
   defaultVenueId: string
 }) {
   const [state, action, pending] = useActionState(createDraftAction, null)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
 
   if (state?.ok && state.data.kind === 'created') {
     return (
       <aside role="dialog" aria-labelledby="reserva-titulo" className={sheetFrame}>
+        <Link
+          href={closeHref}
+          className="inline-flex min-h-11 items-center font-semibold text-primary-on-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          Cerrar
+        </Link>
         <h2 id="reserva-titulo" className="text-xl font-semibold">
           Guardado como borrador
         </h2>
@@ -44,6 +52,12 @@ export function QuickCaptureSheet({
   }
 
   const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
+  const alertPhone =
+    duplicate && duplicate.length > 0 && duplicate.every((m) => m.phone === duplicate[0]?.phone)
+      ? (duplicate[0]?.phone ?? null)
+      : null
+  const confirmDuplicate =
+    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
 
   return (
     <aside role="dialog" aria-labelledby="reserva-titulo" className={sheetFrame}>
@@ -69,21 +83,42 @@ export function QuickCaptureSheet({
           <button
             type="button"
             className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
-            onClick={() => setConfirmedPhone('1')}
+            onClick={() => {
+              if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+            }}
           >
             Crear uno nuevo de todos modos
           </button>
         </div>
       ) : null}
       <form action={action} className="mt-3 grid gap-3">
-        <input type="hidden" name="confirmDuplicate" value={confirmedPhone ?? ''} />
+        <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
         <label className="grid gap-1">
           <span>Nombre</span>
-          <input name="name" required autoComplete="name" className={fieldClass} />
+          <input
+            name="name"
+            required
+            autoComplete="name"
+            className={fieldClass}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
         </label>
         <label className="grid gap-1">
           <span>Teléfono</span>
-          <input name="phone" required inputMode="tel" autoComplete="tel" className={fieldClass} />
+          <input
+            name="phone"
+            required
+            inputMode="tel"
+            autoComplete="tel"
+            className={fieldClass}
+            value={phone}
+            onChange={(event) => {
+              const next = event.target.value
+              setPhone(next)
+              if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+            }}
+          />
         </label>
         <label className="grid gap-1">
           <span>Fecha de interés</span>
