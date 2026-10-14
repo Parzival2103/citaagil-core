@@ -42,7 +42,11 @@ export const eventsQueries = {
       include: { customer: { select: { name: true } } },
       orderBy: { eventDate: 'asc' },
     })
-    return rows.map((r) => ({ eventId: r.id, customerName: r.customer.name, eventDate: r.eventDate }))
+    return rows.map((r) => ({
+      eventId: r.id,
+      customerName: r.customer.name,
+      eventDate: r.eventDate,
+    }))
   },
   async listAgenda(ctx: Ctx, venueId: string | 'todos', from: LocalDate, to: LocalDate) {
     authorize(ctx, 'venue.read')
@@ -68,7 +72,8 @@ export const eventsQueries = {
       },
     })
     if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
     return event
   },
   /** Candidatos para "cambiar vendedor" (Task 12). Gateado por `event.manage` (P/A), no por
@@ -80,5 +85,37 @@ export const eventsQueries = {
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     })
+  },
+  /** Hechos de este evento. Quien puede abrir el evento los ve; no usa `audit.read` (solo P). */
+  async listHistory(ctx: Ctx, eventId: string) {
+    authorize(ctx, 'venue.read')
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { venueId: true },
+    })
+    if (!event) throw new NotFoundError('Evento')
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
+    const rows = await prisma.auditLog.findMany({
+      where: { entity: 'Event', entityId: eventId },
+      orderBy: [{ at: 'asc' }, { id: 'asc' }],
+      select: { id: true, action: true, actorId: true, actorLabel: true, reason: true, at: true },
+    })
+    const actorIds = [...new Set(rows.flatMap((row) => (row.actorId ? [row.actorId] : [])))]
+    const users =
+      actorIds.length === 0
+        ? []
+        : await prisma.user.findMany({
+            where: { id: { in: actorIds } },
+            select: { id: true, name: true },
+          })
+    const names = new Map(users.map((user) => [user.id, user.name]))
+    return rows.map((row) => ({
+      id: row.id,
+      action: row.action,
+      actorName: (row.actorId ? names.get(row.actorId) : undefined) ?? row.actorLabel,
+      reason: row.reason,
+      at: row.at,
+    }))
   },
 }
