@@ -1,12 +1,12 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-14 (cierre de V1 en la rama `v1-clientes-calendario`). Coordinador únicamente.
+Última actualización: 2026-10-14 (V1 en `main`; entradas de UX anotadas para el brainstorm de V2). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
 ## Estado actual
 
-**Fase:** V1 (clientes y calendario de lectura) implementada en la rama `v1-clientes-calendario` (worktree `.worktrees/v1-clientes-calendario`), sin fusionar a `main` y sin push. V0.5 sigue cerrado (aprobación visual del 2026-10-14).
+**Fase:** V1 en `main` (avance rápido hasta `fc314f9`, más esta nota). Sin push. V0.5 sigue cerrado.
 
 **Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
@@ -17,18 +17,25 @@ Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visua
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
 | Código | V0 + V0.5, más clientes compartidos, catálogo mínimo, eventos `DRAFT`/`QUOTED`, captura rápida, calendario de lectura con marcador «Interés», ficha de cliente y detalle de evento |
-| Git | rama `v1-clientes-calendario` en `abdab9f`, worktree `.worktrees/v1-clientes-calendario`, sin merge a `main` y sin push |
-| Pruebas de cierre de V1 | unitarias 100/100 (`pnpm test`, reejecutadas tras el fix final); BD 81/81 y e2e 1/1 en el commit de la puerta (`164f630` / `82c34e9`); `pnpm typecheck`, `pnpm lint` y `pnpm build` exit 0 en `abdab9f` (warning preexistente de `prettier.config.mjs`) |
+| Git | `main` local, sin push. La rama de trabajo se fusionó y se eliminó |
+| Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
 
 La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión de propietario en esta sesión (CLI `reset-access` + login), en ambos tamaños de viewport.
 
 ## Bloqueantes
 
-Ninguno para el código de V1. La rama no está en `main` ni en el remoto. No se tocaron `20261012213505_init` ni `20261013203336_appearance_and_modules`. La migración nueva es `20261014194003_customers_events_catalog`.
+Ninguno para el código de V1. No se tocaron `20261012213505_init` ni `20261013203336_appearance_and_modules`. La migración nueva es `20261014194003_customers_events_catalog`. `main` no está en el remoto.
 
 ## Siguiente tarea
 
-Decidir si `v1-clientes-calendario` se fusiona a `main`, se abre como pull request, o se queda en la rama. Después, V2 (ocupación y apartados). No hay KPIs de Inicio, pagos ni `Occupancy` de eventos.
+Brainstorm de V2 (ocupación y apartados). Llevar estas dos entradas de UX, acordadas el 2026-10-14, sin implementarlas todavía:
+
+1. Al escribir el teléfono en el alta de cliente y en la captura rápida, consultar antes de guardar y poder elegir el cliente que ya existe. No es fusión de fichas: la fusión sigue diferida (reasigna eventos, citas y pagos).
+2. Desde la ficha de cliente, crear un evento. Crear una cita desde esa misma ficha se discute en este brainstorm; el módulo de citas sigue asignado a V5.
+
+Cuando se diseñen, sus pruebas son Vitest (servicio y caso de uso) y Playwright (el recorrido en pantalla). El aviso actual de V1 —mostrar el nombre y «Crear uno nuevo de todos modos»— queda como está.
+
+No hay KPIs de Inicio, pagos ni `Occupancy` de eventos.
 
 ## Registro de cierre de tareas
 
