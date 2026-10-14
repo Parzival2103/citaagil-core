@@ -38,6 +38,9 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# local worktrees
+.worktrees/
 next-env.d.ts
 
 src/generated/
