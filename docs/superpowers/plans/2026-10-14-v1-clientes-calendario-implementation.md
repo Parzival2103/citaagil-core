@@ -670,6 +670,7 @@ export const catalogQueries = {
 - Produces: `customerInputSchema`, `customerUpdateSchema`, `type CustomerInput`, `type CustomerUpdateInput`; `customersQueries.{findDuplicatesByPhone,search,getWithEventsInScope}`; `customersService.{create,update,archive}`; internamente `customersService.createInTx(tx, ctx, input): Promise<{id:string}>` (usado por `src/usecases/quick-capture.ts`, no exportado fuera del módulo salvo por ese caso de uso).
 - `type DuplicateMatch = { id: string; name: string; phone: string }`
 - `type CreateCustomerResult = { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'created'; id: string }`
+- `type UpdateCustomerResult = { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'updated' }` — editar (Task 11, ficha del cliente) avisa igual que crear si el teléfono nuevo ya pertenece a OTRO cliente (se excluye el propio id de la búsqueda de duplicados).
 
 - [ ] **Step 1: Prueba**
 
@@ -723,13 +724,46 @@ describe('customers', () => {
   it('editar actualiza etapa comercial manualmente', async () => {
     const created = await customersService.create(owner, { name: 'Ana Ruiz', phone: '6649998888' })
     if (created.kind !== 'created') throw new Error('se esperaba created')
-    await customersService.update(owner, created.id, {
+    const result = await customersService.update(owner, created.id, {
       name: 'Ana Ruiz',
       phone: '6649998888',
       pipelineStage: 'SEGUIMIENTO',
     })
+    expect(result).toMatchObject({ kind: 'updated' })
     const { customer } = await customersQueries.getWithEventsInScope(owner, created.id)
     expect(customer.pipelineStage).toBe('SEGUIMIENTO')
+  })
+
+  it('editar el teléfono a uno ajeno avisa; no avisa si es el mismo propio', async () => {
+    const a = await customersService.create(owner, { name: 'Cliente A', phone: '6641111111' })
+    const b = await customersService.create(owner, { name: 'Cliente B', phone: '6642222222' })
+    if (a.kind !== 'created' || b.kind !== 'created') throw new Error('se esperaba created')
+
+    // Guardar sin cambiar el teléfono no debe avisar duplicado contra sí mismo.
+    const same = await customersService.update(owner, a.id, {
+      name: 'Cliente A editado',
+      phone: '6641111111',
+      pipelineStage: 'CONTACTADO',
+    })
+    expect(same).toMatchObject({ kind: 'updated' })
+
+    // Cambiar el teléfono de A al de B sí avisa, y no se aplica hasta confirmar.
+    const warned = await customersService.update(owner, a.id, {
+      name: 'Cliente A editado',
+      phone: '6642222222',
+      pipelineStage: 'CONTACTADO',
+    })
+    expect(warned).toMatchObject({ kind: 'duplicate' })
+    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe('6641111111')
+
+    const confirmed = await customersService.update(
+      owner,
+      a.id,
+      { name: 'Cliente A editado', phone: '6642222222', pipelineStage: 'CONTACTADO' },
+      { confirmDuplicate: true },
+    )
+    expect(confirmed).toMatchObject({ kind: 'updated' })
+    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe('6642222222')
   })
 
   it('rechaza teléfono con formato inválido', async () => {
@@ -858,6 +892,7 @@ function parseUpdate(raw: CustomerUpdateInput) {
 export type CreateCustomerResult =
   | { kind: 'duplicate'; matches: DuplicateMatch[] }
   | { kind: 'created'; id: string }
+export type UpdateCustomerResult = { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'updated' }
 
 export const customersService = {
   /** Usado también por `src/usecases/quick-capture.ts` dentro de su propia transacción. */
@@ -889,9 +924,20 @@ export const customersService = {
       return { kind: 'created', id }
     })
   },
-  async update(ctx: Ctx, id: string, raw: CustomerUpdateInput): Promise<void> {
+  async update(
+    ctx: Ctx,
+    id: string,
+    raw: CustomerUpdateInput,
+    opts: { confirmDuplicate?: boolean } = {},
+  ): Promise<UpdateCustomerResult> {
     authorize(ctx, 'customer.write')
     const input = parseUpdate(raw)
+    if (!opts.confirmDuplicate) {
+      const matches = (await customersQueries.findDuplicatesByPhone(ctx, input.phone)).filter(
+        (m) => m.id !== id,
+      )
+      if (matches.length > 0) return { kind: 'duplicate', matches }
+    }
     await withTx(async (tx) => {
       const before = await tx.customer.findUnique({ where: { id } })
       if (!before || before.archivedAt) throw new NotFoundError('Cliente')
@@ -906,6 +952,7 @@ export const customersService = {
         after: input,
       })
     })
+    return { kind: 'updated' }
   },
   async archive(ctx: Ctx, id: string): Promise<void> {
     authorize(ctx, 'customer.archive')
@@ -939,8 +986,8 @@ export const customersService = {
 - Test: `tests/db/events-queries.test.ts`
 
 **Interfaces:**
-- Produces: `type CalendarMarker = { eventId: string; customerName: string; eventDate: string }`; `eventsQueries.{listOnDate(ctx, venueId: string|'todos', date: LocalDate), listByMonth(ctx, venueId: string|'todos', monthStart: LocalDate), listAgenda(ctx, venueId: string|'todos', from: LocalDate, to: LocalDate), getDetailInScope(ctx, id: string)}`.
-- `getDetailInScope` incluye `lines`, `customer`, `venue.name`, `seller.name`.
+- Produces: `type CalendarMarker = { eventId: string; customerName: string; eventDate: string }`; `eventsQueries.{listOnDate(ctx, venueId: string|'todos', date: LocalDate), listByMonth(ctx, venueId: string|'todos', monthStart: LocalDate), listAgenda(ctx, venueId: string|'todos', from: LocalDate, to: LocalDate), getDetailInScope(ctx, id: string), listSellerCandidates(ctx)}`.
+- `getDetailInScope` incluye `lines`, `customer`, `venue.name`, `seller.name` (el `sellerId` ya viene como columna propia de `Event`, no hace falta incluirlo aparte). `listSellerCandidates` requiere `event.manage` (P/A), no `user.manage` (sería solo P).
 
 - [ ] **Step 1: Prueba**
 
@@ -1018,6 +1065,21 @@ describe('events queries', () => {
     expect(detail.venue.name).toBe('Salón A')
     expect(detail.lines).toEqual([])
     await expect(eventsQueries.getDetailInScope(sellerB, eventA.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+  })
+
+  it('listSellerCandidates exige event.manage (P/A), no user.manage', async () => {
+    const { venueA } = await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venueA.id],
+    }
+    const seller: Ctx = { actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' }, venueIds: [] }
+    expect((await eventsQueries.listSellerCandidates(owner)).length).toBeGreaterThan(0)
+    expect((await eventsQueries.listSellerCandidates(admin)).length).toBeGreaterThan(0)
+    await expect(eventsQueries.listSellerCandidates(seller)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
   })
@@ -1112,6 +1174,16 @@ export const eventsQueries = {
     if (!event) throw new NotFoundError('Evento')
     if (!inScope(ctx, event.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
     return event
+  },
+  /** Candidatos para "cambiar vendedor" (Task 12). Gateado por `event.manage` (P/A), no por
+   * `user.manage` (sería solo P) — administrar usuarios y reasignar un evento son permisos distintos. */
+  listSellerCandidates(ctx: Ctx) {
+    authorize(ctx, 'event.manage')
+    return prisma.user.findMany({
+      where: { archivedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    })
   },
 }
 ```
@@ -1760,6 +1832,32 @@ describe('quoteEventLine', () => {
     expect(await prisma.eventLine.count()).toBe(3)
   })
 
+  it('el tope del vendedor acumula descuentos ya guardados, no solo el nuevo', async () => {
+    const { venue, event, pkg } = await seedDraft(1000) // 10 %
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    // contratado = 1 000 000; 10 % = 100 000 de tope acumulado para V
+    await quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo 1', amount: '-600.00' })
+    // 60 000 ya usados; -500.00 (50 000) es individualmente menor al tope, pero 60 000 + 50 000 = 110 000 lo excede
+    await expect(
+      quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo 2', amount: '-500.00' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await prisma.eventLine.count()).toBe(2)
+  })
+
+  it('una línea de descuento sola no cotiza ni sugiere COTIZADO', async () => {
+    const { event, customer } = await seedDraft()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    await quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-100.00' })
+    const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updatedEvent.status).toBe('DRAFT')
+    const updatedCustomer = await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })
+    expect(updatedCustomer.pipelineStage).toBe('CONTACTADO')
+  })
+
   it('quitar una línea no revierte QUOTED a DRAFT', async () => {
     const { venue, event, pkg } = await seedDraft()
     const seller: Ctx = {
@@ -1899,8 +1997,12 @@ export async function quoteEventLine(
       const positiveSum = event.lines
         .filter((l) => l.amount > 0n)
         .reduce((sum, l) => sum + l.amount, 0n)
+      const existingDiscounts = event.lines
+        .filter((l) => l.kind === 'DISCOUNT')
+        .reduce((sum, l) => sum + -l.amount, 0n)
       const cap = applyBps(positiveSum, settings.sellerMaxDiscountBps)
-      if (-resolved.amount > cap) {
+      const totalDiscount = existingDiscounts + -resolved.amount
+      if (totalDiscount > cap) {
         throw new ValidationError('El descuento excede el máximo permitido para tu rol', 'amount')
       }
     }
@@ -1917,7 +2019,10 @@ export async function quoteEventLine(
       },
     })
 
-    if (event.status === 'DRAFT') {
+    // Cotizar exige dejar algo positivo que cobrar: una línea de descuento sola (o cualquier
+    // combinación que no deje ninguna línea con importe > 0) no cuenta como cotización todavía.
+    const hasPositiveLine = resolved.amount > 0n || event.lines.some((l) => l.amount > 0n)
+    if (event.status === 'DRAFT' && hasPositiveLine) {
       await tx.event.update({ where: { id: eventId }, data: { status: 'QUOTED' } })
       const customer = await tx.customer.findUnique({ where: { id: event.customerId } })
       if (customer && customer.pipelineStage === 'CONTACTADO') {
@@ -2074,12 +2179,15 @@ import { CalendarDays, House, Menu, Receipt, Users } from 'lucide-react'
 import { cn } from 'cn'
 import { VenueSelect } from './venue-select'
 
+// Cobros llega en V3; Inicio con cifras, en V7. Hasta entonces esos dos ítems no tienen ruta
+// propia: se muestran deshabilitados en vez de enlazar a algo que no existe. "Más" también
+// queda deshabilitado en V1 (agruparía Citas/Reportes/Mensajes, todos de entregas futuras).
 const NAV = [
-  { id: 'inicio', href: '/inicio', label: 'Inicio', icon: House },
-  { id: 'calendario', href: '/calendario', label: 'Calendario', icon: CalendarDays },
-  { id: 'clientes', href: '/clientes', label: 'Clientes', icon: Users },
-  { id: 'cobros', href: '/cobros', label: 'Cobros', icon: Receipt },
-  { id: 'mas', href: '/mas', label: 'Más', icon: Menu },
+  { id: 'inicio', href: '/inicio', label: 'Inicio', icon: House, disabled: false },
+  { id: 'calendario', href: '/calendario', label: 'Calendario', icon: CalendarDays, disabled: false },
+  { id: 'clientes', href: '/clientes', label: 'Clientes', icon: Users, disabled: false },
+  { id: 'cobros', href: '/cobros', label: 'Cobros', icon: Receipt, disabled: true },
+  { id: 'mas', href: '/mas', label: 'Más', icon: Menu, disabled: true },
 ] as const
 
 export type AppNavId = (typeof NAV)[number]['id']
@@ -2113,16 +2221,34 @@ function NavLinks({
   return NAV.map((item) => {
     const active = item.id === current
     const Icon = item.icon
+    const sharedClassName = cn(
+      'flex min-h-11 items-center',
+      placement === 'bottom'
+        ? 'flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
+        : 'w-full gap-2 border-l-2 px-3',
+    )
+    if (item.disabled) {
+      return (
+        <span
+          key={item.id}
+          aria-disabled="true"
+          className={cn(sharedClassName, 'border-transparent text-muted-foreground')}
+        >
+          <Icon aria-hidden="true" className="size-5 shrink-0" />
+          <span>
+            {item.label} <span className="text-[0.6875rem]">(próximamente)</span>
+          </span>
+        </span>
+      )
+    }
     return (
       <Link
         key={item.id}
         href={navHref(item.href, venue, venueCount)}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex min-h-11 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-          placement === 'bottom'
-            ? 'flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
-            : 'w-full gap-2 border-l-2 px-3',
+          sharedClassName,
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           active ? 'border-primary-on-page font-semibold text-primary-on-page' : 'border-transparent',
         )}
       >
@@ -2581,7 +2707,7 @@ export function QuickCaptureSheet({
 ```tsx
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { formatLongDate, formatMonthTitle } from '@/lib/calendar-format'
+import { formatLongDate, formatMonthTitle, monthNameOf, weekdayOf } from '@/lib/calendar-format'
 import { addLocalDays, type LocalDate } from '@/lib/time'
 import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
@@ -2779,8 +2905,8 @@ export default async function CalendarioPage({
       href: `/eventos/${row.id}`,
       showDate: row.eventDate !== previous,
       day: String(Number(row.eventDate.slice(8, 10))),
-      weekday: formatLongDate(row.eventDate as LocalDate).slice(0, 3),
-      month: formatLongDate(row.eventDate as LocalDate).split(' de ')[2]?.slice(0, 3) ?? '',
+      weekday: weekdayOf(row.eventDate as LocalDate).slice(0, 3),
+      month: monthNameOf(row.eventDate as LocalDate).slice(0, 3),
       dateLabel: formatLongDate(row.eventDate as LocalDate),
       title: row.customer.name,
       detail: `Interés · ${row.venue.name}`,
@@ -2847,10 +2973,11 @@ git commit -m "feat(calendario): mes/agenda con marcador de interés y captura r
 **Req/CA:** §7.2 (Clientes: búsqueda, ficha, aviso de duplicados), CA-25 (se verifica en Task 13).
 
 **Files:**
-- Create: `src/app/(app)/clientes/page.tsx`, `src/app/(app)/clientes/actions.ts`, `src/app/(app)/clientes/customer-form.tsx`, `src/app/(app)/clientes/[id]/page.tsx`
+- Create: `src/app/(app)/clientes/page.tsx`, `src/app/(app)/clientes/actions.ts`, `src/app/(app)/clientes/customer-form.tsx`, `src/app/(app)/clientes/customer-edit-form.tsx`, `src/app/(app)/clientes/[id]/page.tsx`
 
 **Interfaces:**
 - Consumes: `customersQueries.{search,getWithEventsInScope}`, `customersService.{create,update,archive}`.
+- La ficha del cliente (`[id]/page.tsx`) edita nombre, teléfono (con el mismo aviso de duplicado que el alta), origen, notas y etapa — todo P/A/V, vía `customersService.update` (Task 4).
 
 - [ ] **Step 1: `src/app/(app)/clientes/actions.ts`**
 
@@ -2860,8 +2987,15 @@ git commit -m "feat(calendario): mes/agenda con marcador de interés y captura r
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
-import { customersService, type CreateCustomerResult } from '@/modules/customers/service'
+import type { pipelineStages } from '@/modules/customers/schemas'
+import {
+  customersService,
+  type CreateCustomerResult,
+  type UpdateCustomerResult,
+} from '@/modules/customers/service'
 import { formError } from '../form-error'
+
+type PipelineStage = (typeof pipelineStages)[number]
 
 export async function createCustomerAction(
   _prev: Result<CreateCustomerResult> | null,
@@ -2881,6 +3015,33 @@ export async function createCustomerAction(
       { confirmDuplicate: fd.get('confirmDuplicate') === '1' },
     )
     if (result.kind === 'created') revalidatePath('/clientes')
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function updateCustomerAction(
+  id: string,
+  _prev: Result<UpdateCustomerResult> | null,
+  fd: FormData,
+): Promise<Result<UpdateCustomerResult>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await customersService.update(
+      ctx,
+      id,
+      {
+        name: String(fd.get('name') ?? ''),
+        phone: String(fd.get('phone') ?? ''),
+        email: String(fd.get('email') ?? '') || undefined,
+        origin: String(fd.get('origin') ?? '') || undefined,
+        notes: String(fd.get('notes') ?? '') || undefined,
+        pipelineStage: String(fd.get('pipelineStage') ?? 'CONTACTADO') as PipelineStage,
+      },
+      { confirmDuplicate: fd.get('confirmDuplicate') === '1' },
+    )
+    if (result.kind === 'updated') revalidatePath(`/clientes/${id}`)
     return ok(result)
   } catch (e) {
     return formError(e)
@@ -2966,7 +3127,110 @@ export function CustomerForm() {
 }
 ```
 
-- [ ] **Step 3: `src/app/(app)/clientes/page.tsx`**
+- [ ] **Step 3: `src/app/(app)/clientes/customer-edit-form.tsx`**
+
+```tsx
+'use client'
+
+import { useActionState, useState } from 'react'
+import { updateCustomerAction } from './actions'
+
+const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
+const primaryButton =
+  'inline-flex min-h-11 items-center bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-100'
+
+export function CustomerEditForm({
+  customer,
+}: {
+  customer: {
+    id: string
+    name: string
+    phone: string
+    email: string | null
+    origin: string | null
+    notes: string | null
+    pipelineStage: string
+  }
+}) {
+  const boundAction = updateCustomerAction.bind(null, customer.id)
+  const [state, action, pending] = useActionState(boundAction, null)
+  const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
+  const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
+  const updated = state?.ok && state.data.kind === 'updated'
+
+  return (
+    <form action={action} className="grid max-w-md gap-3 border border-border bg-card p-4">
+      <h2 className="text-sm font-semibold">Editar cliente</h2>
+      <input type="hidden" name="confirmDuplicate" value={confirmedPhone ?? ''} />
+      <label className="grid gap-1">
+        <span>Nombre</span>
+        <input name="name" required defaultValue={customer.name} autoComplete="name" className={fieldClass} />
+      </label>
+      <label className="grid gap-1">
+        <span>Teléfono</span>
+        <input
+          name="phone"
+          required
+          defaultValue={customer.phone}
+          inputMode="tel"
+          autoComplete="tel"
+          className={fieldClass}
+        />
+      </label>
+      <label className="grid gap-1">
+        <span>Origen</span>
+        <input name="origin" defaultValue={customer.origin ?? ''} className={fieldClass} />
+      </label>
+      <label className="grid gap-1">
+        <span>Notas</span>
+        <textarea name="notes" defaultValue={customer.notes ?? ''} className={`${fieldClass} min-h-20`} />
+      </label>
+      <label className="grid gap-1">
+        <span>Etapa</span>
+        <select name="pipelineStage" defaultValue={customer.pipelineStage} className={fieldClass}>
+          <option value="CONTACTADO">Contactado</option>
+          <option value="COTIZADO">Cotizado</option>
+          <option value="SEGUIMIENTO">Seguimiento</option>
+          <option value="GANADO">Ganado</option>
+          <option value="PERDIDO">Perdido</option>
+        </select>
+      </label>
+      {duplicate && duplicate.length > 0 ? (
+        <div className="border border-warning bg-card p-3" role="alert">
+          <p className="font-semibold">Ese teléfono ya pertenece a otro cliente:</p>
+          <ul className="mt-1">
+            {duplicate.map((m) => (
+              <li key={m.id}>
+                {m.name} · {m.phone}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
+            onClick={() => setConfirmedPhone('1')}
+          >
+            Guardar de todos modos
+          </button>
+        </div>
+      ) : null}
+      {updated ? <p role="status">Cliente actualizado.</p> : null}
+      {state && !state.ok ? (
+        <p role="alert" className="text-destructive">
+          {state.error.message}
+        </p>
+      ) : null}
+      <button type="submit" className={`${primaryButton} w-fit`} disabled={pending}>
+        {pending ? 'Guardando…' : 'Guardar cambios'}
+      </button>
+    </form>
+  )
+}
+```
+
+`updateCustomerAction.bind(null, customer.id)` fija el primer argumento (`id`) para que `useActionState` reciba la firma `(prevState, formData) => ...` que espera; es el mismo patrón que usarías con cualquier Server Action que necesite un parámetro adicional al que maneja `useActionState`.
+
+- [ ] **Step 4: `src/app/(app)/clientes/page.tsx`**
 
 ```tsx
 import Link from 'next/link'
@@ -3035,7 +3299,7 @@ export default async function ClientesPage({
 }
 ```
 
-- [ ] **Step 4: `src/app/(app)/clientes/[id]/page.tsx`**
+- [ ] **Step 5: `src/app/(app)/clientes/[id]/page.tsx`**
 
 ```tsx
 import Link from 'next/link'
@@ -3046,6 +3310,7 @@ import { customersQueries } from '@/modules/customers/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import type { LocalDate } from '@/lib/time'
+import { CustomerEditForm } from '../customer-edit-form'
 
 export const instant = false
 
@@ -3079,6 +3344,20 @@ export default async function ClienteFichaPage({
       <p className="mt-1">{customer.phone}</p>
       <p className="mt-1 text-sm text-muted-foreground">Etapa: {customer.pipelineStage}</p>
 
+      <div className="mt-6">
+        <CustomerEditForm
+          customer={{
+            id: customer.id,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+            origin: customer.origin,
+            notes: customer.notes,
+            pipelineStage: customer.pipelineStage,
+          }}
+        />
+      </div>
+
       <h2 className="mt-6 text-sm font-semibold">Eventos</h2>
       {events.length === 0 ? (
         <p className="text-muted-foreground">Sin eventos en tus salones.</p>
@@ -3107,26 +3386,27 @@ export default async function ClienteFichaPage({
 }
 ```
 
-- [ ] **Step 5: Verificar y commit**
+- [ ] **Step 6: Verificar y commit**
 
 ```bash
 export PATH="/Users/ingbrandonmtz/.local/node/bin:$PATH"
 pnpm typecheck && pnpm lint && pnpm build
 git add src/app/\(app\)/clientes
-git commit -m "feat(clientes): lista, búsqueda, alta con aviso de duplicado y ficha"
+git commit -m "feat(clientes): lista, búsqueda, alta/edición con aviso de duplicado y ficha"
 ```
 
 ---
 
 ### Task 12: Pantalla Detalle de evento (5 pestañas, cotizar, cambiar vendedor, cancelar)
 
-**Req/CA:** §7.2 (Detalle de evento), decisión de alcance (5 pestañas, 3 con aviso), CA-25 (Task 13).
+**Req/CA:** §7.2 (Detalle de evento, cabecera con fecha/salón/estado/cuatro importes), decisión de alcance (5 pestañas, 3 con aviso; cambiar vendedor y cancelar P/A), CA-25 (Task 14).
 
 **Files:**
 - Create: `src/app/(app)/eventos/[id]/page.tsx`, `src/app/(app)/eventos/[id]/actions.ts`, `src/app/(app)/eventos/[id]/event-detail-view.tsx`
 
 **Interfaces:**
-- Consumes: `eventsQueries.getDetailInScope`, `eventsService.{updateNonMonetary,changeSeller,cancel}`, `quoteEventLine`, `removeEventLine`, `catalogQueries.{listPackages,listServices}`.
+- Consumes: `eventsQueries.{getDetailInScope,listSellerCandidates}`, `eventsService.{updateNonMonetary,changeSeller,cancel}`, `quoteEventLine`, `removeEventLine`, `catalogQueries.{listPackages,listServices}`.
+- `EventDetailView` recibe `role: 'OWNER'|'ADMIN'|'SELLER'` y `sellers: {id,name}[]`: cambiar vendedor y cancelar solo se muestran si `role !== 'SELLER'`; "Importe libre" en Precio solo se ofrece si `role !== 'SELLER'`.
 
 - [ ] **Step 1: `src/app/(app)/eventos/[id]/actions.ts`**
 
@@ -3182,6 +3462,7 @@ export async function updateNonMonetaryAction(eventId: string, fd: FormData): Pr
   try {
     const ctx = await requireCtx()
     await eventsService.updateNonMonetary(ctx, eventId, {
+      interestDate: String(fd.get('interestDate') ?? '') || undefined,
       attendees: fd.get('attendees') ? Number(fd.get('attendees')) : null,
       type: String(fd.get('type') ?? '') || null,
       notes: String(fd.get('notes') ?? '') || null,
@@ -3225,10 +3506,13 @@ export async function cancelEventAction(eventId: string, fd: FormData): Promise<
 'use client'
 
 import { useState } from 'react'
+import { formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
+import type { LocalDate } from '@/lib/time'
 import {
   addLineAction,
   cancelEventAction,
+  changeSellerAction,
   removeLineAction,
   updateNonMonetaryAction,
 } from './actions'
@@ -3242,6 +3526,15 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
+/** Igual mapeo que `src/modules/prototypes/status.ts` usaba para los prototipos de V0.5
+ * (utilidades Tailwind nombradas, no valores arbitrarios) — V1 define el suyo porque ese
+ * módulo es solo para `/prototipo/*` con fixtures, no para datos reales. */
+const STATUS_PAINT: Record<string, { label: string; border: string; text: string }> = {
+  DRAFT: { label: 'Borrador', border: 'border-muted-foreground', text: 'text-muted-foreground' },
+  QUOTED: { label: 'Cotizado', border: 'border-info', text: 'text-info' },
+  CANCELLED: { label: 'Cancelado', border: 'border-destructive', text: 'text-destructive' },
+}
+
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
 const primaryButton =
   'inline-flex min-h-11 items-center bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-100'
@@ -3250,16 +3543,17 @@ type Line = { id: string; description: string; quantity: number; amount: string 
 type EventDetail = {
   id: string
   status: string
+  eventDate: string
   attendees: number | null
   type: string | null
   notes: string | null
-  eventDate: string
   customer: { name: string }
   venue: { name: string }
-  seller: { name: string }
+  seller: { id: string; name: string }
   lines: Line[]
 }
 type CatalogOption = { id: string; name: string; price: string }
+type SellerOption = { id: string; name: string }
 
 function Soon() {
   return <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
@@ -3276,6 +3570,10 @@ function Data({ event }: { event: EventDetail }) {
       }}
       className="grid max-w-md gap-3"
     >
+      <label className="grid gap-1">
+        <span>Fecha de interés</span>
+        <input name="interestDate" type="date" defaultValue={event.eventDate} className={fieldClass} />
+      </label>
       <label className="grid gap-1">
         <span>Asistentes</span>
         <input name="attendees" type="number" min={0} defaultValue={event.attendees ?? ''} className={fieldClass} />
@@ -3299,14 +3597,27 @@ function Price({
   event,
   packages,
   services,
+  canFreePrice,
 }: {
   event: EventDetail
   packages: CatalogOption[]
   services: CatalogOption[]
+  canFreePrice: boolean
 }) {
   const [kind, setKind] = useState<'PACKAGE' | 'SERVICE' | 'BASE' | 'DISCOUNT'>('PACKAGE')
   const [pending, setPending] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const contracted = event.lines.reduce((sum, l) => sum + BigInt(l.amount), 0n)
+  const noCatalogAtAll = packages.length === 0 && services.length === 0
+  const noOptionsForKind =
+    (kind === 'PACKAGE' && packages.length === 0) || (kind === 'SERVICE' && services.length === 0)
+
+  async function handleRemove(lineId: string) {
+    setRemoveError(null)
+    const result = await removeLineAction(event.id, lineId)
+    if (!result.ok) setRemoveError(result.error.message)
+  }
 
   return (
     <div>
@@ -3317,11 +3628,11 @@ function Price({
               {line.description} {line.quantity > 1 ? `× ${line.quantity}` : ''}
             </span>
             <span className="flex items-center gap-3">
-              <span className="tabular-nums">{formatMoney(BigInt(line.amount))}</span>
+              <span className="whitespace-nowrap tabular-nums">{formatMoney(BigInt(line.amount))}</span>
               <button
                 type="button"
                 className="text-sm text-destructive underline"
-                onClick={() => removeLineAction(event.id, line.id)}
+                onClick={() => handleRemove(line.id)}
               >
                 Quitar
               </button>
@@ -3330,14 +3641,23 @@ function Price({
         ))}
         {event.lines.length === 0 ? <li className="py-3 text-muted-foreground">Sin líneas todavía</li> : null}
       </ul>
+      {removeError ? (
+        <p role="alert" className="mt-2 text-destructive">
+          {removeError}
+        </p>
+      ) : null}
       <p className="mt-2 font-semibold">Contratado: {formatMoney(contracted)}</p>
+
+      {noCatalogAtAll ? <p className="mt-4 text-muted-foreground">El catálogo aún no tiene precios.</p> : null}
 
       <form
         action={async (fd) => {
           setPending(true)
+          setAddError(null)
           fd.set('kind', kind)
-          await addLineAction(event.id, fd)
+          const result = await addLineAction(event.id, fd)
           setPending(false)
+          if (!result.ok) setAddError(result.error.message)
         }}
         className="mt-4 grid max-w-md gap-3"
       >
@@ -3350,11 +3670,11 @@ function Price({
           >
             <option value="PACKAGE">Paquete del catálogo</option>
             <option value="SERVICE">Servicio del catálogo</option>
-            <option value="BASE">Importe libre</option>
+            {canFreePrice ? <option value="BASE">Importe libre</option> : null}
             <option value="DISCOUNT">Descuento</option>
           </select>
         </label>
-        {kind === 'PACKAGE' ? (
+        {kind === 'PACKAGE' && packages.length > 0 ? (
           <label className="grid gap-1">
             <span>Paquete</span>
             <select name="sourceId" className={fieldClass}>
@@ -3366,7 +3686,7 @@ function Price({
             </select>
           </label>
         ) : null}
-        {kind === 'SERVICE' ? (
+        {kind === 'SERVICE' && services.length > 0 ? (
           <label className="grid gap-1">
             <span>Servicio</span>
             <select name="sourceId" className={fieldClass}>
@@ -3378,7 +3698,8 @@ function Price({
             </select>
           </label>
         ) : null}
-        {kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE' ? (
+        {noOptionsForKind ? <p className="text-muted-foreground">El catálogo aún no tiene precios.</p> : null}
+        {(kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') && !noOptionsForKind ? (
           <label className="grid gap-1">
             <span>Cantidad</span>
             <input name="quantity" type="number" min={1} defaultValue={1} className={fieldClass} />
@@ -3402,7 +3723,12 @@ function Price({
             <input name="amount" required inputMode="decimal" placeholder="-500.00" className={fieldClass} />
           </label>
         ) : null}
-        <button type="submit" className={`${primaryButton} w-fit`} disabled={pending}>
+        {addError ? (
+          <p role="alert" className="text-destructive">
+            {addError}
+          </p>
+        ) : null}
+        <button type="submit" className={`${primaryButton} w-fit`} disabled={pending || noOptionsForKind}>
           {pending ? 'Agregando…' : 'Agregar línea'}
         </button>
       </form>
@@ -3426,14 +3752,66 @@ function History({ event }: { event: EventDetail }) {
   )
 }
 
-function CancelForm({ eventId }: { eventId: string }) {
+function ChangeSellerForm({
+  eventId,
+  sellers,
+  currentSellerId,
+}: {
+  eventId: string
+  sellers: SellerOption[]
+  currentSellerId: string
+}) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   return (
     <form
       action={async (fd) => {
         setPending(true)
-        await cancelEventAction(eventId, fd)
+        setError(null)
+        const result = await changeSellerAction(eventId, fd)
         setPending(false)
+        if (!result.ok) setError(result.error.message)
+      }}
+      className="mt-6 grid max-w-md gap-2 border-t border-border pt-4"
+    >
+      <h2 className="text-sm font-semibold">Cambiar vendedor</h2>
+      <label className="grid gap-1">
+        <span>Vendedor</span>
+        <select name="sellerId" defaultValue={currentSellerId} className={fieldClass}>
+          {sellers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-1">
+        <span>Motivo</span>
+        <input name="reason" required className={fieldClass} />
+      </label>
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" className={`${primaryButton} w-fit`} disabled={pending}>
+        {pending ? 'Guardando…' : 'Cambiar vendedor'}
+      </button>
+    </form>
+  )
+}
+
+function CancelForm({ eventId }: { eventId: string }) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <form
+      action={async (fd) => {
+        setPending(true)
+        setError(null)
+        const result = await cancelEventAction(eventId, fd)
+        setPending(false)
+        if (!result.ok) setError(result.error.message)
       }}
       className="mt-6 grid max-w-md gap-2 border-t border-border pt-4"
     >
@@ -3441,7 +3819,16 @@ function CancelForm({ eventId }: { eventId: string }) {
         <span>Motivo de cancelación</span>
         <input name="reason" required className={fieldClass} />
       </label>
-      <button type="submit" className="inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive" disabled={pending}>
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        className="inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive"
+        disabled={pending}
+      >
         {pending ? 'Cancelando…' : 'Cancelar evento'}
       </button>
     </form>
@@ -3452,41 +3839,58 @@ export function EventDetailView({
   event,
   packages,
   services,
+  sellers,
+  role,
 }: {
   event: EventDetail
   packages: CatalogOption[]
   services: CatalogOption[]
+  sellers: SellerOption[]
+  role: 'OWNER' | 'ADMIN' | 'SELLER'
 }) {
   const [tab, setTab] = useState<TabId>('datos')
-  const contracted = event.lines.reduce((sum, l) => sum + BigInt(l.amount), 0n)
+  const sum = event.lines.reduce((s, l) => s + BigInt(l.amount), 0n)
+  const pending = sum > 0n ? sum : 0n
+  const credit = sum < 0n ? -sum : 0n
+  const canManage = role !== 'SELLER'
+  const statusPaint = STATUS_PAINT[event.status] ?? {
+    label: event.status,
+    border: 'border-muted-foreground',
+    text: 'text-muted-foreground',
+  }
 
   return (
     <div>
       <header className="mb-4 grid gap-2">
-        <h1 className="text-xl font-semibold">{event.customer.name}</h1>
+        <p style={{ fontFamily: 'system-ui' }}>{formatLongDate(event.eventDate as LocalDate)}</p>
+        <h1 className="text-xl font-semibold" style={{ overflowWrap: 'anywhere' }}>
+          {event.customer.name}
+        </h1>
         <p>{event.venue.name}</p>
         <p>{event.seller.name}</p>
         <p>
-          <span className="inline-flex min-h-7 items-center border border-info px-1.5 text-[0.8125rem] font-semibold text-info">
-            {event.status === 'DRAFT' ? 'Borrador' : event.status === 'QUOTED' ? 'Cotizado' : event.status}
+          <span
+            className={`inline-flex min-h-7 items-center border px-1.5 text-[0.8125rem] font-semibold ${statusPaint.border} ${statusPaint.text}`}
+          >
+            {statusPaint.label}
           </span>
         </p>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Contratado</dt>
-            <dd className="font-semibold tabular-nums">{formatMoney(contracted)}</dd>
+            <dd className="font-semibold tabular-nums whitespace-nowrap">{formatMoney(sum)}</dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Cobrado</dt>
-            <dd className="font-semibold tabular-nums">{formatMoney(0n)}</dd>
+            <dd className="font-semibold tabular-nums whitespace-nowrap">{formatMoney(0n)}</dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Pendiente</dt>
-            <dd className="font-semibold tabular-nums">{formatMoney(contracted)}</dd>
+            <dd className="font-semibold tabular-nums whitespace-nowrap">{formatMoney(pending)}</dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Saldo a favor</dt>
-            <dd className="font-semibold tabular-nums">{formatMoney(0n)}</dd>
+            <dd className="font-semibold tabular-nums whitespace-nowrap">{formatMoney(credit)}</dd>
           </div>
         </dl>
       </header>
@@ -3515,16 +3919,25 @@ export function EventDetailView({
       </div>
       <div role="tabpanel" className="min-h-[50vh] pt-4">
         {tab === 'datos' ? <Data event={event} /> : null}
-        {tab === 'precio' ? <Price event={event} packages={packages} services={services} /> : null}
+        {tab === 'precio' ? (
+          <Price event={event} packages={packages} services={services} canFreePrice={canManage} />
+        ) : null}
         {tab === 'pagos' ? <Soon /> : null}
         {tab === 'documentos' ? <Soon /> : null}
         {tab === 'historial' ? <History event={event} /> : null}
       </div>
-      {event.status !== 'CANCELLED' ? <CancelForm eventId={event.id} /> : null}
+      {canManage ? (
+        <>
+          <ChangeSellerForm eventId={event.id} sellers={sellers} currentSellerId={event.seller.id} />
+          {event.status !== 'CANCELLED' ? <CancelForm eventId={event.id} /> : null}
+        </>
+      ) : null}
     </div>
   )
 }
 ```
+
+La cabecera sigue sin `sticky` (solo la lista de pestañas lo es, como ya estaba) y la pestaña inicial sigue siendo `'datos'` — ninguno de los dos cambia en esta corrección.
 
 - [ ] **Step 3: `src/app/(app)/eventos/[id]/page.tsx`**
 
@@ -3543,12 +3956,14 @@ export const instant = false
 export default async function EventoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireCtx()
-  const [company, venueList, event, packages, services] = await Promise.all([
+  const canManage = ctx.actor.kind === 'user' && ctx.actor.role !== 'SELLER'
+  const [company, venueList, event, packages, services, sellers] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
     eventsQueries.getDetailInScope(ctx, id).catch(() => null),
     catalogQueries.listPackages(ctx),
     catalogQueries.listServices(ctx),
+    canManage ? eventsQueries.listSellerCandidates(ctx) : Promise.resolve([]),
   ])
   if (!event) notFound()
 
@@ -3566,13 +3981,13 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         event={{
           id: event.id,
           status: event.status,
+          eventDate: event.eventDate,
           attendees: event.attendees,
           type: event.type,
           notes: event.notes,
-          eventDate: event.eventDate,
           customer: { name: event.customer.name },
           venue: { name: event.venue.name },
-          seller: { name: event.seller.name },
+          seller: { id: event.sellerId, name: event.seller.name },
           lines: event.lines.map((l) => ({
             id: l.id,
             description: l.description,
@@ -3582,13 +3997,15 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         }}
         packages={packages.map((p) => ({ id: p.id, name: p.name, price: p.price.toString() }))}
         services={services.map((s) => ({ id: s.id, name: s.name, price: s.price.toString() }))}
+        sellers={sellers.map((s) => ({ id: s.id, name: s.name }))}
+        role={ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'}
       />
     </AppShell>
   )
 }
 ```
 
-`getDetailInScope` lanza `NotFoundError`/`ForbiddenError` para id inexistente o fuera de alcance; el `.catch(() => null)` + `notFound()` convierte ambos en un 404 de Next, que es el comportamiento esperado para CA-1 (no se filtra si el evento existe o si solo está fuera de alcance).
+`getDetailInScope` lanza `NotFoundError`/`ForbiddenError` para id inexistente o fuera de alcance; el `.catch(() => null)` + `notFound()` convierte ambos en un 404 de Next, que es el comportamiento esperado para CA-1 (no se filtra si el evento existe o si solo está fuera de alcance). `listSellerCandidates` solo se consulta si `canManage` (evita el `Forbidden` de `event.manage` para un vendedor, que de todos modos no vería el formulario).
 
 - [ ] **Step 4: Verificar y commit**
 
@@ -3596,7 +4013,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
 export PATH="/Users/ingbrandonmtz/.local/node/bin:$PATH"
 pnpm typecheck && pnpm lint && pnpm build
 git add src/app/\(app\)/eventos
-git commit -m "feat(eventos): detalle con 5 pestañas, cotizar, cancelar"
+git commit -m "feat(eventos): detalle con 5 pestañas, cotizar, cambiar vendedor y cancelar"
 ```
 
 ---
@@ -3837,8 +4254,8 @@ Con sesión real (`OPERATOR=<tu-nombre> pnpm cli create-owner` o `reset-access` 
 - `/calendario` (vista mes y `?vista=agenda`)
 - `/calendario?dia=<fecha-con-eventos>` (hoja de día)
 - `/calendario?reserva=1` (captura rápida, incluyendo el caso de teléfono duplicado: crea el mismo teléfono dos veces)
-- `/clientes` y `/clientes/<id>`
-- `/eventos/<id>` (las 5 pestañas, agregar una línea de catálogo y una de importe libre con P, una de descuento con V)
+- `/clientes` y `/clientes/<id>` (editar nombre/teléfono/origen/notas/etapa; repetir el teléfono de otro cliente para ver el aviso)
+- `/eventos/<id>` (las 5 pestañas; agregar una línea de catálogo y una de importe libre con P, una de descuento con V; confirmar que V no ve "Importe libre" ni "Cambiar vendedor"/"Cancelar")
 
 El coordinador las abre en móvil (390) y escritorio (≥1280), revisa carga/error/vacío/overflow (nombres largos, muchas líneas de precio), y anota el resultado en `docs/status.md`. Sin esa nota, el cierre de V1 queda incompleto — recuerda además anotar ahí que **el catálogo de Paquetes/Servicios es mínimo e incompleto** (sin categorías/variantes/imágenes), para que una ampliación futura no lo trate como terminado.
 
