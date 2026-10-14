@@ -7,6 +7,8 @@ import { SignOutButton } from './sign-out-button'
 
 const NAV = [
   { href: '/inicio', label: 'Inicio' },
+  { href: '/calendario', label: 'Calendario' },
+  { href: '/clientes', label: 'Clientes' },
   { href: '/configuracion/empresa', label: 'Empresa' },
   { href: '/configuracion/apariencia', label: 'Apariencia' },
   { href: '/configuracion/salones', label: 'Salones' },
@@ -38,8 +40,9 @@ async function CompanyHeader() {
 function AppNav({ ctx }: { ctx: Ctx }) {
   const isOwner = ctx.actor.kind === 'user' && ctx.actor.role === 'OWNER'
   const items = NAV.filter((item) => {
-    if (item.href === '/configuracion/apariencia') return isOwner
-    if (item.href === '/inicio') return true
+    if (item.href === '/inicio' || item.href === '/calendario' || item.href === '/clientes') {
+      return true
+    }
     return isOwner
   })
   return (

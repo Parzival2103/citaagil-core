@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { CalendarDays, House, Menu, Receipt, Users } from 'lucide-react'
 import { cn } from 'cn'
+import { SignOutButton } from '@/app/(app)/(v0)/sign-out-button'
 import { VenueSelect } from './venue-select'
 
 // Cobros llega en V3; Inicio con cifras, en V7. Cobros no tiene ruta propia hasta V3: deshabilitado.
@@ -144,6 +145,9 @@ export function AppShell({
           {venueCount > 1 ? (
             <VenueSelect venues={venues} venue={venue} action={venueSelectAction} preserve={{}} />
           ) : null}
+          <div className="ml-auto shrink-0">
+            <SignOutButton />
+          </div>
         </header>
         <main className="flex-1 overflow-auto px-4 py-4 md:px-8 md:py-6">{children}</main>
         <nav aria-label="Principal" className="flex shrink-0 border-t border-border bg-background md:hidden">

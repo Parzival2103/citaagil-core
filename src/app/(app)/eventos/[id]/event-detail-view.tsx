@@ -421,6 +421,7 @@ export function EventDetailView({
   const [tab, setTab] = useState<TabId>('datos')
   const sum = event.lines.reduce((s, l) => s + BigInt(l.amount), 0n)
   const credit = sum < 0n ? -sum : 0n
+  const pending = event.status !== 'CANCELLED' && sum > 0n ? sum : 0n
   const canManage = role !== 'SELLER'
   const statusPaint = STATUS_PAINT[event.status] ?? {
     label: event.status,
@@ -455,7 +456,7 @@ export function EventDetailView({
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Pendiente</dt>
-            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(0n)}</dd>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(pending)}</dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Saldo a favor</dt>
