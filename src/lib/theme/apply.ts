@@ -13,6 +13,9 @@ export function themeStyle(input: { scheme: MenuScheme; primary: string }): Reco
     '--card': palette.card,
     '--primary': brand.primary,
     '--primary-foreground': brand.primaryForeground,
+    // Texto/borde plano sobre la página: el primario solo si tiene 3:1 o más contra ella
+    // (`safeAsForeground`); si no, cae al texto neutro, que siempre es legible.
+    '--primary-on-page': brand.safeAsForeground ? brand.primary : palette.foreground,
     '--muted': palette.muted,
     '--muted-foreground': palette.mutedForeground,
     '--border': palette.border,

@@ -79,7 +79,9 @@ function NavLinks({
           placement === 'bottom'
             ? 'flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
             : 'w-full gap-2 border-l-2 px-3',
-          active ? 'border-primary font-semibold text-primary' : 'border-transparent',
+          active
+            ? 'border-primary-on-page font-semibold text-primary-on-page'
+            : 'border-transparent',
         )}
       >
         <Icon aria-hidden="true" className="size-5 shrink-0" />
@@ -121,7 +123,7 @@ export function PrototypeShell({
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
           <span
-            className="grid size-11 shrink-0 place-items-center border border-primary font-bold tracking-wide text-primary"
+            className="grid size-11 shrink-0 place-items-center border border-primary-on-page font-bold tracking-wide text-primary-on-page"
             aria-hidden="true"
           >
             {mark}
@@ -137,7 +139,7 @@ export function PrototypeShell({
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="grid size-11 shrink-0 place-items-center border border-primary font-bold tracking-wide text-primary md:hidden"
+              className="grid size-11 shrink-0 place-items-center border border-primary-on-page font-bold tracking-wide text-primary-on-page md:hidden"
               aria-hidden="true"
             >
               {mark}

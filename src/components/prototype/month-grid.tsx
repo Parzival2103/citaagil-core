@@ -66,7 +66,10 @@ export function MonthGrid({ leadingBlanks, days }: { leadingBlanks: number; days
               )}
             >
               <span
-                className={cn('text-sm font-semibold tabular-nums', day.today && 'text-primary')}
+                className={cn(
+                  'text-sm font-semibold tabular-nums',
+                  day.today && 'text-primary-on-page',
+                )}
               >
                 {day.day}
               </span>

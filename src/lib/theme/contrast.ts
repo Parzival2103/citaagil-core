@@ -8,6 +8,10 @@ export type BrandPaint = {
   onFill: number
   onPage: number
   adjusted: boolean
+  /** `onPage >= 3`: si es `false`, este color NO debe pintar texto/borde plano sobre el fondo
+   *  de página (WCAG 1.4.11, 3:1 para componentes de UI). Solo es seguro como RELLENO
+   *  (`bg-primary` + `primaryForeground`), que ya garantiza `onFill >= 4.5` aparte. */
+  safeAsForeground: boolean
 }
 
 const PAGE_LIGHT = '#EEF1F4'
@@ -88,12 +92,14 @@ function mixToward(from: string, to: string, step: number): string {
 function paint(primary: string, adjusted: boolean, page: string): BrandPaint {
   const primaryForeground = pickForeground(primary)
   if (!primaryForeground) throw new ContrastError()
+  const onPage = contrastRatio(primary, page)
   return {
     primary,
     primaryForeground,
     onFill: contrastRatio(primary, primaryForeground),
-    onPage: contrastRatio(primary, page),
+    onPage,
     adjusted,
+    safeAsForeground: onPage >= 3,
   }
 }
 

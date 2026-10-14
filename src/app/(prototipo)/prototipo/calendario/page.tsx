@@ -320,14 +320,14 @@ export default async function PrototipoCalendarioPage({
           <Link
             href={withQuery(PATH, { ...viewQuery, vista: undefined })}
             aria-current={vista === 'mes' ? 'page' : undefined}
-            className={`${toggleLink} ${vista === 'mes' ? 'border-primary font-semibold text-primary' : 'border-border bg-card'}`}
+            className={`${toggleLink} ${vista === 'mes' ? 'border-primary-on-page font-semibold text-primary-on-page' : 'border-border bg-card'}`}
           >
             Mes
           </Link>
           <Link
             href={withQuery(PATH, { ...viewQuery, vista: 'agenda' })}
             aria-current={vista === 'agenda' ? 'page' : undefined}
-            className={`${toggleLink} ${vista === 'agenda' ? 'border-primary font-semibold text-primary' : 'border-border bg-card'}`}
+            className={`${toggleLink} ${vista === 'agenda' ? 'border-primary-on-page font-semibold text-primary-on-page' : 'border-border bg-card'}`}
           >
             Agenda
           </Link>

@@ -12,6 +12,22 @@ describe('deriveBrand', () => {
     expect(b.primaryForeground).toBe('#14181E')
     expect(b.onFill).toBeGreaterThanOrEqual(4.5)
     expect(b.adjusted).toBe(false)
+    // Sigue aceptándose como RELLENO (bg-primary + texto oscuro), pero el amarillo puro
+    // casi no se ve como texto/borde plano sobre el fondo de página.
+    expect(b.safeAsForeground).toBe(false)
+  })
+  it('un color de croma alta con onPage bajo no es seguro como texto/borde sobre la página', () => {
+    const b = deriveBrand('#F6E27A', 'LIGHT')
+    // Pasa como relleno: hay tinta con contraste ≥4.5 contra el propio color.
+    expect(b.onFill).toBeGreaterThanOrEqual(4.5)
+    // Pero casi no se distingue del fondo de página: no debe usarse como texto/borde plano.
+    expect(b.onPage).toBeLessThan(3)
+    expect(b.safeAsForeground).toBe(false)
+  })
+  it('#0B5FFF sí es seguro como texto/borde sobre la página', () => {
+    const b = deriveBrand('#0B5FFF', 'LIGHT')
+    expect(b.onPage).toBeGreaterThanOrEqual(3)
+    expect(b.safeAsForeground).toBe(true)
   })
   it('#F5F5F5 es casi el fondo y se rechaza', () => {
     expect(() => deriveBrand('#F5F5F5', 'LIGHT')).toThrow(ContrastError)

@@ -164,7 +164,7 @@ function Header({
     <header className="mb-4 grid gap-2">
       <Link
         href="/prototipo/calendario"
-        className="inline-flex min-h-11 w-fit items-center font-semibold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 w-fit items-center font-semibold text-primary-on-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         Volver
       </Link>
@@ -442,7 +442,9 @@ export function EventView({ eventId, estado }: { eventId: string; estado?: strin
               aria-controls={`panel-${item.id}`}
               onClick={() => setTab(item.id)}
               className={`inline-flex min-h-11 items-center border-b-2 px-3 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                selected ? 'border-primary font-semibold text-primary' : 'border-transparent'
+                selected
+                  ? 'border-primary-on-page font-semibold text-primary-on-page'
+                  : 'border-transparent'
               }`}
             >
               {item.label}

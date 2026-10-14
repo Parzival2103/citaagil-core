@@ -38,6 +38,11 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* Texto/borde de marca directamente sobre el fondo de página (sin `bg-primary` de relleno).
+     Cae al texto neutro cuando el primario no llega a 3:1 contra la página. Ver
+     `src/lib/theme/apply.ts` (`--primary-on-page`) y `src/lib/theme/contrast.ts`
+     (`BrandPaint.safeAsForeground`). */
+  --color-primary-on-page: var(--primary-on-page);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
