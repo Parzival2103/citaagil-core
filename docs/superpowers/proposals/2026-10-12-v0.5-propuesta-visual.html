@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Propuesta visual V0.5 — Cita Ágil</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light;
+        --chrome: #d5dbe3;
+        --chrome-ink: #1b2430;
+        --chrome-card: #f7f8fa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--chrome);
+        color: var(--chrome-ink);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button, input, select { font: inherit; }
+      .review {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 1.25rem 1.25rem 0;
+      }
+      .review h1 {
+        margin: 0.15rem 0 0.35rem;
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .lede { margin: 0; max-width: 46rem; }
+      .thesis { margin: 0.75rem 0 0; max-width: 46rem; }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        align-items: end;
+        margin: 1rem 0;
+      }
+      .switch { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+      .switch span, .brand-field span {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      .switch button, .textbtn {
+        min-height: 44px;
+        padding: 0 0.8rem;
+        border: 1px solid #9aa6b4;
+        background: var(--chrome-card);
+        color: var(--chrome-ink);
+        border-radius: 2px;
+        cursor: pointer;
+      }
+      .switch button[aria-pressed="true"] {
+        background: var(--chrome-ink);
+        color: #fff;
+        border-color: var(--chrome-ink);
+      }
+      .brand-field { display: flex; flex-direction: column; }
+      .brand-row { display: flex; gap: 0.5rem; align-items: center; }
+      .brand-row input[type="color"] {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid #9aa6b4;
+        background: none;
+      }
+      #brandMsg { margin: 0.35rem 0 0; font-size: 0.875rem; min-height: 1.2em; }
+      .swatches { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+      .swatches li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; }
+      .swatch { width: 0.9rem; height: 0.9rem; border: 1px solid #1b2430; }
+      .stage { overflow: auto; padding: 0 1.25rem 2rem; }
+      .frame-label { margin: 0 0 0.4rem; font-size: 0.8125rem; }
+
+      .device {
+        --background: #eef1f4;
+        --foreground: #1b2430;
+        --card: #f8f9fb;
+        --primary: #1f4d3a;
+        --primary-foreground: #ffffff;
+        --muted: #e2e7ec;
+        --muted-foreground: #4e5966;
+        --border: #d5dce3;
+        --success: #145c38;
+        --warning: #6e4a12;
+        --danger: #8c2f2f;
+        --info: #1e3a5f;
+        position: relative;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid #1b2430;
+        overflow: hidden;
+      }
+      .device[data-viewport="movil"] { width: 390px; height: 844px; }
+      .device[data-viewport="escritorio"] { width: 1280px; height: 800px; }
+      .device[data-theme="oscuro"] {
+        --background: #14181e;
+        --foreground: #e8edf2;
+        --card: #1c222b;
+        --muted: #2a313b;
+        --muted-foreground: #b7c0ca;
+        --border: #343d49;
+        --success: #8fcbb0;
+        --warning: #e2c48a;
+        --danger: #f0b4b0;
+        --info: #b9d0ea;
+        color-scheme: dark;
+      }
+
+      .app {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .device[data-viewport="escritorio"] .app { flex-direction: row; }
+      .column {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .main { flex: 1; overflow: auto; padding: 1rem 1rem 1.5rem; }
+      .device[data-viewport="escritorio"] .main { padding: 1.5rem 2rem 2.5rem; }
+      .app :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+
+      .side-nav, .bottom-nav { background: var(--background); }
+      .side-nav {
+        display: none;
+        width: 220px;
+        flex: none;
+        border-right: 1px solid var(--border);
+        padding: 1rem 0.75rem;
+      }
+      .device[data-viewport="escritorio"] .side-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+      .device[data-viewport="escritorio"] .bottom-nav { display: none; }
+      .bottom-nav {
+        display: flex;
+        flex: none;
+        border-top: 1px solid var(--border);
+      }
+      .navbtn {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 44px;
+        width: 100%;
+        padding: 0.35rem 0.7rem;
+        border: 0;
+        border-left: 2px solid transparent;
+        background: transparent;
+        color: var(--foreground);
+        text-align: left;
+        cursor: pointer;
+      }
+      .navbtn svg { flex: none; }
+      .navbtn[aria-current="page"] {
+        border-left-color: var(--primary);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .bottom-nav .navbtn {
+        flex: 1;
+        width: auto;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.1rem;
+        min-height: 58px;
+        padding: 0.3rem 0.15rem;
+        border-left: 0;
+        border-top: 2px solid transparent;
+        font-size: 0.8125rem;
+        text-align: center;
+      }
+      .bottom-nav .navbtn[aria-current="page"] {
+        border-top-color: var(--primary);
+        border-left-color: transparent;
+      }
+      .side-brand {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        padding: 0.25rem 0.7rem 1rem;
+      }
+      .side-brand strong { display: block; font-size: 0.95rem; }
+      .side-brand span { color: var(--muted-foreground); font-size: 0.8125rem; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--background);
+      }
+      .device[data-viewport="escritorio"] .topbar { padding: 0.9rem 2rem; }
+      .brand { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+      .mark {
+        width: 44px;
+        height: 44px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid var(--primary);
+        outline: 1px solid var(--primary);
+        outline-offset: 2px;
+        color: var(--primary);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .company { margin: 0; font-weight: 600; }
+      .device[data-viewport="escritorio"] .brand .mark,
+      .device[data-viewport="escritorio"] .brand .company { display: none; }
+      .clock { margin: 0; color: var(--muted-foreground); font-size: 0.75rem; white-space: nowrap; }
+      .venue select {
+        min-height: 44px;
+        max-width: 11rem;
+        padding: 0 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: var(--card);
+        color: var(--foreground);
+      }
+
+      .kicker { margin: 0 0 0.45rem; font-size: 0.875rem; font-weight: 600; }
+      .hero-block {
+        background: var(--card);
+        border: 1px solid var(--border);
+        padding: 1rem;
+        margin: 0 0 1.5rem;
+      }
+      .place {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: 0.75rem 1rem;
+        align-items: center;
+      }
+      .place-date { margin: 0; }
+      .hero-block .wd,
+      .hero-block .mon,
+      .hero-block .num {
+        font-family: "Libre Caslon Text", Palatino, "Iowan Old Style", serif;
+      }
+      .wd, .mon {
+        display: block;
+        font-size: 1.15rem;
+        font-style: italic;
+        font-weight: 400;
+        line-height: 1.1;
+      }
+      .num {
+        display: block;
+        font-weight: 700;
+        font-size: 4.25rem;
+        line-height: 0.9;
+        letter-spacing: -0.04em;
+        margin: 0.12rem 0;
+      }
+      .client {
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1.25;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .meta { margin: 0.35rem 0 0.55rem; color: var(--muted-foreground); }
+      .rule {
+        height: 7px;
+        border-top: 1px solid var(--foreground);
+        border-bottom: 1px solid var(--foreground);
+        margin: 0.85rem 0 0.75rem;
+      }
+      .money {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 0;
+      }
+      .money.quad { grid-template-columns: 1fr 1fr; }
+      .device[data-viewport="escritorio"] .money.quad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .money div { min-width: 0; }
+      .money dt { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+      .money dd {
+        margin: 0.1rem 0 0;
+        font-size: 1rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .holdnote { margin: 0.75rem 0 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+
+      .stamp, .chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.75rem;
+        font-weight: 600;
+      }
+      .stamp {
+        padding: 0.15rem 0.45rem;
+        border: 1px solid var(--stamp, var(--foreground));
+        font-size: 0.8125rem;
+        color: var(--stamp, var(--foreground));
+      }
+      .chip { color: var(--stamp, var(--foreground)); font-size: 0.875rem; }
+      .flag {
+        display: inline-block;
+        color: var(--stamp, var(--foreground));
+        font-size: 0.8125rem;
+        font-weight: 600;
+        border-bottom: 1px solid var(--stamp, var(--foreground));
+      }
+      [data-tone="confirmado"] { --stamp: var(--info); }
+      [data-tone="apartado"] { --stamp: var(--warning); }
+      [data-tone="realizado"] { --stamp: var(--success); }
+      [data-tone="bloqueo"] { --stamp: var(--muted-foreground); }
+      [data-tone="danger"] { --stamp: var(--danger); }
+      [data-tone="info"] { --stamp: var(--info); }
+      [data-tone="warning"] { --stamp: var(--warning); }
+
+      .kpis { margin: 0 0 0.25rem; }
+      .figures-alert { margin-top: 0.35rem; }
+      .device[data-viewport="escritorio"] .figures-alert { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .rows { list-style: none; margin: 0; padding: 0; }
+      .rows li + li { border-top: 1px solid var(--border); }
+      .rowbtn, .row {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.7rem 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .row { cursor: default; }
+      .rowbtn strong, .row strong { display: block; overflow-wrap: anywhere; }
+      .sub { margin: 0.15rem 0 0; color: var(--muted-foreground); font-size: 0.875rem; }
+      .figures {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.9rem 1rem;
+        margin: 1.4rem 0 0.35rem;
+      }
+      .device[data-viewport="escritorio"] .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .figures div { min-width: 0; }
+      .figures dt { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+      .figures dd {
+        margin: 0.15rem 0 0;
+        font-size: 1.35rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .note { margin: 0.35rem 0 0; color: var(--muted-foreground); font-size: 0.875rem; }
+      .twocol { display: grid; gap: 1.25rem; margin-top: 1.35rem; }
+      .device[data-viewport="escritorio"] .twocol { grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+      .seg { display: flex; gap: 0.35rem; margin-bottom: 0.75rem; }
+      .seg button, .tabs button, .btn {
+        min-height: 44px;
+        padding: 0 0.85rem;
+        border-radius: 2px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--foreground);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"], .tabs button[aria-selected="true"] {
+        border-color: var(--primary);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        border-color: var(--primary);
+        font-weight: 600;
+      }
+      .btn[disabled] { opacity: 0.65; cursor: progress; }
+      .filters { display: flex; gap: 0.5rem; overflow: auto; padding-bottom: 0.75rem; }
+      .filters select { min-height: 44px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); border-radius: 2px; padding: 0 0.45rem; }
+
+      .week { margin: 0.85rem 0 0.25rem; font-size: 0.8125rem; color: var(--muted-foreground); }
+      .dayrow {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        gap: 0.55rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.45rem 0;
+        border: 0;
+        border-top: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .dayrow b { font-variant-numeric: tabular-nums; font-size: 1.15rem; }
+      .dayrow .when { display: block; color: var(--muted-foreground); font-size: 0.8125rem; }
+      .is-today .when, .is-today .dnum { color: var(--primary); }
+      .hoy { font-weight: 600; }
+      .evline { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; overflow-wrap: anywhere; }
+      .evline + .evline { margin-top: 0.45rem; }
+      .libre { color: var(--muted-foreground); }
+
+      .calhead, .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .calhead span { font-size: 0.75rem; color: var(--muted-foreground); padding: 0 0.25rem 0.35rem; }
+      .cell {
+        aspect-ratio: 1;
+        min-height: 44px;
+        padding: 0.2rem 0.1rem;
+        border: 0;
+        border-top: 1px solid var(--border);
+        border-left: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        text-align: center;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.2rem;
+      }
+      .calgrid .cell:nth-child(7n + 1) { border-left: 0; }
+      .dnum { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.875rem; }
+      .blank { border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+      .cell.is-selected { outline: 1px solid var(--primary); outline-offset: -1px; }
+      .dots { display: flex; gap: 3px; min-height: 6px; justify-content: center; }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--stamp, var(--foreground)); }
+      .legend { display: flex; flex-wrap: wrap; gap: 0.55rem 0.9rem; margin: 0 0 0.75rem; padding: 0; list-style: none; font-size: 0.8125rem; }
+      .legend li { display: flex; align-items: center; gap: 0.35rem; }
+      .agenda { display: grid; }
+      .agenda-row {
+        display: grid;
+        grid-template-columns: 4.75rem minmax(0, 1fr);
+        gap: 0.75rem;
+        align-items: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.65rem 0;
+        border: 0;
+        border-top: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .agenda-date b {
+        display: block;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .agenda-date small {
+        display: block;
+        margin-top: 0.15rem;
+        color: var(--muted-foreground);
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .agenda-body strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
+      .daypanel {
+        border-top: 1px solid var(--border);
+        margin-top: 1rem;
+        padding-top: 0.8rem;
+      }
+      .device[data-viewport="escritorio"] .cal-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        gap: 1.5rem;
+        align-items: start;
+      }
+      .device[data-viewport="escritorio"] .daypanel {
+        margin-top: 0;
+        border-top: 0;
+        border-left: 1px solid var(--border);
+        padding: 0 0 0 1.25rem;
+      }
+      .device[data-viewport="movil"] .daypanel { display: none; }
+
+      .back {
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--primary);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .event-head { padding-bottom: 0.35rem; }
+      .event-date {
+        margin: 0.2rem 0 0;
+        font-size: 1.35rem;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.25rem;
+        position: sticky;
+        top: -1rem;
+        z-index: 2;
+        margin: 0.75rem -1rem 0;
+        padding: 1rem 1rem 0.5rem;
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+      }
+      .device[data-viewport="escritorio"] .tabs {
+        top: -1.5rem;
+        margin-left: -2rem;
+        margin-right: -2rem;
+        padding: 1.5rem 2rem 0.5rem;
+      }
+      .tabs button {
+        min-width: 0;
+        padding: 0.4rem 0.05rem;
+        font-size: 0.6875rem;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      .mov { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+      .mov li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.2rem 1rem;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--border);
+      }
+      .amt { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+      .lines { width: 100%; border-collapse: collapse; }
+      .lines th, .lines td { text-align: left; padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+      .lines td:last-child, .lines th:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .form {
+        display: grid;
+        gap: 0.7rem;
+        margin-top: 1rem;
+        padding-top: 0.2rem;
+      }
+      .device[data-viewport="escritorio"] .form { grid-template-columns: 1fr 1fr; }
+      .field { display: flex; flex-direction: column; gap: 0.25rem; }
+      .field.wide { grid-column: 1 / -1; }
+      .field input, .field select {
+        min-height: 44px;
+        padding: 0 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: var(--card);
+        color: var(--foreground);
+      }
+      .preview {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding-top: 0.35rem;
+        border-top: 1px solid var(--foreground);
+        font-variant-numeric: tabular-nums;
+      }
+      .state { max-width: 28rem; padding-top: 1.5rem; }
+      .state h1 { margin: 0 0 0.4rem; font-size: 1.5rem; letter-spacing: -0.02em; }
+      .sk { background: var(--muted); height: 0.9rem; margin: 0.45rem 0; }
+      .sk.lg { height: 4.5rem; }
+      .sk.md { width: 70%; }
+      .sk.sm { width: 40%; }
+      @media (prefers-reduced-motion: no-preference) {
+        .sk { animation: pulse 1.3s ease-in-out infinite; }
+      }
+      @keyframes pulse { 50% { opacity: 0.45; } }
+
+      .sheet {
+        position: absolute;
+        z-index: 6;
+        background: var(--card);
+        color: var(--foreground);
+        overflow: auto;
+        padding: 1rem 1rem 1.25rem;
+      }
+      .device[data-viewport="movil"] .sheet {
+        left: 0; right: 0; bottom: 0;
+        max-height: 78%;
+        border-top: 1px solid var(--foreground);
+      }
+      .device[data-viewport="escritorio"] .sheet {
+        top: 0; right: 0; bottom: 0;
+        width: 420px;
+        border-left: 1px solid var(--foreground);
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        border: 0;
+        background: rgba(20, 24, 30, 0.28);
+        cursor: pointer;
+      }
+      .sheet h2 { margin: 0.2rem 0 0.6rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+      .sheet .rows button { background: transparent; }
+    </style>
+  </head>
+  <body>
+    <header class="review">
+      <p class="lede">Propuesta V0.5 para aprobación. No es el producto y no guarda nada.</p>
+      <h1>Cita Ágil en el mostrador</h1>
+      <p class="thesis">
+        Una sola tipografía. El próximo evento va en su ficha. El mes y los pendientes de decisión
+        se leen como cifras. En el calendario, el mes es una cuadrícula con puntos de color; el
+        texto del evento aparece al tocar el día.
+      </p>
+      <div class="toolbar">
+        <div class="switch" role="group" aria-label="Pantalla">
+          <span>Pantalla</span>
+          <div>
+            <button type="button" data-set="screen" data-value="inicio">Inicio</button>
+            <button type="button" data-set="screen" data-value="calendario">Calendario</button>
+            <button type="button" data-set="screen" data-value="evento">Detalle</button>
+          </div>
+        </div>
+        <div class="switch" role="group" aria-label="Tamaño">
+          <span>Tamaño</span>
+          <div>
+            <button type="button" data-set="viewport" data-value="movil">Móvil 390×844</button>
+            <button type="button" data-set="viewport" data-value="escritorio">Escritorio 1280</button>
+          </div>
+        </div>
+        <div class="switch" role="group" aria-label="Estado">
+          <span>Estado</span>
+          <div>
+            <button type="button" data-set="mode" data-value="contenido">Contenido</button>
+            <button type="button" data-set="mode" data-value="carga">Carga</button>
+            <button type="button" data-set="mode" data-value="error">Error</button>
+            <button type="button" data-set="mode" data-value="vacio">Vacío</button>
+          </div>
+        </div>
+        <div class="switch" role="group" aria-label="Salones">
+          <span>Salones</span>
+          <div>
+            <button type="button" data-set="alcance" data-value="varios">Dos salones</button>
+            <button type="button" data-set="alcance" data-value="uno">Un salón</button>
+          </div>
+        </div>
+        <div class="switch" role="group" aria-label="Menú">
+          <span>Menú</span>
+          <div>
+            <button type="button" data-set="theme" data-value="claro">Claro</button>
+            <button type="button" data-set="theme" data-value="oscuro">Oscuro</button>
+          </div>
+        </div>
+        <label class="brand-field">
+          <span>Color principal</span>
+          <span class="brand-row">
+            <input id="brandPick" type="color" value="#1F4D3A" aria-label="Color principal" />
+            <button type="button" class="textbtn" id="resetBrand">Restablecer</button>
+          </span>
+        </label>
+      </div>
+      <p id="brandMsg" role="status"></p>
+      <ul class="swatches" aria-label="Tokens de producto">
+        <li><i class="swatch" style="background:#eef1f4"></i> Mostrador</li>
+        <li><i class="swatch" style="background:#1b2430"></i> Tinta</li>
+        <li><i class="swatch" style="background:#1f4d3a"></i> Sello</li>
+        <li><i class="swatch" style="background:#6e4a12"></i> Ámbar</li>
+        <li><i class="swatch" style="background:#8c2f2f"></i> Carmesí</li>
+        <li><i class="swatch" style="background:#1e3a5f"></i> Añil</li>
+      </ul>
+    </header>
+    <div class="stage">
+      <p class="frame-label" id="frameLabel"></p>
+      <div class="device" id="device" data-viewport="movil" data-theme="claro">
+        <div class="app" id="app"></div>
+      </div>
+    </div>
+    <script>
+      const TODAY = "2026-10-12";
+      const NOW = "2026-10-12T16:40";
+      const WD = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      const MON = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      const VENUES = { lago: "Jardín del Lago", roble: "Salón Roble" };
+      const STATUS = { apartado: "Apartado", confirmado: "Confirmado", realizado: "Realizado", bloqueo: "Bloqueo" };
+      const DEFAULT_BRAND = "#1F4D3A";
+
+      const events = [
+        { id: "e1", date: "2026-10-03", start: "17:00", end: "23:00", venue: "lago", status: "realizado", title: "Boda Quiroz / Salas", client: "Lucía Quiroz y Andrés Salas", seller: "Ana Ruiz", contracted: 15400000, guests: 160, phone: "664 210 4488", lines: [{ name: "Paquete salón", qty: "160 personas", amount: 15400000 }] },
+        { id: "e2", date: "2026-10-14", start: "08:00", end: "14:00", venue: "roble", status: "bloqueo", title: "Mantenimiento de piso", client: "Mantenimiento de piso", seller: "Administración", contracted: 0, guests: 0, phone: "", lines: [] },
+        { id: "e3", date: "2026-10-18", start: "16:00", end: "23:00", venue: "lago", status: "confirmado", title: "Boda Hernández de la Torre / García Beltrán", client: "María del Carmen Hernández de la Torre y José Luis García Beltrán", seller: "Luis Ortega", contracted: 18640000, guests: 180, phone: "664 123 8841", lines: [{ name: "Paquete jardín", qty: "180 personas", amount: 17640000 }, { name: "Mesa de dulces", qty: "1", amount: 1800000 }, { name: "Descuento", qty: "Ana Ruiz", amount: -800000 }] },
+        { id: "e4", date: "2026-10-18", start: "13:00", end: "17:00", venue: "roble", status: "apartado", hold: "2026-10-16T18:00", title: "Comida empresarial Vega", client: "Vega Industrial, S.A. de C.V.", seller: "Ana Ruiz", contracted: 4200000, guests: 40, phone: "664 555 0198", lines: [{ name: "Menú ejecutivo", qty: "40 personas", amount: 4200000 }] },
+        { id: "e5", date: "2026-10-24", start: "18:00", end: "01:00", venue: "roble", status: "apartado", hold: "2026-10-12T08:00", title: "XV años Sofía Rentería", client: "Sofía Rentería López", seller: "Luis Ortega", contracted: 9800000, guests: 120, phone: "664 778 2201", lines: [{ name: "Paquete XV", qty: "120 personas", amount: 9800000 }] },
+        { id: "e6", date: "2026-10-25", start: "17:00", end: "00:00", venue: "lago", status: "confirmado", title: "Boda Mendoza / Cruz", client: "Familia Mendoza Cruz", seller: "Ana Ruiz", contracted: 11650000, guests: 140, phone: "664 300 1184", lines: [{ name: "Paquete jardín", qty: "140 personas", amount: 11650000 }] },
+        { id: "e7", date: "2026-11-07", start: "16:00", end: "23:00", venue: "lago", status: "apartado", hold: "2026-11-05T18:00", title: "Boda Salinas / Peña", client: "Elena Salinas y Marco Peña", seller: "Luis Ortega", contracted: 13200000, guests: 150, phone: "664 441 9077", lines: [{ name: "Paquete jardín", qty: "150 personas", amount: 13200000 }] },
+      ];
+
+      const payments = [
+        { eventId: "e1", date: "2026-09-02", method: "Transferencia", concept: "Anticipo", amount: 8000000, ref: "SPEI 77120", receipt: "Recibo listo" },
+        { eventId: "e1", date: "2026-10-01", method: "Efectivo", concept: "Liquidación", amount: 7400000, ref: "caja 0991", receipt: "Recibo listo" },
+        { eventId: "e3", date: "2026-09-12", method: "Transferencia", concept: "Anticipo", amount: 5000000, ref: "SPEI 884211", receipt: "Recibo listo" },
+        { eventId: "e3", date: "2026-10-02", method: "Efectivo", concept: "Abono", amount: 3000000, ref: "caja 1044", receipt: "Generando…" },
+        { eventId: "e6", date: "2026-10-08", method: "Transferencia", concept: "Anticipo", amount: 2000000, ref: "SPEI 890441", receipt: "Generando…" },
+        { eventId: "e5", date: "2026-10-10", method: "Efectivo", concept: "Abono", amount: 1500000, ref: "caja 1102", receipt: "Recibo listo" },
+      ];
+
+      const expensesOctober = 480000;
+      const citas = [
+        { when: "Hoy · 16:30", type: "Degustación", who: "Sofía Rentería", venue: "roble", seller: "Ana Ruiz" },
+        { when: "Mañana · 11:00", type: "Recorrido", who: "Familia Mendoza", venue: "lago", seller: "Luis Ortega" },
+        { when: "Jueves 15 · 18:00", type: "Cierre de contrato", who: "Vega Industrial", venue: "roble", seller: "Ana Ruiz" },
+        { when: "Sábado 17 · 10:00", type: "Prueba de montaje", who: "García Beltrán", venue: "lago", seller: "Luis Ortega" },
+        { when: "Lunes 19 · 09:30", type: "Entrega de layout", who: "Comité Vega", venue: "roble", seller: "Ana Ruiz" },
+      ];
+
+      const state = {
+        screen: "inicio",
+        viewport: "movil",
+        mode: "contenido",
+        theme: "claro",
+        venue: "todos",
+        alcance: "varios",
+        status: "todos",
+        calView: "mes",
+        day: "2026-10-18",
+        eventId: "e3",
+        tab: "pagos",
+        sheet: null,
+        brand: DEFAULT_BRAND,
+        amount: "",
+        method: "Transferencia",
+        paidAt: TODAY,
+        reference: "",
+        registering: false,
+        reservaNote: "",
+        from: "inicio",
+      };
+
+      const hash = location.hash.replace("#", "").split("/");
+      if (["inicio", "calendario", "evento"].includes(hash[0])) state.screen = hash[0];
+      if (["movil", "escritorio"].includes(hash[1])) state.viewport = hash[1];
+      if (["contenido", "carga", "error", "vacio"].includes(hash[2])) state.mode = hash[2];
+      if (["claro", "oscuro"].includes(hash[3])) state.theme = hash[3];
+
+      const app = document.getElementById("app");
+      const device = document.getElementById("device");
+
+      function parts(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        return { y, m, d, wd };
+      }
+      function addDays(iso, n) {
+        const { y, m, d } = parts(iso);
+        return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+      }
+      function money(cents) {
+        const sign = cents < 0 ? "−" : "";
+        const abs = Math.abs(Math.trunc(cents));
+        const pesos = Math.floor(abs / 100);
+        const cen = String(abs % 100).padStart(2, "0");
+        return sign + "$" + String(pesos).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + cen;
+      }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function longDate(iso) {
+        const p = parts(iso);
+        return WD[p.wd] + " " + p.d + " de " + MON[p.m - 1] + " de " + p.y;
+      }
+      function shortWd(iso) {
+        return WD[parts(iso).wd].slice(0, 3);
+      }
+      function eventById(id) { return events.find((e) => e.id === id); }
+      function paysOf(id) { return payments.filter((p) => p.eventId === id); }
+      function cobrado(id) { return paysOf(id).reduce((s, p) => s + p.amount, 0); }
+      function balance(e) {
+        const got = cobrado(e.id);
+        return { got, pendiente: Math.max(0, e.contracted - got), favor: Math.max(0, got - e.contracted), minimo: Math.round(e.contracted * 0.4) };
+      }
+      function scopeVenue() { return state.alcance === "uno" ? "lago" : state.venue; }
+      function inVenue(e) {
+        const venue = scopeVenue();
+        return venue === "todos" || e.venue === venue;
+      }
+      function inStatus(e) { return state.status === "todos" || e.status === state.status; }
+      function visibleEvents() { return events.filter((e) => inVenue(e) && inStatus(e)); }
+      function holdText(e) {
+        if (!e.hold) return "";
+        const past = e.hold <= NOW;
+        const [iso, hm] = e.hold.split("T");
+        const when = iso === TODAY ? "hoy" : "el " + longDate(iso);
+        return past ? "El apartado venció " + when + " a las " + hm + "." : "El apartado vence " + when + " a las " + hm + ".";
+      }
+      function flags(e) {
+        const b = balance(e);
+        const out = [];
+        if (e.status === "apartado" && e.hold && e.hold <= NOW && b.got > 0) out.push("Apartado vencido con abono");
+        if (e.status === "confirmado" && b.got < b.minimo) out.push("Anticipo insuficiente");
+        return out;
+      }
+
+      function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+      function lum(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+      }
+      function contrast(a, b) {
+        const hi = Math.max(lum(a), lum(b));
+        const lo = Math.min(lum(a), lum(b));
+        return (hi + 0.05) / (lo + 0.05);
+      }
+      function mix(a, b, t) {
+        const pa = parseInt(a.slice(1), 16);
+        const pb = parseInt(b.slice(1), 16);
+        const ch = [16, 8, 0].map((sh) => Math.round(((pa >> sh) & 255) + (((pb >> sh) & 255) - ((pa >> sh) & 255)) * t));
+        return "#" + ch.map((v) => v.toString(16).padStart(2, "0")).join("");
+      }
+      function bestText(bg) {
+        const w = contrast(bg, "#FFFFFF");
+        const k = contrast(bg, "#14181E");
+        if (w >= k && w >= 4.5) return { text: "#FFFFFF", ratio: w };
+        if (k >= 4.5) return { text: "#14181E", ratio: k };
+        return null;
+      }
+      function applyBrand(announce) {
+        const page = state.theme === "oscuro" ? "#14181E" : "#EEF1F4";
+        let color = state.brand;
+        let adjusted = false;
+        if (state.theme === "oscuro") {
+          for (let i = 0; i <= 100; i++) {
+            const c = mix(state.brand, "#E8EDF2", i / 100);
+            const text = bestText(c);
+            if (text && contrast(c, page) >= 4.5) { color = c; adjusted = i > 0; break; }
+          }
+        }
+        const text = bestText(color);
+        const onPage = contrast(color, page);
+        const msg = document.getElementById("brandMsg");
+        if (!text || onPage < 3) {
+          if (announce) msg.textContent = "Ese color no se aplica: el texto o el fondo no llegan al contraste mínimo.";
+          return false;
+        }
+        device.style.setProperty("--primary", color);
+        device.style.setProperty("--primary-foreground", text.text);
+        const ratio = text.ratio.toFixed(1).replace(".", ",");
+        const pageRatio = onPage.toFixed(1).replace(".", ",");
+        msg.textContent = adjusted
+          ? "En menú oscuro el sello se aclara a " + color + " para seguir en " + pageRatio + ":1 sobre el fondo. Texto " + ratio + ":1."
+          : "Texto sobre el sello " + ratio + ":1. Sello sobre el fondo " + pageRatio + ":1.";
+        return true;
+      }
+
+      function icon(name) {
+        const common = 'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"';
+        const paths = {
+          inicio: '<path d="M4 11.5 12 4l8 7.5"/><path d="M7 10.5V20h10v-9.5"/>',
+          calendario: '<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M8 3.5V7M16 3.5V7M4 10h16"/>',
+          clientes: '<circle cx="9" cy="9" r="2.2"/><circle cx="16" cy="10" r="1.8"/><path d="M4.8 18.5c.6-2.4 2.4-3.5 4.2-3.5s3.6 1.1 4.2 3.5M14 15.2c1.3-.5 2.6-.2 3.6.8 1 .9 1.2 2 1.4 2.5"/>',
+          cobros: '<rect x="6" y="3.5" width="12" height="17" rx="1"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+          mas: '<path d="M5 7h14M5 12h14M5 17h14"/>',
+        };
+        return "<svg " + common + ">" + paths[name] + "</svg>";
+      }
+
+      function nav(kind) {
+        const items = [
+          ["inicio", "Inicio"],
+          ["calendario", "Calendario"],
+          ["clientes", "Clientes"],
+          ["cobros", "Cobros"],
+          ["mas", "Más"],
+        ];
+        return items.map(([id, label]) => {
+          const current = state.screen === id ? ' aria-current="page"' : "";
+          return '<button type="button" class="navbtn" data-action="go" data-screen="' + id + '"' + current + ">" + icon(id) + "<span>" + label + "</span></button>";
+        }).join("");
+      }
+
+      function topbar() {
+        const venue = scopeVenue();
+        const picker = state.alcance === "uno"
+          ? ""
+          : '<label class="venue"><span class="sr">Salón</span><select data-action="venue" aria-label="Salón">' +
+            '<option value="todos"' + (venue === "todos" ? " selected" : "") + ">Todos</option>" +
+            '<option value="lago"' + (venue === "lago" ? " selected" : "") + ">Jardín del Lago</option>" +
+            '<option value="roble"' + (venue === "roble" ? " selected" : "") + ">Salón Roble</option>" +
+            "</select></label>";
+        return (
+          '<header class="topbar">' +
+          '<div class="brand"><span class="mark" aria-hidden="true">JV</span><div>' +
+          '<p class="company">Jardines del Valle</p>' +
+          '<p class="clock">12 oct · 16:40 · Tijuana</p></div></div>' +
+          picker + "</header>"
+        );
+      }
+
+      function shell(main, extra) {
+        const side =
+          '<nav class="side-nav" aria-label="Principal"><div class="side-brand"><span class="mark" aria-hidden="true">JV</span><div><strong>Jardines del Valle</strong><span>' + (state.alcance === "uno" ? "Luis Ortega" : "Ana Ruiz") + "</span></div></div>" +
+          nav("side") +
+          "</nav>";
+        return side + '<div class="column">' + topbar() + '<div class="main">' + main + "</div>" +
+          '<nav class="bottom-nav" aria-label="Principal">' + nav("bottom") + "</nav></div>" + (extra || "");
+      }
+
+      function stamp(tone, label, kind) {
+        const cls = kind === "chip" ? "chip" : kind === "flag" ? "flag" : "stamp";
+        return '<span class="' + cls + '" data-tone="' + tone + '">' + esc(label) + "</span>";
+      }
+
+      function moneyDl(items, quad) {
+        return '<dl class="money' + (quad ? " quad" : "") + '">' + items.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + money(v) + "</dd></div>").join("") + "</dl>";
+      }
+
+      function heroEvent() {
+        return events
+          .filter((e) => e.date >= TODAY && e.status !== "bloqueo" && inVenue(e))
+          .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
+      }
+
+      function renderInicio() {
+        if (state.mode === "carga") {
+          return '<div class="sk lg"></div><div class="sk md"></div><div class="sk"></div><div class="sk sm"></div>';
+        }
+        if (state.mode === "error") {
+          return '<section class="state"><h1>No se pudo cargar el inicio</h1><p>Revisa la conexión e inténtalo de nuevo.</p><button type="button" class="btn btn-primary" data-action="retry">Reintentar</button></section>';
+        }
+        if (state.mode === "vacio") {
+          return '<section class="state"><h1>Todavía no hay eventos</h1><p>Cuando apartes una fecha, el resumen del mes aparece aquí.</p><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></section>' +
+            '<dl class="figures"><div><dt>Eventos del mes</dt><dd>0</dd></div><div><dt>Cobrado del mes</dt><dd>' + money(0) + '</dd></div><div><dt>Pendiente del mes</dt><dd>' + money(0) + '</dd></div><div><dt>Gastos del mes</dt><dd>' + money(0) + "</dd></div></dl>" +
+            '<dl class="figures figures-alert"><div><dt>Comisiones pendientes</dt><dd>0</dd></div><div><dt>Eventos con apartado vencido</dt><dd>0</dd></div><div><dt>Depósitos por regresar</dt><dd>0</dd></div><div><dt>Cobrado − gastos</dt><dd>' + money(0) + "</dd></div></dl>";
+        }
+        const hero = heroEvent();
+        const october = events.filter((e) => e.date.startsWith("2026-10") && e.status !== "bloqueo" && inVenue(e));
+        const octPays = payments.filter((p) => p.date.startsWith("2026-10") && inVenue(eventById(p.eventId)));
+        const cobros = octPays.reduce((s, p) => s + p.amount, 0);
+        const pendienteMes = october.reduce((s, e) => s + balance(e).pendiente, 0);
+        const gastos = scopeVenue() === "roble" ? 0 : expensesOctober;
+        const flujo = cobros - gastos;
+        const nextEvents = events
+          .filter((e) => e.date >= TODAY && e.status !== "bloqueo" && inVenue(e))
+          .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+          .slice(0, 5);
+        const nextCitas = citas.filter((c) => scopeVenue() === "todos" || c.venue === scopeVenue());
+        const scoped = events.filter(inVenue);
+        const comisiones = scoped.filter((e) => e.id === "e1").length;
+        const vencidos = scoped.filter((e) => flags(e).some((f) => f.indexOf("vencido") !== -1)).length;
+        const depositos = 0;
+
+        const heroHtml = hero ? (() => {
+          const p = parts(hero.date);
+          const b = balance(hero);
+          const extra = flags(hero);
+          return '<article class="hero-block"><p class="kicker">Próximo evento</p><div class="place"><h1 class="place-date"><span class="wd">' + WD[p.wd] + '</span><span class="num">' + p.d + '</span><span class="mon">' + MON[p.m - 1] + '</span></h1><div><p class="client">' + esc(hero.title) + '</p><p class="meta">' + esc(hero.client) + " · " + esc(VENUES[hero.venue]) + " · " + hero.start + "–" + hero.end + "</p>" + stamp(hero.status, STATUS[hero.status]) + (extra[0] ? " " + stamp("warning", extra[0], "flag") : "") + "</div></div><div class=\"rule\" aria-hidden=\"true\"></div>" + moneyDl([["Contratado", hero.contracted], ["Cobrado", b.got], ["Pendiente", b.pendiente]]) + '<p class="holdnote">' + esc(holdText(hero) || "Anticipo mínimo " + money(b.minimo) + ".") + "</p>" + '<div class="actions"><button type="button" class="btn btn-primary" data-action="open" data-id="' + hero.id + '">Abrir evento</button><button type="button" class="btn" data-action="reserva">Nueva reserva</button></div></article>';
+        })() : '<section class="hero-block state"><h1>Sin eventos próximos</h1><p>En este salón no hay reservas a la vista.</p><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></section>';
+
+        const figs = '<section class="kpis"><h2 class="kicker">Octubre</h2><dl class="figures"><div><dt>Eventos del mes</dt><dd>' + october.length + '</dd></div><div><dt>Cobrado del mes</dt><dd>' + money(cobros) + '</dd></div><div><dt>Pendiente del mes</dt><dd>' + money(pendienteMes) + '</dd></div><div><dt>Gastos del mes</dt><dd>' + money(gastos) + "</dd></div></dl>" +
+          '<dl class="figures figures-alert"><div><dt>Comisiones pendientes</dt><dd>' + comisiones + '</dd></div><div><dt>Eventos con apartado vencido</dt><dd>' + vencidos + '</dd></div><div><dt>Depósitos por regresar</dt><dd>' + depositos + '</dd></div><div><dt>Cobrado − gastos</dt><dd>' + money(flujo) + "</dd></div></dl></section>";
+
+        const citasHtml = '<section><h2 class="kicker">Próximas citas · ' + nextCitas.length + '</h2><ul class="rows">' + (nextCitas.length ? nextCitas.map((c) => '<li><div class="row"><strong>' + esc(c.type) + " · " + esc(c.who) + "</strong><p class=\"sub\">" + esc(c.when) + " · " + esc(VENUES[c.venue]) + " · " + esc(c.seller) + "</p></div></li>").join("") : "<li><p class=\"row\">No hay citas en este salón.</p></li>") + "</ul></section>";
+        const evHtml = '<section><h2 class="kicker">Próximos eventos · ' + nextEvents.length + '</h2><ul class="rows">' + nextEvents.map((e) => '<li><button type="button" class="rowbtn" data-action="open" data-id="' + e.id + '"><strong>' + esc(e.title) + "</strong><p class=\"sub\">" + esc(longDate(e.date)) + " · " + esc(VENUES[e.venue]) + " · " + esc(STATUS[e.status]) + " · pendiente " + money(balance(e).pendiente) + "</p></button></li>").join("") + "</ul></section>";
+
+        return heroHtml + figs + '<div class="twocol">' + citasHtml + evHtml + "</div>";
+      }
+
+      function dayButton(iso, inner) {
+        const today = iso === TODAY ? " is-today" : "";
+        const selected = iso === state.day ? " is-selected" : "";
+        return '<button type="button" class="dayrow' + today + '" data-action="day" data-date="' + iso + '">' + inner + "</button>";
+      }
+
+      function eventsOn(iso) {
+        return visibleEvents().filter((e) => e.date === iso).sort((a, b) => a.start.localeCompare(b.start));
+      }
+
+      function renderMonthGrid() {
+        const names = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+        const tones = ["apartado", "confirmado", "realizado", "bloqueo"];
+        let cells = "";
+        for (let i = 0; i < 3; i++) cells += '<span class="blank"></span>';
+        for (let d = 1; d <= 31; d++) {
+          const iso = "2026-10-" + String(d).padStart(2, "0");
+          const list = eventsOn(iso);
+          const dots = list.map((e) => '<i class="dot" data-tone="' + e.status + '"></i>').join("");
+          const described = list.length ? list.map((e) => STATUS[e.status] + " " + e.title).join(", ") : "libre";
+          cells += '<button type="button" class="cell' + (iso === TODAY ? " is-today" : "") + (iso === state.day ? " is-selected" : "") + '" data-action="day" data-date="' + iso + '" aria-label="' + esc(d + " de octubre, " + described) + '"><span class="dnum">' + d + '</span><span class="dots" aria-hidden="true">' + dots + "</span></button>";
+        }
+        const legend = '<ul class="legend">' + tones.map((tone) => '<li><i class="dot" data-tone="' + tone + '"></i>' + STATUS[tone] + "</li>").join("") + "</ul>";
+        return legend + '<div class="calhead">' + names.map((n) => "<span>" + n + "</span>").join("") + '</div><div class="calgrid">' + cells + "</div>";
+      }
+
+      function renderAgenda() {
+        const end = addDays(TODAY, 60);
+        const list = visibleEvents().filter((e) => e.date >= TODAY && e.date <= end).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+        if (!list.length) return '<section class="state"><h1>Sin ocupaciones en 60 días</h1><p>Hasta el ' + esc(longDate(end)) + ' este filtro no tiene reservas ni bloqueos.</p><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></section>';
+        let html = '<div class="agenda">';
+        let last = "";
+        list.forEach((e) => {
+          const p = parts(e.date);
+          const dateCell = e.date === last
+            ? '<span class="agenda-date"></span>'
+            : '<span class="agenda-date"><b>' + p.d + "</b><small>" + shortWd(e.date) + " " + MON[p.m - 1].slice(0, 3) + "</small></span>";
+          last = e.date;
+          html += '<button type="button" class="agenda-row" data-action="' + (e.status === "bloqueo" ? "day" : "open") + '" data-date="' + e.date + '" data-id="' + e.id + '">' + dateCell + '<span class="agenda-body"><strong>' + esc(e.title) + '</strong><span class="sub">' + esc(STATUS[e.status]) + " · " + esc(VENUES[e.venue]) + " · " + e.start + "–" + e.end + "</span></span></button>";
+        });
+        html += '</div><p class="note">Agenda del ' + esc(longDate(TODAY)) + " al " + esc(longDate(end)) + ".</p>";
+        return html;
+      }
+
+      function dayPanel(iso) {
+        const list = events.filter((e) => e.date === iso && inVenue(e)).sort((a, b) => a.start.localeCompare(b.start));
+        const title = longDate(iso);
+        const rows = list.length
+          ? list.map((e) => '<li><button type="button" class="rowbtn" data-action="' + (e.status === "bloqueo" ? "close" : "open") + '" data-id="' + e.id + '">' + stamp(e.status, STATUS[e.status], "chip") + "<strong>" + esc(e.title) + "</strong><p class=\"sub\">" + e.start + "–" + e.end + " · " + esc(VENUES[e.venue]) + (e.status === "bloqueo" ? " · bloqueo administrativo" : "") + "</p></button></li>").join("")
+          : "<li><p class=\"row\">Este día está libre.</p></li>";
+        return '<div class="daypanel"><h2 class="kicker">' + esc(title) + '</h2><ul class="rows">' + rows + '</ul><div class="actions"><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></div></div>';
+      }
+
+      function renderCalendario() {
+        if (state.mode === "carga") return '<div class="sk sm"></div><div class="sk"></div><div class="sk"></div><div class="sk md"></div><div class="sk"></div>';
+        if (state.mode === "error") return '<section class="state"><h1>No se pudo cargar el calendario</h1><p>Revisa la conexión e inténtalo de nuevo.</p><button type="button" class="btn btn-primary" data-action="retry">Reintentar</button></section>';
+        const empty = state.mode === "vacio";
+        const filters =
+          '<div class="filters"><label><span class="sr">Estado</span><select data-action="status" aria-label="Estado">' +
+          ["todos", "apartado", "confirmado", "realizado", "bloqueo"].map((id) => '<option value="' + id + '"' + (state.status === id ? " selected" : "") + ">" + (id === "todos" ? "Todos los estados" : STATUS[id]) + "</option>").join("") +
+          "</select></label></div>";
+        const seg = '<div class="seg" role="group" aria-label="Vista"><button type="button" data-action="cal" data-value="mes" aria-pressed="' + (state.calView === "mes") + '">Mes</button><button type="button" data-action="cal" data-value="agenda" aria-pressed="' + (state.calView === "agenda") + '">Agenda</button></div>';
+        let body;
+        if (empty) {
+          body = '<section class="state"><h1>Octubre está libre</h1><p>No hay apartados, confirmados ni bloqueos.</p><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></section>';
+        }         else if (state.calView === "agenda") body = renderAgenda();
+        else if (state.viewport === "escritorio") body = '<div class="cal-layout"><div>' + renderMonthGrid() + "</div>" + dayPanel(state.day) + "</div>";
+        else body = renderMonthGrid();
+        return "<h1 class=\"kicker\">Octubre 2026</h1>" + seg + filters + body;
+      }
+
+      function parseAmount(str) {
+        const clean = String(str).replace(/[^0-9.]/g, "");
+        if (!clean) return null;
+        const [whole, frac = ""] = clean.split(".");
+        if (frac.length > 2) return null;
+        const cents = Number(whole || "0") * 100 + Number((frac + "00").slice(0, 2));
+        if (!Number.isSafeInteger(cents)) return null;
+        return cents;
+      }
+
+      function renderEvento() {
+        if (state.mode === "carga") return '<div class="sk sm"></div><div class="sk lg"></div><div class="sk"></div><div class="sk md"></div>';
+        if (state.mode === "error") return '<section class="state"><h1>No se pudo cargar el evento</h1><p>Revisa la conexión e inténtalo de nuevo. El saldo no cambió.</p><button type="button" class="btn btn-primary" data-action="retry">Reintentar</button></section>';
+        const e = eventById(state.eventId) || eventById("e3");
+        const b = balance(e);
+        const vacio = state.mode === "vacio";
+        const got = vacio ? 0 : b.got;
+        const pendiente = vacio ? e.contracted : b.pendiente;
+        const favor = vacio ? 0 : b.favor;
+        const pays = vacio ? [] : paysOf(e.id);
+        const typed = parseAmount(state.amount);
+        const nextPend = typed == null ? pendiente : Math.max(0, pendiente - typed);
+        const nextFavor = typed == null ? favor : favor + Math.max(0, typed - pendiente);
+        const tabs = ["datos", "precio", "pagos", "documentos", "historial"];
+        const head =
+          '<header class="event-head"><button type="button" class="back" data-action="back">Volver</button>' +
+          '<p class="event-date">' + esc(longDate(e.date)) + "</p>" +
+          '<p class="client" style="font-size:1.15rem">' + esc(e.client) + "</p>" +
+          '<p class="meta">' + esc(VENUES[e.venue]) + " · " + e.start + "–" + e.end + " · " + esc(e.seller) + "</p>" +
+          stamp(e.status, STATUS[e.status]) +
+          (flags(e).map((f) => " " + stamp("warning", f, "flag")).join("")) +
+          '<div class="rule" aria-hidden="true"></div>' +
+          moneyDl([["Contratado", e.contracted], ["Cobrado", got], ["Pendiente", pendiente], ["Saldo a favor", favor]], true) +
+          "</header>";
+        const tabBar = '<div class="tabs" role="tablist">' + tabs.map((t) => '<button type="button" role="tab" aria-selected="' + (state.tab === t) + '" data-action="tab" data-value="' + t + '">' + t.charAt(0).toUpperCase() + t.slice(1) + "</button>").join("") + "</div>";
+
+        let body = "";
+        if (state.tab === "datos") {
+          body = '<dl class="rows"><div class="row"><strong>Teléfono</strong><p class="sub">' + esc(e.phone || "Sin teléfono") + '</p></div><div class="row"><strong>Asistentes</strong><p class="sub">' + e.guests + '</p></div><div class="row"><strong>Zona</strong><p class="sub">America/Tijuana, congelada en el evento</p></div>' + (holdText(e) ? '<div class="row"><strong>Apartado</strong><p class="sub">' + esc(holdText(e)) + "</p></div>" : "") + "</dl>";
+        } else if (state.tab === "precio") {
+          const rows = e.lines.map((l) => "<tr><td>" + esc(l.name) + "<div class=\"sub\">" + esc(l.qty) + "</div></td><td>" + money(l.amount) + "</td></tr>").join("");
+          body = '<table class="lines"><thead><tr><th>Concepto</th><th>Importe</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+            '<p class="note">Anticipo mínimo 40% · ' + money(b.minimo) + ". Contratado " + money(e.contracted) + ".</p>";
+        } else if (state.tab === "pagos") {
+          const list = pays.length
+            ? '<ol class="mov">' + pays.map((p) => "<li><div><strong>" + esc(p.concept) + "</strong><p class=\"sub\">" + esc(longDate(p.date)) + " · " + esc(p.method) + " · " + esc(p.ref) + "</p><p class=\"sub\">" + esc(p.receipt) + "</p></div><p class=\"amt\">" + money(p.amount) + "</p></li>").join("") + "</ol>"
+            : '<section class="state"><h2>Todavía no hay abonos</h2><p>El anticipo mínimo es ' + money(b.minimo) + ". Registrar un abono no confirma la fecha hasta que el servidor responda.</p></section>";
+          const form = e.status === "bloqueo" ? "" :
+            '<form class="form" data-action="abono">' +
+            '<label class="field"><span>Importe</span><input id="amount" inputmode="decimal" autocomplete="off" value="' + esc(state.amount) + '" placeholder="0.00"></label>' +
+            '<label class="field"><span>Método</span><select id="method">' + ["Efectivo", "Transferencia", "Otro"].map((m) => '<option' + (state.method === m ? " selected" : "") + ">" + m + "</option>").join("") + "</select></label>" +
+            '<label class="field"><span>Fecha efectiva</span><input id="paidAt" type="date" value="' + esc(state.paidAt) + '"></label>' +
+            '<label class="field"><span>Referencia</span><input id="reference" value="' + esc(state.reference) + '" autocomplete="off"></label>' +
+            '<p class="preview">Saldo después de este abono: pendiente ' + money(nextPend) + " · a favor " + money(nextFavor) + ".</p>" +
+            '<div class="field wide"><button type="submit" class="btn btn-primary"' + (state.registering ? " disabled" : "") + ">" + (state.registering ? "Registrando…" : "Registrar abono") + "</button></div>" +
+            (state.registering ? '<p class="note wide">Todavía no hay confirmación del servidor. El saldo de arriba no cambia hasta entonces. El recibo pasará a Generando… solo después de esa confirmación.</p>' : "") +
+            "</form>";
+          body = list + form;
+        } else if (state.tab === "documentos") {
+          const docs = e.id === "e3"
+            ? [["Contrato", "No se pudo generar"], ["Estado de cuenta", "Listo"], ["Recibo 12 sep", "Recibo listo"], ["Recibo 2 oct", "Generando…"]]
+            : pays.map((p) => ["Recibo " + p.date, p.receipt]);
+          body = docs.length
+            ? '<ul class="rows">' + docs.map(([n, s]) => '<li><div class="row"><strong>' + esc(n) + '</strong><p class="sub">' + esc(s) + "</p></div></li>").join("") + "</ul>" + (e.id === "e3" ? '<div class="actions"><button type="button" class="btn" data-action="retry-doc">Reintentar contrato</button></div><p class="note" id="docNote"></p>' : "")
+            : '<section class="state"><h2>Todavía no hay documentos</h2><p>El recibo aparece cuando un abono queda confirmado.</p></section>';
+        } else {
+          body = '<ul class="rows"><li><div class="row"><strong>' + esc(e.seller) + " abrió el evento</strong><p class=\"sub\">El historial completo llega con la bitácora. Aquí solo se ve el orden de los hechos ya cargados.</p></div></li>" +
+            pays.map((p) => '<li><div class="row"><strong>' + esc(p.concept) + " " + money(p.amount) + "</strong><p class=\"sub\">" + esc(longDate(p.date)) + " · " + esc(p.method) + "</p></div></li>").join("") +
+            "</ul>";
+        }
+        return head + tabBar + body;
+      }
+
+      function renderDespues() {
+        const titles = { clientes: "Clientes", cobros: "Cobros" };
+        return '<section class="state"><h1>' + esc(titles[state.screen] || "Pantalla") + "</h1><p>Esta propuesta cubre Inicio, Calendario y el detalle del evento. Esta sección se diseña en una entrega posterior.</p></section>";
+      }
+
+      function sheet() {
+        if (!state.sheet) return "";
+        if (state.sheet === "mas") {
+          const items = ["Citas", "Reportes", "Mensajes", "Configuración", "Perfil"];
+          return backdrop() + '<aside class="sheet" role="dialog" aria-label="Más"><button type="button" class="back" data-action="close">Cerrar</button><h2>Más</h2><ul class="rows">' + items.map((n) => '<li><button type="button" class="rowbtn" data-action="later">' + n + "</button></li>").join("") + "</ul></aside>";
+        }
+        if (state.sheet === "later") {
+          return backdrop() + '<aside class="sheet" role="dialog" aria-label="Después"><button type="button" class="back" data-action="close">Cerrar</button><h2>Se diseña después</h2><p>Inicio, Calendario y Detalle son las pantallas de esta aprobación.</p></aside>';
+        }
+        if (state.sheet === "day") {
+          const list = events.filter((e) => e.date === state.day && inVenue(e)).sort((a, b) => a.start.localeCompare(b.start));
+          const rows = list.length
+            ? list.map((e) => '<li><button type="button" class="rowbtn" data-action="open" data-id="' + e.id + '">' + stamp(e.status, STATUS[e.status], "chip") + "<strong>" + esc(e.title) + "</strong><p class=\"sub\">" + e.start + "–" + e.end + " · " + esc(VENUES[e.venue]) + "</p></button></li>").join("")
+            : "<li><p>Este día está libre.</p></li>";
+          return backdrop() + '<aside class="sheet" role="dialog" aria-label="Día"><button type="button" class="back" data-action="close">Cerrar</button><h2>' + esc(longDate(state.day)) + '</h2><ul class="rows">' + rows + '</ul><div class="actions"><button type="button" class="btn btn-primary" data-action="reserva">Nueva reserva</button></div></aside>';
+        }
+        const salonField = state.alcance === "uno"
+          ? '<p class="note">Salón: Jardín del Lago. Queda elegido porque es el único a tu alcance.</p>'
+          : '<label class="field"><span>Salón</span><select id="draftVenue"><option>Jardín del Lago</option><option>Salón Roble</option></select></label>';
+        return backdrop() + '<aside class="sheet" role="dialog" aria-label="Nueva reserva"><button type="button" class="back" data-action="close">Cerrar</button><h2>Nueva reserva</h2><form class="form" data-action="draft"><label class="field"><span>Nombre</span><input id="draftName" required autocomplete="name"></label><label class="field"><span>Teléfono</span><input id="draftPhone" required inputmode="tel" autocomplete="tel"></label><label class="field"><span>Fecha de interés</span><input id="draftDate" required type="date" value="' + esc(state.day || "") + '"></label>' + salonField + '<p class="note">Al guardar queda como borrador. La fecha no queda apartada.</p><div class="field wide"><button class="btn btn-primary" type="submit">Guardar borrador</button></div>' + (state.reservaNote ? '<p class="preview">' + esc(state.reservaNote) + "</p>" : "") + "</form></aside>";
+      }
+      function backdrop() { return '<button type="button" class="backdrop" data-action="close" aria-label="Cerrar hoja"></button>'; }
+
+      function render() {
+        const active = document.activeElement;
+        const focusId = active && active.id && app.contains(active) ? active.id : "";
+        const sel = focusId && active.selectionStart;
+        device.dataset.viewport = state.viewport;
+        device.dataset.theme = state.theme;
+        let main = "";
+        if (state.screen === "inicio") main = renderInicio();
+        else if (state.screen === "calendario") main = renderCalendario();
+        else if (state.screen === "evento") main = renderEvento();
+        else main = renderDespues();
+        app.innerHTML = shell(main, sheet());
+        applyBrand(false);
+        document.querySelectorAll("[data-set]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(state[btn.dataset.set] === btn.dataset.value));
+        });
+        const size = state.viewport === "movil" ? "390 × 844" : "1280 × 800";
+        document.getElementById("frameLabel").textContent = state.screen + " · " + size + " · " + state.mode + " · menú " + state.theme;
+        if (focusId) {
+          const next = document.getElementById(focusId);
+          if (next) {
+            next.focus();
+            if (typeof sel === "number" && next.setSelectionRange) next.setSelectionRange(sel, sel);
+          }
+        }
+      }
+
+      document.getElementById("app").addEventListener("click", (ev) => {
+        const t = ev.target.closest("[data-action]");
+        if (!t || !app.contains(t)) return;
+        const action = t.dataset.action;
+        if (action === "go") {
+          if (t.dataset.screen === "mas") { state.sheet = "mas"; render(); return; }
+          state.sheet = null;
+          state.from = t.dataset.screen;
+          state.screen = t.dataset.screen;
+          render();
+          return;
+        }
+        if (action === "open") {
+          state.from = state.screen === "evento" ? state.from : state.screen;
+          state.eventId = t.dataset.id;
+          state.tab = t.dataset.tab || "pagos";
+          state.screen = "evento";
+          state.registering = false;
+          state.sheet = null;
+          render();
+          return;
+        }
+        if (action === "day") {
+          state.day = t.dataset.date;
+          const occupied = eventsOn(state.day);
+          if (!occupied.length) {
+            state.sheet = "reserva";
+            state.reservaNote = "";
+            render();
+            return;
+          }
+          state.sheet = state.viewport === "movil" ? "day" : null;
+          render();
+          return;
+        }
+        if (action === "reserva") { state.sheet = "reserva"; state.reservaNote = ""; render(); return; }
+        if (action === "close") { state.sheet = null; render(); return; }
+        if (action === "later") { state.sheet = "later"; render(); return; }
+        if (action === "back") {
+          state.screen = state.from === "inicio" || state.from === "calendario" ? state.from : "calendario";
+          state.sheet = null;
+          render();
+          return;
+        }
+        if (action === "retry") { state.mode = "contenido"; render(); return; }
+        if (action === "retry-doc") {
+          const note = document.getElementById("docNote");
+          if (note) note.textContent = "Reintento pedido. El contrato sigue sin confirmarse.";
+          return;
+        }
+        if (action === "cal") { state.calView = t.dataset.value; render(); return; }
+        if (action === "tab") { state.tab = t.dataset.value; state.registering = false; render(); }
+      });
+
+      app.addEventListener("change", (ev) => {
+        const t = ev.target;
+        if (t.dataset.action === "venue") { state.venue = t.value; render(); }
+        if (t.dataset.action === "status") { state.status = t.value; render(); }
+        if (t.id === "method") state.method = t.value;
+        if (t.id === "paidAt") state.paidAt = t.value;
+      });
+      app.addEventListener("input", (ev) => {
+        if (ev.target.id === "amount") { state.amount = ev.target.value; render(); }
+        if (ev.target.id === "reference") state.reference = ev.target.value;
+      });
+      app.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        if (ev.target.dataset.action === "abono") {
+          state.registering = true;
+          render();
+          return;
+        }
+        if (ev.target.dataset.action === "draft") {
+          const name = document.getElementById("draftName").value.trim();
+          state.reservaNote = name
+            ? "Sin respuesta del servidor todavía. " + name + " no quedó guardado y la fecha sigue libre."
+            : "Falta el nombre.";
+          render();
+        }
+      });
+
+      document.querySelector(".review").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-set]");
+        if (!btn) return;
+        state[btn.dataset.set] = btn.dataset.value;
+        if (btn.dataset.set === "alcance") state.venue = btn.dataset.value === "uno" ? "lago" : "todos";
+        if (btn.dataset.set === "screen" || btn.dataset.set === "alcance") state.sheet = null;
+        render();
+      });
+      document.getElementById("brandPick").addEventListener("input", (ev) => {
+        const next = ev.target.value;
+        const previous = state.brand;
+        state.brand = next;
+        if (!applyBrand(true)) {
+          state.brand = previous;
+          ev.target.value = previous;
+        }
+      });
+      document.getElementById("resetBrand").addEventListener("click", () => {
+        state.brand = DEFAULT_BRAND;
+        state.theme = "claro";
+        document.getElementById("brandPick").value = DEFAULT_BRAND;
+        render();
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && state.sheet) { state.sheet = null; render(); }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

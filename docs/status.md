@@ -1,17 +1,17 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-12 (cierre de V0). Coordinador únicamente.
+Última actualización: 2026-10-13 (plan TDD de V0.5). Coordinador únicamente.
 
 ## Estado actual
 
-**Fase:** V0 integrado en `main` (`9357eea`, etiqueta local `v0.0.0-v0`). No se ha hecho push. Siguiente entrega: redactar el plan TDD de V0.5 (todavía no implementarlo).
+**Fase:** V0 integrado en `main` (`9357eea`, etiqueta local `v0.0.0-v0`). No se ha hecho push. La dirección visual de V0.5 está aprobada en `docs/superpowers/proposals/2026-10-12-v0.5-propuesta-visual.html` (2026-10-13). Esa nota no cierra V0.5: la puerta se anota cuando el usuario recorra `/prototipo/*`. Siguiente tarea: ejecutar Task 1 del plan TDD. No implementar V1.
 
 | Pieza | Estado |
 |---|---|
 | Spec | r4 |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
-| Plan V0.5 | solo alcance; el TDD se escribe ahora que V0 está integrado |
-| Código | scaffold, auth, permisos, dinero, tiempo, schema con exclusión, worker, CLI, imagen, CI |
+| Plan V0.5 | TDD: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
+| Código | scaffold, auth, permisos, dinero, tiempo, schema con exclusión, worker, CLI, imagen, CI. Sin tema ni prototipos |
 | Git | `main` en `9357eea` |
 | Pruebas de cierre | unitarias 47, base de datos 37, `pnpm build`, `ci-smoke` exit 0 (reportadas en las tareas; la revisión final no las reejecutó) |
 
@@ -19,13 +19,13 @@ La pantalla de configuración con sesión de propietario no se recorrió en el n
 
 ## Bloqueantes
 
-Ninguno para redactar el plan de V0.5. Antes de implementar prototipos: ampliar el matcher de `src/proxy.ts` para que esas rutas también redirijan sin sesión, y la migración de apariencia no debe borrar el SQL escrito a mano de la migración inicial (exclusión, checks, `btree_gist`).
+Ninguno para ejecutar el plan TDD de V0.5. Antes de los prototipos: ampliar el matcher de `src/proxy.ts` (Task 8) y la migración de apariencia no debe borrar el SQL escrito a mano de la migración inicial (exclusión, checks, `btree_gist`).
 
 Puerta de pantallas de negocio: tu aprobación visual al cerrar V0.5.
 
 ## Siguiente tarea
 
-Redactar el plan ejecutable de V0.5. No implementar propuestas visuales hasta ese plan.
+Ejecutar Task 1 de `docs/superpowers/plans/2026-10-13-v0.5-implementation.md` (contraste). No implementar V1. La aprobación de la propuesta HTML no sustituye la puerta de `/prototipo/*`.
 
 ## Registro de cierre de tareas
 
