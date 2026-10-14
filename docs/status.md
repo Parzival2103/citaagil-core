@@ -1,31 +1,34 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-14 (cierre de V0.5, puerta visual aprobada). Coordinador únicamente.
+Última actualización: 2026-10-14 (cierre de V1 en la rama `v1-clientes-calendario`). Coordinador únicamente.
+
+Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
 ## Estado actual
 
-**Fase:** V0.5 (Sistema visual) integrado en la rama `v0.5-visual` (fusionada con `main` en `1ca8a48` + merge de cierre), pendiente de push. Las 11 tareas del plan TDD están implementadas y verificadas (ver registro abajo). El usuario recorrió `/prototipo/inicio` (y `?salones=1`), `/prototipo/calendario` (mes y `?vista=agenda`, incluida la hoja de día), `/prototipo/evento?id=e3` y `/configuracion/apariencia` en móvil (390×844) y escritorio (≥1280) con sesión de propietario, y **aprobó visualmente** el 2026-10-14. **La puerta de V0.5 queda cerrada: V1 puede empezar a planearse/implementarse.**
+**Fase:** V1 (clientes y calendario de lectura) implementada en la rama `v1-clientes-calendario` (worktree `.worktrees/v1-clientes-calendario`), sin fusionar a `main` y sin push. V0.5 sigue cerrado (aprobación visual del 2026-10-14).
+
+**Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
 | Pieza | Estado |
 |---|---|
 | Spec | r4 |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
-| Código | V0 + tokens semánticos, contraste (`deriveBrand`), marca/`enabledModules` por instalación, primera pintura sin flash, pantalla de apariencia, prototipos `/prototipo/{inicio,calendario,evento}` |
-| Git | rama `v0.5-visual` en `1ca8a48` (merge de `main`), sin push |
-| Pruebas de cierre (Task 11, reejecutadas en esta sesión) | unitarias 80/80 (`pnpm test`); BD 46/46 (`pnpm test:db -- appearance`); `pnpm typecheck` exit 0; `pnpm lint` exit 0 (solo el warning preexistente de `prettier.config.mjs`); `pnpm build` exit 0 |
+| Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
+| Código | V0 + V0.5, más clientes compartidos, catálogo mínimo, eventos `DRAFT`/`QUOTED`, captura rápida, calendario de lectura con marcador «Interés», ficha de cliente y detalle de evento |
+| Git | rama `v1-clientes-calendario` en `abdab9f`, worktree `.worktrees/v1-clientes-calendario`, sin merge a `main` y sin push |
+| Pruebas de cierre de V1 | unitarias 100/100 (`pnpm test`, reejecutadas tras el fix final); BD 81/81 y e2e 1/1 en el commit de la puerta (`164f630` / `82c34e9`); `pnpm typecheck`, `pnpm lint` y `pnpm build` exit 0 en `abdab9f` (warning preexistente de `prettier.config.mjs`) |
 
 La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión de propietario en esta sesión (CLI `reset-access` + login), en ambos tamaños de viewport.
 
 ## Bloqueantes
 
-Ninguno. `src/proxy.ts` ya amplía el matcher para `/prototipo/*` (307 sin sesión); la migración de apariencia conservó el SQL manual de la migración inicial (exclusión, checks, `btree_gist`) — no se tocó `20261012213505_init`.
-
-Antes de implementar V1: fusionar `v0.5-visual` a `main` y hacer push (pendiente, fuera de esta sesión de cierre).
+Ninguno para el código de V1. La rama no está en `main` ni en el remoto. No se tocaron `20261012213505_init` ni `20261013203336_appearance_and_modules`. La migración nueva es `20261014194003_customers_events_catalog`.
 
 ## Siguiente tarea
 
-Integrar `v0.5-visual` a `main` (fast-forward o merge; sin conflictos verificados). Después, retomar el brainstorming de V1 "Clientes y calendario (lectura)" (spec de alcance → plan TDD), que había quedado pausado esperando esta puerta.
+Decidir si `v1-clientes-calendario` se fusiona a `main`, se abre como pull request, o se queda en la rama. Después, V2 (ocupación y apartados). No hay KPIs de Inicio, pagos ni `Occupancy` de eventos.
 
 ## Registro de cierre de tareas
 
@@ -65,6 +68,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-13 | V0.5 Task 9 prototipo Calendario | sí: `/prototipo/calendario` mes (puntos) y agenda, `6daf8ce` + fix `f9a89e3` | tocar día 18 abre hoja con 2 eventos + "Nueva reserva"; revisado en ambos tamaños | revisión renderizada (Task 11) | — | — |
 | 2026-10-13 | V0.5 Task 10 prototipo Detalle | sí: `/prototipo/evento`, pestañas fijas al hacer scroll, pagos con "Generando…", `d7542c0` + fix `a7dc04b` | revisado en ambos tamaños; saldo resultante antes de registrar abono | revisión renderizada (Task 11) | — | — |
 | 2026-10-14 | V0.5 Task 11 puerta | sí: verificación agregada + recorrido de URLs | CA-25/CA-26: unit 80/80, db(appearance) 46/46, typecheck, lint, build exit 0; usuario aprobó visualmente móvil+escritorio | `pnpm test && pnpm test:db -- appearance && pnpm typecheck && pnpm lint && pnpm build`, todos exit 0 | **V0.5 cerrado** | integrar `v0.5-visual` a `main` y hacer push queda para la siguiente sesión |
+| 2026-10-14 | V1 tareas 1–14 | sí: clientes, catálogo mínimo, eventos DRAFT/QUOTED, captura, calendario, ficha, detalle, Playwright del primer tramo de CA-11 | CA-1 en `tests/db/ca1-isolation.test.ts`; CA-25 recorrido con propietario en escritorio y 390×844: mes, agenda, día con interés (hoja), captura (borrador y «la fecha no está apartada»), clientes, ficha (etapa Cotizado), detalle (5 pestañas, línea de catálogo, contratado $12,500.00, cobrado $0.00, pendiente $12,500.00). Pagos y documentos dicen «Disponible en una próxima entrega.» | `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1; typecheck, lint y build exit 0 | **V1 en la rama, sin merge** | catálogo mínimo; sin ocupación ni pagos; el vendedor no se recorrió en el navegador (el código oculta importe libre, cambiar vendedor y cancelar) |
 
 ### Plantilla (copiar al cerrar)
 
