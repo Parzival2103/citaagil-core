@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Ctx } from '@/lib/authz'
+import { prisma } from '@/lib/db'
+import { eventsQueries } from '@/modules/events/queries'
+import { truncateAll } from '../helpers/db'
+
+async function seed() {
+  const venueA = await prisma.venue.create({ data: { name: 'Salón A' } })
+  const venueB = await prisma.venue.create({ data: { name: 'Salón B' } })
+  const user = await prisma.user.create({
+    data: { id: 'u1', name: 'Vendedor', email: 'v@x.test', role: 'SELLER' },
+  })
+  const customer = await prisma.customer.create({ data: { name: 'Cliente', phone: '6640000000' } })
+  const eventA = await prisma.event.create({
+    data: {
+      customerId: customer.id,
+      venueId: venueA.id,
+      sellerId: user.id,
+      commissionRateBps: 0,
+      eventDate: '2026-11-14',
+      timeZone: 'America/Tijuana',
+    },
+  })
+  const eventB = await prisma.event.create({
+    data: {
+      customerId: customer.id,
+      venueId: venueB.id,
+      sellerId: user.id,
+      commissionRateBps: 0,
+      eventDate: '2026-11-20',
+      timeZone: 'America/Tijuana',
+    },
+  })
+  return { venueA, venueB, customer, eventA, eventB }
+}
+
+describe('events queries', () => {
+  beforeEach(truncateAll)
+
+  it('listOnDate y listByMonth respetan el alcance del vendedor', async () => {
+    const { venueA, eventA } = await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const sellerA: Ctx = {
+      actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
+      venueIds: [venueA.id],
+    }
+
+    expect(await eventsQueries.listOnDate(owner, 'todos', '2026-11-14')).toHaveLength(1)
+    expect(await eventsQueries.listOnDate(sellerA, 'todos', '2026-11-20')).toHaveLength(0)
+
+    const month = await eventsQueries.listByMonth(sellerA, 'todos', '2026-11-01')
+    expect(month.map((m) => m.eventId)).toEqual([eventA.id])
+  })
+
+  it('listOnDate y listByMonth combinan selector de salón y alcance con AND', async () => {
+    const { venueA, venueB, eventA, eventB, customer } = await seed()
+    await prisma.event.update({
+      where: { id: eventB.id },
+      data: { eventDate: '2026-11-14' },
+    })
+    const sellerBoth: Ctx = {
+      actor: { kind: 'user', id: 's3', role: 'SELLER', name: 'S3' },
+      venueIds: [venueA.id, venueB.id],
+    }
+
+    expect(await eventsQueries.listOnDate(sellerBoth, venueA.id, '2026-11-14')).toEqual([
+      { eventId: eventA.id, customerName: customer.name },
+    ])
+    expect(await eventsQueries.listOnDate(sellerBoth, 'todos', '2026-11-14')).toHaveLength(2)
+
+    const monthA = await eventsQueries.listByMonth(sellerBoth, venueA.id, '2026-11-01')
+    expect(monthA.map((m) => m.eventId)).toEqual([eventA.id])
+    const monthTodos = await eventsQueries.listByMonth(sellerBoth, 'todos', '2026-11-01')
+    expect(monthTodos.map((m) => m.eventId).sort()).toEqual([eventA.id, eventB.id].sort())
+  })
+
+  it('listAgenda ordena por fecha dentro del rango', async () => {
+    await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const agenda = await eventsQueries.listAgenda(owner, 'todos', '2026-11-01', '2026-12-31')
+    expect(agenda.map((a) => a.eventDate)).toEqual(['2026-11-14', '2026-11-20'])
+  })
+
+  it('getDetailInScope incluye líneas/cliente/salón y respeta Forbidden', async () => {
+    const { venueB, eventA } = await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const sellerB: Ctx = {
+      actor: { kind: 'user', id: 's2', role: 'SELLER', name: 'S2' },
+      venueIds: [venueB.id],
+    }
+    const detail = await eventsQueries.getDetailInScope(owner, eventA.id)
+    expect(detail.customer.name).toBe('Cliente')
+    expect(detail.venue.name).toBe('Salón A')
+    expect(detail.lines).toEqual([])
+    await expect(eventsQueries.getDetailInScope(sellerB, eventA.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+  })
+
+  it('listSellerCandidates exige event.manage (P/A), no user.manage', async () => {
+    const { venueA } = await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venueA.id],
+    }
+    const seller: Ctx = { actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' }, venueIds: [] }
+    expect((await eventsQueries.listSellerCandidates(owner)).length).toBeGreaterThan(0)
+    expect((await eventsQueries.listSellerCandidates(admin)).length).toBeGreaterThan(0)
+    await expect(eventsQueries.listSellerCandidates(seller)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+  })
+})
