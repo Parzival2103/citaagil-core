@@ -31,3 +31,22 @@ export const cancelEventSchema = z.object({
   reason: z.string().trim().min(3).max(500),
 })
 export type CancelEventInput = z.input<typeof cancelEventSchema>
+
+export const newCustomerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+})
+
+export const createDraftSchema = z
+  .object({
+    customerId: z.string().min(1).optional(),
+    newCustomer: newCustomerSchema.optional(),
+    venueId: z.string().min(1).optional(),
+    interestDate: localDateSchema,
+    confirmDuplicate: z.boolean().default(false),
+  })
+  .refine((v) => Boolean(v.customerId) !== Boolean(v.newCustomer), {
+    message: 'Indica un cliente existente o uno nuevo, no ambos',
+    path: ['customerId'],
+  })
+export type CreateDraftInput = z.input<typeof createDraftSchema>

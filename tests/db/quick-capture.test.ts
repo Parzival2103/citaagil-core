@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Ctx } from '@/lib/authz'
+import { prisma } from '@/lib/db'
+import { settingsService } from '@/modules/settings/service'
+import { quickCapture } from '@/usecases/quick-capture'
+import { truncateAll } from '../helpers/db'
+
+describe('quickCapture', () => {
+  beforeEach(async () => {
+    await truncateAll()
+    await settingsService.ensureDefaults()
+  })
+
+  it('crea cliente nuevo + evento DRAFT con un solo salón (autocompletado)', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Único salón' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER', defaultCommissionBps: 800 },
+    })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const result = await quickCapture(seller, {
+      newCustomer: { name: 'Luis Ortega', phone: '6641112233' },
+      interestDate: '2026-11-21',
+    })
+    expect(result).toMatchObject({ kind: 'created' })
+    if (result.kind !== 'created') throw new Error('se esperaba created')
+    const event = await prisma.event.findUniqueOrThrow({ where: { id: result.eventId } })
+    expect(event.venueId).toBe(venue.id)
+    expect(event.status).toBe('DRAFT')
+    expect(event.commissionRateBps).toBe(800)
+    expect(event.eventDate).toBe('2026-11-21')
+  })
+
+  it('con 2+ salones exige elegir uno', async () => {
+    const v1 = await prisma.venue.create({ data: { name: 'A' } })
+    await prisma.venue.create({ data: { name: 'B' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
+    })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: 'ALL',
+    }
+    await expect(
+      quickCapture(seller, {
+        newCustomer: { name: 'XX', phone: '6640000001' },
+        interestDate: '2026-11-21',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'venueId' })
+    const ok = await quickCapture(seller, {
+      newCustomer: { name: 'XX', phone: '6640000001' },
+      venueId: v1.id,
+      interestDate: '2026-11-21',
+    })
+    expect(ok).toMatchObject({ kind: 'created' })
+  })
+
+  it('teléfono duplicado avisa antes de crear cliente o evento', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Único' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
+    })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    await quickCapture(seller, {
+      newCustomer: { name: 'Primero', phone: '6645556677' },
+      interestDate: '2026-11-21',
+    })
+    const warned = await quickCapture(seller, {
+      newCustomer: { name: 'Segundo', phone: '6645556677' },
+      interestDate: '2026-11-22',
+    })
+    expect(warned).toMatchObject({ kind: 'duplicate' })
+    expect(await prisma.event.count()).toBe(1)
+
+    const confirmed = await quickCapture(seller, {
+      newCustomer: { name: 'Segundo', phone: '6645556677' },
+      interestDate: '2026-11-22',
+      confirmDuplicate: true,
+    })
+    expect(confirmed).toMatchObject({ kind: 'created' })
+    expect(await prisma.customer.count()).toBe(2)
+    expect(await prisma.event.count()).toBe(2)
+  })
+
+  it('enlaza un cliente existente sin crear uno nuevo', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Único' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
+    })
+    const customer = await prisma.customer.create({ data: { name: 'Existente', phone: '6649990000' } })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const result = await quickCapture(seller, { customerId: customer.id, interestDate: '2026-12-01' })
+    expect(result).toMatchObject({ kind: 'created', customerId: customer.id })
+    expect(await prisma.customer.count()).toBe(1)
+  })
+})
