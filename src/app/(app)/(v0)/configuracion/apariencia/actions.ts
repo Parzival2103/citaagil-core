@@ -8,7 +8,7 @@ import { ok, type Result } from '@/lib/result'
 import { encodePreview, PREVIEW_COOKIE } from '@/lib/theme/preview'
 import { assertLogo } from '@/modules/appearance/logo'
 import { appearanceService } from '@/modules/appearance/service'
-import { formError } from '../../form-error'
+import { formError } from '../../../form-error'
 
 const HEX = /^#[0-9A-Fa-f]{6}$/
 

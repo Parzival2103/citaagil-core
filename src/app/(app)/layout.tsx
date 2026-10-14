@@ -1,66 +1,9 @@
-import { Suspense, type ReactNode } from 'react'
-import Link from 'next/link'
-import type { Ctx } from '@/lib/authz'
+import type { ReactNode } from 'react'
 import { requireCtx } from '@/lib/authz/server'
-import { settingsQueries } from '@/modules/settings/queries'
-import { SignOutButton } from './sign-out-button'
 
 export const instant = false
 
-const NAV = [
-  { href: '/inicio', label: 'Inicio' },
-  { href: '/configuracion/empresa', label: 'Empresa' },
-  { href: '/configuracion/apariencia', label: 'Apariencia' },
-  { href: '/configuracion/salones', label: 'Salones' },
-  { href: '/configuracion/equipo', label: 'Equipo' },
-]
-
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const ctx = await requireCtx()
-  return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <Suspense fallback={null}>
-        <CompanyHeader />
-      </Suspense>
-      <AppNav ctx={ctx} />
-      <main className="flex-1 p-4 md:p-8">{children}</main>
-    </div>
-  )
-}
-
-async function CompanyHeader() {
-  const company = await settingsQueries.getCompany()
-  return (
-    <header className="flex items-center justify-between border-b p-4 md:hidden">
-      <span className="font-semibold">{company.name}</span>
-    </header>
-  )
-}
-
-function AppNav({ ctx }: { ctx: Ctx }) {
-  const isOwner = ctx.actor.kind === 'user' && ctx.actor.role === 'OWNER'
-  const items = NAV.filter((item) => {
-    if (item.href === '/configuracion/apariencia') return isOwner
-    if (item.href === '/inicio') return true
-    return isOwner
-  })
-  return (
-    <nav
-      aria-label="Principal"
-      className="order-last flex justify-around border-t bg-background p-2 md:order-first md:w-56 md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:p-4"
-    >
-      {items.map((i) => (
-        <Link
-          key={i.href}
-          href={i.href}
-          className="flex min-h-11 items-center rounded px-3 text-sm hover:bg-muted"
-        >
-          {i.label}
-        </Link>
-      ))}
-      <div className="md:mt-auto">
-        <SignOutButton />
-      </div>
-    </nav>
-  )
+  await requireCtx()
+  return children
 }

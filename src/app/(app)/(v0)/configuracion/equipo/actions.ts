@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { isRole } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { formError } from '../../form-error'
+import { formError } from '../../../form-error'
 import { ok, type Result } from '@/lib/result'
 import { authAccess } from '@/modules/auth-access/service'
 

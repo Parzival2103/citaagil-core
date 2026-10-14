@@ -48,7 +48,7 @@ function NavLinks({
     const sharedClassName = cn(
       'flex min-h-11 items-center',
       placement === 'bottom'
-        ? 'flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
+        ? 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
         : 'w-full gap-2 border-l-2 px-3',
     )
     if (item.disabled) {
@@ -59,9 +59,16 @@ function NavLinks({
           className={cn(sharedClassName, 'border-transparent text-muted-foreground')}
         >
           <Icon aria-hidden="true" className="size-5 shrink-0" />
-          <span>
-            {item.label} <span className="text-[0.6875rem]">(próximamente)</span>
-          </span>
+          {placement === 'bottom' ? (
+            <>
+              <span className="block w-full truncate">{item.label}</span>
+              <span className="text-[0.6875rem] leading-tight">(próximamente)</span>
+            </>
+          ) : (
+            <span>
+              {item.label} <span className="text-[0.6875rem]">(próximamente)</span>
+            </span>
+          )}
         </span>
       )
     }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
-import { formError } from '../../form-error'
+import { formError } from '../../../form-error'
 import { ok, type Result } from '@/lib/result'
 import { settingsService } from '@/modules/settings/service'
 
