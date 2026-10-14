@@ -1,0 +1,111 @@
+import Link from 'next/link'
+import { can } from '@/lib/authz'
+import { requireCtx } from '@/lib/authz/server'
+import { AppShell } from '@/components/shell/app-shell'
+import { formatLongDate } from '@/lib/calendar-format'
+import { customersQueries } from '@/modules/customers/queries'
+import { settingsQueries } from '@/modules/settings/queries'
+import { venuesQueries } from '@/modules/venues/queries'
+import type { LocalDate } from '@/lib/time'
+import { ArchiveCustomerButton } from '../archive-customer-button'
+import { CustomerEditForm } from '../customer-edit-form'
+
+export const instant = false
+
+const STAGE_LABEL: Record<string, string> = {
+  CONTACTADO: 'Contactado',
+  COTIZADO: 'Cotizado',
+  SEGUIMIENTO: 'Seguimiento',
+  GANADO: 'Ganado',
+  PERDIDO: 'Perdido',
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  DRAFT: 'Borrador',
+  QUOTED: 'Cotizado',
+  HOLD: 'Apartado',
+  CONFIRMED: 'Confirmado',
+  EXPIRED: 'Vencido',
+  CANCELLED: 'Cancelado',
+  COMPLETED: 'Completado',
+}
+
+export default async function ClienteFichaPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const ctx = await requireCtx()
+  const [company, venueList, { customer, events }] = await Promise.all([
+    settingsQueries.getCompany(),
+    venuesQueries.listForCtx(ctx),
+    customersQueries.getWithEventsInScope(ctx, id),
+  ])
+
+  return (
+    <AppShell
+      venueCount={venueList.length}
+      venues={[
+        { id: 'todos', name: 'Todos' },
+        ...venueList.map((v) => ({ id: v.id, name: v.name })),
+      ]}
+      venue="todos"
+      companyName={company.name}
+      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
+      current="clientes"
+      venueSelectAction="/clientes"
+    >
+      <Link
+        href="/clientes"
+        className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
+      >
+        Volver
+      </Link>
+      <h1 className="text-xl font-semibold">{customer.name}</h1>
+      <p className="mt-1">{customer.phone}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Etapa: {STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage}
+      </p>
+
+      <div className="mt-6">
+        <CustomerEditForm
+          key={customer.id}
+          customer={{
+            id: customer.id,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+            origin: customer.origin,
+            notes: customer.notes,
+            pipelineStage: customer.pipelineStage,
+          }}
+        />
+      </div>
+
+      {can(ctx, 'customer.archive') ? <ArchiveCustomerButton id={customer.id} /> : null}
+
+      <h2 className="mt-6 text-sm font-semibold">Eventos</h2>
+      {events.length === 0 ? (
+        <p className="text-muted-foreground">Sin eventos en tus salones.</p>
+      ) : (
+        <ul>
+          {events.map((e) => (
+            <li key={e.id} className="border-t border-border">
+              <Link href={`/eventos/${e.id}`} className="block min-h-11 py-3">
+                <span className="block font-semibold">
+                  {formatLongDate(e.eventDate as LocalDate)}
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  {e.venue.name} · {STATUS_LABEL[e.status] ?? e.status}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 className="mt-6 text-sm font-semibold">Citas</h2>
+      <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
+
+      <h2 className="mt-6 text-sm font-semibold">Pagos</h2>
+      <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
+    </AppShell>
+  )
+}
