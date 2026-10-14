@@ -1,15 +1,7 @@
 import { ValidationError } from './errors'
 import type { LocalDate } from './time'
 
-const WEEKDAYS = [
-  'domingo',
-  'lunes',
-  'martes',
-  'miércoles',
-  'jueves',
-  'viernes',
-  'sábado',
-] as const
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
 const MONTHS = [
   'enero',
   'febrero',
@@ -57,4 +49,16 @@ export function formatMonthTitle(date: LocalDate): string {
   const { year } = parts(date)
   const month = monthNameOf(date)
   return `${(month[0] ?? '').toUpperCase()}${month.slice(1)} ${year}`
+}
+
+/** Lunes = 0 … domingo = 6. */
+export function mondayOffset(date: LocalDate): number {
+  const { year, month, day } = parts(date)
+  return (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7
+}
+
+/** Días civiles del mes de `monthStart` (el día del argumento no importa). */
+export function daysInMonth(monthStart: LocalDate): number {
+  const { year, month } = parts(monthStart)
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
