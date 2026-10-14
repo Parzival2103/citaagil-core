@@ -50,3 +50,28 @@ export const createDraftSchema = z
     path: ['customerId'],
   })
 export type CreateDraftInput = z.input<typeof createDraftSchema>
+
+export const addLineSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('PACKAGE'),
+    sourceId: z.string().min(1),
+    quantity: z.number().int().min(1).max(10_000).default(1),
+  }),
+  z.object({
+    kind: z.literal('SERVICE'),
+    sourceId: z.string().min(1),
+    quantity: z.number().int().min(1).max(10_000).default(1),
+  }),
+  z.object({
+    kind: z.literal('BASE'),
+    description: z.string().trim().min(1).max(200),
+    unitAmount: z.string(),
+    quantity: z.number().int().min(1).max(10_000).default(1),
+  }),
+  z.object({
+    kind: z.literal('DISCOUNT'),
+    description: z.string().trim().min(1).max(200),
+    amount: z.string(),
+  }),
+])
+export type AddLineInput = z.input<typeof addLineSchema>

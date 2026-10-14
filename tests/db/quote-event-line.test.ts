@@ -1,0 +1,185 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { Ctx } from '@/lib/authz'
+import { prisma } from '@/lib/db'
+import { settingsService } from '@/modules/settings/service'
+import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
+import { truncateAll } from '../helpers/db'
+
+async function seedDraft(sellerMaxDiscountBps = 0) {
+  await settingsService.ensureDefaults()
+  if (sellerMaxDiscountBps > 0) {
+    await prisma.settings.update({ where: { id: 1 }, data: { sellerMaxDiscountBps } })
+  }
+  const venue = await prisma.venue.create({ data: { name: 'Salón' } })
+  const seller = await prisma.user.create({
+    data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
+  })
+  const customer = await prisma.customer.create({ data: { name: 'Cliente', phone: '6640000000' } })
+  const event = await prisma.event.create({
+    data: {
+      customerId: customer.id,
+      venueId: venue.id,
+      sellerId: seller.id,
+      commissionRateBps: 0,
+      eventDate: '2026-11-14',
+      timeZone: 'America/Tijuana',
+    },
+  })
+  const pkg = await prisma.package.create({ data: { name: 'Paquete', price: 1000000n } })
+  return { venue, seller, customer, event, pkg }
+}
+
+describe('quoteEventLine', () => {
+  beforeEach(truncateAll)
+
+  it('V agrega línea de catálogo; el evento pasa a QUOTED y el cliente sugiere COTIZADO', async () => {
+    const { venue, event, pkg, customer } = await seedDraft()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const { lineId } = await quoteEventLine(seller, event.id, {
+      kind: 'PACKAGE',
+      sourceId: pkg.id,
+      quantity: 2,
+    })
+    const line = await prisma.eventLine.findUniqueOrThrow({ where: { id: lineId } })
+    expect(line.amount).toBe(2000000n)
+    expect(line.unitAmount).toBe(1000000n)
+
+    const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updatedEvent.status).toBe('QUOTED')
+
+    const updatedCustomer = await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })
+    expect(updatedCustomer.pipelineStage).toBe('COTIZADO')
+  })
+
+  it('no sugiere COTIZADO si el cliente ya avanzó manualmente', async () => {
+    const { venue, event, pkg, customer } = await seedDraft()
+    await prisma.customer.update({ where: { id: customer.id }, data: { pipelineStage: 'GANADO' } })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    const updatedCustomer = await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })
+    expect(updatedCustomer.pipelineStage).toBe('GANADO')
+  })
+
+  it('V no puede agregar importe libre (BASE); P sí', async () => {
+    const { venue, event } = await seedDraft()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    await expect(
+      quoteEventLine(seller, event.id, {
+        kind: 'BASE',
+        description: 'Extra',
+        unitAmount: '500.00',
+        quantity: 1,
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await quoteEventLine(owner, event.id, {
+      kind: 'BASE',
+      description: 'Extra',
+      unitAmount: '500.00',
+      quantity: 1,
+    })
+    expect(await prisma.eventLine.count()).toBe(1)
+  })
+
+  it('descuento de V respeta sellerMaxDiscountBps; P sin tope', async () => {
+    const { venue, event, pkg } = await seedDraft(1000) // 10 %
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    // contratado = 1 000 000; 10 % = 100 000 máximo de descuento para V
+    await expect(
+      quoteEventLine(seller, event.id, {
+        kind: 'DISCOUNT',
+        description: 'Promo',
+        amount: '-1500.00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    await quoteEventLine(seller, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Promo',
+      amount: '-1000.00',
+    })
+    await quoteEventLine(owner, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Extra P',
+      amount: '-50000.00',
+    })
+    expect(await prisma.eventLine.count()).toBe(3)
+  })
+
+  it('el tope del vendedor acumula descuentos ya guardados, no solo el nuevo', async () => {
+    const { venue, event, pkg } = await seedDraft(1000) // 10 %
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    // contratado = 1 000 000; 10 % = 100 000 de tope acumulado para V
+    await quoteEventLine(seller, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Promo 1',
+      amount: '-600.00',
+    })
+    // 60 000 ya usados; -500.00 (50 000) es individualmente menor al tope, pero 60 000 + 50 000 = 110 000 lo excede
+    await expect(
+      quoteEventLine(seller, event.id, {
+        kind: 'DISCOUNT',
+        description: 'Promo 2',
+        amount: '-500.00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await prisma.eventLine.count()).toBe(2)
+  })
+
+  it('una línea de descuento sola no cotiza ni sugiere COTIZADO', async () => {
+    const { event, customer } = await seedDraft()
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    await quoteEventLine(owner, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Promo',
+      amount: '-100.00',
+    })
+    const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updatedEvent.status).toBe('DRAFT')
+    const updatedCustomer = await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })
+    expect(updatedCustomer.pipelineStage).toBe('CONTACTADO')
+  })
+
+  it('quitar una línea no revierte QUOTED a DRAFT', async () => {
+    const { venue, event, pkg } = await seedDraft()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const { lineId } = await quoteEventLine(seller, event.id, {
+      kind: 'PACKAGE',
+      sourceId: pkg.id,
+      quantity: 1,
+    })
+    await removeEventLine(seller, event.id, lineId)
+    expect(await prisma.eventLine.count()).toBe(0)
+    const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(updatedEvent.status).toBe('QUOTED')
+  })
+})

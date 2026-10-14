@@ -1,0 +1,160 @@
+import { z } from 'zod'
+import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
+import { withTx } from '@/lib/db'
+import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { applyBps, parseMoney } from '@/lib/money'
+import { audit } from '@/modules/audit/service'
+import { catalogQueries } from '@/modules/catalog/queries'
+import { addLineSchema, type AddLineInput } from '@/modules/events/schemas'
+import { settingsQueries } from '@/modules/settings/queries'
+
+type ParsedAddLine = z.output<typeof addLineSchema>
+
+async function resolveLine(ctx: Ctx, input: ParsedAddLine) {
+  if (input.kind === 'PACKAGE') {
+    authorize(ctx, 'event.price.catalog')
+    const pkg = await catalogQueries.getPackage(ctx, input.sourceId)
+    return {
+      kind: 'PACKAGE' as const,
+      description: pkg.name,
+      quantity: input.quantity,
+      unitAmount: pkg.price,
+      amount: pkg.price * BigInt(input.quantity),
+      sourceId: pkg.id,
+    }
+  }
+  if (input.kind === 'SERVICE') {
+    authorize(ctx, 'event.price.catalog')
+    const svc = await catalogQueries.getService(ctx, input.sourceId)
+    return {
+      kind: 'SERVICE' as const,
+      description: svc.name,
+      quantity: input.quantity,
+      unitAmount: svc.price,
+      amount: svc.price * BigInt(input.quantity),
+      sourceId: svc.id,
+    }
+  }
+  if (input.kind === 'BASE') {
+    authorize(ctx, 'event.price.free')
+    const unitAmount = parseMoney(input.unitAmount)
+    return {
+      kind: 'BASE' as const,
+      description: input.description,
+      quantity: input.quantity,
+      unitAmount,
+      amount: unitAmount * BigInt(input.quantity),
+      sourceId: null,
+    }
+  }
+  authorize(ctx, 'event.price.catalog')
+  const amount = parseMoney(input.amount, { allowNegative: true })
+  if (amount >= 0n) throw new ValidationError('El descuento debe ser negativo', 'amount')
+  return {
+    kind: 'DISCOUNT' as const,
+    description: input.description,
+    quantity: 1,
+    unitAmount: amount,
+    amount,
+    sourceId: null,
+  }
+}
+
+export async function quoteEventLine(
+  ctx: Ctx,
+  eventId: string,
+  raw: AddLineInput,
+): Promise<{ lineId: string }> {
+  const parsed = addLineSchema.safeParse(raw)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    throw new ValidationError(issue?.message ?? 'Datos inválidos', String(issue?.path[0] ?? ''))
+  }
+  const resolved = await resolveLine(ctx, parsed.data)
+
+  return withTx(async (tx) => {
+    const event = await tx.event.findUnique({ where: { id: eventId }, include: { lines: true } })
+    if (!event) throw new NotFoundError('Evento')
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (event.status !== 'DRAFT' && event.status !== 'QUOTED') {
+      throw new ValidationError('El evento ya no admite cambios de precio en este estado')
+    }
+
+    if (resolved.kind === 'DISCOUNT' && ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER') {
+      const settings = await settingsQueries.getSettings(ctx)
+      const positiveSum = event.lines
+        .filter((l) => l.amount > 0n)
+        .reduce((sum, l) => sum + l.amount, 0n)
+      const existingDiscounts = event.lines
+        .filter((l) => l.kind === 'DISCOUNT')
+        .reduce((sum, l) => sum + -l.amount, 0n)
+      const cap = applyBps(positiveSum, settings.sellerMaxDiscountBps)
+      const totalDiscount = existingDiscounts + -resolved.amount
+      if (totalDiscount > cap) {
+        throw new ValidationError('El descuento excede el máximo permitido para tu rol', 'amount')
+      }
+    }
+
+    const line = await tx.eventLine.create({
+      data: {
+        eventId,
+        kind: resolved.kind,
+        description: resolved.description,
+        quantity: resolved.quantity,
+        unitAmount: resolved.unitAmount,
+        amount: resolved.amount,
+        sourceId: resolved.sourceId,
+      },
+    })
+
+    // Cotizar exige dejar algo positivo que cobrar: una línea de descuento sola (o cualquier
+    // combinación que no deje ninguna línea con importe > 0) no cuenta como cotización todavía.
+    const hasPositiveLine = resolved.amount > 0n || event.lines.some((l) => l.amount > 0n)
+    if (event.status === 'DRAFT' && hasPositiveLine) {
+      await tx.event.update({ where: { id: eventId }, data: { status: 'QUOTED' } })
+      const customer = await tx.customer.findUnique({ where: { id: event.customerId } })
+      if (customer && customer.pipelineStage === 'CONTACTADO') {
+        await tx.customer.update({
+          where: { id: customer.id },
+          data: { pipelineStage: 'COTIZADO' },
+        })
+      }
+    }
+
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'event.addLine',
+      entity: 'Event',
+      entityId: eventId,
+      after: { kind: resolved.kind, amount: resolved.amount.toString() },
+    })
+
+    return { lineId: line.id }
+  })
+}
+
+export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string): Promise<void> {
+  authorize(ctx, 'event.price.catalog')
+  await withTx(async (tx) => {
+    const event = await tx.event.findUnique({ where: { id: eventId } })
+    if (!event) throw new NotFoundError('Evento')
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (event.status !== 'DRAFT' && event.status !== 'QUOTED') {
+      throw new ValidationError('El evento ya no admite cambios de precio en este estado')
+    }
+    const line = await tx.eventLine.findUnique({ where: { id: lineId } })
+    if (!line || line.eventId !== eventId) throw new NotFoundError('Línea')
+    await tx.eventLine.delete({ where: { id: lineId } })
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'event.removeLine',
+      entity: 'Event',
+      entityId: eventId,
+      before: { lineId, amount: line.amount.toString() },
+    })
+  })
+}
