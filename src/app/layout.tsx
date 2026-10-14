@@ -7,7 +7,6 @@ import {
   PREVIEW_COOKIE,
   decodePreview,
   paintedAppearance,
-  paintStyle,
   type AppearancePreview,
 } from '@/lib/theme/preview'
 import { settingsQueries } from '@/modules/settings/queries'
@@ -45,12 +44,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     saved = { primaryColor: DEFAULT_PRIMARY, menuScheme: 'LIGHT' }
   }
 
-  const scheme = paintedAppearance(saved, preview).menuScheme
+  const painted = paintedAppearance(saved, preview)
   return (
     <html
       lang="es"
-      className={scheme === 'DARK' ? 'dark' : undefined}
-      style={htmlStyle(paintStyle(saved, preview))}
+      className={painted.menuScheme === 'DARK' ? 'dark' : undefined}
+      style={htmlStyle(painted.css)}
     >
       <body className="min-h-dvh bg-background text-foreground antialiased">{children}</body>
     </html>

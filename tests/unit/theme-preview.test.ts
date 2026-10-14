@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { decodePreview, encodePreview, paintStyle } from '@/lib/theme/preview'
+import { describe, expect, it, vi } from 'vitest'
+import * as contrast from '@/lib/theme/contrast'
+import { decodePreview, encodePreview, paintedAppearance, paintStyle } from '@/lib/theme/preview'
 
 describe('paintStyle', () => {
   it('sin preview pinta el color guardado', () => {
@@ -34,5 +35,18 @@ describe('paintStyle', () => {
     const css = paintStyle({ primaryColor: '#F5F5F5', menuScheme: 'LIGHT' }, decodePreview(raw))
     expect(css).toContain('--primary:#1F4D3A')
     expect(css).toContain('--background:#EEF1F4')
+  })
+  it('paintedAppearance deriva la marca una sola vez cuando no hay preview', () => {
+    const spy = vi.spyOn(contrast, 'deriveBrand')
+    try {
+      const painted = paintedAppearance({ primaryColor: '#0B5FFF', menuScheme: 'LIGHT' }, null)
+      expect(painted.css).toContain('--primary:#0B5FFF')
+      expect(painted.menuScheme).toBe('LIGHT')
+      // El layout raíz necesita tanto el esquema como el CSS en cada request; antes recalcular
+      // ambos por separado derivaba la marca hasta 3 veces con los mismos argumentos.
+      expect(spy).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
