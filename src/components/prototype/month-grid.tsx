@@ -1,14 +1,13 @@
 import Link from 'next/link'
 import { cn } from 'cn'
+import { STATUS_ORDER, STATUS_PAINT } from '@/modules/prototypes/status'
 
 const WEEKDAYS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const
 
-const LEGEND = [
-  { label: 'Apartado', className: 'bg-warning' },
-  { label: 'Confirmado', className: 'bg-info' },
-  { label: 'Realizado', className: 'bg-success' },
-  { label: 'Bloqueo', className: 'bg-muted-foreground' },
-] as const
+const LEGEND = STATUS_ORDER.map((status) => ({
+  label: STATUS_PAINT[status].label,
+  className: STATUS_PAINT[status].dot,
+}))
 
 export type MonthDot = { id: string; className: string }
 

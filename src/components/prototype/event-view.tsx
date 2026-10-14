@@ -5,14 +5,8 @@ import Link from 'next/link'
 import { ValidationError } from '@/lib/errors'
 import { applyBps, formatMoney, parseMoney } from '@/lib/money'
 import { balanceAfter, eventBalance } from '@/modules/prototypes/balance'
-import {
-  EVENTS,
-  PAYMENTS,
-  TODAY,
-  type ProtoEvent,
-  type ProtoPayment,
-  type ProtoStatus,
-} from '@/modules/prototypes/fixtures'
+import { EVENTS, PAYMENTS, TODAY, type ProtoEvent, type ProtoPayment } from '@/modules/prototypes/fixtures'
+import { STATUS_PAINT, statusBadgeClass } from '@/modules/prototypes/status'
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
 const MONTHS = [
@@ -31,18 +25,6 @@ const MONTHS = [
 ] as const
 
 const VENUE_NAME = { lago: 'Jardín del Lago', roble: 'Salón Roble' } as const
-const STATUS_WORD: Record<ProtoStatus, string> = {
-  apartado: 'Apartado',
-  confirmado: 'Confirmado',
-  realizado: 'Realizado',
-  bloqueo: 'Bloqueo',
-}
-const STATUS_CLASS: Record<ProtoStatus, string> = {
-  apartado: 'border-warning text-warning',
-  confirmado: 'border-info text-info',
-  realizado: 'border-success text-success',
-  bloqueo: 'border-muted-foreground text-muted-foreground',
-}
 
 const TABS = [
   { id: 'datos', label: 'Datos' },
@@ -179,9 +161,9 @@ function Header({
       <p>{event.seller}</p>
       <p>
         <span
-          className={`inline-flex min-h-7 items-center border px-1.5 text-[0.8125rem] font-semibold ${STATUS_CLASS[event.status]}`}
+          className={`inline-flex min-h-7 items-center border px-1.5 text-[0.8125rem] font-semibold ${statusBadgeClass(event.status)}`}
         >
-          {STATUS_WORD[event.status]}
+          {STATUS_PAINT[event.status].label}
         </span>
       </p>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">

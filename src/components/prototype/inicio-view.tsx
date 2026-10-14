@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { applyBps, formatMoney } from '@/lib/money'
-import { EVENTS, PAYMENTS, TODAY, NOW, type ProtoEvent, type ProtoStatus } from '@/modules/prototypes/fixtures'
+import { EVENTS, PAYMENTS, TODAY, NOW, type ProtoEvent } from '@/modules/prototypes/fixtures'
 import { octoberKpis, type ProtoVenue } from '@/modules/prototypes/kpis'
+import { STATUS_PAINT, statusBadgeClass } from '@/modules/prototypes/status'
 import { DateMark } from './date-mark'
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
@@ -21,12 +22,6 @@ const MONTHS = [
 ] as const
 
 const VENUE_NAME = { lago: 'Jardín del Lago', roble: 'Salón Roble' } as const
-const STATUS_LABEL: Record<ProtoStatus, string> = {
-  apartado: 'Apartado',
-  confirmado: 'Confirmado',
-  realizado: 'Realizado',
-  bloqueo: 'Bloqueo',
-}
 
 const CITAS = [
   { when: 'Hoy · 16:30', type: 'Degustación', who: 'Sofía Rentería', venue: 'roble', seller: 'Ana Ruiz' },
@@ -97,13 +92,6 @@ function upcoming(venue: ProtoVenue): ProtoEvent[] {
   )
     .slice()
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-}
-
-function toneClass(status: ProtoStatus): string {
-  if (status === 'apartado') return 'border-[var(--warning)] text-[var(--warning)]'
-  if (status === 'confirmado') return 'border-[var(--info)] text-[var(--info)]'
-  if (status === 'realizado') return 'border-[var(--success)] text-[var(--success)]'
-  return 'border-muted-foreground text-muted-foreground'
 }
 
 function holdNote(hold: string): string {
@@ -242,9 +230,9 @@ function Hero({ event }: { event: ProtoEvent }) {
           </p>
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex min-h-7 items-center border px-1.5 text-[0.8125rem] font-semibold ${toneClass(event.status)}`}
+              className={`inline-flex min-h-7 items-center border px-1.5 text-[0.8125rem] font-semibold ${statusBadgeClass(event.status)}`}
             >
-              {STATUS_LABEL[event.status]}
+              {STATUS_PAINT[event.status].label}
             </span>
             {flag ? (
               <span className="border-b border-[var(--warning)] text-[0.8125rem] font-semibold text-[var(--warning)]">
@@ -342,7 +330,8 @@ function Content({ venue }: { venue: ProtoVenue }) {
                 >
                   <span className="block font-semibold break-words">{event.title}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">
-                    {longDate(event.date)} · {VENUE_NAME[event.venue]} · {STATUS_LABEL[event.status]}{' '}
+                    {longDate(event.date)} · {VENUE_NAME[event.venue]} ·{' '}
+                    {STATUS_PAINT[event.status].label}{' '}
                     · pendiente {formatMoney(due(event))}
                   </span>
                 </Link>

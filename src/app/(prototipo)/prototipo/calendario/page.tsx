@@ -10,6 +10,7 @@ import { showVenueSelect } from '@/modules/prototypes/access'
 import { dayIntent, eventsOn } from '@/modules/prototypes/calendar'
 import { TODAY, type ProtoStatus } from '@/modules/prototypes/fixtures'
 import type { ProtoVenue } from '@/modules/prototypes/kpis'
+import { STATUS_PAINT } from '@/modules/prototypes/status'
 import { settingsQueries } from '@/modules/settings/queries'
 
 export const instant = false
@@ -35,18 +36,6 @@ const MONTHS = [
   'noviembre',
   'diciembre',
 ] as const
-const STATUS_WORD: Record<ProtoStatus, string> = {
-  apartado: 'Apartado',
-  confirmado: 'Confirmado',
-  realizado: 'Realizado',
-  bloqueo: 'Bloqueo',
-}
-const DOT: Record<ProtoStatus, string> = {
-  apartado: 'bg-warning',
-  confirmado: 'bg-info',
-  realizado: 'bg-success',
-  bloqueo: 'bg-muted-foreground',
-}
 const VENUE_WORD = { lago: 'Jardín del Lago', roble: 'Salón Roble' } as const
 const STATUSES = ['apartado', 'confirmado', 'realizado', 'bloqueo'] as const
 
@@ -221,7 +210,7 @@ export default async function PrototipoCalendarioPage({
     const list = empty ? [] : eventsOn(iso, venue, status)
     const described =
       list.length > 0
-        ? list.map((event) => `${STATUS_WORD[event.status]} ${event.title}`).join(', ')
+        ? list.map((event) => `${STATUS_PAINT[event.status].label} ${event.title}`).join(', ')
         : 'libre'
     const todayNote = iso === TODAY ? ', hoy' : ''
     return {
@@ -231,7 +220,7 @@ export default async function PrototipoCalendarioPage({
       ariaLabel: `${day} de octubre${todayNote}, ${described}`,
       today: iso === TODAY,
       selected: iso === dia,
-      dots: list.map((event) => ({ id: event.id, className: DOT[event.status] })),
+      dots: list.map((event) => ({ id: event.id, className: STATUS_PAINT[event.status].dot })),
     }
   })
 
@@ -254,7 +243,7 @@ export default async function PrototipoCalendarioPage({
           month: parts.month.slice(0, 3),
           dateLabel: longDate(event.date),
           title: event.title,
-          detail: `${STATUS_WORD[event.status]} · ${VENUE_WORD[event.venue]} · ${event.start}–${event.end}`,
+          detail: `${STATUS_PAINT[event.status].label} · ${VENUE_WORD[event.venue]} · ${event.start}–${event.end}`,
         })
         previous = event.date
       }
@@ -281,7 +270,7 @@ export default async function PrototipoCalendarioPage({
             id: event.id,
             href: `/prototipo/evento?id=${event.id}`,
             title: event.title,
-            detail: `${STATUS_WORD[event.status]} · ${VENUE_WORD[event.venue]} · ${event.start}–${event.end}`,
+            detail: `${STATUS_PAINT[event.status].label} · ${VENUE_WORD[event.venue]} · ${event.start}–${event.end}`,
           }))}
         />
       </div>
@@ -349,7 +338,7 @@ export default async function PrototipoCalendarioPage({
                 <option value="todos">Todos los estados</option>
                 {STATUSES.map((item) => (
                   <option key={item} value={item}>
-                    {STATUS_WORD[item]}
+                    {STATUS_PAINT[item].label}
                   </option>
                 ))}
               </select>
