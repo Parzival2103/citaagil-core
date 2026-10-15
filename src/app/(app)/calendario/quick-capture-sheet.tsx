@@ -93,6 +93,10 @@ export function QuickCaptureSheet({
         Nueva reserva
       </h2>
       <form action={action} className="mt-3 grid gap-3">
+        {/* Primer submit del formulario: Enter guarda el borrador. "Usar este cliente" solo entra al pulsar ese botón. */}
+        <button type="submit" hidden disabled={pending}>
+          {pending ? 'Guardando…' : 'Guardar borrador'}
+        </button>
         <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
         <label className="grid gap-1">
           <span>Nombre</span>
