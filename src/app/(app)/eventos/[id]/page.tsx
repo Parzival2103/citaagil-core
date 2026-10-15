@@ -57,6 +57,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           attendees: event.attendees,
           type: event.type,
           notes: event.notes,
+          cancellationChargeAmount: event.cancellationChargeAmount?.toString() ?? null,
           customer: { name: event.customer.name },
           venue: { name: event.venue.name },
           seller: { id: event.sellerId, name: event.seller.name },

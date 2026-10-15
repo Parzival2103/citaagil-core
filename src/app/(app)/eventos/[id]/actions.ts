@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
 import { eventsService } from '@/modules/events/service'
+import { cancelEvent, type CancelEventResult } from '@/usecases/cancel-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
 import { formError } from '../../form-error'
 
@@ -85,12 +86,21 @@ export async function changeSellerAction(eventId: string, fd: FormData): Promise
   }
 }
 
-export async function cancelEventAction(eventId: string, fd: FormData): Promise<Result<null>> {
+export async function cancelEventAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<CancelEventResult>> {
   try {
     const ctx = await requireCtx()
-    await eventsService.cancel(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
+    const charge = String(fd.get('cancellationCharge') ?? '').trim()
+    const result = await cancelEvent(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+      ...(charge ? { cancellationCharge: charge } : {}),
+    })
     revalidatePath(`/eventos/${eventId}`)
-    return ok(null)
+    revalidatePath('/calendario')
+    return ok(result)
   } catch (e) {
     return formError(e)
   }

@@ -6,11 +6,11 @@ import { formatMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import {
   addLineAction,
-  cancelEventAction,
   changeSellerAction,
   removeLineAction,
   updateNonMonetaryAction,
 } from './actions'
+import { CancelForm } from './scheduling-actions'
 
 const TABS = [
   { id: 'datos', label: 'Datos' },
@@ -51,6 +51,7 @@ type EventDetail = {
   attendees: number | null
   type: string | null
   notes: string | null
+  cancellationChargeAmount: string | null
   customer: { name: string }
   venue: { name: string }
   seller: { id: string; name: string }
@@ -369,39 +370,7 @@ function ChangeSellerForm({
   )
 }
 
-function CancelForm({ eventId }: { eventId: string }) {
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <form
-      action={async (fd) => {
-        setPending(true)
-        setError(null)
-        const result = await cancelEventAction(eventId, fd)
-        setPending(false)
-        if (!result.ok) setError(result.error.message)
-      }}
-      className="mt-6 grid max-w-md gap-2 border-t border-border pt-4"
-    >
-      <label className="grid gap-1">
-        <span>Motivo de cancelación</span>
-        <input name="reason" required className={fieldClass} />
-      </label>
-      {error ? (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <button
-        type="submit"
-        className="inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive disabled:opacity-100"
-        disabled={pending}
-      >
-        {pending ? 'Cancelando…' : 'Cancelar evento'}
-      </button>
-    </form>
-  )
-}
+const CANCELLABLE = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED']
 
 export function EventDetailView({
   event,
@@ -420,8 +389,10 @@ export function EventDetailView({
 }) {
   const [tab, setTab] = useState<TabId>('datos')
   const sum = event.lines.reduce((s, l) => s + BigInt(l.amount), 0n)
-  const credit = sum < 0n ? -sum : 0n
-  const pending = event.status !== 'CANCELLED' && sum > 0n ? sum : 0n
+  const exigible =
+    event.status === 'CANCELLED' ? BigInt(event.cancellationChargeAmount ?? '0') : sum
+  const pending = exigible > 0n ? exigible : 0n
+  const credit = exigible < 0n ? -exigible : 0n
   const canManage = role !== 'SELLER'
   const statusPaint = STATUS_PAINT[event.status] ?? {
     label: event.status,
@@ -511,7 +482,9 @@ export function EventDetailView({
             sellers={sellers}
             currentSellerId={event.seller.id}
           />
-          {event.status !== 'CANCELLED' ? <CancelForm eventId={event.id} /> : null}
+          {CANCELLABLE.includes(event.status) ? (
+            <CancelForm eventId={event.id} maxCharge={(sum > 0n ? sum : 0n).toString()} />
+          ) : null}
         </>
       ) : null}
     </div>

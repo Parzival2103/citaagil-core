@@ -27,14 +27,12 @@ export const changeSellerSchema = z.object({
 })
 export type ChangeSellerInput = z.input<typeof changeSellerSchema>
 
-export const cancelEventSchema = z.object({
-  reason: z.string().trim().min(3).max(500),
-})
-export type CancelEventInput = z.input<typeof cancelEventSchema>
-
 export const newCustomerSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
 })
 
 export const createDraftSchema = z

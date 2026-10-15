@@ -4,10 +4,8 @@ import { withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
 import {
-  cancelEventSchema,
   changeSellerSchema,
   updateNonMonetarySchema,
-  type CancelEventInput,
   type ChangeSellerInput,
   type UpdateNonMonetaryInput,
 } from './schemas'
@@ -17,7 +15,13 @@ import { lockEventInScope } from './lock'
 const SELLER_CHANGE_STATUSES = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const
 
 function parseWith<T>(
-  schema: { safeParse: (x: unknown) => { success: boolean; data?: T; error?: { issues: { message: string; path: PropertyKey[] }[] } } },
+  schema: {
+    safeParse: (x: unknown) => {
+      success: boolean
+      data?: T
+      error?: { issues: { message: string; path: PropertyKey[] }[] }
+    }
+  },
   raw: unknown,
 ): T {
   const r = schema.safeParse(raw)
@@ -97,28 +101,6 @@ export const eventsService = {
         entityId: id,
         before: { sellerId: before.sellerId },
         after: { sellerId: seller.id },
-        reason: input.reason,
-      })
-    })
-  },
-  async cancel(ctx: Ctx, id: string, raw: CancelEventInput): Promise<void> {
-    authorize(ctx, 'event.manage')
-    const input = parseWith(cancelEventSchema, raw)
-    await withTx(async (tx) => {
-      const before = await loadInScope(tx, ctx, id)
-      assertDraftOrQuoted(before.status)
-      await tx.event.update({
-        where: { id },
-        data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: input.reason },
-      })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'event.cancel',
-        entity: 'Event',
-        entityId: id,
-        before: { status: before.status },
-        after: { status: 'CANCELLED' },
         reason: input.reason,
       })
     })

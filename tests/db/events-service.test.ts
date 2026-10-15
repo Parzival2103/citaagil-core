@@ -73,26 +73,6 @@ describe('events service — no monetario', () => {
     expect(updated.sellerId).toBe(other.id)
   })
 
-  it('cancelar exige motivo, solo P/A, y deja CANCELLED', async () => {
-    const { venue, event } = await seedEvent()
-    const admin: Ctx = {
-      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
-      venueIds: [venue.id],
-    }
-    const seller: Ctx = {
-      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
-      venueIds: [venue.id],
-    }
-    await expect(
-      eventsService.cancel(seller, event.id, { reason: 'cliente canceló' }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await eventsService.cancel(admin, event.id, { reason: 'cliente canceló' })
-    const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
-    expect(updated.status).toBe('CANCELLED')
-    expect(updated.cancelReason).toBe('cliente canceló')
-    expect(updated.cancelledAt).not.toBeNull()
-  })
-
   it('cambiar vendedor en CANCELLED rechaza VALIDATION', async () => {
     const { venue, other, event } = await seedEvent()
     await prisma.event.update({
@@ -128,7 +108,10 @@ describe('events service — no monetario', () => {
     for (const status of ['HOLD', 'CONFIRMED'] as const) {
       await prisma.event.update({ where: { id: event.id }, data: { status, sellerId: 's1' } })
       await expect(
-        eventsService.changeSeller(seller, event.id, { sellerId: other.id, reason: 'reasignación' }),
+        eventsService.changeSeller(seller, event.id, {
+          sellerId: other.id,
+          reason: 'reasignación',
+        }),
       ).rejects.toMatchObject({ code: 'FORBIDDEN' })
       await expect(
         eventsService.changeSeller(adminOtherVenue, event.id, {
@@ -184,30 +167,6 @@ describe('events service — no monetario', () => {
       await holder.end()
       await observer.end()
     }
-  })
-
-  it('cancelar en HOLD rechaza VALIDATION y conserva HOLD', async () => {
-    const { venue, seller, event } = await seedEvent()
-    const hold = await prisma.event.create({
-      data: {
-        customerId: event.customerId,
-        venueId: venue.id,
-        sellerId: seller.id,
-        commissionRateBps: 0,
-        eventDate: '2026-12-01',
-        timeZone: 'America/Tijuana',
-        status: 'HOLD',
-      },
-    })
-    const admin: Ctx = {
-      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
-      venueIds: [venue.id],
-    }
-    await expect(
-      eventsService.cancel(admin, hold.id, { reason: 'cliente canceló' }),
-    ).rejects.toMatchObject({ code: 'VALIDATION' })
-    const unchanged = await prisma.event.findUniqueOrThrow({ where: { id: hold.id } })
-    expect(unchanged.status).toBe('HOLD')
   })
 
   it('fuera de alcance recibe Forbidden al editar', async () => {
