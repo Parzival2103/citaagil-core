@@ -1,13 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { withPgClient } from '../helpers/db'
 import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 
-test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
+async function login(page: Page): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('Correo').fill(E2E_EMAIL)
   await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/inicio/)
+}
 
+test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
+  await login(page)
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Cliente E2E')
   await page.getByLabel('Teléfono').fill('6645550001')
@@ -17,4 +21,74 @@ test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)',
   await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: 'Cliente E2E' })).toBeVisible()
+})
+
+test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cliente" no crea otro (huecos 1 y 2)', async ({
+  page,
+}) => {
+  const phone = '6645550002'
+  await login(page)
+  await page.goto('/calendario?reserva=1')
+  await page.getByLabel('Nombre').fill('Cliente Repetido')
+  await page.getByLabel('Teléfono').fill(phone)
+  await page.getByLabel('Fecha de interés').fill('2026-12-16')
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+
+  await page.goto('/calendario?reserva=1')
+  await page.getByLabel('Teléfono').fill(phone)
+  // Sin pulsar Guardar: la consulta en vivo ya encontró la coincidencia.
+  await expect(page.getByText('Ya existe un cliente con este teléfono')).toBeVisible()
+  await page.getByLabel('Fecha de interés').fill('2026-12-17')
+  await page.getByRole('button', { name: /Usar este cliente/ }).click()
+  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+
+  const counts = await withPgClient(async (c) => {
+    const customers = await c.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM customers WHERE phone = $1',
+      [phone],
+    )
+    const events = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM events e JOIN customers cu ON cu.id = e.customer_id
+       WHERE cu.phone = $1`,
+      [phone],
+    )
+    return { customers: customers.rows[0]!.n, events: events.rows[0]!.n }
+  })
+  expect(counts).toEqual({ customers: 1, events: 2 })
+})
+
+test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quitar bloqueo', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/clientes')
+  await page.getByLabel('Nombre', { exact: true }).fill('Cliente Ficha')
+  await page.getByLabel('Teléfono', { exact: true }).fill('6645550003')
+  await page.getByRole('button', { name: 'Crear cliente' }).click()
+  await expect(page.getByText('Cliente creado.')).toBeVisible()
+  await page.getByRole('link', { name: /Cliente Ficha/ }).click()
+
+  await page.getByLabel('Fecha de interés').fill('2026-12-20')
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  await page.getByRole('link', { name: 'Completar' }).click()
+  await expect(page.getByRole('heading', { name: 'Cliente Ficha' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Apartar', exact: true }).click()
+  await expect(page.getByText('Apartado vence:')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirmar sin anticipo' })).toBeVisible()
+
+  await page.goto('/calendario?mes=2026-12-01')
+  await expect(page.getByRole('link', { name: '20 de diciembre, 1 apartado' })).toBeVisible()
+
+  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-21&bloqueo=1')
+  await page.getByLabel('Motivo').fill('Fumigación')
+  await page.getByRole('button', { name: 'Bloquear fecha' }).click()
+  await expect(page.getByRole('heading', { name: 'Fecha bloqueada' })).toBeVisible()
+
+  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-21')
+  await expect(page.getByRole('link', { name: '21 de diciembre, 1 bloqueo' })).toBeVisible()
+  await expect(page.getByText('Fumigación')).toBeVisible()
+  await page.getByRole('button', { name: 'Quitar bloqueo' }).click()
+  await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toBeVisible()
 })
