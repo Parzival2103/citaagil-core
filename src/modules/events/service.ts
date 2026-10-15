@@ -11,6 +11,10 @@ import {
   type ChangeSellerInput,
   type UpdateNonMonetaryInput,
 } from './schemas'
+import { lockEventInScope } from './lock'
+
+/** Hueco 11: el vendedor se puede cambiar mientras la reserva sigue viva. */
+const SELLER_CHANGE_STATUSES = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const
 
 function parseWith<T>(
   schema: { safeParse: (x: unknown) => { success: boolean; data?: T; error?: { issues: { message: string; path: PropertyKey[] }[] } } },
@@ -71,8 +75,14 @@ export const eventsService = {
     authorize(ctx, 'event.manage')
     const input = parseWith(changeSellerSchema, raw)
     await withTx(async (tx) => {
-      const before = await loadInScope(tx, ctx, id)
-      assertDraftOrQuoted(before.status)
+      const locked = await lockEventInScope(tx, ctx, id)
+      if (!(SELLER_CHANGE_STATUSES as readonly string[]).includes(locked.status)) {
+        throw new ValidationError('El evento ya no admite cambio de vendedor en este estado')
+      }
+      const before = await tx.event.findUniqueOrThrow({
+        where: { id },
+        select: { sellerId: true },
+      })
       const seller = await tx.user.findUnique({ where: { id: input.sellerId } })
       if (!seller || seller.archivedAt) throw new NotFoundError('Vendedor')
       await tx.event.update({

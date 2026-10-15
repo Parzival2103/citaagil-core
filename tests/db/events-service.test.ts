@@ -1,8 +1,10 @@
+import pg from 'pg'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { eventsService } from '@/modules/events/service'
-import { truncateAll } from '../helpers/db'
+import { testDatabaseUrl, truncateAll } from '../helpers/db'
+import { waitForLockWait } from '../helpers/sync'
 
 async function seedEvent() {
   const venue = await prisma.venue.create({ data: { name: 'Salón' } })
@@ -107,6 +109,72 @@ describe('events service — no monetario', () => {
         reason: 'intento tardío',
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
+  })
+
+  it('P/A cambian vendedor en HOLD y en CONFIRMED (hueco 11); V sigue sin poder', async () => {
+    const { venue, other, event } = await seedEvent()
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    const adminOtherVenue: Ctx = {
+      actor: { kind: 'user', id: 'a2', role: 'ADMIN', name: 'A2' },
+      venueIds: ['otro-salon'],
+    }
+    for (const status of ['HOLD', 'CONFIRMED'] as const) {
+      await prisma.event.update({ where: { id: event.id }, data: { status, sellerId: 's1' } })
+      await expect(
+        eventsService.changeSeller(seller, event.id, { sellerId: other.id, reason: 'reasignación' }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      await expect(
+        eventsService.changeSeller(adminOtherVenue, event.id, {
+          sellerId: other.id,
+          reason: 'reasignación',
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      await eventsService.changeSeller(admin, event.id, {
+        sellerId: other.id,
+        reason: `cambio en ${status}`,
+      })
+      const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(updated.status).toBe(status)
+      expect(updated.sellerId).toBe(other.id)
+    }
+  })
+
+  it('cambiar vendedor espera el candado real de la fila (FOR UPDATE), no lee con findUnique', async () => {
+    const { venue, other, event } = await seedEvent()
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    const holder = new pg.Client({ connectionString: testDatabaseUrl })
+    const observer = new pg.Client({ connectionString: testDatabaseUrl })
+    await holder.connect()
+    await observer.connect()
+    try {
+      await holder.query('BEGIN')
+      await holder.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [event.id])
+      let settled = false
+      const change = eventsService
+        .changeSeller(admin, event.id, { sellerId: other.id, reason: 'reasignación' })
+        .finally(() => {
+          settled = true
+        })
+      await waitForLockWait(observer, 1)
+      expect(settled).toBe(false)
+      await holder.query('COMMIT')
+      await change
+      const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(updated.sellerId).toBe(other.id)
+    } finally {
+      await holder.end()
+      await observer.end()
+    }
   })
 
   it('cancelar en HOLD rechaza VALIDATION y conserva HOLD', async () => {
