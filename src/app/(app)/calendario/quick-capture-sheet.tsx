@@ -21,12 +21,14 @@ export function QuickCaptureSheet({
   venues,
   showVenueField,
   defaultVenueId,
+  blockHref,
 }: {
   closeHref: string
   date: string
   venues: { id: string; name: string }[]
   showVenueField: boolean
   defaultVenueId: string
+  blockHref: string | null
 }) {
   const [state, action, pending] = useActionState(createDraftAction, null)
   const [name, setName] = useState('')
@@ -174,6 +176,14 @@ export function QuickCaptureSheet({
           {pending ? 'Guardando…' : 'Guardar borrador'}
         </button>
       </form>
+      {blockHref ? (
+        <Link
+          href={blockHref}
+          className="mt-3 inline-flex min-h-11 items-center border border-border bg-card px-3.5 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          Bloquear esta fecha
+        </Link>
+      ) : null}
     </aside>
   )
 }

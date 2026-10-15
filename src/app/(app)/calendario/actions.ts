@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
+import { adminBlock, removeAdminBlock } from '@/usecases/admin-block'
 import { quickCapture, type QuickCaptureResult } from '@/usecases/quick-capture'
 import { formError } from '../form-error'
+import { readSlotTimes } from '../slot-form'
 
 export async function createDraftAction(
   _prev: Result<QuickCaptureResult> | null,
@@ -27,6 +29,36 @@ export async function createDraftAction(
     })
     if (result.kind === 'created') revalidatePath('/calendario')
     return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function adminBlockAction(
+  _prev: Result<{ occupancyId: string }> | null,
+  fd: FormData,
+): Promise<Result<{ occupancyId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await adminBlock(ctx, {
+      venueId: String(fd.get('venueId') ?? ''),
+      date: String(fd.get('date') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+      ...readSlotTimes(fd),
+    })
+    revalidatePath('/calendario')
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function removeAdminBlockAction(occupancyId: string): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await removeAdminBlock(ctx, occupancyId)
+    revalidatePath('/calendario')
+    return ok(null)
   } catch (e) {
     return formError(e)
   }
