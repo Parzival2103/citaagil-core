@@ -4,13 +4,14 @@ import { getBoss } from '@/jobs/boss'
 import { startWorker } from '@/jobs/worker'
 
 describe('worker: crons de V2 (§8.3)', () => {
-  it('programa holds.expire cada minuto', async () => {
+  it('programa holds.expire cada minuto y events.complete cada hora', async () => {
     await truncateAll()
     const worker = await startWorker()
     try {
       const boss = await getBoss()
       const crons = new Map((await boss.getSchedules()).map((s) => [s.name, s.cron]))
       expect(crons.get('holds.expire')).toBe('* * * * *')
+      expect(crons.get('events.complete')).toBe('0 * * * *')
     } finally {
       await worker.stop()
     }

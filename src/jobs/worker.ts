@@ -1,6 +1,7 @@
 import { logger } from '@/lib/logger'
 import { ensureQueues, getBoss, QUEUES } from './boss'
 import { recordHeartbeat } from './handlers/heartbeat'
+import { runEventsComplete } from './handlers/events-complete'
 import { runHoldsExpire } from './handlers/holds-expire'
 
 export async function startWorker(): Promise<{ stop(): Promise<void> }> {
@@ -16,6 +17,10 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   await boss.schedule(QUEUES.holdsExpire, '* * * * *', {}, { missed: 'once' })
   await boss.work(QUEUES.holdsExpire, async () => {
     await runHoldsExpire()
+  })
+  await boss.schedule(QUEUES.eventsComplete, '0 * * * *', {}, { missed: 'once' })
+  await boss.work(QUEUES.eventsComplete, async () => {
+    await runEventsComplete()
   })
   await recordHeartbeat('worker.heartbeat', true, 'arranque')
   logger.info('worker iniciado')
