@@ -64,7 +64,7 @@ describe('events queries', () => {
     }
 
     expect(await eventsQueries.listOnDate(sellerBoth, venueA.id, '2026-11-14')).toEqual([
-      { eventId: eventA.id, customerName: customer.name },
+      { eventId: eventA.id, customerName: customer.name, status: 'DRAFT', venueName: 'Salón A' },
     ])
     expect(await eventsQueries.listOnDate(sellerBoth, 'todos', '2026-11-14')).toHaveLength(2)
 
@@ -72,6 +72,36 @@ describe('events queries', () => {
     expect(monthA.map((m) => m.eventId)).toEqual([eventA.id])
     const monthTodos = await eventsQueries.listByMonth(sellerBoth, 'todos', '2026-11-01')
     expect(monthTodos.map((m) => m.eventId).sort()).toEqual([eventA.id, eventB.id].sort())
+  })
+
+  it('calendario: interés + ocupación real con su estado; vencidos y cancelados no aparecen', async () => {
+    const { venueA, customer, eventA } = await seed()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const ids: Record<string, string> = { DRAFT: eventA.id }
+    for (const status of ['HOLD', 'CONFIRMED', 'COMPLETED', 'EXPIRED', 'CANCELLED'] as const) {
+      const e = await prisma.event.create({
+        data: {
+          customerId: customer.id,
+          venueId: venueA.id,
+          sellerId: 'u1',
+          commissionRateBps: 0,
+          eventDate: '2026-11-14',
+          timeZone: 'America/Tijuana',
+          status,
+        },
+      })
+      ids[status] = e.id
+    }
+    const onDate = await eventsQueries.listOnDate(owner, venueA.id, '2026-11-14')
+    expect(onDate.map((r) => r.status).sort()).toEqual(['COMPLETED', 'CONFIRMED', 'DRAFT', 'HOLD'])
+    const month = await eventsQueries.listByMonth(owner, venueA.id, '2026-11-01')
+    expect(month.find((m) => m.eventId === ids.HOLD)?.status).toBe('HOLD')
+    expect(month.map((m) => m.eventId)).not.toContain(ids.EXPIRED)
+    expect(month.map((m) => m.eventId)).not.toContain(ids.CANCELLED)
+    const agenda = await eventsQueries.listAgenda(owner, venueA.id, '2026-11-01', '2026-11-30')
+    expect(agenda.map((a) => a.status).sort()).toEqual(['COMPLETED', 'CONFIRMED', 'DRAFT', 'HOLD'])
+    const detail = await eventsQueries.getDetailInScope(owner, ids.HOLD!)
+    expect(detail.venue).toEqual({ name: 'Salón A', occupancyMode: 'FULL_DAY' })
   })
 
   it('listAgenda ordena por fecha dentro del rango', async () => {

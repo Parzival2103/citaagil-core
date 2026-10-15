@@ -2,8 +2,23 @@ import { authorize, inScope, scopeFilter, type Ctx } from '@/lib/authz'
 import { addLocalDays, type LocalDate } from '@/lib/time'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
+import type { EventStatus } from '@/generated/prisma/enums'
 
-export type CalendarMarker = { eventId: string; customerName: string; eventDate: string }
+/** Lo que se pinta en el calendario: interés (sin ocupación) y ocupación real. */
+export const CALENDAR_STATUSES = [
+  'DRAFT',
+  'QUOTED',
+  'HOLD',
+  'CONFIRMED',
+  'COMPLETED',
+] as const satisfies readonly EventStatus[]
+
+export type CalendarMarker = {
+  eventId: string
+  customerName: string
+  eventDate: string
+  status: EventStatus
+}
 
 function venueScopeAnd(venueId: string | 'todos', ctx: Ctx) {
   return {
@@ -17,15 +32,20 @@ export const eventsQueries = {
     const rows = await prisma.event.findMany({
       where: {
         eventDate: date,
-        status: { in: ['DRAFT', 'QUOTED'] },
+        status: { in: [...CALENDAR_STATUSES] },
         ...venueScopeAnd(venueId, ctx),
       },
-      include: { customer: { select: { name: true } } },
+      include: { customer: { select: { name: true } }, venue: { select: { name: true } } },
       orderBy: { createdAt: 'asc' },
     })
-    return rows.map((r) => ({ eventId: r.id, customerName: r.customer.name }))
+    return rows.map((r) => ({
+      eventId: r.id,
+      customerName: r.customer.name,
+      status: r.status,
+      venueName: r.venue.name,
+    }))
   },
-  /** Un marcador por evento con interés en el mes; el llamador agrupa por `eventDate` en memoria. */
+  /** Un marcador por evento del mes (interés u ocupación real); el llamador agrupa por `eventDate`. */
   async listByMonth(
     ctx: Ctx,
     venueId: string | 'todos',
@@ -36,7 +56,7 @@ export const eventsQueries = {
     const rows = await prisma.event.findMany({
       where: {
         eventDate: { gte: monthStart, lt: nextMonth },
-        status: { in: ['DRAFT', 'QUOTED'] },
+        status: { in: [...CALENDAR_STATUSES] },
         ...venueScopeAnd(venueId, ctx),
       },
       include: { customer: { select: { name: true } } },
@@ -46,6 +66,7 @@ export const eventsQueries = {
       eventId: r.id,
       customerName: r.customer.name,
       eventDate: r.eventDate,
+      status: r.status,
     }))
   },
   async listAgenda(ctx: Ctx, venueId: string | 'todos', from: LocalDate, to: LocalDate) {
@@ -53,7 +74,7 @@ export const eventsQueries = {
     return prisma.event.findMany({
       where: {
         eventDate: { gte: from, lte: to },
-        status: { in: ['DRAFT', 'QUOTED'] },
+        status: { in: [...CALENDAR_STATUSES] },
         ...venueScopeAnd(venueId, ctx),
       },
       include: { customer: { select: { name: true } }, venue: { select: { name: true } } },
@@ -66,7 +87,7 @@ export const eventsQueries = {
       where: { id },
       include: {
         customer: true,
-        venue: { select: { name: true } },
+        venue: { select: { name: true, occupancyMode: true } },
         seller: { select: { name: true } },
         lines: { orderBy: { createdAt: 'asc' } },
       },
