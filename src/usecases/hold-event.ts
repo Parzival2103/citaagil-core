@@ -1,0 +1,96 @@
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
+import { withTx } from '@/lib/db'
+import { ValidationError } from '@/lib/errors'
+import { withIdempotency } from '@/lib/idempotency'
+import { audit } from '@/modules/audit/service'
+import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
+import { periodFor, slotTimesFor } from '@/modules/scheduling/period'
+import { holdEventSchema, parseInput, type HoldEventInput } from '@/modules/scheduling/schemas'
+import { schedulingService } from '@/modules/scheduling/service'
+import { withInlineExpiry } from './inline-expiry'
+
+export type HoldEventResult = { eventId: string; holdExpiresAt: string; start: string; end: string }
+
+/** Re-apartar desde `EXPIRED` es la misma transición (§3.2), no un caso de uso aparte. */
+const HOLDABLE = ['DRAFT', 'QUOTED', 'EXPIRED'] as const
+
+export async function holdEvent(
+  ctx: Ctx,
+  eventId: string,
+  raw: HoldEventInput,
+): Promise<HoldEventResult> {
+  authorize(ctx, 'event.hold')
+  const input = parseInput(holdEventSchema, raw)
+  return withInlineExpiry(ctx, 'inline:event.hold', () =>
+    withTx(async (tx) => {
+      const { data } = await withIdempotency(
+        tx,
+        {
+          scope: 'event.hold',
+          key: input.idempotencyKey,
+          actorId: actorId(ctx),
+          request: {
+            eventId,
+            startLocal: input.startLocal ?? null,
+            endLocal: input.endLocal ?? null,
+            endsNextDay: input.endsNextDay,
+          },
+        },
+        async (): Promise<HoldEventResult> => {
+          const locked = await lockEventInScope(tx, ctx, eventId)
+          assertStatus(locked, HOLDABLE)
+          const event = await tx.event.findUniqueOrThrow({
+            where: { id: eventId },
+            include: { venue: true },
+          })
+          if (event.venue.archivedAt)
+            throw new ValidationError('El salón está archivado', 'venueId')
+          const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
+          const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+          const times = slotTimesFor(event.venue.occupancyMode, input)
+          // Zona y buffers vigentes al escribir (§5.3); quedan congelados en `period`.
+          const period = periodFor(event.venue, {
+            date: event.eventDate,
+            ...times,
+            timeZone: company.timeZone,
+          })
+          await schedulingService.insertEventOccupancy(tx, {
+            eventId,
+            venueId: event.venueId,
+            period,
+            createdById: actorId(ctx),
+            label: { venueName: event.venue.name, date: event.eventDate },
+          })
+          const now = new Date()
+          const holdExpiresAt = new Date(now.getTime() + settings.holdHours * 3_600_000)
+          const updated = await tx.event.updateMany({
+            where: { id: eventId, status: locked.status },
+            data: { status: 'HOLD', holdExpiresAt, ...times, timeZone: company.timeZone },
+          })
+          if (updated.count !== 1) throw stateChanged()
+          // D-23: la primera ocupación real de la instalación congela la zona horaria.
+          await tx.company.updateMany({
+            where: { id: 1, timeZoneLockedAt: null },
+            data: { timeZoneLockedAt: now },
+          })
+          await audit.record(tx, {
+            actorId: actorId(ctx),
+            actorLabel: actorLabel(ctx),
+            action: 'event.hold',
+            entity: 'Event',
+            entityId: eventId,
+            before: { status: locked.status },
+            after: { status: 'HOLD', holdExpiresAt, start: period.start, end: period.end },
+          })
+          return {
+            eventId,
+            holdExpiresAt: holdExpiresAt.toISOString(),
+            start: period.start.toISOString(),
+            end: period.end.toISOString(),
+          }
+        },
+      )
+      return data
+    }),
+  )
+}
