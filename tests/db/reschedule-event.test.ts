@@ -153,6 +153,54 @@ describe('rescheduleEvent (CA-5)', () => {
     ])
   })
 
+  it('un HOLD vencido reprogramado sobre su propio intervalo no se expira a sí mismo (P-03)', async () => {
+    const venue = await seedVenue({ name: 'Jardín', occupancyMode: 'TIME_RANGE' })
+    const moving = await seedEvent(venue.id, { eventDate: '2030-03-16' })
+    await holdEvent(owner, moving.id, { ...key(), startLocal: '14:00', endLocal: '18:00' })
+    const other = await seedEvent(venue.id, { eventDate: '2030-03-16' })
+    await holdEvent(owner, other.id, { ...key(), startLocal: '18:00', endLocal: '22:00' })
+    const due = new Date(Date.now() - 1_000)
+    await prisma.event.updateMany({
+      where: { id: { in: [moving.id, other.id] } },
+      data: { holdExpiresAt: due },
+    })
+
+    const result = await rescheduleEvent(owner, moving.id, {
+      ...key(),
+      venueId: venue.id,
+      eventDate: '2030-03-16',
+      startLocal: '16:00',
+      endLocal: '20:00',
+    })
+
+    const moved = await prisma.event.findUniqueOrThrow({ where: { id: moving.id } })
+    expect(moved.status).toBe('HOLD')
+    expect(moved).toMatchObject({ startLocal: '16:00', endLocal: '20:00' })
+    expect(result.eventId).toBe(moving.id)
+    const expected = computePeriod({
+      mode: 'TIME_RANGE',
+      eventDate: '2030-03-16',
+      startLocal: '16:00',
+      endLocal: '20:00',
+      endsNextDay: false,
+      timeZone: TZ,
+      bufferBeforeMin: 0,
+      bufferAfterMin: 0,
+    })
+    expect(await occupancyOf(moving.id)).toEqual({ venueId: venue.id, ...expected })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: other.id } })).status).toBe(
+      'EXPIRED',
+    )
+    expect(await occupancyOf(other.id)).toBeNull()
+    expect((await auditOf(moving.id)).map((r) => r.action)).toEqual([
+      'event.hold',
+      'event.reschedule',
+    ])
+    expect(
+      (await auditOf(other.id)).filter((r) => r.action === 'event.expire').map((r) => r.actorLabel),
+    ).toEqual(['inline:event.reschedule (user:u-owner)'])
+  })
+
   it('contra cancelación concurrente: la segunda en obtener el candado recibe STATE_CHANGED', async () => {
     const venue = await seedVenue()
     const event = await confirmed(venue.id, '2030-03-16')

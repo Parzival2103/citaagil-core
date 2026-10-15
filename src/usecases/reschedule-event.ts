@@ -30,89 +30,93 @@ export async function rescheduleEvent(
   const input = parseInput(rescheduleEventSchema, raw)
   // Alcance destino (CA-5 d); el de origen se comprueba bajo el candado.
   if (!inScope(ctx, input.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
-  return withInlineExpiry(ctx, 'inline:event.reschedule', () =>
-    withTx(async (tx) => {
-      const { data } = await withIdempotency(
-        tx,
-        {
-          scope: 'event.reschedule',
-          key: input.idempotencyKey,
-          actorId: actorId(ctx),
-          request: {
-            eventId,
-            venueId: input.venueId,
-            eventDate: input.eventDate,
-            startLocal: input.startLocal ?? null,
-            endLocal: input.endLocal ?? null,
-            endsNextDay: input.endsNextDay,
-          },
-        },
-        async (): Promise<RescheduleEventResult> => {
-          const locked = await lockEventInScope(tx, ctx, eventId)
-          assertStatus(locked, ['HOLD', 'CONFIRMED'])
-          const before = await tx.event.findUniqueOrThrow({
-            where: { id: eventId },
-            select: {
-              venueId: true,
-              eventDate: true,
-              startLocal: true,
-              endLocal: true,
-              endsNextDay: true,
-              timeZone: true,
-            },
-          })
-          const venue = await tx.venue.findUnique({ where: { id: input.venueId } })
-          if (!venue || venue.archivedAt) throw new NotFoundError('Salón')
-          const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
-          const times = slotTimesFor(venue.occupancyMode, input)
-          const period = periodFor(venue, {
-            date: input.eventDate,
-            ...times,
-            timeZone: company.timeZone,
-          })
-          // FK diferida (Task 1): primero el evento, después la ocupación (salón + periodo) en una
-          // sola sentencia. Si la exclusión falla, la transacción entera hace rollback.
-          const updated = await tx.event.updateMany({
-            where: { id: eventId, status: locked.status },
-            data: {
-              venueId: venue.id,
+  return withInlineExpiry(
+    ctx,
+    'inline:event.reschedule',
+    () =>
+      withTx(async (tx) => {
+        const { data } = await withIdempotency(
+          tx,
+          {
+            scope: 'event.reschedule',
+            key: input.idempotencyKey,
+            actorId: actorId(ctx),
+            request: {
+              eventId,
+              venueId: input.venueId,
               eventDate: input.eventDate,
+              startLocal: input.startLocal ?? null,
+              endLocal: input.endLocal ?? null,
+              endsNextDay: input.endsNextDay,
+            },
+          },
+          async (): Promise<RescheduleEventResult> => {
+            const locked = await lockEventInScope(tx, ctx, eventId)
+            assertStatus(locked, ['HOLD', 'CONFIRMED'])
+            const before = await tx.event.findUniqueOrThrow({
+              where: { id: eventId },
+              select: {
+                venueId: true,
+                eventDate: true,
+                startLocal: true,
+                endLocal: true,
+                endsNextDay: true,
+                timeZone: true,
+              },
+            })
+            const venue = await tx.venue.findUnique({ where: { id: input.venueId } })
+            if (!venue || venue.archivedAt) throw new NotFoundError('Salón')
+            const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
+            const times = slotTimesFor(venue.occupancyMode, input)
+            const period = periodFor(venue, {
+              date: input.eventDate,
               ...times,
               timeZone: company.timeZone,
-            },
-          })
-          if (updated.count !== 1) throw stateChanged()
-          await schedulingService.moveEventOccupancy(tx, {
-            eventId,
-            venueId: venue.id,
-            period,
-            label: { venueName: venue.name, date: input.eventDate },
-          })
-          await audit.record(tx, {
-            actorId: actorId(ctx),
-            actorLabel: actorLabel(ctx),
-            action: 'event.reschedule',
-            entity: 'Event',
-            entityId: eventId,
-            before,
-            after: {
+            })
+            // FK diferida (Task 1): primero el evento, después la ocupación (salón + periodo) en una
+            // sola sentencia. Si la exclusión falla, la transacción entera hace rollback.
+            const updated = await tx.event.updateMany({
+              where: { id: eventId, status: locked.status },
+              data: {
+                venueId: venue.id,
+                eventDate: input.eventDate,
+                ...times,
+                timeZone: company.timeZone,
+              },
+            })
+            if (updated.count !== 1) throw stateChanged()
+            await schedulingService.moveEventOccupancy(tx, {
+              eventId,
+              venueId: venue.id,
+              period,
+              label: { venueName: venue.name, date: input.eventDate },
+            })
+            await audit.record(tx, {
+              actorId: actorId(ctx),
+              actorLabel: actorLabel(ctx),
+              action: 'event.reschedule',
+              entity: 'Event',
+              entityId: eventId,
+              before,
+              after: {
+                venueId: venue.id,
+                eventDate: input.eventDate,
+                ...times,
+                start: period.start,
+                end: period.end,
+              },
+            })
+            return {
+              eventId,
               venueId: venue.id,
               eventDate: input.eventDate,
-              ...times,
-              start: period.start,
-              end: period.end,
-            },
-          })
-          return {
-            eventId,
-            venueId: venue.id,
-            eventDate: input.eventDate,
-            start: period.start.toISOString(),
-            end: period.end.toISOString(),
-          }
-        },
-      )
-      return data
-    }),
+              start: period.start.toISOString(),
+              end: period.end.toISOString(),
+            }
+          },
+        )
+        return data
+      }),
+    eventId,
   )
 }
