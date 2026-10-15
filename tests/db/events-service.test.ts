@@ -167,6 +167,15 @@ describe('events service — no monetario', () => {
         })
       await waitForLockWait(observer, 1)
       expect(settled).toBe(false)
+      const { rows: waiting } = await observer.query<{ query: string | null }>(
+        `SELECT query FROM pg_stat_activity
+         WHERE datname = current_database()
+           AND wait_event_type = 'Lock'
+           AND pid <> pg_backend_pid()`,
+      )
+      expect(
+        waiting.some((r) => r.query?.includes('FOR UPDATE') && r.query.includes('events')),
+      ).toBe(true)
       await holder.query('COMMIT')
       await change
       const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
