@@ -1,6 +1,10 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import Link from 'next/link'
+import type { DuplicateMatch } from '@/modules/customers/queries'
+import { DuplicateMatches } from '../duplicate-matches'
+import { usePhoneMatches } from '../use-phone-matches'
 import { createCustomerAction } from './actions'
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -13,6 +17,7 @@ export function CustomerForm() {
   const [phone, setPhone] = useState('')
   const [origin, setOrigin] = useState('')
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
+  const live = usePhoneMatches(phone)
   const [prevState, setPrevState] = useState(state)
   const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
   const created = state?.ok && state.data.kind === 'created'
@@ -36,6 +41,15 @@ export function CustomerForm() {
   }
   const confirmDuplicate =
     confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+
+  const renderViewCustomer = (m: DuplicateMatch) => (
+    <Link
+      href={`/clientes/${m.id}`}
+      className="inline-flex min-h-11 items-center font-semibold text-primary-on-page underline"
+    >
+      Ver cliente existente
+    </Link>
+  )
 
   return (
     <form action={action} className="grid max-w-md gap-3 border border-border bg-card p-4">
@@ -78,15 +92,7 @@ export function CustomerForm() {
         />
       </label>
       {duplicate && duplicate.length > 0 ? (
-        <div className="border border-warning bg-card p-3" role="alert">
-          <p className="font-semibold">Ya existe un cliente con este teléfono:</p>
-          <ul className="mt-1">
-            {duplicate.map((m) => (
-              <li key={m.id}>
-                {m.name} · {m.phone}
-              </li>
-            ))}
-          </ul>
+        <DuplicateMatches matches={duplicate} live={false} renderAction={renderViewCustomer}>
           <button
             type="button"
             className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
@@ -96,7 +102,9 @@ export function CustomerForm() {
           >
             Crear uno nuevo de todos modos
           </button>
-        </div>
+        </DuplicateMatches>
+      ) : live.matches.length > 0 ? (
+        <DuplicateMatches matches={live.matches} live renderAction={renderViewCustomer} />
       ) : null}
       {created ? <p role="status">Cliente creado.</p> : null}
       {state && !state.ok ? (

@@ -101,4 +101,32 @@ describe('quickCapture', () => {
     expect(result).toMatchObject({ kind: 'created', customerId: customer.id })
     expect(await prisma.customer.count()).toBe(1)
   })
+
+  it('teléfono repetido: elegir un cliente de las coincidencias enlaza el evento sin crear otro (huecos 1 y 2)', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Único' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
+    })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    await quickCapture(seller, {
+      newCustomer: { name: 'Ana Ruiz', phone: '6645551234' },
+      interestDate: '2026-11-21',
+    })
+    const warned = await quickCapture(seller, {
+      newCustomer: { name: 'Ana R.', phone: '6645551234' },
+      interestDate: '2026-11-28',
+    })
+    if (warned.kind !== 'duplicate') throw new Error('se esperaba el aviso de duplicado')
+    const chosen = warned.matches[0]!
+    const result = await quickCapture(seller, { customerId: chosen.id, interestDate: '2026-11-28' })
+    if (result.kind !== 'created') throw new Error('se esperaba created')
+    expect(result.customerId).toBe(chosen.id)
+    expect(await prisma.customer.count()).toBe(1)
+    const event = await prisma.event.findUniqueOrThrow({ where: { id: result.eventId } })
+    expect(event.customerId).toBe(chosen.id)
+    expect(event.eventDate).toBe('2026-11-28')
+  })
 })

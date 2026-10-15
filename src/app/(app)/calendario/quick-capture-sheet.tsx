@@ -2,6 +2,9 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
+import type { DuplicateMatch } from '@/modules/customers/queries'
+import { DuplicateMatches } from '../duplicate-matches'
+import { usePhoneMatches } from '../use-phone-matches'
 import { createDraftAction } from './actions'
 
 const sheetFrame =
@@ -9,6 +12,8 @@ const sheetFrame =
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
 const primaryButton =
   'block min-h-11 w-full bg-primary px-3.5 py-2 text-left font-semibold whitespace-normal text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-100'
+const secondaryButton =
+  'inline-flex min-h-11 items-center border border-border bg-card px-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-100'
 
 export function QuickCaptureSheet({
   closeHref,
@@ -27,6 +32,7 @@ export function QuickCaptureSheet({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
+  const live = usePhoneMatches(phone)
 
   if (state?.ok && state.data.kind === 'created') {
     return (
@@ -59,6 +65,22 @@ export function QuickCaptureSheet({
   const confirmDuplicate =
     confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
 
+  // Botón de envío del mismo formulario: el FormData lleva `customerId` y no se valida `required`
+  // (el nombre no hace falta cuando se elige un cliente existente).
+  const renderUseCustomer = (m: DuplicateMatch) => (
+    <button
+      type="submit"
+      name="customerId"
+      value={m.id}
+      formNoValidate
+      disabled={pending}
+      aria-label={`Usar este cliente: ${m.name}`}
+      className={secondaryButton}
+    >
+      Usar este cliente
+    </button>
+  )
+
   return (
     <aside role="dialog" aria-labelledby="reserva-titulo" className={sheetFrame}>
       <Link
@@ -70,27 +92,6 @@ export function QuickCaptureSheet({
       <h2 id="reserva-titulo" className="text-xl font-semibold">
         Nueva reserva
       </h2>
-      {duplicate && duplicate.length > 0 ? (
-        <div className="mt-2 border border-warning bg-card p-3" role="alert">
-          <p className="font-semibold">Ya existe un cliente con este teléfono:</p>
-          <ul className="mt-1">
-            {duplicate.map((m) => (
-              <li key={m.id}>
-                {m.name} · {m.phone}
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
-            onClick={() => {
-              if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
-            }}
-          >
-            Crear uno nuevo de todos modos
-          </button>
-        </div>
-      ) : null}
       <form action={action} className="mt-3 grid gap-3">
         <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
         <label className="grid gap-1">
@@ -120,6 +121,21 @@ export function QuickCaptureSheet({
             }}
           />
         </label>
+        {duplicate && duplicate.length > 0 ? (
+          <DuplicateMatches matches={duplicate} live={false} renderAction={renderUseCustomer}>
+            <button
+              type="button"
+              className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
+              onClick={() => {
+                if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+              }}
+            >
+              Crear uno nuevo de todos modos
+            </button>
+          </DuplicateMatches>
+        ) : live.matches.length > 0 ? (
+          <DuplicateMatches matches={live.matches} live renderAction={renderUseCustomer} />
+        ) : null}
         <label className="grid gap-1">
           <span>Fecha de interés</span>
           <input
