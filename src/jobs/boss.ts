@@ -31,6 +31,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     expireInSeconds: 60,
   })
   await boss.createQueue(QUEUES.heartbeat, { retryLimit: 0, expireInSeconds: 30 })
+  await boss.createQueue(QUEUES.holdsExpire, { retryLimit: 0, expireInSeconds: 120 })
 }
 
 /** Encola dentro de la transacción Prisma: si la transacción hace rollback, el trabajo también. */

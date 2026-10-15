@@ -15,6 +15,18 @@ describe('/api/health', () => {
     expect(body.db).toBe('ok')
     expect(body.migration).toBe('20261015132200_v2_occupancy_holds')
     expect(body.workerHeartbeatAgeSec).toBeLessThan(5)
+    expect(body.holdsExpireAgeSec).toBeNull()
+  })
+  it('reporta la antigüedad del último holds.expire (§8.3)', async () => {
+    await prisma.workerHeartbeat.createMany({
+      data: [
+        { name: 'worker.heartbeat', lastRunAt: new Date(), lastOk: true },
+        { name: 'holds.expire', lastRunAt: new Date(Date.now() - 120_000), lastOk: true },
+      ],
+    })
+    const body = await (await GET()).json()
+    expect(body.holdsExpireAgeSec).toBeGreaterThanOrEqual(119)
+    expect(body.holdsExpireAgeSec).toBeLessThan(130)
   })
   it('degradado sin latido reciente', async () => {
     await prisma.workerHeartbeat.create({

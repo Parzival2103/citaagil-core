@@ -1,0 +1,18 @@
+import { truncateAll } from '../helpers/db'
+import { describe, expect, it } from 'vitest'
+import { getBoss } from '@/jobs/boss'
+import { startWorker } from '@/jobs/worker'
+
+describe('worker: crons de V2 (§8.3)', () => {
+  it('programa holds.expire cada minuto', async () => {
+    await truncateAll()
+    const worker = await startWorker()
+    try {
+      const boss = await getBoss()
+      const crons = new Map((await boss.getSchedules()).map((s) => [s.name, s.cron]))
+      expect(crons.get('holds.expire')).toBe('* * * * *')
+    } finally {
+      await worker.stop()
+    }
+  })
+})
