@@ -1,16 +1,18 @@
 'use client'
 
 import { useState } from 'react'
+import type { EventStatus } from '@/generated/prisma/enums'
 import { formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
+import { EVENT_STATUS_PAINT } from '@/modules/scheduling/status-paint'
 import {
   addLineAction,
   changeSellerAction,
   removeLineAction,
   updateNonMonetaryAction,
 } from './actions'
-import { CancelForm } from './scheduling-actions'
+import { CancelForm, SchedulingActions, type VenueOption } from './scheduling-actions'
 
 const TABS = [
   { id: 'datos', label: 'Datos' },
@@ -21,15 +23,6 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-/** Igual mapeo que `src/modules/prototypes/status.ts` usaba para los prototipos de V0.5
- * (utilidades Tailwind nombradas, no valores arbitrarios) — V1 define el suyo porque ese
- * módulo es solo para `/prototipo/*` con fixtures, no para datos reales. */
-const STATUS_PAINT: Record<string, { label: string; border: string; text: string }> = {
-  DRAFT: { label: 'Borrador', border: 'border-muted-foreground', text: 'text-muted-foreground' },
-  QUOTED: { label: 'Cotizado', border: 'border-info', text: 'text-info' },
-  CANCELLED: { label: 'Cancelado', border: 'border-destructive', text: 'text-destructive' },
-}
-
 const ACTION_LABEL: Record<string, string> = {
   'event.createDraft': 'Creado como borrador',
   'event.addLine': 'Línea agregada',
@@ -37,6 +30,12 @@ const ACTION_LABEL: Record<string, string> = {
   'event.updateNonMonetary': 'Datos actualizados',
   'event.changeSeller': 'Vendedor cambiado',
   'event.cancel': 'Evento cancelado',
+  'event.hold': 'Fecha apartada',
+  'event.expire': 'Apartado vencido',
+  'event.confirmWithoutDeposit': 'Confirmado sin anticipo',
+  'event.extendHold': 'Apartado extendido',
+  'event.reschedule': 'Reprogramado',
+  'event.complete': 'Marcado como realizado',
 }
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -46,14 +45,19 @@ const primaryButton =
 type Line = { id: string; description: string; quantity: number; amount: string }
 type EventDetail = {
   id: string
-  status: string
+  status: EventStatus
   eventDate: string
+  startLocal: string | null
+  endLocal: string | null
+  endsNextDay: boolean
   attendees: number | null
   type: string | null
   notes: string | null
   cancellationChargeAmount: string | null
+  holdExpiresLabel: string | null
+  occupancyLabel: string | null
   customer: { name: string }
-  venue: { name: string }
+  venue: { id: string; name: string; occupancyMode: VenueOption['occupancyMode'] }
   seller: { id: string; name: string }
   lines: Line[]
 }
@@ -128,16 +132,56 @@ function Data({ event }: { event: EventDetail }) {
   )
 }
 
+function DataSummary({ event }: { event: EventDetail }) {
+  return (
+    <div className="grid max-w-md gap-3">
+      <dl className="grid gap-3">
+        <div>
+          <dt className="text-[0.8125rem] text-muted-foreground">Fecha</dt>
+          <dd>{formatLongDate(event.eventDate as LocalDate)}</dd>
+        </div>
+        {event.startLocal && event.endLocal ? (
+          <div>
+            <dt className="text-[0.8125rem] text-muted-foreground">Horario</dt>
+            <dd>
+              {event.startLocal} a {event.endLocal}
+              {event.endsNextDay ? ' del día siguiente' : ''}
+            </dd>
+          </div>
+        ) : null}
+        <div>
+          <dt className="text-[0.8125rem] text-muted-foreground">Asistentes</dt>
+          <dd>{event.attendees ?? 'Sin dato'}</dd>
+        </div>
+        <div>
+          <dt className="text-[0.8125rem] text-muted-foreground">Tipo</dt>
+          <dd className="break-words">{event.type ?? 'Sin dato'}</dd>
+        </div>
+        <div>
+          <dt className="text-[0.8125rem] text-muted-foreground">Notas</dt>
+          <dd className="break-words whitespace-pre-wrap">{event.notes ?? 'Sin notas'}</dd>
+        </div>
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        Los datos se editan mientras el evento es borrador o cotización. Para cambiar fecha u
+        horario de un apartado o confirmado se usa Reprogramar.
+      </p>
+    </div>
+  )
+}
+
 function Price({
   event,
   packages,
   services,
   canFreePrice,
+  editable,
 }: {
   event: EventDetail
   packages: CatalogOption[]
   services: CatalogOption[]
   canFreePrice: boolean
+  editable: boolean
 }) {
   const [kind, setKind] = useState<'PACKAGE' | 'SERVICE' | 'BASE' | 'DISCOUNT'>('PACKAGE')
   const [pending, setPending] = useState(false)
@@ -172,14 +216,16 @@ function Price({
               <span className="whitespace-nowrap tabular-nums">
                 {formatMoney(BigInt(line.amount))}
               </span>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center px-2 text-sm text-destructive underline disabled:opacity-100"
-                onClick={() => handleRemove(line.id)}
-                disabled={removingId !== null}
-              >
-                {removingId === line.id ? 'Quitando…' : 'Quitar'}
-              </button>
+              {editable ? (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center px-2 text-sm text-destructive underline disabled:opacity-100"
+                  onClick={() => handleRemove(line.id)}
+                  disabled={removingId !== null}
+                >
+                  {removingId === line.id ? 'Quitando…' : 'Quitar'}
+                </button>
+              ) : null}
             </span>
           </li>
         ))}
@@ -194,104 +240,116 @@ function Price({
       ) : null}
       <p className="mt-2 font-semibold">Contratado: {formatMoney(contracted)}</p>
 
-      {noCatalogAtAll ? (
+      {editable && noCatalogAtAll ? (
         <p className="mt-4 text-muted-foreground">El catálogo aún no tiene precios.</p>
       ) : null}
 
-      <form
-        action={async (fd) => {
-          setPending(true)
-          setAddError(null)
-          fd.set('kind', kind)
-          const result = await addLineAction(event.id, fd)
-          setPending(false)
-          if (!result.ok) setAddError(result.error.message)
-        }}
-        className="mt-4 grid max-w-md gap-3"
-      >
-        <label className="grid gap-1">
-          <span>Tipo de línea</span>
-          <select
-            value={kind}
-            onChange={(e) => setKind(e.target.value as typeof kind)}
-            className={fieldClass}
-          >
-            <option value="PACKAGE">Paquete del catálogo</option>
-            <option value="SERVICE">Servicio del catálogo</option>
-            {canFreePrice ? <option value="BASE">Importe libre</option> : null}
-            <option value="DISCOUNT">Descuento</option>
-          </select>
-        </label>
-        {kind === 'PACKAGE' && packages.length > 0 ? (
-          <label className="grid gap-1">
-            <span>Paquete</span>
-            <select name="sourceId" className={fieldClass}>
-              {packages.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {formatMoney(BigInt(p.price))}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        {kind === 'SERVICE' && services.length > 0 ? (
-          <label className="grid gap-1">
-            <span>Servicio</span>
-            <select name="sourceId" className={fieldClass}>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {formatMoney(BigInt(s.price))}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        {noOptionsForKind ? (
-          <p className="text-muted-foreground">El catálogo aún no tiene precios.</p>
-        ) : null}
-        {(kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') && !noOptionsForKind ? (
-          <label className="grid gap-1">
-            <span>Cantidad</span>
-            <input name="quantity" type="number" min={1} defaultValue={1} className={fieldClass} />
-          </label>
-        ) : null}
-        {kind === 'BASE' || kind === 'DISCOUNT' ? (
-          <label className="grid gap-1">
-            <span>Descripción</span>
-            <input name="description" required className={fieldClass} />
-          </label>
-        ) : null}
-        {kind === 'BASE' ? (
-          <label className="grid gap-1">
-            <span>Importe unitario</span>
-            <input name="unitAmount" required inputMode="decimal" className={fieldClass} />
-          </label>
-        ) : null}
-        {kind === 'DISCOUNT' ? (
-          <label className="grid gap-1">
-            <span>Importe (negativo)</span>
-            <input
-              name="amount"
-              required
-              inputMode="decimal"
-              placeholder="-500.00"
-              className={fieldClass}
-            />
-          </label>
-        ) : null}
-        {addError ? (
-          <p role="alert" className="text-destructive">
-            {addError}
-          </p>
-        ) : null}
-        <button
-          type="submit"
-          className={`${primaryButton} w-fit`}
-          disabled={pending || noOptionsForKind}
+      {editable ? (
+        <form
+          action={async (fd) => {
+            setPending(true)
+            setAddError(null)
+            fd.set('kind', kind)
+            const result = await addLineAction(event.id, fd)
+            setPending(false)
+            if (!result.ok) setAddError(result.error.message)
+          }}
+          className="mt-4 grid max-w-md gap-3"
         >
-          {pending ? 'Agregando…' : 'Agregar línea'}
-        </button>
-      </form>
+          <label className="grid gap-1">
+            <span>Tipo de línea</span>
+            <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value as typeof kind)}
+              className={fieldClass}
+            >
+              <option value="PACKAGE">Paquete del catálogo</option>
+              <option value="SERVICE">Servicio del catálogo</option>
+              {canFreePrice ? <option value="BASE">Importe libre</option> : null}
+              <option value="DISCOUNT">Descuento</option>
+            </select>
+          </label>
+          {kind === 'PACKAGE' && packages.length > 0 ? (
+            <label className="grid gap-1">
+              <span>Paquete</span>
+              <select name="sourceId" className={fieldClass}>
+                {packages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {formatMoney(BigInt(p.price))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {kind === 'SERVICE' && services.length > 0 ? (
+            <label className="grid gap-1">
+              <span>Servicio</span>
+              <select name="sourceId" className={fieldClass}>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} · {formatMoney(BigInt(s.price))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {noOptionsForKind ? (
+            <p className="text-muted-foreground">El catálogo aún no tiene precios.</p>
+          ) : null}
+          {(kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') && !noOptionsForKind ? (
+            <label className="grid gap-1">
+              <span>Cantidad</span>
+              <input
+                name="quantity"
+                type="number"
+                min={1}
+                defaultValue={1}
+                className={fieldClass}
+              />
+            </label>
+          ) : null}
+          {kind === 'BASE' || kind === 'DISCOUNT' ? (
+            <label className="grid gap-1">
+              <span>Descripción</span>
+              <input name="description" required className={fieldClass} />
+            </label>
+          ) : null}
+          {kind === 'BASE' ? (
+            <label className="grid gap-1">
+              <span>Importe unitario</span>
+              <input name="unitAmount" required inputMode="decimal" className={fieldClass} />
+            </label>
+          ) : null}
+          {kind === 'DISCOUNT' ? (
+            <label className="grid gap-1">
+              <span>Importe (negativo)</span>
+              <input
+                name="amount"
+                required
+                inputMode="decimal"
+                placeholder="-500.00"
+                className={fieldClass}
+              />
+            </label>
+          ) : null}
+          {addError ? (
+            <p role="alert" className="text-destructive">
+              {addError}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            className={`${primaryButton} w-fit`}
+            disabled={pending || noOptionsForKind}
+          >
+            {pending ? 'Agregando…' : 'Agregar línea'}
+          </button>
+        </form>
+      ) : (
+        <p className="mt-4 text-muted-foreground">
+          El precio se edita mientras el evento es borrador o cotización.
+        </p>
+      )}
     </div>
   )
 }
@@ -379,6 +437,9 @@ export function EventDetailView({
   sellers,
   role,
   history,
+  canHold,
+  canComplete,
+  venues,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -386,6 +447,9 @@ export function EventDetailView({
   sellers: SellerOption[]
   role: 'OWNER' | 'ADMIN' | 'SELLER'
   history: HistoryRow[]
+  canHold: boolean
+  canComplete: boolean
+  venues: VenueOption[]
 }) {
   const [tab, setTab] = useState<TabId>('datos')
   const sum = event.lines.reduce((s, l) => s + BigInt(l.amount), 0n)
@@ -394,11 +458,8 @@ export function EventDetailView({
   const pending = exigible > 0n ? exigible : 0n
   const credit = exigible < 0n ? -exigible : 0n
   const canManage = role !== 'SELLER'
-  const statusPaint = STATUS_PAINT[event.status] ?? {
-    label: event.status,
-    border: 'border-muted-foreground',
-    text: 'text-muted-foreground',
-  }
+  const editable = event.status === 'DRAFT' || event.status === 'QUOTED'
+  const statusPaint = EVENT_STATUS_PAINT[event.status]
 
   return (
     <div>
@@ -416,6 +477,12 @@ export function EventDetailView({
             {statusPaint.label}
           </span>
         </p>
+        {event.status === 'HOLD' && event.holdExpiresLabel ? (
+          <p className="font-semibold text-warning">Apartado vence: {event.holdExpiresLabel}</p>
+        ) : null}
+        {event.occupancyLabel ? (
+          <p className="text-sm">Ocupa el salón: {event.occupancyLabel}</p>
+        ) : null}
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Contratado</dt>
@@ -462,13 +529,42 @@ export function EventDetailView({
       </div>
       <div role="tabpanel" className="min-h-[50vh] pt-4">
         {tab === 'datos' ? (
-          <Data
-            key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
-            event={event}
-          />
+          <>
+            {editable ? (
+              <Data
+                key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
+                event={event}
+              />
+            ) : (
+              <DataSummary event={event} />
+            )}
+            <SchedulingActions
+              key={event.status}
+              event={{
+                id: event.id,
+                status: event.status,
+                eventDate: event.eventDate,
+                venueId: event.venue.id,
+                occupancyMode: event.venue.occupancyMode,
+                startLocal: event.startLocal,
+                endLocal: event.endLocal,
+                endsNextDay: event.endsNextDay,
+              }}
+              canHold={canHold}
+              canManage={canManage}
+              canComplete={canComplete}
+              venues={venues}
+            />
+          </>
         ) : null}
         {tab === 'precio' ? (
-          <Price event={event} packages={packages} services={services} canFreePrice={canManage} />
+          <Price
+            event={event}
+            packages={packages}
+            services={services}
+            canFreePrice={canManage}
+            editable={editable}
+          />
         ) : null}
         {tab === 'pagos' ? <Soon /> : null}
         {tab === 'documentos' ? <Soon /> : null}

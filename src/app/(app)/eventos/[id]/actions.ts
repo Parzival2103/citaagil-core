@@ -5,8 +5,14 @@ import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
 import { eventsService } from '@/modules/events/service'
 import { cancelEvent, type CancelEventResult } from '@/usecases/cancel-event'
+import { completeEvent } from '@/usecases/complete-event'
+import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
+import { extendHold } from '@/usecases/extend-hold'
+import { holdEvent, type HoldEventResult } from '@/usecases/hold-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
+import { rescheduleEvent, type RescheduleEventResult } from '@/usecases/reschedule-event'
 import { formError } from '../../form-error'
+import { readSlotTimes } from '../../slot-form'
 
 export async function addLineAction(
   eventId: string,
@@ -100,6 +106,88 @@ export async function cancelEventAction(
     })
     revalidatePath(`/eventos/${eventId}`)
     revalidatePath('/calendario')
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+function revalidateEvent(eventId: string): void {
+  revalidatePath(`/eventos/${eventId}`)
+  revalidatePath('/calendario')
+}
+
+export async function holdEventAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<HoldEventResult>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await holdEvent(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      ...readSlotTimes(fd),
+    })
+    revalidateEvent(eventId)
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function confirmWithoutDepositAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await confirmWithoutDeposit(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
+    revalidateEvent(eventId)
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function extendHoldAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<{ holdExpiresAt: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await extendHold(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
+    revalidateEvent(eventId)
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function rescheduleEventAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<RescheduleEventResult>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await rescheduleEvent(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      venueId: String(fd.get('venueId') ?? ''),
+      eventDate: String(fd.get('eventDate') ?? ''),
+      ...readSlotTimes(fd),
+    })
+    revalidateEvent(eventId)
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function completeEventAction(
+  eventId: string,
+): Promise<Result<{ completedAt: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await completeEvent(ctx, eventId)
+    revalidateEvent(eventId)
     return ok(result)
   } catch (e) {
     return formError(e)

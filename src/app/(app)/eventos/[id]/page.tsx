@@ -1,18 +1,20 @@
 import { notFound } from 'next/navigation'
 import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
+import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { eventsQueries } from '@/modules/events/queries'
+import { schedulingQueries } from '@/modules/scheduling/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { EventDetailView } from './event-detail-view'
 
 export const instant = false
 
-function formatHistoryAt(at: Date, timeZone: string): string {
+function formatInstant(at: Date, timeZone: string): string {
   const local = instantToLocal(at, timeZone)
   return `${formatLongDate(local.date)}, ${local.time}`
 }
@@ -34,7 +36,11 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     canManage ? eventsQueries.listSellerCandidates(ctx) : Promise.resolve([]),
   ])
   if (!event) notFound()
-  const history = await eventsQueries.listHistory(ctx, event.id)
+  const [history, occupancy] = await Promise.all([
+    eventsQueries.listHistory(ctx, event.id),
+    schedulingQueries.getEventOccupancy(ctx, event.id),
+  ])
+  const tz = company.timeZone
 
   return (
     <AppShell
@@ -54,12 +60,23 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           id: event.id,
           status: event.status,
           eventDate: event.eventDate,
+          startLocal: event.startLocal,
+          endLocal: event.endLocal,
+          endsNextDay: event.endsNextDay,
           attendees: event.attendees,
           type: event.type,
           notes: event.notes,
           cancellationChargeAmount: event.cancellationChargeAmount?.toString() ?? null,
+          holdExpiresLabel: event.holdExpiresAt ? formatInstant(event.holdExpiresAt, tz) : null,
+          occupancyLabel: occupancy
+            ? `${formatInstant(occupancy.start, tz)} a ${formatInstant(occupancy.end, tz)}`
+            : null,
           customer: { name: event.customer.name },
-          venue: { name: event.venue.name },
+          venue: {
+            id: event.venueId,
+            name: event.venue.name,
+            occupancyMode: event.venue.occupancyMode,
+          },
           seller: { id: event.sellerId, name: event.seller.name },
           lines: event.lines.map((l) => ({
             id: l.id,
@@ -74,11 +91,16 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         role={ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'}
         history={history.map((row) => ({
           id: row.id,
-          atLabel: formatHistoryAt(row.at, company.timeZone),
+          atLabel: formatInstant(row.at, company.timeZone),
           action: row.action,
           actorName: row.actorName,
           reason: row.reason,
         }))}
+        canHold={can(ctx, 'event.hold')}
+        canComplete={
+          event.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
+        }
+        venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
       />
     </AppShell>
   )
