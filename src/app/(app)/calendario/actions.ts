@@ -27,7 +27,10 @@ export async function createDraftAction(
       interestDate,
       confirmDuplicate,
     })
-    if (result.kind === 'created') revalidatePath('/calendario')
+    if (result.kind === 'created') {
+      revalidatePath('/calendario')
+      revalidatePath(`/clientes/${result.customerId}`)
+    }
     return ok(result)
   } catch (e) {
     return formError(e)

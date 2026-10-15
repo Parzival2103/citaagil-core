@@ -6,9 +6,11 @@ import { formatLongDate } from '@/lib/calendar-format'
 import { customersQueries } from '@/modules/customers/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
-import type { LocalDate } from '@/lib/time'
+import { instantToLocal, type LocalDate } from '@/lib/time'
+import { EVENT_STATUS_PAINT } from '@/modules/scheduling/status-paint'
 import { ArchiveCustomerButton } from '../archive-customer-button'
 import { CustomerEditForm } from '../customer-edit-form'
+import { NewReservationForm } from './new-reservation-form'
 
 export const instant = false
 
@@ -18,16 +20,6 @@ const STAGE_LABEL: Record<string, string> = {
   SEGUIMIENTO: 'Seguimiento',
   GANADO: 'Ganado',
   PERDIDO: 'Perdido',
-}
-
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: 'Borrador',
-  QUOTED: 'Cotizado',
-  HOLD: 'Apartado',
-  CONFIRMED: 'Confirmado',
-  EXPIRED: 'Vencido',
-  CANCELLED: 'Cancelado',
-  COMPLETED: 'Completado',
 }
 
 export default async function ClienteFichaPage({ params }: { params: Promise<{ id: string }> }) {
@@ -81,6 +73,15 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
 
       {can(ctx, 'customer.archive') ? <ArchiveCustomerButton id={customer.id} /> : null}
 
+      <div className="mt-6">
+        <NewReservationForm
+          customerId={customer.id}
+          venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
+          showVenueField={venueList.length > 1}
+          defaultDate={instantToLocal(new Date(), company.timeZone).date}
+        />
+      </div>
+
       <h2 className="mt-6 text-sm font-semibold">Eventos</h2>
       {events.length === 0 ? (
         <p className="text-muted-foreground">Sin eventos en tus salones.</p>
@@ -93,7 +94,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
                   {formatLongDate(e.eventDate as LocalDate)}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  {e.venue.name} · {STATUS_LABEL[e.status] ?? e.status}
+                  {e.venue.name} · {EVENT_STATUS_PAINT[e.status].label}
                 </span>
               </Link>
             </li>
