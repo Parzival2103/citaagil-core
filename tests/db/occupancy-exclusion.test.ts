@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { testDatabaseUrl, truncateAll, withPgClient } from '../helpers/db'
-import { createBarrier, createVenue, insertBlock } from '../helpers/sync'
+import { createBarrier, createEvent, createVenue, insertBlock } from '../helpers/sync'
 
 describe('exclusión de ocupación (CA-2 básico, CA-14 checks)', () => {
   let a: pg.Client, b: pg.Client
@@ -47,19 +47,21 @@ describe('exclusión de ocupación (CA-2 básico, CA-14 checks)', () => {
   it('ADMIN_BLOCK bloquea un EVENT solapado y al revés', async () => {
     const v = await withPgClient((c) => createVenue(c))
     await withPgClient(async (c) => {
+      const e1 = await createEvent(c, v)
+      const e2 = await createEvent(c, v)
       await insertBlock(c, v, '2026-11-14T08:00Z', '2026-11-14T12:00Z')
       await expect(
         c.query(
           `INSERT INTO occupancies (id, venue_id, period, kind, event_id, created_at)
-         VALUES ('ev-overlap', $1, tstzrange('2026-11-14T10:00Z', '2026-11-14T14:00Z', '[)'), 'EVENT', 'evt-1', now())`,
-          [v],
+         VALUES ('ev-overlap', $1, tstzrange('2026-11-14T10:00Z', '2026-11-14T14:00Z', '[)'), 'EVENT', $2, now())`,
+          [v, e1],
         ),
       ).rejects.toMatchObject({ code: '23P01' })
 
       await c.query(
         `INSERT INTO occupancies (id, venue_id, period, kind, event_id, created_at)
-         VALUES ('ev-free', $1, tstzrange('2026-11-15T08:00Z', '2026-11-15T12:00Z', '[)'), 'EVENT', 'evt-2', now())`,
-        [v],
+         VALUES ('ev-free', $1, tstzrange('2026-11-15T08:00Z', '2026-11-15T12:00Z', '[)'), 'EVENT', $2, now())`,
+        [v, e2],
       )
       await expect(
         insertBlock(c, v, '2026-11-15T10:00Z', '2026-11-15T14:00Z'),
