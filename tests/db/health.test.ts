@@ -13,7 +13,7 @@ describe('/api/health', () => {
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.db).toBe('ok')
-    expect(body.migration).toBe('20261015132200_v2_occupancy_holds')
+    expect(body.migration).toBe('20261016202742_event_lines_removed_at')
     expect(body.workerHeartbeatAgeSec).toBeLessThan(5)
     expect(body.holdsExpireAgeSec).toBeNull()
   })
