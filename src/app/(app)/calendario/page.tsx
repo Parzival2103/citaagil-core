@@ -10,7 +10,7 @@ import {
   monthNameOf,
   weekdayOf,
 } from '@/lib/calendar-format'
-import { addLocalDays, instantToLocal, type LocalDate } from '@/lib/time'
+import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
 import { AppShell } from '@/components/shell/app-shell'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
@@ -43,7 +43,8 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 function isIsoDate(value: string | undefined): value is LocalDate {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  // Con `parseDate` estricto, `?dia=2030-02-31` haría fallar la página: se trata como ausente.
+  return typeof value === 'string' && isValidLocalDate(value)
 }
 
 function monthStartOf(date: LocalDate): LocalDate {

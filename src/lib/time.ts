@@ -17,9 +17,20 @@ export function isValidTimeZone(tz: string): boolean {
   }
 }
 
-function parseDate(d: LocalDate): [number, number, number] {
+/** `YYYY-MM-DD` que existe en el calendario civil (rechaza 2030-02-31 o 2030-13-01). */
+export function isValidLocalDate(d: string): boolean {
   const m = DATE_RE.exec(d)
-  if (!m) throw new ValidationError('Fecha inválida (YYYY-MM-DD)', 'date')
+  if (!m) return false
+  const y = Number(m[1]),
+    mo = Number(m[2]),
+    day = Number(m[3])
+  const t = new Date(Date.UTC(y, mo - 1, day))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === day
+}
+
+function parseDate(d: LocalDate): [number, number, number] {
+  if (!isValidLocalDate(d)) throw new ValidationError('Fecha inválida (YYYY-MM-DD)', 'date')
+  const m = DATE_RE.exec(d)!
   return [Number(m[1]), Number(m[2]), Number(m[3])]
 }
 function parseTime(t: LocalTime): [number, number] {

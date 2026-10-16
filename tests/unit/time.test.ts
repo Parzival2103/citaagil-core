@@ -3,6 +3,7 @@ import {
   addLocalDays,
   computePeriod,
   instantToLocal,
+  isValidLocalDate,
   isValidTimeZone,
   localToInstant,
 } from '@/lib/time'
@@ -129,5 +130,29 @@ describe('utilidades', () => {
   it('valida zonas', () => {
     expect(isValidTimeZone(TJ)).toBe(true)
     expect(isValidTimeZone('Marte/Base')).toBe(false)
+  })
+})
+
+describe('fechas civiles (C-3)', () => {
+  it('isValidLocalDate acepta solo fechas que existen', () => {
+    expect(isValidLocalDate('2028-02-29')).toBe(true)
+    expect(isValidLocalDate('2030-03-16')).toBe(true)
+    expect(isValidLocalDate('2030-02-29')).toBe(false)
+    expect(isValidLocalDate('2030-02-31')).toBe(false)
+    expect(isValidLocalDate('2030-13-01')).toBe(false)
+    expect(isValidLocalDate('2030-00-10')).toBe(false)
+    expect(isValidLocalDate('2030-3-16')).toBe(false)
+  })
+  it('las conversiones rechazan una fecha inexistente en vez de desbordarla', () => {
+    expect(() => addLocalDays('2030-02-31', 1)).toThrow('Fecha inválida')
+    expect(() =>
+      computePeriod({
+        mode: 'FULL_DAY',
+        eventDate: '2030-02-31',
+        timeZone: TJ,
+        bufferBeforeMin: 0,
+        bufferAfterMin: 0,
+      }),
+    ).toThrow('Fecha inválida')
   })
 })
