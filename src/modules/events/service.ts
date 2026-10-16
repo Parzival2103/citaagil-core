@@ -82,6 +82,10 @@ export const eventsService = {
         where: { id },
         select: { sellerId: true },
       })
+      // D-19: la tasa se copia solo al asignar otro vendedor; "cambiar" al mismo la reescribiría.
+      if (input.sellerId === before.sellerId) {
+        throw new ValidationError('Ese vendedor ya tiene asignado el evento', 'sellerId')
+      }
       const seller = await tx.user.findUnique({ where: { id: input.sellerId } })
       if (!seller || seller.archivedAt) throw new NotFoundError('Vendedor')
       await tx.event.update({
