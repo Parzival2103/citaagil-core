@@ -36,7 +36,9 @@ export const auth = betterAuth({
   },
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
   rateLimit: {
-    enabled: env.NODE_ENV === 'production',
+    // `next start` deja NODE_ENV=production. El e2e usa ese servidor con APP_MODE=dev
+    // y entra más de 5 veces por minuto; el tope de login sigue en producción y ensayo.
+    enabled: env.NODE_ENV === 'production' && env.APP_MODE !== 'dev',
     window: 60,
     max: 30,
     customRules: {
