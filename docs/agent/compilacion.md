@@ -1,33 +1,35 @@
-# Compilación — 2026-10-15
+# Compilación — 2026-10-16
 
-HEAD al escribir esto: `496938b` en `main` local, sin push. Si Git ya avanzó, manda `git log`, no este número.
+HEAD al escribir esto: `9e6e346` en `main`, ya en `origin/main`. Si Git ya avanzó, manda `git log`, no este número.
 
 ## Dónde vamos
 
-V1 está en `main` y verificado. El alcance de V2 está cerrado (`087038d`) y el plan TDD está escrito y revisado (`496938b`). SDD de V2 no ha empezado.
+V2 y el primer cierre de correcciones están en `main` y empujados. El siguiente trabajo es el segundo cierre, `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md`. Su predecesor ya está integrado: hay candado al cotizar y `HOLD_EXPIRED` al reprogramar un apartado vencido.
 
 ## Hecho (no rehacer)
 
-- V1: clientes, catálogo mínimo, eventos `DRAFT`/`QUOTED`, captura rápida, calendario con «Interés», ficha y detalle. Pruebas en `main` el 2026-10-14: `pnpm test` 100/100, `pnpm test:db` 81/81, `pnpm test:e2e` 1/1.
-- Inicio real (`/inicio`) sigue siendo el saludo de V0. Las cifras están en `/prototipo/inicio` y en V7. No las adelantes.
-- El aviso de teléfono de V1 solo informa al guardar. La consulta al escribir y «Usar este cliente» entran en el plan de V2, no ahora sueltas.
+- V1: clientes, catálogo mínimo, eventos `DRAFT`/`QUOTED`, captura rápida, calendario, ficha y detalle.
+- V2: apartar, confirmar sin anticipo, extender, reprogramar, cancelar con cargo, completar, bloqueo administrativo, calendario de 5 estados, teléfono en vivo y «Nueva reserva». Migración `20261015132200_v2_occupancy_holds`. No se editaron las migraciones anteriores.
+- Correcciones 1: candado en cotizar, quitar línea y guardar datos; horario validado antes de los buffers; fechas civiles reales; el mismo vendedor no reescribe la tasa; el calendario marca los días que toca la ocupación; el aviso de teléfono no sobrevive a otro número; los formularios conservan la clave y lo escrito; quitar bloqueo pide confirmación; ESLint ignora `.worktrees`.
+- Inicio real (`/inicio`) sigue siendo el saludo de V0. Las cifras están en `/prototipo/inicio` y en V7.
 - Catálogo de paquetes y servicios: mínimo e incompleto (nombre y precio, solo el propietario edita).
 
-## Decisiones ya escritas en el plan de V2
+## Dejado así a propósito
 
-No las vuelvas a discutir salvo que el usuario lo pida. Están al cierre de la tarea 18 en `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md`:
+No lo reabras en el segundo cierre salvo que el usuario lo pida. El alcance del primer cierre lo sacó:
 
-- Datos y Precio solo se editan en `DRAFT`/`QUOTED`.
-- «Marcar realizado» espera a que la ocupación haya terminado.
-- `EXPIRED` y `CANCELLED` no se pintan en el calendario.
-- Turnos (`SHIFTS`) no se apartan ni se bloquean en V2.
-- Citas, pagos, fusión de fichas y KPIs de Inicio no entran en V2.
+- D-B: un bloqueo no expira en línea un apartado vencido.
+- D-D: Datos y Precio no se editan en `HOLD`/`CONFIRMED`. El segundo plan solo cambia el borrado de líneas por una anulación con marca.
+- C-4: la carrera de `timeZoneLockedAt` no se tocó.
+- C-11: `events.complete` no registra latido. Solo `holds.expire` aparece en el health.
+- D-C: aviso al vendedor al vencer un apartado, y sugerir la etapa Ganado al confirmar (§3.3). Siguen sin entrega. El segundo plan deja la etapa Cotizado como está y pide anotar la desviación en el spec; no la implementa.
+- Pagos, citas, fusión de fichas, KPIs de Inicio y turnos (`SHIFTS`) no entran.
 
 ## Qué no reabrir
 
-- No implementar V2 en este archivo. El siguiente paso es SDD del plan, cuando el usuario lo pida.
-- No editar migraciones ya aplicadas: `20261012213505_init`, `20261013203336_appearance_and_modules`, `20261014194003_customers_events_catalog`.
+- No editar migraciones aplicadas: `20261012213505_init`, `20261013203336_appearance_and_modules`, `20261014194003_customers_events_catalog`, `20261015132200_v2_occupancy_holds`. El segundo plan trae una migración nueva, solo esa.
+- La revisión renderizada de V2 (móvil 390×844 y escritorio) no se hizo. El segundo plan la incluye. No la declares hecha.
 
 ## Siguiente paso
 
-Ejecutar `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md` desde la tarea 1, con el alcance `docs/superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md`. El usuario ya confirmó que el plan está listo para SDD; falta que lo pida.
+Ejecutar `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` desde la tarea 1, en `main` o en un worktree nuevo a partir de `main`.

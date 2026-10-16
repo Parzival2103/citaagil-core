@@ -1,12 +1,12 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-15 (plan de V2 listo para SDD; continuidad del agente en `docs/agent/`). Coordinador únicamente.
+Última actualización: 2026-10-16 (V2 y el primer cierre de correcciones en `main`, con push). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
 ## Estado actual
 
-**Fase:** V1 en `main` (avance rápido hasta `fc314f9`, más esta nota). Sin push. V0.5 sigue cerrado.
+**Fase:** V2 y el primer cierre de correcciones en `main` (`f8bb808`, más la nota de continuidad `9e6e346`). Con push a `origin/main`. V0.5 y V1 siguen cerrados.
 
 **Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
@@ -16,21 +16,25 @@ Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visua
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
-| Código | V0 + V0.5, más clientes compartidos, catálogo mínimo, eventos `DRAFT`/`QUOTED`, captura rápida, calendario de lectura con marcador «Interés», ficha de cliente y detalle de evento |
-| Git | `main` local, sin push. La rama de trabajo se fusionó y se eliminó |
+| Plan V2 | ejecutado y fusionado: `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md` |
+| Correcciones 1 | ejecutadas y fusionadas: `docs/superpowers/plans/2026-10-16-v2-correcciones-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-16-v2-correcciones-scope.md` |
+| Código | V0 + V0.5 + V1, más ocupación real (apartar, confirmar sin anticipo, extender, reprogramar, cancelar con cargo, completar, bloqueo), calendario de 5 estados, teléfono en vivo y «Nueva reserva». El primer cierre corrige candado de V1, fechas, horario, días por ocupación y los formularios de V2 |
+| Git | `main` en `origin/main` (`9e6e346`). Las ramas `v2-ocupacion-apartados` y `v2-correcciones` se fusionaron y se borraron |
 | Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
+| Pruebas tras V2 | en `main`, 2026-10-16, antes de las correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 |
+| Pruebas tras correcciones 1 | en `main`, 2026-10-16, después de `f8bb808`: `pnpm test` 125/125; `pnpm test:db` 147/147. En la rama, antes del merge: typecheck, lint, build y `pnpm test:e2e` 7/7 |
 
 La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión de propietario en esta sesión (CLI `reset-access` + login), en ambos tamaños de viewport.
 
 ## Bloqueantes
 
-Ninguno para el código de V1. No se tocaron `20261012213505_init` ni `20261013203336_appearance_and_modules`. La migración nueva es `20261014194003_customers_events_catalog`. `main` no está en el remoto.
+Ninguno para empezar el segundo cierre. No se editaron migraciones aplicadas. La de V2 es `20261015132200_v2_occupancy_holds`. La revisión renderizada de las pantallas de V2 (móvil y escritorio) no se hizo; el segundo plan la incluye.
 
 ## Siguiente tarea
 
-Ejecutar el plan de V2 cuando el usuario lo pida: `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md` (alcance `docs/superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md`). Está revisado y listo para SDD. No se ha empezado.
+Ejecutar `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` cuando el usuario lo pida. El predecesor ya está en `main` (candado al cotizar y `HOLD_EXPIRED` en reprogramar).
 
-La consulta del teléfono al escribir, «Usar este cliente» y «Nueva reserva» en la ficha ya están dentro de ese plan. La fusión de fichas y el módulo de citas no. El detalle de lo que no hay que reabrir está en `docs/agent/compilacion.md`.
+Queda fuera de ese plan, a propósito: bloqueo sin expiración en línea (D-B), editar líneas en `HOLD`/`CONFIRMED` (D-D; el segundo plan solo anula líneas con marca), la carrera de zona horaria (C-4) y el latido de `events.complete` (C-11). El aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3) siguen sin entrega. Pagos, citas, fusión de fichas y KPIs de Inicio no entran. El detalle está en `docs/agent/compilacion.md`.
 
 ## Registro de cierre de tareas
 
@@ -71,6 +75,8 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-13 | V0.5 Task 10 prototipo Detalle | sí: `/prototipo/evento`, pestañas fijas al hacer scroll, pagos con "Generando…", `d7542c0` + fix `a7dc04b` | revisado en ambos tamaños; saldo resultante antes de registrar abono | revisión renderizada (Task 11) | — | — |
 | 2026-10-14 | V0.5 Task 11 puerta | sí: verificación agregada + recorrido de URLs | CA-25/CA-26: unit 80/80, db(appearance) 46/46, typecheck, lint, build exit 0; usuario aprobó visualmente móvil+escritorio | `pnpm test && pnpm test:db -- appearance && pnpm typecheck && pnpm lint && pnpm build`, todos exit 0 | **V0.5 cerrado** | integrar `v0.5-visual` a `main` y hacer push queda para la siguiente sesión |
 | 2026-10-14 | V1 tareas 1–14 | sí: clientes, catálogo mínimo, eventos DRAFT/QUOTED, captura, calendario, ficha, detalle, Playwright del primer tramo de CA-11 | CA-1 en `tests/db/ca1-isolation.test.ts`; CA-25 recorrido con propietario en escritorio y 390×844: mes, agenda, día con interés (hoja), captura (borrador y «la fecha no está apartada»), clientes, ficha (etapa Cotizado), detalle (5 pestañas, línea de catálogo, contratado $12,500.00, cobrado $0.00, pendiente $12,500.00). Pagos y documentos dicen «Disponible en una próxima entrega.» | `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1; typecheck, lint y build exit 0 | **V1 en la rama, sin merge** | catálogo mínimo; sin ocupación ni pagos; el vendedor no se recorrió en el navegador (el código oculta importe libre, cambiar vendedor y cancelar) |
+| 2026-10-16 | V2 ocupación y apartados | sí: ocupación real, calendario de 5 estados, teléfono en vivo, «Nueva reserva»; migración `20261015132200_v2_occupancy_holds`; fusionado en `main` | pruebas de motor y e2e del recorrido (teléfono, apartar, bloquear). La revisión renderizada móvil/escritorio de CA-25 no se hizo | en `main` antes de correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 | **V2 en `main`** | CA-25 visual pendiente; D-B, D-D, C-4 y C-11 se dejaron así a propósito |
+| 2026-10-16 | Correcciones 1 de V2 | sí: C-1, C-2, C-3, C-5, C-6, C-7, C-8, C-9, C-10, C-12 y D-A; merge `f8bb808` | en la rama: typecheck, lint, build y e2e 7/7. En `main` tras el merge: unit 125/125 y db 147/147 | esos comandos, exit 0 | **en `main`, con push** | el diálogo de quitar bloqueo no mueve el foco; `pnpm format` sigue rojo en archivos previos |
 
 ### Plantilla (copiar al cerrar)
 
