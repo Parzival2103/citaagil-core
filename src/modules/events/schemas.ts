@@ -1,6 +1,10 @@
 import { z } from 'zod'
+import { isValidLocalDate } from '@/lib/time'
 
-export const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida')
+export const localDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida')
+  .refine(isValidLocalDate, 'Fecha inválida')
 
 export const updateNonMonetarySchema = z.object({
   interestDate: localDateSchema.optional(),

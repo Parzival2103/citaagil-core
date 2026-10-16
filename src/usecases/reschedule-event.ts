@@ -1,6 +1,6 @@
 import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError } from '@/lib/errors'
+import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
@@ -62,8 +62,18 @@ export async function rescheduleEvent(
                 endLocal: true,
                 endsNextDay: true,
                 timeZone: true,
+                holdExpiresAt: true,
               },
             })
+            // D-A (2026-10-16): un apartado vencido ya no bloquea (P-03); moverlo daría un éxito que
+            // el cron deshace al minuto. P/A lo extienden primero.
+            if (
+              locked.status === 'HOLD' &&
+              before.holdExpiresAt !== null &&
+              before.holdExpiresAt <= new Date()
+            ) {
+              throw new ConflictError('HOLD_EXPIRED', 'El apartado venció; extiéndelo primero')
+            }
             const venue = await tx.venue.findUnique({ where: { id: input.venueId } })
             if (!venue || venue.archivedAt) throw new NotFoundError('Salón')
             const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })

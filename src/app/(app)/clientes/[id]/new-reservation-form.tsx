@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import Link from 'next/link'
+import { submitWithoutReset } from '../../submit-without-reset'
 import { createDraftAction } from '../../calendario/actions'
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -39,7 +40,10 @@ export function NewReservationForm({
     )
   }
   return (
-    <form action={action} className="grid max-w-md gap-3 border border-border bg-card p-4">
+    <form
+      onSubmit={submitWithoutReset(action)}
+      className="grid max-w-md gap-3 border border-border bg-card p-4"
+    >
       <h2 className="text-sm font-semibold">Nueva reserva</h2>
       <input type="hidden" name="customerId" value={customerId} />
       <label className="grid gap-1">

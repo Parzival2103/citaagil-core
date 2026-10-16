@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { sheetFrame } from '@/components/calendar/day-sheet'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { formatLongDate } from '@/lib/calendar-format'
+import { submitWithoutReset } from '../submit-without-reset'
 import { adminBlockAction } from './actions'
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -59,7 +60,7 @@ export function AdminBlockSheet({
           Ningún salón admite bloqueos desde la app todavía.
         </p>
       ) : (
-        <form action={action} className="mt-3 grid gap-3">
+        <form onSubmit={submitWithoutReset(action)} className="mt-3 grid gap-3">
           <input type="hidden" name="date" value={date} />
           {venues.length > 1 ? (
             <label className="grid gap-1">

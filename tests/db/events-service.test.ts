@@ -169,6 +169,24 @@ describe('events service — no monetario', () => {
     }
   })
 
+  it('cambiar al mismo vendedor no reescribe la tasa congelada (C-5, D-19)', async () => {
+    const { venue, seller, event } = await seedEvent()
+    await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 500 } })
+    await prisma.user.update({ where: { id: seller.id }, data: { defaultCommissionBps: 300 } })
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    await expect(
+      eventsService.changeSeller(admin, event.id, { sellerId: seller.id, reason: 'sin cambio' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'sellerId' })
+    const after = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(after.commissionRateBps).toBe(500)
+    expect(
+      await prisma.auditLog.count({ where: { entityId: event.id, action: 'event.changeSeller' } }),
+    ).toBe(0)
+  })
+
   it('fuera de alcance recibe Forbidden al editar', async () => {
     const { event } = await seedEvent()
     const sellerOtherVenue: Ctx = {

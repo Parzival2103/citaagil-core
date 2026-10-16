@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { computePeriod } from '@/lib/time'
 import { cancelEvent } from '@/usecases/cancel-event'
 import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
+import { extendHold } from '@/usecases/extend-hold'
 import { holdEvent } from '@/usecases/hold-event'
 import { rescheduleEvent } from '@/usecases/reschedule-event'
 import { testDatabaseUrl } from '../helpers/db'
@@ -153,52 +154,44 @@ describe('rescheduleEvent (CA-5)', () => {
     ])
   })
 
-  it('un HOLD vencido reprogramado sobre su propio intervalo no se expira a sí mismo (P-03)', async () => {
+  it('un HOLD vencido no se reprograma: hay que extenderlo primero (D-A)', async () => {
     const venue = await seedVenue({ name: 'Jardín', occupancyMode: 'TIME_RANGE' })
     const moving = await seedEvent(venue.id, { eventDate: '2030-03-16' })
     await holdEvent(owner, moving.id, { ...key(), startLocal: '14:00', endLocal: '18:00' })
-    const other = await seedEvent(venue.id, { eventDate: '2030-03-16' })
-    await holdEvent(owner, other.id, { ...key(), startLocal: '18:00', endLocal: '22:00' })
-    const due = new Date(Date.now() - 1_000)
-    await prisma.event.updateMany({
-      where: { id: { in: [moving.id, other.id] } },
-      data: { holdExpiresAt: due },
+    await prisma.event.update({
+      where: { id: moving.id },
+      data: { holdExpiresAt: new Date(Date.now() - 1_000) },
     })
-
-    const result = await rescheduleEvent(owner, moving.id, {
-      ...key(),
+    const occupancyBefore = await occupancyOf(moving.id)
+    const target = {
       venueId: venue.id,
       eventDate: '2030-03-16',
       startLocal: '16:00',
       endLocal: '20:00',
+    }
+
+    const error = await rescheduleEvent(owner, moving.id, { ...key(), ...target }).catch(
+      (e: unknown) => e,
+    )
+    expect(error).toMatchObject({ code: 'HOLD_EXPIRED' })
+    expect((error as Error).message).toBe('El apartado venció; extiéndelo primero')
+    expect(await occupancyOf(moving.id)).toEqual(occupancyBefore)
+    expect(await prisma.event.findUniqueOrThrow({ where: { id: moving.id } })).toMatchObject({
+      status: 'HOLD',
+      startLocal: '14:00',
     })
 
-    const moved = await prisma.event.findUniqueOrThrow({ where: { id: moving.id } })
-    expect(moved.status).toBe('HOLD')
-    expect(moved).toMatchObject({ startLocal: '16:00', endLocal: '20:00' })
-    expect(result.eventId).toBe(moving.id)
-    const expected = computePeriod({
-      mode: 'TIME_RANGE',
-      eventDate: '2030-03-16',
+    await extendHold(owner, moving.id, { reason: 'Pidió más tiempo' })
+    await rescheduleEvent(owner, moving.id, { ...key(), ...target })
+    expect(await prisma.event.findUniqueOrThrow({ where: { id: moving.id } })).toMatchObject({
+      status: 'HOLD',
       startLocal: '16:00',
-      endLocal: '20:00',
-      endsNextDay: false,
-      timeZone: TZ,
-      bufferBeforeMin: 0,
-      bufferAfterMin: 0,
     })
-    expect(await occupancyOf(moving.id)).toEqual({ venueId: venue.id, ...expected })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: other.id } })).status).toBe(
-      'EXPIRED',
-    )
-    expect(await occupancyOf(other.id)).toBeNull()
     expect((await auditOf(moving.id)).map((r) => r.action)).toEqual([
       'event.hold',
+      'event.extendHold',
       'event.reschedule',
     ])
-    expect(
-      (await auditOf(other.id)).filter((r) => r.action === 'event.expire').map((r) => r.actorLabel),
-    ).toEqual(['inline:event.reschedule (user:u-owner)'])
   })
 
   it('contra cancelación concurrente: la segunda en obtener el candado recibe STATE_CHANGED', async () => {

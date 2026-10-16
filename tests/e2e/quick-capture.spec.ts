@@ -1,14 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
-
-async function login(page: Page): Promise<void> {
-  await page.goto('/login')
-  await page.getByLabel('Correo').fill(E2E_EMAIL)
-  await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/inicio/)
-}
+import { login, test } from './helpers'
 
 test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
   await login(page)
@@ -90,5 +82,14 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await expect(page.getByRole('link', { name: '21 de diciembre, 1 bloqueo' })).toBeVisible()
   await expect(page.getByText('Fumigación')).toBeVisible()
   await page.getByRole('button', { name: 'Quitar bloqueo' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm).toContainText('¿Quitar este bloqueo?')
+  await expect(confirm).toContainText('Fumigación')
+  await confirm.getByRole('button', { name: 'No, conservar' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByText('Fumigación')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quitar bloqueo' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, quitar bloqueo' }).click()
   await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toBeVisible()
 })

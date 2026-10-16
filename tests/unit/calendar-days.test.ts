@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { buildDayMarks } from '@/modules/scheduling/calendar-days'
+
+describe('buildDayMarks (C-6)', () => {
+  it('interés en su fecha; ocupación en cada día que toca, sin repetir; bloqueos por fecha', () => {
+    const marks = buildDayMarks({
+      events: [
+        { eventId: 'interes', eventDate: '2030-03-10', status: 'DRAFT' },
+        { eventId: 'noche', eventDate: '2030-03-14', status: 'CONFIRMED' },
+        { eventId: 'vencido', eventDate: '2030-03-14', status: 'EXPIRED' },
+      ],
+      occupancies: [{ eventId: 'noche', status: 'CONFIRMED', dates: ['2030-03-14', '2030-03-15'] }],
+      blocks: [{ id: 'b1', dates: ['2030-03-15'] }],
+    })
+    expect(marks.get('2030-03-10')).toEqual([{ id: 'interes', kind: 'interes' }])
+    expect(marks.get('2030-03-14')).toEqual([{ id: 'noche', kind: 'confirmado' }])
+    expect(marks.get('2030-03-15')).toEqual([
+      { id: 'noche', kind: 'confirmado' },
+      { id: 'b1', kind: 'bloqueo' },
+    ])
+    expect([...marks.keys()].sort()).toEqual(['2030-03-10', '2030-03-14', '2030-03-15'])
+  })
+  it('un evento del mes anterior que ocupa el día 1 se pinta solo por su ocupación', () => {
+    const marks = buildDayMarks({
+      events: [],
+      occupancies: [{ eventId: 'e', status: 'HOLD', dates: ['2030-04-01'] }],
+      blocks: [],
+    })
+    expect(marks.get('2030-04-01')).toEqual([{ id: 'e', kind: 'apartado' }])
+  })
+})

@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { NotFoundError, ValidationError } from '@/lib/errors'
 import { applyBps, parseMoney } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { catalogQueries } from '@/modules/catalog/queries'
+import { lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { addLineSchema, type AddLineInput } from '@/modules/events/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
 
@@ -73,13 +74,16 @@ export async function quoteEventLine(
   const resolved = await resolveLine(ctx, parsed.data)
 
   return withTx(async (tx) => {
-    const event = await tx.event.findUnique({ where: { id: eventId }, include: { lines: true } })
-    if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId))
-      throw new ForbiddenError('Este salón está fuera de tu alcance')
-    if (event.status !== 'DRAFT' && event.status !== 'QUOTED') {
+    // §5.4 (C-1): candado antes de leer estado y líneas; sin él, un apartado concurrente quedaba
+    // pisado por la transición a QUOTED.
+    const locked = await lockEventInScope(tx, ctx, eventId)
+    if (locked.status !== 'DRAFT' && locked.status !== 'QUOTED') {
       throw new ValidationError('El evento ya no admite cambios de precio en este estado')
     }
+    const event = await tx.event.findUniqueOrThrow({
+      where: { id: eventId },
+      include: { lines: true },
+    })
 
     if (resolved.kind === 'DISCOUNT' && ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER') {
       const settings = await settingsQueries.getSettings(ctx)
@@ -112,7 +116,11 @@ export async function quoteEventLine(
     // combinación que no deje ninguna línea con importe > 0) no cuenta como cotización todavía.
     const hasPositiveLine = resolved.amount > 0n || event.lines.some((l) => l.amount > 0n)
     if (event.status === 'DRAFT' && hasPositiveLine) {
-      await tx.event.update({ where: { id: eventId }, data: { status: 'QUOTED' } })
+      const moved = await tx.event.updateMany({
+        where: { id: eventId, status: 'DRAFT' },
+        data: { status: 'QUOTED' },
+      })
+      if (moved.count !== 1) throw stateChanged()
       const customer = await tx.customer.findUnique({ where: { id: event.customerId } })
       if (customer && customer.pipelineStage === 'CONTACTADO') {
         await tx.customer.update({
@@ -138,11 +146,8 @@ export async function quoteEventLine(
 export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string): Promise<void> {
   authorize(ctx, 'event.price.catalog')
   await withTx(async (tx) => {
-    const event = await tx.event.findUnique({ where: { id: eventId } })
-    if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId))
-      throw new ForbiddenError('Este salón está fuera de tu alcance')
-    if (event.status !== 'DRAFT' && event.status !== 'QUOTED') {
+    const locked = await lockEventInScope(tx, ctx, eventId)
+    if (locked.status !== 'DRAFT' && locked.status !== 'QUOTED') {
       throw new ValidationError('El evento ya no admite cambios de precio en este estado')
     }
     const line = await tx.eventLine.findUnique({ where: { id: lineId } })

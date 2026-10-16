@@ -3,6 +3,7 @@ import {
   addLocalDays,
   computePeriod,
   instantToLocal,
+  isValidLocalDate,
   isValidTimeZone,
   localToInstant,
 } from '@/lib/time'
@@ -96,6 +97,30 @@ describe('computePeriod', () => {
       }),
     ).toThrow()
   })
+
+  it('valida el horario antes de sumar buffers: invertido o corto falla aunque los buffers lo alarguen', () => {
+    expect(() =>
+      computePeriod({
+        ...base,
+        bufferBeforeMin: 60,
+        bufferAfterMin: 60,
+        mode: 'TIME_RANGE',
+        eventDate: '2026-11-14',
+        startLocal: '18:00',
+        endLocal: '17:00',
+      }),
+    ).toThrow('El fin debe ser posterior al inicio')
+    expect(() =>
+      computePeriod({
+        ...base,
+        bufferAfterMin: 30,
+        mode: 'TIME_RANGE',
+        eventDate: '2026-11-14',
+        startLocal: '10:00',
+        endLocal: '10:10',
+      }),
+    ).toThrow('El fin debe ser posterior al inicio')
+  })
 })
 
 describe('utilidades', () => {
@@ -105,5 +130,29 @@ describe('utilidades', () => {
   it('valida zonas', () => {
     expect(isValidTimeZone(TJ)).toBe(true)
     expect(isValidTimeZone('Marte/Base')).toBe(false)
+  })
+})
+
+describe('fechas civiles (C-3)', () => {
+  it('isValidLocalDate acepta solo fechas que existen', () => {
+    expect(isValidLocalDate('2028-02-29')).toBe(true)
+    expect(isValidLocalDate('2030-03-16')).toBe(true)
+    expect(isValidLocalDate('2030-02-29')).toBe(false)
+    expect(isValidLocalDate('2030-02-31')).toBe(false)
+    expect(isValidLocalDate('2030-13-01')).toBe(false)
+    expect(isValidLocalDate('2030-00-10')).toBe(false)
+    expect(isValidLocalDate('2030-3-16')).toBe(false)
+  })
+  it('las conversiones rechazan una fecha inexistente en vez de desbordarla', () => {
+    expect(() => addLocalDays('2030-02-31', 1)).toThrow('Fecha inválida')
+    expect(() =>
+      computePeriod({
+        mode: 'FULL_DAY',
+        eventDate: '2030-02-31',
+        timeZone: TJ,
+        bufferBeforeMin: 0,
+        bufferAfterMin: 0,
+      }),
+    ).toThrow('Fecha inválida')
   })
 })

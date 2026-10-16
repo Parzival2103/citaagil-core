@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, useTransition, type FormEvent } from 'react'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { formatMoney } from '@/lib/money'
@@ -21,31 +21,48 @@ const dangerButton =
   'inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive disabled:opacity-100'
 
 /**
- * Envía un formulario a una Server Action y muestra su error. Con `idempotent`, añade la clave de
- * §5.5: se crea en el primer envío del formulario abierto, se reutiliza si hay que reintentar (un
- * fallo de red no duplica el efecto) y se renueva solo tras un éxito. No se genera al renderizar
- * para que el HTML del servidor y el del cliente coincidan.
+ * Envía un formulario a una Server Action y muestra su error, sin `<form action>`: así React no
+ * vacía los campos cuando el servidor responde con error (C-9). Con `idempotent`, añade la clave
+ * de §5.5: se crea en el primer envío del formulario abierto, se conserva ante un error o un
+ * fallo de red (el reintento no duplica el efecto, C-8) y se renueva solo tras un éxito. No se
+ * genera al renderizar, para que el HTML del servidor y el del cliente coincidan.
  */
 function useSubmit<T>(
   run: (fd: FormData) => Promise<Result<T>>,
   opts: { idempotent?: boolean } = {},
 ) {
   const keyRef = useRef<string | null>(null)
-  const [pending, setPending] = useState(false)
+  const inFlight = useRef(false)
+  const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  async function action(fd: FormData) {
-    setPending(true)
-    setError(null)
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (inFlight.current) return
+    inFlight.current = true
+    const form = event.currentTarget
+    const fd = new FormData(form)
     if (opts.idempotent) {
       keyRef.current ??= crypto.randomUUID()
       fd.set('idempotencyKey', keyRef.current)
     }
-    const result = await run(fd)
-    setPending(false)
-    if (result.ok) keyRef.current = null
-    else setError(result.error.message)
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await run(fd)
+        if (result.ok) {
+          keyRef.current = null
+          form.reset()
+        } else {
+          setError(result.error.message)
+        }
+      } catch {
+        setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+      } finally {
+        inFlight.current = false
+      }
+    })
   }
-  return { action, pending, error }
+  return { onSubmit, pending, error }
 }
 
 function FormError({ message }: { message: string | null }) {
@@ -57,11 +74,11 @@ function FormError({ message }: { message: string | null }) {
 }
 
 export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge: string }) {
-  const { action, pending, error } = useSubmit((fd) => cancelEventAction(eventId, fd), {
+  const { onSubmit, pending, error } = useSubmit((fd) => cancelEventAction(eventId, fd), {
     idempotent: true,
   })
   return (
-    <form action={action} className="mt-6 grid max-w-md gap-2 border-t border-border pt-4">
+    <form onSubmit={onSubmit} className="mt-6 grid max-w-md gap-2 border-t border-border pt-4">
       <h2 className="text-sm font-semibold">Cancelar evento</h2>
       <label className="grid gap-1">
         <span>Motivo de cancelación</span>
@@ -108,7 +125,7 @@ type SchedulingEvent = {
 const UNSUPPORTED_VENUE = 'Este salón todavía no admite apartados desde la app.'
 
 function HoldForm({ event }: { event: SchedulingEvent }) {
-  const { action, pending, error } = useSubmit((fd) => holdEventAction(event.id, fd), {
+  const { onSubmit, pending, error } = useSubmit((fd) => holdEventAction(event.id, fd), {
     idempotent: true,
   })
   const label = event.status === 'EXPIRED' ? 'Re-apartar' : 'Apartar'
@@ -116,7 +133,7 @@ function HoldForm({ event }: { event: SchedulingEvent }) {
     return <p className="text-muted-foreground">{UNSUPPORTED_VENUE}</p>
   }
   return (
-    <form action={action} className="grid gap-2">
+    <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">{label} la fecha</h3>
       {event.occupancyMode === 'TIME_RANGE' ? (
         <TimeRangeFields defaults={event} />
@@ -145,9 +162,9 @@ function ReasonForm({
   pendingLabel: string
   run: (fd: FormData) => Promise<Result<unknown>>
 }) {
-  const { action, pending, error } = useSubmit(run)
+  const { onSubmit, pending, error } = useSubmit(run)
   return (
-    <form action={action} className="grid gap-2">
+    <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">{title}</h3>
       <label className="grid gap-1">
         <span>Motivo</span>
@@ -162,7 +179,7 @@ function ReasonForm({
 }
 
 function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: VenueOption[] }) {
-  const { action, pending, error } = useSubmit((fd) => rescheduleEventAction(event.id, fd), {
+  const { onSubmit, pending, error } = useSubmit((fd) => rescheduleEventAction(event.id, fd), {
     idempotent: true,
   })
   const [venueId, setVenueId] = useState(
@@ -171,7 +188,7 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
   const selected = venues.find((v) => v.id === venueId)
   if (!selected) return <p className="text-muted-foreground">{UNSUPPORTED_VENUE}</p>
   return (
-    <form action={action} className="grid gap-2">
+    <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Reprogramar</h3>
       {venues.length > 1 ? (
         <label className="grid gap-1">
@@ -217,9 +234,9 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
 }
 
 function CompleteForm({ eventId }: { eventId: string }) {
-  const { action, pending, error } = useSubmit(() => completeEventAction(eventId))
+  const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId))
   return (
-    <form action={action} className="grid gap-2">
+    <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Evento realizado</h3>
       <FormError message={error} />
       <button type="submit" className={primaryButton} disabled={pending}>

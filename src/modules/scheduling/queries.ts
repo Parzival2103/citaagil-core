@@ -1,3 +1,4 @@
+import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, inScope, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
@@ -11,6 +12,15 @@ export type BlockRow = {
   reason: string | null
   start: Date
   end: Date
+  dates: LocalDate[]
+}
+
+export type EventOccupancyRow = {
+  eventId: string
+  status: EventStatus
+  customerName: string
+  venueName: string
+  eventDate: LocalDate
   dates: LocalDate[]
 }
 
@@ -68,6 +78,52 @@ export const schedulingQueries = {
       reason: r.reason,
       start: r.start,
       end: r.end,
+      dates: localDatesCovered({ start: r.start, end: r.end }, timeZone).filter(
+        (d) => d >= from && d < toExclusive,
+      ),
+    }))
+  },
+
+  /** Ocupaciones de evento que tocan las fechas locales `[from, toExclusive)` (C-6). */
+  async listEventOccupancies(
+    ctx: Ctx,
+    venueId: string | 'todos',
+    from: LocalDate,
+    toExclusive: LocalDate,
+    timeZone: string,
+  ): Promise<EventOccupancyRow[]> {
+    authorize(ctx, 'venue.read')
+    const [rangeStart, rangeEnd] = isoRange({
+      start: startOfLocalDay(from, timeZone),
+      end: startOfLocalDay(toExclusive, timeZone),
+    })
+    const rows = await prisma.$queryRaw<
+      {
+        event_id: string
+        status: EventStatus
+        customer_name: string
+        venue_name: string
+        event_date: string
+        start: Date
+        end: Date
+      }[]
+    >`
+      SELECT o.event_id, e.status::text AS status, c.name AS customer_name, v.name AS venue_name,
+        e.event_date, lower(o.period) AS start, upper(o.period) AS "end"
+      FROM occupancies o
+      JOIN events e ON e.id = o.event_id
+      JOIN customers c ON c.id = e.customer_id
+      JOIN venues v ON v.id = o.venue_id
+      WHERE o.kind = 'EVENT'
+        AND o.period && tstzrange(${rangeStart}::timestamptz, ${rangeEnd}::timestamptz, '[)')
+        ${venueClause(ctx, venueId)}
+      ORDER BY lower(o.period), o.event_id`
+    return rows.map((r) => ({
+      eventId: r.event_id,
+      status: r.status,
+      customerName: r.customer_name,
+      venueName: r.venue_name,
+      eventDate: r.event_date,
       dates: localDatesCovered({ start: r.start, end: r.end }, timeZone).filter(
         (d) => d >= from && d < toExclusive,
       ),
