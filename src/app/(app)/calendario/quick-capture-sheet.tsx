@@ -67,6 +67,13 @@ export function QuickCaptureSheet({
   const confirmDuplicate =
     confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
 
+  // C-7: el aviso del servidor vale solo para el teléfono con que se guardó. Si el usuario lo
+  // cambió, manda la sugerencia en vivo del número nuevo.
+  const serverMatches =
+    duplicate && duplicate.length > 0 && alertPhone !== null && phone === alertPhone
+      ? duplicate
+      : null
+
   // Botón de envío del mismo formulario: el FormData lleva `customerId` y no se valida `required`
   // (el nombre no hace falta cuando se elige un cliente existente).
   const renderUseCustomer = (m: DuplicateMatch) => (
@@ -127,8 +134,8 @@ export function QuickCaptureSheet({
             }}
           />
         </label>
-        {duplicate && duplicate.length > 0 ? (
-          <DuplicateMatches matches={duplicate} live={false} renderAction={renderUseCustomer}>
+        {serverMatches ? (
+          <DuplicateMatches matches={serverMatches} live={false} renderAction={renderUseCustomer}>
             <button
               type="button"
               className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"

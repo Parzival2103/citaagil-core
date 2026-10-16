@@ -1,14 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
-
-async function login(page: Page): Promise<void> {
-  await page.goto('/login')
-  await page.getByLabel('Correo').fill(E2E_EMAIL)
-  await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/inicio/)
-}
+import { login } from './helpers'
 
 test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
   await login(page)
