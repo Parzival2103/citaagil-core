@@ -189,7 +189,12 @@ export default async function CalendarioPage({
           id: b.id,
           title: b.reason ?? 'Bloqueo',
           detail: `Bloqueo · ${b.venueName}`,
-          action: canBlock ? <RemoveBlockButton occupancyId={b.id} /> : null,
+          action: canBlock ? (
+            <RemoveBlockButton
+              occupancyId={b.id}
+              summary={`${b.reason ?? 'Bloqueo'} · ${b.venueName} · ${formatLongDate(dia)}`}
+            />
+          ) : null,
         }))}
       />
     ) : showReservation ? (
