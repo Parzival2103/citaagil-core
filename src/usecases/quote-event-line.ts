@@ -82,7 +82,7 @@ export async function quoteEventLine(
     }
     const event = await tx.event.findUniqueOrThrow({
       where: { id: eventId },
-      include: { lines: true },
+      include: { lines: { where: { removedAt: null } } },
     })
 
     if (resolved.kind === 'DISCOUNT' && ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER') {
@@ -151,8 +151,12 @@ export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string)
       throw new ValidationError('El evento ya no admite cambios de precio en este estado')
     }
     const line = await tx.eventLine.findUnique({ where: { id: lineId } })
-    if (!line || line.eventId !== eventId) throw new NotFoundError('Línea')
-    await tx.eventLine.delete({ where: { id: lineId } })
+    if (!line || line.eventId !== eventId || line.removedAt) throw new NotFoundError('Línea')
+    // I-10: `EventLine` es histórico; quitar la anula y el contratado solo suma líneas vigentes.
+    await tx.eventLine.update({
+      where: { id: lineId },
+      data: { removedAt: new Date(), removedById: actorId(ctx) },
+    })
     await audit.record(tx, {
       actorId: actorId(ctx),
       actorLabel: actorLabel(ctx),

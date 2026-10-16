@@ -48,7 +48,10 @@ export async function cancelEvent(
       },
       async (): Promise<CancelEventResult> => {
         assertStatus(locked, CANCELLABLE)
-        const sum = await tx.eventLine.aggregate({ where: { eventId }, _sum: { amount: true } })
+        const sum = await tx.eventLine.aggregate({
+          where: { eventId, removedAt: null },
+          _sum: { amount: true },
+        })
         const contracted = sum._sum.amount ?? 0n
         const cap = contracted > 0n ? contracted : 0n
         if (charge > cap) {

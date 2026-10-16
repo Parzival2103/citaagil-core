@@ -89,7 +89,7 @@ export const eventsQueries = {
         customer: true,
         venue: { select: { name: true, occupancyMode: true } },
         seller: { select: { name: true } },
-        lines: { orderBy: { createdAt: 'asc' } },
+        lines: { where: { removedAt: null }, orderBy: { createdAt: 'asc' } },
       },
     })
     if (!event) throw new NotFoundError('Evento')

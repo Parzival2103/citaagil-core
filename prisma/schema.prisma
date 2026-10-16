@@ -298,6 +298,8 @@ model EventLine {
   amount      BigInt
   sourceId    String?       @map("source_id")
   createdAt   DateTime      @default(now()) @map("created_at")
+  removedAt   DateTime?     @map("removed_at")
+  removedById String?       @map("removed_by_id")
   event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([eventId])

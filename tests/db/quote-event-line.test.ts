@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
+import { eventsQueries } from '@/modules/events/queries'
 import { settingsService } from '@/modules/settings/service'
+import { cancelEvent } from '@/usecases/cancel-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
 import { truncateAll } from '../helpers/db'
 
@@ -166,7 +169,7 @@ describe('quoteEventLine', () => {
     expect(updatedCustomer.pipelineStage).toBe('CONTACTADO')
   })
 
-  it('quitar una línea no revierte QUOTED a DRAFT', async () => {
+  it('quitar una línea la anula (I-10) y no revierte QUOTED a DRAFT', async () => {
     const { venue, event, pkg } = await seedDraft()
     const seller: Ctx = {
       actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
@@ -178,8 +181,43 @@ describe('quoteEventLine', () => {
       quantity: 1,
     })
     await removeEventLine(seller, event.id, lineId)
-    expect(await prisma.eventLine.count()).toBe(0)
+    const line = await prisma.eventLine.findUniqueOrThrow({ where: { id: lineId } })
+    expect(line.removedAt).not.toBeNull()
+    expect(line.removedById).toBe('s1')
+    expect(line.amount).toBe(1_000_000n)
     const updatedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
     expect(updatedEvent.status).toBe('QUOTED')
+    await expect(removeEventLine(seller, event.id, lineId)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+
+  it('las líneas anuladas no cuentan en el Detalle ni en el tope del cargo por cancelación', async () => {
+    const { event, pkg } = await seedDraft()
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    const kept = await quoteEventLine(owner, event.id, {
+      kind: 'PACKAGE',
+      sourceId: pkg.id,
+      quantity: 1,
+    })
+    const gone = await quoteEventLine(owner, event.id, {
+      kind: 'PACKAGE',
+      sourceId: pkg.id,
+      quantity: 2,
+    })
+    await removeEventLine(owner, event.id, gone.lineId)
+    const detail = await eventsQueries.getDetailInScope(owner, event.id)
+    expect(detail.lines.map((l) => l.id)).toEqual([kept.lineId])
+    // Contratado vigente = 1 000 000; 1 000 001 excede el tope.
+    await expect(
+      cancelEvent(owner, event.id, {
+        idempotencyKey: randomUUID(),
+        reason: 'Prueba de tope',
+        cancellationCharge: '10000.01',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'cancellationCharge' })
   })
 })
