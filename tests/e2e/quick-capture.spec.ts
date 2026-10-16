@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { login } from './helpers'
+import { login, test } from './helpers'
 
 test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
   await login(page)

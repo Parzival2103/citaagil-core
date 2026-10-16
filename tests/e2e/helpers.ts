@@ -1,8 +1,44 @@
-import { expect, type Page } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { expect, test as base, type Page } from '@playwright/test'
 import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 
+// Mismo origen que `playwright.config.ts`. El worker entra una vez y guarda la cookie.
+const baseURL = 'http://127.0.0.1:3100'
+
+type WorkerFixtures = {
+  workerStorageState: string
+}
+
+/**
+ * Una sesión por worker. `next start` deja activo el tope de 5 logins por minuto;
+ * el resto de los tests reutiliza esta storageState y `login` no vuelve a entrar.
+ */
+export const test = base.extend<{}, WorkerFixtures>({
+  storageState: async ({ workerStorageState }, use) => {
+    await use(workerStorageState)
+  },
+  workerStorageState: [
+    async ({ browser }, use) => {
+      const fileName = path.resolve(
+        test.info().project.outputDir,
+        `.auth/${test.info().parallelIndex}.json`,
+      )
+      fs.mkdirSync(path.dirname(fileName), { recursive: true })
+      const page = await browser.newPage({ baseURL, storageState: { cookies: [], origins: [] } })
+      await login(page)
+      await page.context().storageState({ path: fileName })
+      await page.close()
+      await use(fileName)
+    },
+    { scope: 'worker' },
+  ],
+})
+
+/** Entra solo si esta página no tiene sesión. Con la storageState del worker no gasta otro intento. */
 export async function login(page: Page): Promise<void> {
-  await page.goto('/login')
+  await page.goto('/inicio')
+  if (new URL(page.url()).pathname === '/inicio') return
   await page.getByLabel('Correo').fill(E2E_EMAIL)
   await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
