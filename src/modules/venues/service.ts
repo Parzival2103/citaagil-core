@@ -84,6 +84,7 @@ export const venuesService = {
     authorize(ctx, 'venue.manage')
     const input = parse(raw)
     await withTx(async (tx) => {
+      await lockVenue(tx, id, 'update')
       const before = await tx.venue.findUnique({ where: { id } })
       if (!before || before.archivedAt) throw new NotFoundError('Salón')
       if (input.occupancyMode !== before.occupancyMode) {

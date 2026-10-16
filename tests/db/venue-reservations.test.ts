@@ -97,4 +97,32 @@ describe('salones con reservas vivas', () => {
     }
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('DRAFT')
   })
+
+  it('un guardado que aún trae el modo anterior no lo revierte sobre un apartado', async () => {
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id)
+    const holder = new pg.Client({ connectionString: testDatabaseUrl })
+    const observer = new pg.Client({ connectionString: testDatabaseUrl })
+    await holder.connect()
+    await observer.connect()
+    try {
+      await holder.query('BEGIN')
+      await holder.query('SELECT id FROM venues WHERE id = $1 FOR UPDATE', [venue.id])
+      await holder.query(`UPDATE venues SET occupancy_mode = 'TIME_RANGE' WHERE id = $1`, [venue.id])
+      await holder.query(`UPDATE events SET status = 'HOLD' WHERE id = $1`, [event.id])
+      const pending = venuesService.update(owner, venue.id, { ...base }).then(
+        () => 'ok' as const,
+        (e: unknown) => e,
+      )
+      await waitForLockWait(observer, 1)
+      await holder.query('COMMIT')
+      expect(await pending).toMatchObject({ code: 'VENUE_HAS_RESERVATIONS' })
+    } finally {
+      await holder.end()
+      await observer.end()
+    }
+    expect((await prisma.venue.findUniqueOrThrow({ where: { id: venue.id } })).occupancyMode).toBe(
+      'TIME_RANGE',
+    )
+  })
 })
