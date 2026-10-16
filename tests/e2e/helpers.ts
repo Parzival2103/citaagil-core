@@ -14,12 +14,12 @@ type WorkerFixtures = {
  * Una sesión por worker. `next start` deja activo el tope de 5 logins por minuto;
  * el resto de los tests reutiliza esta storageState y `login` no vuelve a entrar.
  */
-export const test = base.extend<{}, WorkerFixtures>({
-  storageState: async ({ workerStorageState }, use) => {
-    await use(workerStorageState)
+export const test = base.extend<object, WorkerFixtures>({
+  storageState: async ({ workerStorageState }, consume) => {
+    await consume(workerStorageState)
   },
   workerStorageState: [
-    async ({ browser }, use) => {
+    async ({ browser }, consume) => {
       const fileName = path.resolve(
         test.info().project.outputDir,
         `.auth/${test.info().parallelIndex}.json`,
@@ -29,7 +29,7 @@ export const test = base.extend<{}, WorkerFixtures>({
       await login(page)
       await page.context().storageState({ path: fileName })
       await page.close()
-      await use(fileName)
+      await consume(fileName)
     },
     { scope: 'worker' },
   ],
