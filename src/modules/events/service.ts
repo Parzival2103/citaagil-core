@@ -1,7 +1,6 @@
-import type { Tx } from '@/lib/db'
-import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
 import {
   changeSellerSchema,
@@ -32,13 +31,6 @@ function parseWith<T>(
   return r.data as T
 }
 
-async function loadInScope(tx: Tx, ctx: Ctx, id: string) {
-  const event = await tx.event.findUnique({ where: { id } })
-  if (!event) throw new NotFoundError('Evento')
-  if (!inScope(ctx, event.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
-  return event
-}
-
 function assertDraftOrQuoted(status: string) {
   if (status !== 'DRAFT' && status !== 'QUOTED') {
     throw new ValidationError('El evento ya no admite cambios de datos en este estado')
@@ -50,8 +42,11 @@ export const eventsService = {
     authorize(ctx, 'event.write')
     const input = parseWith(updateNonMonetarySchema, raw)
     await withTx(async (tx) => {
-      const before = await loadInScope(tx, ctx, id)
-      assertDraftOrQuoted(before.status)
+      // §5.4 (C-1): candado antes de comprobar el estado; sin él, la fecha podía moverse debajo de
+      // una ocupación recién creada.
+      const locked = await lockEventInScope(tx, ctx, id)
+      assertDraftOrQuoted(locked.status)
+      const before = await tx.event.findUniqueOrThrow({ where: { id } })
       await tx.event.update({
         where: { id },
         data: {
