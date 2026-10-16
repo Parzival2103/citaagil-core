@@ -4,8 +4,8 @@ Documento normativo único para agentes. `.cursor/rules/` solo remite aquí. No 
 
 ## Al empezar una sesión
 
-1. Lee este archivo y `docs/status.md`.
-2. Contrasta el estado documentado con `git status`, `git log -5 --oneline` (si hay repo) y los archivos reales. El documento puede estar atrasado.
+1. Lee este archivo, `docs/status.md` y `docs/agent/compilacion.md`. El proceso repetido está en `docs/agent/playbook.md`; no lo copies aquí.
+2. Contrasta el estado documentado con `bash scripts/agent/contexto.sh` (o `git status` y `git log -5 --oneline`). El documento puede estar atrasado.
 3. No descartes cambios pendientes, commits locales, ni trabajo a medias. Si el árbol está sucio, incorpóralo o déjalo; no hagas `reset --hard`, `checkout --`, ni borres archivos no rastreados salvo que el usuario lo pida.
 4. Si `docs/status.md` y Git no coinciden, anótalo en el cierre de sesión; no “arregles” el historial.
 
@@ -18,6 +18,8 @@ Documento normativo único para agentes. `.cursor/rules/` solo remite aquí. No 
 | `docs/superpowers/plans/2026-10-12-vN-*.md` | Tareas ejecutables de una entrega | Coordinador (casillas y cierre); el ejecutor no reescribe el plan |
 | `docs/decisions.md` | Índice de decisiones aprobadas y motivo | Coordinador |
 | `docs/status.md` | Estado, bloqueantes, siguiente tarea, registro de cierres | Coordinador |
+| `docs/agent/compilacion.md` | Mochila de la sesión: dónde vamos y qué no reabrir. Se reescribe al compactar | Coordinador |
+| `docs/agent/playbook.md` | Procesos repetidos (empezar, SDD, verificar, compactar) | Coordinador |
 
 El spec y los planes conservan sus rutas. Un hallazgo se corrige en el spec o en el plan afectado; no se crea un tercer documento con la misma regla.
 
@@ -90,3 +92,13 @@ Terminado de una tarea de código = prueba del riesgo presente y verde + `typech
 ## Commits
 
 Solo cuando el usuario lo pida. Mensajes `feat|fix|test|chore|docs(scope): …`. No incluir secretos.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

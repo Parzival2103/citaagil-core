@@ -1,6 +1,6 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-14 (V1 en `main`; entradas de UX anotadas para el brainstorm de V2). Coordinador únicamente.
+Última actualización: 2026-10-15 (plan de V2 listo para SDD; continuidad del agente en `docs/agent/`). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
@@ -28,14 +28,9 @@ Ninguno para el código de V1. No se tocaron `20261012213505_init` ni `202610132
 
 ## Siguiente tarea
 
-Brainstorm de V2 (ocupación y apartados). Llevar estas dos entradas de UX, acordadas el 2026-10-14, sin implementarlas todavía:
+Ejecutar el plan de V2 cuando el usuario lo pida: `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md` (alcance `docs/superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md`). Está revisado y listo para SDD. No se ha empezado.
 
-1. Al escribir el teléfono en el alta de cliente y en la captura rápida, consultar antes de guardar y poder elegir el cliente que ya existe. No es fusión de fichas: la fusión sigue diferida (reasigna eventos, citas y pagos).
-2. Desde la ficha de cliente, crear un evento. Crear una cita desde esa misma ficha se discute en este brainstorm; el módulo de citas sigue asignado a V5.
-
-Cuando se diseñen, sus pruebas son Vitest (servicio y caso de uso) y Playwright (el recorrido en pantalla). El aviso actual de V1 —mostrar el nombre y «Crear uno nuevo de todos modos»— queda como está.
-
-No hay KPIs de Inicio, pagos ni `Occupancy` de eventos.
+La consulta del teléfono al escribir, «Usar este cliente» y «Nueva reserva» en la ficha ya están dentro de ese plan. La fusión de fichas y el módulo de citas no. El detalle de lo que no hay que reabrir está en `docs/agent/compilacion.md`.
 
 ## Registro de cierre de tareas
 
