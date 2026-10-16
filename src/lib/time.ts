@@ -110,6 +110,10 @@ export function computePeriod(input: PeriodInput): { start: Date; end: Date } {
     start = localToInstant(input.eventDate, input.startLocal, input.timeZone)
     const endDate = input.endsNextDay ? addLocalDays(input.eventDate, 1) : input.eventDate
     end = localToInstant(endDate, input.endLocal, input.timeZone)
+    // El horario pedido debe ser válido por sí mismo: los buffers no pueden "arreglar" un fin
+    // anterior al inicio (C-2).
+    if ((end.getTime() - start.getTime()) / MINUTE < MIN_DURATION_MIN)
+      throw new ValidationError('El fin debe ser posterior al inicio (mínimo 15 min)', 'endLocal')
   }
   start = new Date(start.getTime() - input.bufferBeforeMin * MINUTE)
   end = new Date(end.getTime() + input.bufferAfterMin * MINUTE)

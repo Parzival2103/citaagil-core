@@ -96,6 +96,30 @@ describe('computePeriod', () => {
       }),
     ).toThrow()
   })
+
+  it('valida el horario antes de sumar buffers: invertido o corto falla aunque los buffers lo alarguen', () => {
+    expect(() =>
+      computePeriod({
+        ...base,
+        bufferBeforeMin: 60,
+        bufferAfterMin: 60,
+        mode: 'TIME_RANGE',
+        eventDate: '2026-11-14',
+        startLocal: '18:00',
+        endLocal: '17:00',
+      }),
+    ).toThrow('El fin debe ser posterior al inicio')
+    expect(() =>
+      computePeriod({
+        ...base,
+        bufferAfterMin: 30,
+        mode: 'TIME_RANGE',
+        eventDate: '2026-11-14',
+        startLocal: '10:00',
+        endLocal: '10:10',
+      }),
+    ).toThrow('El fin debe ser posterior al inicio')
+  })
 })
 
 describe('utilidades', () => {
