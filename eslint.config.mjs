@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Worktrees de git dentro del repo (gitignored): cada uno tiene su propio .next y node_modules.
+    '.worktrees/**',
   ]),
 ])
 
