@@ -27,7 +27,11 @@ test('C-7: el aviso de duplicado del servidor no sobrevive a un cambio de teléf
 
 test('C-9: cancelar con error conserva motivo y cargo', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Cancela', phone: '6645550102', date: '2027-01-20' })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Cancela',
+    phone: '6645550102',
+    date: '2027-01-20',
+  })
   await page.getByLabel('Motivo de cancelación').fill('Cliente desistió')
   await page.getByLabel('Cargo por cancelación (opcional)').fill('1')
   await page.getByRole('button', { name: 'Cancelar evento' }).click()
@@ -38,7 +42,11 @@ test('C-9: cancelar con error conserva motivo y cargo', async ({ page }) => {
 
 test('C-9: bloquear una fecha ocupada conserva el motivo', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Bloqueo', phone: '6645550103', date: '2027-01-22' })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Bloqueo',
+    phone: '6645550103',
+    date: '2027-01-22',
+  })
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(page.getByText('Apartado vence:')).toBeVisible()
   await page.goto('/calendario?mes=2027-01-01&dia=2027-01-22&bloqueo=1')
@@ -56,9 +64,10 @@ test('C-8: si la red falla, el reintento de Apartar reutiliza la misma clave', a
   await page.route(/\/eventos\//, async (route) => {
     const request = route.request()
     if (request.method() !== 'POST') return route.continue()
-    const key = /idempotencyKey[\s\S]*?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(
-      request.postData() ?? '',
-    )?.[1]
+    const key =
+      /idempotencyKey[\s\S]*?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(
+        request.postData() ?? '',
+      )?.[1]
     if (key) keys.push(key)
     if (abortNext) {
       abortNext = false

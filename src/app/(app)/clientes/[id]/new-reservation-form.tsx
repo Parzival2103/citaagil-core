@@ -40,7 +40,10 @@ export function NewReservationForm({
     )
   }
   return (
-    <form onSubmit={submitWithoutReset(action)} className="grid max-w-md gap-3 border border-border bg-card p-4">
+    <form
+      onSubmit={submitWithoutReset(action)}
+      className="grid max-w-md gap-3 border border-border bg-card p-4"
+    >
       <h2 className="text-sm font-semibold">Nueva reserva</h2>
       <input type="hidden" name="customerId" value={customerId} />
       <label className="grid gap-1">
