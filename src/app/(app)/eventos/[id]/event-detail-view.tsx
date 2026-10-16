@@ -429,6 +429,8 @@ function ChangeSellerForm({
 }
 
 const CANCELLABLE = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED']
+/** §4.3: mismo tramo que `SELLER_CHANGE_STATUSES` en el servicio. No se ofrece fuera de él. */
+const SELLER_CHANGEABLE = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED']
 
 export function EventDetailView({
   event,
@@ -570,18 +572,16 @@ export function EventDetailView({
         {tab === 'documentos' ? <Soon /> : null}
         {tab === 'historial' ? <History rows={history} /> : null}
       </div>
-      {canManage ? (
-        <>
-          <ChangeSellerForm
-            key={event.seller.id}
-            eventId={event.id}
-            sellers={sellers}
-            currentSellerId={event.seller.id}
-          />
-          {CANCELLABLE.includes(event.status) ? (
-            <CancelForm eventId={event.id} maxCharge={(sum > 0n ? sum : 0n).toString()} />
-          ) : null}
-        </>
+      {canManage && SELLER_CHANGEABLE.includes(event.status) ? (
+        <ChangeSellerForm
+          key={event.seller.id}
+          eventId={event.id}
+          sellers={sellers}
+          currentSellerId={event.seller.id}
+        />
+      ) : null}
+      {canManage && CANCELLABLE.includes(event.status) ? (
+        <CancelForm eventId={event.id} maxCharge={(sum > 0n ? sum : 0n).toString()} />
       ) : null}
     </div>
   )

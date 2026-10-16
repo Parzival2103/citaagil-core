@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { NotFoundError, ValidationError } from '@/lib/errors'
+import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { applyBps, parseMoney } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { catalogQueries } from '@/modules/catalog/queries'
@@ -82,7 +82,7 @@ export async function quoteEventLine(
     }
     const event = await tx.event.findUniqueOrThrow({
       where: { id: eventId },
-      include: { lines: true },
+      include: { lines: { where: { removedAt: null } } },
     })
 
     if (resolved.kind === 'DISCOUNT' && ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER') {
@@ -98,6 +98,12 @@ export async function quoteEventLine(
       if (totalDiscount > cap) {
         throw new ValidationError('El descuento excede el máximo permitido para tu rol', 'amount')
       }
+    }
+
+    // §5.6: el total contratado nunca queda negativo, sea quien sea el actor.
+    const activeTotal = event.lines.reduce((sum, l) => sum + l.amount, 0n)
+    if (activeTotal + resolved.amount < 0n) {
+      throw new ValidationError('El total contratado no puede quedar negativo', 'amount')
     }
 
     const line = await tx.eventLine.create({
@@ -151,8 +157,39 @@ export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string)
       throw new ValidationError('El evento ya no admite cambios de precio en este estado')
     }
     const line = await tx.eventLine.findUnique({ where: { id: lineId } })
-    if (!line || line.eventId !== eventId) throw new NotFoundError('Línea')
-    await tx.eventLine.delete({ where: { id: lineId } })
+    if (!line || line.eventId !== eventId || line.removedAt) throw new NotFoundError('Línea')
+    const rest = await tx.eventLine.findMany({
+      where: { eventId, removedAt: null, id: { not: lineId } },
+    })
+    const restTotal = rest.reduce((sum, l) => sum + l.amount, 0n)
+    if (restTotal < 0n) {
+      throw new ValidationError(
+        'Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento',
+        'lineId',
+      )
+    }
+    // D-20: quien no fija importes libres no los quita, ni deja los descuentos sobre su tope.
+    if (!can(ctx, 'event.price.free')) {
+      if (line.kind === 'BASE') {
+        throw new ForbiddenError('Solo un administrador puede quitar una línea de importe libre')
+      }
+      const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+      const positive = rest.filter((l) => l.amount > 0n).reduce((sum, l) => sum + l.amount, 0n)
+      const discounts = rest
+        .filter((l) => l.kind === 'DISCOUNT')
+        .reduce((sum, l) => sum + -l.amount, 0n)
+      if (discounts > applyBps(positive, settings.sellerMaxDiscountBps)) {
+        throw new ValidationError(
+          'Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador',
+          'lineId',
+        )
+      }
+    }
+    // I-10: `EventLine` es histórico; quitar la anula y el contratado solo suma líneas vigentes.
+    await tx.eventLine.update({
+      where: { id: lineId },
+      data: { removedAt: new Date(), removedById: actorId(ctx) },
+    })
     await audit.record(tx, {
       actorId: actorId(ctx),
       actorLabel: actorLabel(ctx),

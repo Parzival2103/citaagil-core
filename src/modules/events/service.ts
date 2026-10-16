@@ -86,8 +86,17 @@ export const eventsService = {
       if (input.sellerId === before.sellerId) {
         throw new ValidationError('Ese vendedor ya tiene asignado el evento', 'sellerId')
       }
-      const seller = await tx.user.findUnique({ where: { id: input.sellerId } })
+      const seller = await tx.user.findUnique({
+        where: { id: input.sellerId },
+        include: {
+          venueAssignments: { where: { venueId: locked.venueId }, select: { venueId: true } },
+        },
+      })
       if (!seller || seller.archivedAt) throw new NotFoundError('Vendedor')
+      // D-05: el responsable tiene que poder abrir el evento (y ver sus comisiones en V3).
+      if (seller.role !== 'OWNER' && seller.venueAssignments.length === 0) {
+        throw new ValidationError('Ese vendedor no tiene asignado el salón del evento', 'sellerId')
+      }
       await tx.event.update({
         where: { id },
         data: { sellerId: seller.id, commissionRateBps: seller.defaultCommissionBps },

@@ -3,6 +3,7 @@ import { ensureQueues, getBoss, QUEUES } from './boss'
 import { recordHeartbeat } from './handlers/heartbeat'
 import { runEventsComplete } from './handlers/events-complete'
 import { runHoldsExpire } from './handlers/holds-expire'
+import { runMaintenanceCleanup } from './handlers/maintenance-cleanup'
 
 export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   const boss = await getBoss()
@@ -21,6 +22,11 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   await boss.schedule(QUEUES.eventsComplete, '0 * * * *', {}, { missed: 'once' })
   await boss.work(QUEUES.eventsComplete, async () => {
     await runEventsComplete()
+  })
+  // 09:15 UTC: madrugada en México todo el año.
+  await boss.schedule(QUEUES.maintenanceCleanup, '15 9 * * *', {}, { missed: 'once' })
+  await boss.work(QUEUES.maintenanceCleanup, async () => {
+    await runMaintenanceCleanup()
   })
   await recordHeartbeat('worker.heartbeat', true, 'arranque')
   logger.info('worker iniciado')

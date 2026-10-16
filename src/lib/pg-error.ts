@@ -17,3 +17,16 @@ export function pgErrorCode(e: unknown): string | undefined {
   }
   return typeof err.code === 'string' ? err.code : undefined
 }
+
+const RETRYABLE_SQLSTATE = new Set(['40P01', '40001'])
+
+/**
+ * §5.4: solo deadlock (`40P01`) y fallo de serialización (`40001`) se reintentan. Prisma reporta
+ * algunos como `P2034` sin SQLSTATE. Los conflictos de negocio (`23P01`, `23505`) nunca.
+ */
+export function isRetryableTxError(e: unknown): boolean {
+  if (RETRYABLE_SQLSTATE.has(pgErrorCode(e) ?? '')) return true
+  if (!e || typeof e !== 'object') return false
+  const err = e as { clientVersion?: unknown; code?: unknown }
+  return 'clientVersion' in err && err.code === 'P2034'
+}

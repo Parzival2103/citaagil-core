@@ -23,7 +23,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const { id } = await params
   const ctx = await requireCtx()
   const canManage = ctx.actor.kind === 'user' && ctx.actor.role !== 'SELLER'
-  const [company, venueList, event, packages, services, sellers] = await Promise.all([
+  const [company, venueList, event, packages, services] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
     eventsQueries.getDetailInScope(ctx, id).catch((error: unknown) => {
@@ -33,12 +33,12 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     }),
     catalogQueries.listPackages(ctx),
     catalogQueries.listServices(ctx),
-    canManage ? eventsQueries.listSellerCandidates(ctx) : Promise.resolve([]),
   ])
   if (!event) notFound()
-  const [history, occupancy] = await Promise.all([
+  const [history, occupancy, sellers] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
+    canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
   ])
   const tz = company.timeZone
 

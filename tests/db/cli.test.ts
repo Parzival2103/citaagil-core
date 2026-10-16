@@ -86,7 +86,7 @@ describe('CLI de operación', () => {
     })
     const r = await verifyRestore()
     expect(r.ok).toBe(true)
-    expect(r.migration).toBe('20261015132200_v2_occupancy_holds')
+    expect(r.migration).toBe('20261016202742_event_lines_removed_at')
     expect(r.counts.user).toBe(1)
     expect(r.problems).toEqual([])
   })

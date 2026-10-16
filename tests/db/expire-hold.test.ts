@@ -62,8 +62,8 @@ describe('expireHoldIfDue', () => {
     await holder.connect()
     await observer.connect()
     try {
-      // El candado de la fila retiene al primer disparo después de registrar su clave; el segundo
-      // queda esperando esa misma clave. Así ambos pasan la comprobación previa sin candado.
+      // Ambos disparos esperan el candado de la fila. El segundo encuentra el evento EXPIRED
+      // y devuelve la respuesta guardada del primero.
       await holder.query('BEGIN')
       await holder.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [event.id])
       const first = expireHoldIfDue(worker, event.id)
@@ -100,5 +100,36 @@ describe('expireHoldIfDue', () => {
     const beat = await prisma.workerHeartbeat.findUniqueOrThrow({ where: { name: 'holds.expire' } })
     expect(beat.lastOk).toBe(true)
     expect(await runHoldsExpire()).toEqual({ checked: 0, expired: 0 })
+  })
+
+  it('un no-op no deja clave: si el apartado vuelve a vencer en la misma fecha, expira (§5.5)', async () => {
+    const venue = await seedVenue()
+    const dueAt = new Date(Date.now() - 60_000)
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: dueAt })
+    const holder = new pg.Client({ connectionString: testDatabaseUrl })
+    const observer = new pg.Client({ connectionString: testDatabaseUrl })
+    await holder.connect()
+    await observer.connect()
+    try {
+      // El disparo pasa la comprobación previa (vencido) y espera el candado; mientras tanto,
+      // alguien lo extiende. Bajo el candado ya no procede.
+      await holder.query('BEGIN')
+      await holder.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [event.id])
+      const pending = expireHoldIfDue(worker, event.id)
+      await waitForLockWait(observer, 1)
+      await holder.query(
+        `UPDATE events SET hold_expires_at = '2099-01-01 00:00:00' WHERE id = $1`,
+        [event.id],
+      )
+      await holder.query('COMMIT')
+      expect(await pending).toEqual({ expired: false })
+    } finally {
+      await holder.end()
+      await observer.end()
+    }
+    expect(await prisma.idempotencyRecord.count()).toBe(0)
+    // Mismo vencimiento que la primera vez → misma clave. Debe expirar, no repetir "no expiró".
+    await prisma.event.update({ where: { id: event.id }, data: { holdExpiresAt: dueAt } })
+    expect(await expireHoldIfDue(worker, event.id)).toEqual({ expired: true })
   })
 })

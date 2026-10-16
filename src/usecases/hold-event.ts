@@ -7,6 +7,7 @@ import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/l
 import { periodFor, slotTimesFor } from '@/modules/scheduling/period'
 import { holdEventSchema, parseInput, type HoldEventInput } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
+import { lockVenue } from '@/modules/venues/lock'
 import { withInlineExpiry } from './inline-expiry'
 
 export type HoldEventResult = { eventId: string; holdExpiresAt: string; start: string; end: string }
@@ -23,6 +24,9 @@ export async function holdEvent(
   const input = parseInput(holdEventSchema, raw)
   return withInlineExpiry(ctx, 'inline:event.hold', () =>
     withTx(async (tx) => {
+      // §5.5: el candado y el alcance van antes de la idempotencia, así la repetición de una clave
+      // vuelve a comprobar que el actor actual puede tocar este evento.
+      const locked = await lockEventInScope(tx, ctx, eventId)
       const { data } = await withIdempotency(
         tx,
         {
@@ -37,8 +41,9 @@ export async function holdEvent(
           },
         },
         async (): Promise<HoldEventResult> => {
-          const locked = await lockEventInScope(tx, ctx, eventId)
           assertStatus(locked, HOLDABLE)
+          // Un archivado concurrente no debe colarse entre leer el salón y ocuparlo.
+          await lockVenue(tx, locked.venueId, 'share')
           const event = await tx.event.findUniqueOrThrow({
             where: { id: eventId },
             include: { venue: true },

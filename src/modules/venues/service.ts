@@ -1,8 +1,9 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
-import { withTx } from '@/lib/db'
-import { NotFoundError, ValidationError } from '@/lib/errors'
+import { withTx, type Tx } from '@/lib/db'
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors'
 import { MAX_ABS_CENTS } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
+import { lockVenue } from './lock'
 import { venueSchema, type VenueInput } from './schemas'
 
 function parse(raw: VenueInput) {
@@ -45,6 +46,22 @@ function venueData(input: ReturnType<typeof parse>) {
   }
 }
 
+/** I-02: un HOLD/CONFIRMED ocupa este salón. Se cuenta con el salón ya bloqueado. */
+async function assertNoLiveReservations(tx: Tx, venueId: string, action: string): Promise<void> {
+  await lockVenue(tx, venueId, 'update')
+  const live = await tx.event.count({
+    where: { venueId, status: { in: ['HOLD', 'CONFIRMED'] } },
+  })
+  if (live > 0) {
+    throw new ConflictError(
+      'VENUE_HAS_RESERVATIONS',
+      `No puedes ${action} este salón: tiene ${live} ${
+        live === 1 ? 'reserva apartada o confirmada' : 'reservas apartadas o confirmadas'
+      }. Reprográmalas a otro salón o cancélalas primero.`,
+    )
+  }
+}
+
 export const venuesService = {
   async create(ctx: Ctx, raw: VenueInput): Promise<{ id: string }> {
     authorize(ctx, 'venue.manage')
@@ -67,8 +84,12 @@ export const venuesService = {
     authorize(ctx, 'venue.manage')
     const input = parse(raw)
     await withTx(async (tx) => {
+      await lockVenue(tx, id, 'update')
       const before = await tx.venue.findUnique({ where: { id } })
       if (!before || before.archivedAt) throw new NotFoundError('Salón')
+      if (input.occupancyMode !== before.occupancyMode) {
+        await assertNoLiveReservations(tx, id, 'cambiar el modo de ocupación de')
+      }
       const depositRuleType =
         input.depositRuleType === undefined ? before.depositRuleType : input.depositRuleType
       const depositRuleValue =
@@ -91,6 +112,7 @@ export const venuesService = {
     await withTx(async (tx) => {
       const v = await tx.venue.findUnique({ where: { id } })
       if (!v) throw new NotFoundError('Salón')
+      await assertNoLiveReservations(tx, id, 'archivar')
       await tx.venue.update({ where: { id }, data: { archivedAt: new Date() } })
       await audit.record(tx, {
         actorId: actorId(ctx),

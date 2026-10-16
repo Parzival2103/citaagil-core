@@ -65,6 +65,7 @@ describe('events service — no monetario', () => {
     await expect(
       eventsService.changeSeller(admin, event.id, { sellerId: other.id, reason: '' }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
+    await prisma.userVenueAssignment.create({ data: { userId: other.id, venueId: venue.id } })
     await eventsService.changeSeller(admin, event.id, {
       sellerId: other.id,
       reason: 'Vendedor original de vacaciones',
@@ -105,6 +106,7 @@ describe('events service — no monetario', () => {
       actor: { kind: 'user', id: 'a2', role: 'ADMIN', name: 'A2' },
       venueIds: ['otro-salon'],
     }
+    await prisma.userVenueAssignment.create({ data: { userId: other.id, venueId: venue.id } })
     for (const status of ['HOLD', 'CONFIRMED'] as const) {
       await prisma.event.update({ where: { id: event.id }, data: { status, sellerId: 's1' } })
       await expect(
@@ -140,6 +142,7 @@ describe('events service — no monetario', () => {
     await holder.connect()
     await observer.connect()
     try {
+      await prisma.userVenueAssignment.create({ data: { userId: other.id, venueId: venue.id } })
       await holder.query('BEGIN')
       await holder.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [event.id])
       let settled = false
@@ -185,6 +188,38 @@ describe('events service — no monetario', () => {
     expect(
       await prisma.auditLog.count({ where: { entityId: event.id, action: 'event.changeSeller' } }),
     ).toBe(0)
+  })
+
+  it('el nuevo vendedor debe tener asignado el salón del evento (D-05)', async () => {
+    const { venue, other, event } = await seedEvent()
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    await expect(
+      eventsService.changeSeller(admin, event.id, { sellerId: other.id, reason: 'Reparto' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'sellerId' })
+    await prisma.userVenueAssignment.create({ data: { userId: other.id, venueId: venue.id } })
+    await eventsService.changeSeller(admin, event.id, { sellerId: other.id, reason: 'Reparto' })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).sellerId).toBe(
+      other.id,
+    )
+  })
+
+  it('un propietario puede quedar como vendedor sin asignación (alcance implícito)', async () => {
+    const { venue, event } = await seedEvent()
+    await prisma.user.create({
+      data: { id: 'p2', name: 'Dueño', email: 'p2@x.test', role: 'OWNER' },
+    })
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    await eventsService.changeSeller(admin, event.id, {
+      sellerId: 'p2',
+      reason: 'Lo atiende el dueño',
+    })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).sellerId).toBe('p2')
   })
 
   it('fuera de alcance recibe Forbidden al editar', async () => {
