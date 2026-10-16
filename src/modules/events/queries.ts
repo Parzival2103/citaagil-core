@@ -97,12 +97,15 @@ export const eventsQueries = {
       throw new ForbiddenError('Este salón está fuera de tu alcance')
     return event
   },
-  /** Candidatos para "cambiar vendedor" (Task 12). Gateado por `event.manage` (P/A), no por
-   * `user.manage` (sería solo P) — administrar usuarios y reasignar un evento son permisos distintos. */
-  async listSellerCandidates(ctx: Ctx) {
-    authorize(ctx, 'event.manage')
+  /** Candidatos para "cambiar vendedor": P/A con alcance sobre el salón; solo quien puede abrir
+   * ese evento (propietarios y asignados), sin revelar usuarios de otros salones (D-05, D-20). */
+  async listSellerCandidates(ctx: Ctx, venueId: string) {
+    authorize(ctx, 'event.manage', venueId)
     return prisma.user.findMany({
-      where: { archivedAt: null },
+      where: {
+        archivedAt: null,
+        OR: [{ role: 'OWNER' }, { venueAssignments: { some: { venueId } } }],
+      },
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     })

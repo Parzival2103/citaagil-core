@@ -127,17 +127,40 @@ describe('events queries', () => {
     })
   })
 
-  it('listSellerCandidates exige event.manage (P/A), no user.manage', async () => {
-    const { venueA } = await seed()
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
-    const admin: Ctx = {
+  it('listSellerCandidates: P/A del salón; solo propietarios y asignados a ese salón (D-05, D-20)', async () => {
+    const { venueA, venueB } = await seed()
+    await prisma.user.create({ data: { id: 'o', name: 'Dueña', email: 'o@x.test', role: 'OWNER' } })
+    await prisma.user.create({
+      data: { id: 'vb', name: 'Solo B', email: 'vb@x.test', role: 'SELLER' },
+    })
+    await prisma.userVenueAssignment.createMany({
+      data: [
+        { userId: 'u1', venueId: venueA.id },
+        { userId: 'vb', venueId: venueB.id },
+      ],
+    })
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    const adminA: Ctx = {
       actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
       venueIds: [venueA.id],
     }
-    const seller: Ctx = { actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' }, venueIds: [] }
-    expect((await eventsQueries.listSellerCandidates(owner)).length).toBeGreaterThan(0)
-    expect((await eventsQueries.listSellerCandidates(admin)).length).toBeGreaterThan(0)
-    await expect(eventsQueries.listSellerCandidates(seller)).rejects.toMatchObject({
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
+      venueIds: [venueA.id],
+    }
+    expect(
+      (await eventsQueries.listSellerCandidates(owner, venueA.id)).map((u) => u.id).sort(),
+    ).toEqual(['o', 'u1'])
+    expect(
+      (await eventsQueries.listSellerCandidates(adminA, venueA.id)).map((u) => u.id).sort(),
+    ).toEqual(['o', 'u1'])
+    await expect(eventsQueries.listSellerCandidates(adminA, venueB.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await expect(eventsQueries.listSellerCandidates(seller, venueA.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
   })
