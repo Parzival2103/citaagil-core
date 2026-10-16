@@ -6,6 +6,7 @@ import {
   daysInMonth,
   formatLongDate,
   formatMonthTitle,
+  formatShortDate,
   mondayOffset,
   monthNameOf,
   weekdayOf,
@@ -14,15 +15,15 @@ import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '
 import { AppShell } from '@/components/shell/app-shell'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
-import { MonthGrid, type MonthDay, type MonthDot } from '@/components/calendar/month-grid'
+import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
 import { eventsQueries } from '@/modules/events/queries'
+import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import {
   CALENDAR_ORDER,
   CALENDAR_PAINT,
   calendarKindOf,
   daySummary,
-  type CalendarKind,
 } from '@/modules/scheduling/status-paint'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -105,8 +106,19 @@ export default async function CalendarioPage({
   const dayBlocks = dia
     ? await schedulingQueries.listBlocks(ctx, venue, dia, addLocalDays(dia, 1), company.timeZone)
     : []
+  const dayOccupancies = dia
+    ? await schedulingQueries.listEventOccupancies(
+        ctx,
+        venue,
+        dia,
+        addLocalDays(dia, 1),
+        company.timeZone,
+      )
+    : []
+  // Eventos de otra fecha cuya ocupación (cruce de medianoche o buffer) cae en este día (C-6).
+  const spillover = dayOccupancies.filter((o) => !dayEvents.some((e) => e.eventId === o.eventId))
   // "Libre" = sin interés ni ocupación real. Un día con solo un bloqueo abre la hoja de día.
-  const dayIsFree = dayEvents.length === 0 && dayBlocks.length === 0
+  const dayIsFree = dayEvents.length === 0 && spillover.length === 0 && dayBlocks.length === 0
   const showBlockForm = bloqueo && Boolean(dia)
   const showReservation = !showBlockForm && (reserva || (Boolean(dia) && dayIsFree))
   const showDetail = !showBlockForm && !showReservation && Boolean(dia)
@@ -145,19 +157,34 @@ export default async function CalendarioPage({
         closeHref={closeHref}
         reserveHref={reserveHref}
         blockHref={blockHref}
-        events={dayEvents.flatMap((e) => {
-          const kind = calendarKindOf(e.status)
-          return kind
-            ? [
-                {
-                  id: e.eventId,
-                  href: `/eventos/${e.eventId}`,
-                  title: e.customerName,
-                  detail: `${CALENDAR_PAINT[kind].label} · ${e.venueName}`,
-                },
-              ]
-            : []
-        })}
+        events={[
+          ...dayEvents.flatMap((e) => {
+            const kind = calendarKindOf(e.status)
+            return kind
+              ? [
+                  {
+                    id: e.eventId,
+                    href: `/eventos/${e.eventId}`,
+                    title: e.customerName,
+                    detail: `${CALENDAR_PAINT[kind].label} · ${e.venueName}`,
+                  },
+                ]
+              : []
+          }),
+          ...spillover.flatMap((o) => {
+            const kind = calendarKindOf(o.status)
+            return kind
+              ? [
+                  {
+                    id: o.eventId,
+                    href: `/eventos/${o.eventId}`,
+                    title: o.customerName,
+                    detail: `${CALENDAR_PAINT[kind].label} · ${o.venueName} · evento del ${formatShortDate(o.eventDate)}`,
+                  },
+                ]
+              : []
+          }),
+        ]}
         blocks={dayBlocks.map((b) => ({
           id: b.id,
           title: b.reason ?? 'Bloqueo',
@@ -177,57 +204,36 @@ export default async function CalendarioPage({
     ) : null
 
   if (vista === 'mes') {
-    const [monthMarkers, monthBlocks] = await Promise.all([
+    const monthEnd = nextMonthStartOf(monthStart)
+    const [monthMarkers, monthOccupancies, monthBlocks] = await Promise.all([
       eventsQueries.listByMonth(ctx, venue, monthStart),
-      schedulingQueries.listBlocks(
-        ctx,
-        venue,
-        monthStart,
-        nextMonthStartOf(monthStart),
-        company.timeZone,
-      ),
+      schedulingQueries.listEventOccupancies(ctx, venue, monthStart, monthEnd, company.timeZone),
+      schedulingQueries.listBlocks(ctx, venue, monthStart, monthEnd, company.timeZone),
     ])
-    const byDate = new Map<string, { kinds: CalendarKind[]; dots: MonthDot[] }>()
-    const slotOf = (date: string) => {
-      const existing = byDate.get(date)
-      if (existing) return existing
-      const created = { kinds: [] as CalendarKind[], dots: [] as MonthDot[] }
-      byDate.set(date, created)
-      return created
-    }
-    for (const marker of monthMarkers) {
-      const kind = calendarKindOf(marker.status)
-      if (!kind) continue
-      const slot = slotOf(marker.eventDate)
-      slot.kinds.push(kind)
-      slot.dots.push({ id: marker.eventId, className: CALENDAR_PAINT[kind].dot })
-    }
-    for (const block of monthBlocks) {
-      for (const date of block.dates) {
-        const slot = slotOf(date)
-        slot.kinds.push('bloqueo')
-        slot.dots.push({ id: `${block.id}:${date}`, className: CALENDAR_PAINT.bloqueo.dot })
-      }
-    }
+    const marks = buildDayMarks({
+      events: monthMarkers,
+      occupancies: monthOccupancies,
+      blocks: monthBlocks,
+    })
 
     const monthName = monthNameOf(monthStart)
     const total = daysInMonth(monthStart)
     const days: MonthDay[] = []
     for (let d = 1; d <= total; d++) {
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
-      const onDate = byDate.get(iso) ?? { kinds: [], dots: [] }
+      const onDate = marks.get(iso) ?? []
       days.push({
         iso,
         day: d,
         href: withQuery(PATH, {
           ...viewQuery,
           dia: iso,
-          reserva: onDate.kinds.length === 0 ? '1' : undefined,
+          reserva: onDate.length === 0 ? '1' : undefined,
         }),
-        ariaLabel: `${d} de ${monthName}, ${daySummary(onDate.kinds)}`,
+        ariaLabel: `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
         today: iso === today,
         selected: iso === dia,
-        dots: onDate.dots,
+        dots: onDate.map((m) => ({ id: m.id, className: CALENDAR_PAINT[m.kind].dot })),
       })
     }
 

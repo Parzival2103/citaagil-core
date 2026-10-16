@@ -128,6 +128,46 @@ describe('scheduling: occupancies', () => {
     ).toEqual([])
   })
 
+  it('listEventOccupancies: fechas que toca la ocupación de un evento (buffer al día siguiente) y alcance', async () => {
+    const a = await seedVenue({ name: 'A', bufferAfterMin: 120 })
+    const b = await seedVenue({ name: 'B' })
+    const held = await seedHeldEvent(a.id, { eventDate: '2030-03-16', holdExpiresAt: inOneHour() })
+    const rows = await schedulingQueries.listEventOccupancies(
+      owner,
+      'todos',
+      '2030-03-01',
+      '2030-04-01',
+      TZ,
+    )
+    expect(rows).toEqual([
+      {
+        eventId: held.id,
+        status: 'HOLD',
+        customerName: expect.any(String),
+        venueName: 'A',
+        eventDate: '2030-03-16',
+        dates: ['2030-03-16', '2030-03-17'],
+      },
+    ])
+    const nextDay = await schedulingQueries.listEventOccupancies(
+      owner,
+      'todos',
+      '2030-03-17',
+      '2030-03-18',
+      TZ,
+    )
+    expect(nextDay.map((r) => r.dates)).toEqual([['2030-03-17']])
+    expect(
+      await schedulingQueries.listEventOccupancies(
+        sellerOf(b.id),
+        'todos',
+        '2030-03-01',
+        '2030-04-01',
+        TZ,
+      ),
+    ).toEqual([])
+  })
+
   it('getEventOccupancy: periodo con ocupación, null sin ella, Forbidden fuera de alcance', async () => {
     const a = await seedVenue({ name: 'A' })
     const b = await seedVenue({ name: 'B' })
