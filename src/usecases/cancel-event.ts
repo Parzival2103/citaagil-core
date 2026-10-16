@@ -36,6 +36,8 @@ export async function cancelEvent(
   const input = parseInput(cancelEventSchema, raw)
   const charge = parseCharge(input.cancellationCharge)
   return withTx(async (tx) => {
+    // §5.5: candado y alcance antes de la idempotencia (la repetición se re-autoriza).
+    const locked = await lockEventInScope(tx, ctx, eventId)
     const { data } = await withIdempotency(
       tx,
       {
@@ -45,7 +47,6 @@ export async function cancelEvent(
         request: { eventId, reason: input.reason, cancellationCharge: charge },
       },
       async (): Promise<CancelEventResult> => {
-        const locked = await lockEventInScope(tx, ctx, eventId)
         assertStatus(locked, CANCELLABLE)
         const sum = await tx.eventLine.aggregate({ where: { eventId }, _sum: { amount: true } })
         const contracted = sum._sum.amount ?? 0n

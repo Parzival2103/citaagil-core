@@ -23,6 +23,9 @@ export async function holdEvent(
   const input = parseInput(holdEventSchema, raw)
   return withInlineExpiry(ctx, 'inline:event.hold', () =>
     withTx(async (tx) => {
+      // §5.5: el candado y el alcance van antes de la idempotencia, así la repetición de una clave
+      // vuelve a comprobar que el actor actual puede tocar este evento.
+      const locked = await lockEventInScope(tx, ctx, eventId)
       const { data } = await withIdempotency(
         tx,
         {
@@ -37,7 +40,6 @@ export async function holdEvent(
           },
         },
         async (): Promise<HoldEventResult> => {
-          const locked = await lockEventInScope(tx, ctx, eventId)
           assertStatus(locked, HOLDABLE)
           const event = await tx.event.findUniqueOrThrow({
             where: { id: eventId },

@@ -2,7 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
-import { lockEvent } from '@/modules/events/lock'
+import { lockEvent, stateChanged } from '@/modules/events/lock'
 import { schedulingService } from '@/modules/scheduling/service'
 
 export type ExpireHoldResult = { expired: boolean }
@@ -23,33 +23,39 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
     return { expired: false }
   }
   const dueAt = head.holdExpiresAt
-  const { data } = await withTx((tx) =>
-    withIdempotency(
+  const key = `hold-expire:${eventId}:${dueAt.toISOString()}`
+  return withTx(async (tx) => {
+    await lockEvent(tx, eventId)
+    const current = await tx.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: { status: true, holdExpiresAt: true },
+    })
+    // Bajo el candado: si alguien lo confirmó, canceló, extendió o ya lo expiró, no se toca. Un
+    // "no hice nada" no se guarda: con la misma clave se repetiría aunque el apartado vuelva a ser
+    // expirable con ese mismo vencimiento. Si otro disparo ya lo expiró, se devuelve su respuesta.
+    if (current.status !== 'HOLD' || current.holdExpiresAt?.getTime() !== dueAt.getTime()) {
+      const previous = await tx.idempotencyRecord.findUnique({
+        where: { scope_key: { scope: 'event.hold', key } },
+      })
+      return (previous?.responseJson as ExpireHoldResult | null) ?? { expired: false }
+    }
+    // D-14: V3 añade aquí "si existe algún Payment POSTED → return { expired: false }", también
+    // sin registro. En V2 no existe Payment.
+    const { data } = await withIdempotency(
       tx,
       {
         scope: 'event.hold',
-        key: `hold-expire:${eventId}:${dueAt.toISOString()}`,
+        key,
         actorId: actorId(ctx),
         request: { eventId, holdExpiresAt: dueAt.toISOString() },
       },
       async (): Promise<ExpireHoldResult> => {
-        await lockEvent(tx, eventId)
-        const current = await tx.event.findUniqueOrThrow({
-          where: { id: eventId },
-          select: { status: true, holdExpiresAt: true },
-        })
-        // Bajo el candado: si alguien lo confirmó, canceló o extendió mientras tanto, no se toca.
-        if (current.status !== 'HOLD' || current.holdExpiresAt?.getTime() !== dueAt.getTime()) {
-          return { expired: false }
-        }
-        // D-14: V3 añade aquí "y no existe ningún Payment POSTED". En V2 no existe Payment, así
-        // que la condición es vacuamente cierta.
         await schedulingService.deleteEventOccupancy(tx, eventId)
         const updated = await tx.event.updateMany({
           where: { id: eventId, status: 'HOLD' },
           data: { status: 'EXPIRED', expiredAt: now },
         })
-        if (updated.count !== 1) return { expired: false }
+        if (updated.count !== 1) throw stateChanged()
         await audit.record(tx, {
           actorId: actorId(ctx),
           actorLabel: actorLabel(ctx),
@@ -61,7 +67,7 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
         })
         return { expired: true }
       },
-    ),
-  )
-  return data
+    )
+    return data
+  })
 }

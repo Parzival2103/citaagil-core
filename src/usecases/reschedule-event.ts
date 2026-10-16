@@ -35,6 +35,8 @@ export async function rescheduleEvent(
     'inline:event.reschedule',
     () =>
       withTx(async (tx) => {
+        // §5.5: candado y alcance antes de la idempotencia (la repetición se re-autoriza).
+        const locked = await lockEventInScope(tx, ctx, eventId)
         const { data } = await withIdempotency(
           tx,
           {
@@ -51,7 +53,6 @@ export async function rescheduleEvent(
             },
           },
           async (): Promise<RescheduleEventResult> => {
-            const locked = await lockEventInScope(tx, ctx, eventId)
             assertStatus(locked, ['HOLD', 'CONFIRMED'])
             const before = await tx.event.findUniqueOrThrow({
               where: { id: eventId },
