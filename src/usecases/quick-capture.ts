@@ -1,4 +1,4 @@
-import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
@@ -26,8 +26,9 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
     const venues = await venuesQueries.listForCtx(ctx)
     if (venues.length !== 1) throw new ValidationError('Elige un salón', 'venueId')
     venueId = venues[0]!.id
-  } else if (!inScope(ctx, venueId)) {
-    throw new ForbiddenError('Este salón está fuera de tu alcance')
+  } else {
+    // NotFound si no existe o está archivado; Forbidden fuera de alcance.
+    await venuesQueries.getInScope(ctx, venueId)
   }
 
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()

@@ -7,6 +7,7 @@ import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/l
 import { periodFor, slotTimesFor } from '@/modules/scheduling/period'
 import { holdEventSchema, parseInput, type HoldEventInput } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
+import { lockVenue } from '@/modules/venues/lock'
 import { withInlineExpiry } from './inline-expiry'
 
 export type HoldEventResult = { eventId: string; holdExpiresAt: string; start: string; end: string }
@@ -41,6 +42,8 @@ export async function holdEvent(
         },
         async (): Promise<HoldEventResult> => {
           assertStatus(locked, HOLDABLE)
+          // Un archivado concurrente no debe colarse entre leer el salón y ocuparlo.
+          await lockVenue(tx, locked.venueId, 'share')
           const event = await tx.event.findUniqueOrThrow({
             where: { id: eventId },
             include: { venue: true },

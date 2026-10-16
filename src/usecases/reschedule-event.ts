@@ -11,6 +11,7 @@ import {
   type RescheduleEventInput,
 } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
+import { lockVenue } from '@/modules/venues/lock'
 import { withInlineExpiry } from './inline-expiry'
 
 export type RescheduleEventResult = {
@@ -75,6 +76,7 @@ export async function rescheduleEvent(
             ) {
               throw new ConflictError('HOLD_EXPIRED', 'El apartado venció; extiéndelo primero')
             }
+            await lockVenue(tx, input.venueId, 'share')
             const venue = await tx.venue.findUnique({ where: { id: input.venueId } })
             if (!venue || venue.archivedAt) throw new NotFoundError('Salón')
             const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })

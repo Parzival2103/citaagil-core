@@ -129,4 +129,19 @@ describe('quickCapture', () => {
     expect(event.customerId).toBe(chosen.id)
     expect(event.eventDate).toBe('2026-11-28')
   })
+
+  it('un salón archivado o inexistente no recibe borradores', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Viejo', archivedAt: new Date() } })
+    await prisma.venue.create({ data: { name: 'Activo' } })
+    await prisma.user.create({ data: { id: 'o', name: 'Dueña', email: 'o@x.test', role: 'OWNER' } })
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'Dueña' }, venueIds: 'ALL' }
+    const input = { newCustomer: { name: 'Ana Ruiz', phone: '6649998877' }, interestDate: '2030-05-10' }
+    await expect(quickCapture(owner, { ...input, venueId: venue.id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    await expect(quickCapture(owner, { ...input, venueId: 'no-existe' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    expect(await prisma.event.count()).toBe(0)
+  })
 })
