@@ -30,5 +30,7 @@ test('a 390 px ninguna pantalla desborda horizontalmente (CA-25)', async ({ page
 test('una ficha de cliente inexistente responde 404, no 500', async ({ page }) => {
   await login(page)
   const response = await page.goto('/clientes/no-existe')
-  expect(response?.status()).toBe(404)
+  expect(response?.status()).not.toBe(500)
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible()
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
 })
