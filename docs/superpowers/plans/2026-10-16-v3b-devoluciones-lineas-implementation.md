@@ -16,7 +16,7 @@
 - Interfaces de V3a que este plan consume tal cual: `collected`, `balanceOf`, `contracted`, `minDeposit`, `depositRuleFor`, `indicators`, `isExpirable` (`balance.ts`); `paymentAvailability`, `assertCanRegisterPayment`, `resolveEffectiveDate` (`movements.ts`); `accrualFor`, `reversalOf`, `consumedBase`, `isOverBase`, `EntryDraft` (`entries.ts`); `paymentsService.{insert,collectedFor,reverse}`; `commissionsService.{consumedBase,insert,findAccrual}`; `paymentsQueries.{forEvent,collectedByEvents}`; `toPaymentDraft`, `paymentInputSchema`; `useSubmit`, `FormError`, `fieldClass`, `primaryButton` (exportados de `scheduling-actions.tsx`); `PaymentsTab`, `MoneyView`, `PaymentView`, `AvailabilityView`; `PaymentFields`; `latestMigrationName`; helpers e2e `createDraftAndOpen`, `addFreeLine`.
 - Dinero en `bigint` centavos; cadenas en props de cliente; `applyBps` half-up. Tiempo solo en `src/lib/time`, zona del evento.
 - Permisos: `refund.manage` (A+) para devolver y anular devoluciones; `event.manage` para cambiar líneas con motivo; `commission.manage` para ver `comisionSobreBase`. Nada nuevo en `src/lib/authz.ts`.
-- Idempotencia: scopes `refund.register` y `refund.void` (§5.5), después del candado.
+- Idempotencia: scopes `refund.register`, `refund.void`, `event.line.add` y `event.line.remove` (§5.5), después del candado.
 - Módulos: `payments` no importa `commissions` (dirección `commissions → payments → events → scheduling`); los casos de uso coordinan.
 - **Una migración** (Task 1). No editar migraciones aplicadas.
 - UI: español, tokens semánticos, `min-h-11`, etiquetas además de color, nunca éxito antes de la respuesta del servidor, confirmación con resumen en acciones irreversibles (anular devolución). Ningún texto nuevo dice "turno".
@@ -41,11 +41,11 @@
 | `src/modules/commissions/service.ts`, `src/modules/commissions/queries.ts` | `refundAdjBase`, `findBySource`; `forEvent` (base consumida, sobre base) |
 | `src/usecases/register-refund.ts`, `void-refund.ts` | Casos de uso nuevos |
 | `src/usecases/reverse-payment.ts` | `PAYMENT_HAS_REFUNDS` |
-| `src/usecases/quote-event-line.ts`, `src/modules/events/service.ts` | Líneas y datos según §4.3 |
+| `src/usecases/quote-event-line.ts`, `src/modules/events/service.ts` | Líneas y datos según §4.3; agregar y quitar líneas idempotentes; precio de catálogo leído bajo candado (`FOR SHARE`) |
 | `src/app/(app)/eventos/[id]/{payments-tab.tsx,actions.ts,page.tsx,event-detail-view.tsx}` | Devolver, anular devolución, sobre base, Precio y Datos por estado |
 | `src/app/(app)/clientes/[id]/page.tsx` | Pestaña Pagos del cliente |
 
-Orden obligatorio: Tasks 1 → 12 en secuencia.
+Orden obligatorio: Tasks 1 → 13 en secuencia.
 
 ---
 
@@ -1478,7 +1478,315 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 7: Datos no monetarios en `HOLD`/`CONFIRMED` sin mover la fecha
+### Task 7: Agregar y quitar líneas idempotentes; precio de catálogo bajo candado
+
+**Req/CA:** I-11 (toda mutación con efecto monetario usa `IdempotencyRecord`; una línea cambia el contratado, que decide el anticipo y la confirmación), §5.5 (la clave la genera el formulario; la repetición devuelve la respuesta guardada después del candado y de re-autorizar), §5.4 (orden de candados: `events` → filas hijas; aquí la fila del catálogo en `FOR SHARE`), I-06 y D-20 (V cotiza a precio vigente del catálogo). Hallazgos de la revisión del 2026-10-16: (Alta) un reintento de "Agregar línea" duplica la línea; (Media) el precio de catálogo se lee antes de la transacción, así que un cambio de precio concurrente puede quedar fuera.
+
+**Files:**
+- Modify: `src/usecases/quote-event-line.ts`
+- Test: `tests/db/line-idempotency.test.ts` (nueva)
+
+**Interfaces:**
+- Consumes: `withIdempotency`, `idempotencyKeySchema`, `parseInput` (`src/modules/scheduling/schemas.ts`), `assertLineChange` (Task 6).
+- Produces:
+  - `type LineChangeOpts = { reason?: string; idempotencyKey?: string }`
+  - `quoteEventLine(ctx, eventId, raw: AddLineInput, opts?: LineChangeOpts): Promise<{ lineId: string }>` — scope `event.line.add`
+  - `removeEventLine(ctx, eventId, lineId, opts?: LineChangeOpts): Promise<{ lineId: string }>` — scope `event.line.remove` (antes devolvía `void`)
+  - `idempotencyKey` ausente = llamada interna (pruebas, otros casos de uso) sin registro; si viene, debe ser UUID (`VALIDATION`, campo `idempotencyKey`). Las Server Actions **siempre** envían la clave del formulario (Task 11).
+  - Paquete o servicio archivado o inexistente → `NotFoundError('Paquete' | 'Servicio')`, leído dentro de la transacción.
+
+- [ ] **Step 1: Escribir las pruebas que fallan**
+
+Crea `tests/db/line-idempotency.test.ts`:
+
+```ts
+import { randomUUID } from 'node:crypto'
+import pg from 'pg'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { prisma } from '@/lib/db'
+import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
+import { testDatabaseUrl } from '../helpers/db'
+import { auditOf, owner, resetScheduling, seedEvent, seedVenue } from '../helpers/scheduling-seed'
+import { waitForLockWait } from '../helpers/sync'
+
+async function draftWithPackage() {
+  const venue = await seedVenue()
+  const event = await seedEvent(venue.id)
+  const pkg = await prisma.package.create({ data: { name: 'Paquete boda', price: 1_000_000n } })
+  return { event, pkg }
+}
+
+describe('líneas idempotentes (I-11, §5.5)', () => {
+  beforeEach(resetScheduling)
+
+  it('agregar con la misma clave y datos → una línea y la misma respuesta; datos distintos → IDEMPOTENCY_MISMATCH', async () => {
+    const { event, pkg } = await draftWithPackage()
+    const idempotencyKey = randomUUID()
+    const line = { kind: 'PACKAGE' as const, sourceId: pkg.id, quantity: 1 }
+    const first = await quoteEventLine(owner, event.id, line, { idempotencyKey })
+    expect(await quoteEventLine(owner, event.id, line, { idempotencyKey })).toEqual(first)
+    expect(await prisma.eventLine.count({ where: { eventId: event.id, removedAt: null } })).toBe(1)
+    await expect(quoteEventLine(owner, event.id, { ...line, quantity: 2 }, { idempotencyKey })).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_MISMATCH',
+    })
+    expect((await auditOf(event.id)).filter((a) => a.action === 'event.addLine')).toHaveLength(1)
+  })
+
+  it('quitar con la misma clave repite el éxito; sin clave, el segundo intento no encuentra la línea', async () => {
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id, { status: 'QUOTED' })
+    const line = await prisma.eventLine.create({
+      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 500_000n, amount: 500_000n },
+    })
+    const idempotencyKey = randomUUID()
+    const first = await removeEventLine(owner, event.id, line.id, { idempotencyKey })
+    expect(first).toEqual({ lineId: line.id })
+    expect(await removeEventLine(owner, event.id, line.id, { idempotencyKey })).toEqual(first)
+    expect((await auditOf(event.id)).filter((a) => a.action === 'event.removeLine')).toHaveLength(1)
+    await expect(removeEventLine(owner, event.id, line.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('una clave que no es UUID se rechaza sin efectos', async () => {
+    const { event, pkg } = await draftWithPackage()
+    await expect(
+      quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 }, { idempotencyKey: '' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'idempotencyKey' })
+    expect(await prisma.eventLine.count()).toBe(0)
+  })
+})
+
+describe('precio de catálogo bajo candado (I-06, D-20)', () => {
+  beforeEach(resetScheduling)
+
+  it('un cambio de precio en curso se espera y la línea toma el precio vigente al confirmar', async () => {
+    const { event, pkg } = await draftWithPackage()
+    const holder = new pg.Client({ connectionString: testDatabaseUrl })
+    const observer = new pg.Client({ connectionString: testDatabaseUrl })
+    await holder.connect()
+    await observer.connect()
+    try {
+      await holder.query('BEGIN')
+      await holder.query('UPDATE packages SET price = 1200000 WHERE id = $1', [pkg.id])
+      const pending = quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+      await waitForLockWait(observer, 1)
+      await holder.query('COMMIT')
+      const { lineId } = await pending
+      expect((await prisma.eventLine.findUniqueOrThrow({ where: { id: lineId } })).amount).toBe(1_200_000n)
+    } finally {
+      await holder.end()
+      await observer.end()
+    }
+  })
+
+  it('un paquete archivado no se cotiza', async () => {
+    const { event, pkg } = await draftWithPackage()
+    await prisma.package.update({ where: { id: pkg.id }, data: { archivedAt: new Date() } })
+    await expect(quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+})
+```
+
+- [ ] **Step 2: Ejecutar y comprobar que fallan**
+
+Run: `pnpm vitest run --project db tests/db/line-idempotency.test.ts`
+Expected: FAIL — la repetición crea una segunda línea; quitar devuelve `undefined` y la repetición `NOT_FOUND`; la clave vacía se ignora; la prueba del precio no encuentra espera (`timeout esperando 1 transacción(es) bloqueada(s)`), porque hoy el precio se lee fuera de la transacción.
+
+- [ ] **Step 3: Precio de catálogo dentro de la transacción**
+
+En `src/usecases/quote-event-line.ts`:
+
+1. Imports: añade `withIdempotency` (`@/lib/idempotency`) e `idempotencyKeySchema`, `parseInput` al import de `@/modules/scheduling/schemas`; quita `catalogQueries` (ya no se usa).
+2. Reemplaza `resolveLine` completa por estas tres funciones:
+
+```ts
+/** Permisos por tipo de línea, antes de abrir la transacción (D-20). */
+function authorizeLineKind(ctx: Ctx, kind: ParsedAddLine['kind']): void {
+  authorize(ctx, kind === 'BASE' ? 'event.price.free' : 'event.price.catalog')
+}
+
+/**
+ * Precio vigente del catálogo bajo `FOR SHARE` (I-06, D-20): un cambio de precio en curso se espera
+ * y la línea toma el precio con que ese cambio quede. Orden: `events` (ya bloqueado) → catálogo.
+ */
+async function catalogItem(
+  tx: Tx,
+  kind: 'PACKAGE' | 'SERVICE',
+  id: string,
+): Promise<{ id: string; name: string; price: bigint }> {
+  const rows =
+    kind === 'PACKAGE'
+      ? await tx.$queryRaw<{ id: string; name: string; price: bigint; archived_at: Date | null }[]>`
+          SELECT id, name, price, archived_at FROM packages WHERE id = ${id} FOR SHARE`
+      : await tx.$queryRaw<{ id: string; name: string; price: bigint; archived_at: Date | null }[]>`
+          SELECT id, name, price, archived_at FROM services WHERE id = ${id} FOR SHARE`
+  const row = rows[0]
+  if (!row || row.archived_at) throw new NotFoundError(kind === 'PACKAGE' ? 'Paquete' : 'Servicio')
+  return { id: row.id, name: row.name, price: row.price }
+}
+
+async function resolveLine(tx: Tx, input: ParsedAddLine) {
+  if (input.kind === 'PACKAGE' || input.kind === 'SERVICE') {
+    const item = await catalogItem(tx, input.kind, input.sourceId)
+    return {
+      kind: input.kind,
+      description: item.name,
+      quantity: input.quantity,
+      unitAmount: item.price,
+      amount: item.price * BigInt(input.quantity),
+      sourceId: item.id,
+    }
+  }
+  if (input.kind === 'BASE') {
+    const unitAmount = parseMoney(input.unitAmount)
+    return {
+      kind: 'BASE' as const,
+      description: input.description,
+      quantity: input.quantity,
+      unitAmount,
+      amount: unitAmount * BigInt(input.quantity),
+      sourceId: null,
+    }
+  }
+  const amount = parseMoney(input.amount, { allowNegative: true })
+  if (amount >= 0n) throw new ValidationError('El descuento debe ser negativo', 'amount')
+  return {
+    kind: 'DISCOUNT' as const,
+    description: input.description,
+    quantity: 1,
+    unitAmount: amount,
+    amount,
+    sourceId: null,
+  }
+}
+
+/** `undefined` = llamada interna sin registro; cualquier otra cadena debe ser un UUID (§5.5). */
+function parseLineKey(key: string | undefined): string | undefined {
+  if (key === undefined) return undefined
+  return parseInput(z.object({ idempotencyKey: idempotencyKeySchema }), { idempotencyKey: key })
+    .idempotencyKey
+}
+```
+
+3. Cambia `type LineChangeOpts = { reason?: string }` (Task 6) por `type LineChangeOpts = { reason?: string; idempotencyKey?: string }` y expórtalo.
+
+- [ ] **Step 4: `quoteEventLine` idempotente**
+
+Reestructura `quoteEventLine` así (el cuerpo de reglas de la Task 6 queda igual dentro de `run`):
+
+```ts
+export async function quoteEventLine(
+  ctx: Ctx,
+  eventId: string,
+  raw: AddLineInput,
+  opts: LineChangeOpts = {},
+): Promise<{ lineId: string }> {
+  const parsed = addLineSchema.safeParse(raw)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    throw new ValidationError(issue?.message ?? 'Datos inválidos', String(issue?.path[0] ?? ''))
+  }
+  const input = parsed.data
+  authorizeLineKind(ctx, input.kind)
+  const key = parseLineKey(opts.idempotencyKey)
+
+  return withTx(async (tx) => {
+    // §5.4 / §5.5: candado y alcance antes de la idempotencia (la repetición se re-autoriza).
+    const locked = await lockEventInScope(tx, ctx, eventId)
+    const run = async (): Promise<{ lineId: string }> => {
+      const reason = await assertLineChange(tx, ctx, locked, opts)
+      const resolved = await resolveLine(tx, input)
+      const event = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
+        include: { lines: { where: { removedAt: null } } },
+      })
+      // … aquí, sin cambios: tope de descuento de V, contratado ≥ 0 (§5.6), `tx.eventLine.create`,
+      // DRAFT → QUOTED condicional con la etapa Cotizado, y la auditoría `event.addLine` con `reason` …
+      return { lineId: line.id }
+    }
+    if (!key) return run()
+    const { data } = await withIdempotency(
+      tx,
+      {
+        scope: 'event.line.add',
+        key,
+        actorId: actorId(ctx),
+        request: { eventId, line: input, reason: opts.reason ?? null },
+      },
+      run,
+    )
+    return data
+  })
+}
+```
+
+El bloque marcado "sin cambios" es exactamente el código que ya está en la función tras la Task 6, desde la comprobación `if (resolved.kind === 'DISCOUNT' && … role === 'SELLER')` hasta la auditoría; muévelo dentro de `run` sin editarlo.
+
+- [ ] **Step 5: `removeEventLine` idempotente**
+
+Reestructura `removeEventLine` igual:
+
+```ts
+export async function removeEventLine(
+  ctx: Ctx,
+  eventId: string,
+  lineId: string,
+  opts: LineChangeOpts = {},
+): Promise<{ lineId: string }> {
+  authorize(ctx, 'event.price.catalog')
+  const key = parseLineKey(opts.idempotencyKey)
+  return withTx(async (tx) => {
+    const locked = await lockEventInScope(tx, ctx, eventId)
+    const run = async (): Promise<{ lineId: string }> => {
+      const reason = await assertLineChange(tx, ctx, locked, opts)
+      // … aquí, sin cambios: lectura de la línea (NotFound si no es vigente), contratado restante ≥ 0,
+      // reglas de V (sin importe libre, descuentos dentro del tope), anulación con `removedAt` y la
+      // auditoría `event.removeLine` con `reason` …
+      return { lineId }
+    }
+    if (!key) return run()
+    const { data } = await withIdempotency(
+      tx,
+      {
+        scope: 'event.line.remove',
+        key,
+        actorId: actorId(ctx),
+        request: { eventId, lineId, reason: opts.reason ?? null },
+      },
+      run,
+    )
+    return data
+  })
+}
+```
+
+Igual que arriba: el bloque "sin cambios" es el cuerpo actual de la función tras la Task 6, movido dentro de `run`.
+
+Run: `grep -n "catalogQueries\|withIdempotency" src/usecases/quote-event-line.ts`
+Expected: sin `catalogQueries`; `withIdempotency` aparece dos veces (agregar y quitar).
+
+- [ ] **Step 6: Ejecutar y comprobar que pasan**
+
+Run: `pnpm vitest run --project db tests/db/line-idempotency.test.ts tests/db/quote-event-line.test.ts tests/db/line-changes.test.ts tests/db/ca12-commissions.test.ts tests/db/v1-mutations-lock.test.ts tests/db/catalog.test.ts tests/db/ca1-isolation.test.ts`
+Expected: PASS. Los casos existentes llaman sin clave (llamada interna) y conservan sus errores; si alguno comparaba el resultado de `removeEventLine` con `undefined`, ahora es `{ lineId }`.
+
+- [ ] **Step 7: typecheck, lint y commit**
+
+Run: `pnpm typecheck && pnpm lint`
+
+(`src/app/(app)/eventos/[id]/actions.ts` sigue compilando: llama sin clave hasta la Task 11, que la añade.)
+
+```bash
+git add src/usecases/quote-event-line.ts tests/db/line-idempotency.test.ts
+git commit -m "fix(events): agregar y quitar líneas idempotentes; precio de catálogo bajo candado (I-11)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 8: Datos no monetarios en `HOLD`/`CONFIRMED` sin mover la fecha
 
 **Req/CA:** §4.3 ("Evento: editar datos no monetarios"), I-02b (la fecha solo cambia con Reprogramar cuando hay ocupación); alcance V3 "Casos de uso — V3b".
 
@@ -1571,7 +1879,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 8: Devoluciones en el Detalle y pagos del cliente (consultas)
+### Task 9: Devoluciones en el Detalle y pagos del cliente (consultas)
 
 **Req/CA:** §3.4, §7.2 (ficha del cliente: Pagos en alcance), D-20 (fuera de alcance no se revela nada), CA-1; alcance V3 decisión 9.
 
@@ -1733,7 +2041,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 9: Devolver y anular devolución desde la pestaña Pagos; comisión sobre la base
+### Task 10: Devolver y anular devolución desde la pestaña Pagos; comisión sobre la base
 
 **Req/CA:** §7.2 (Detalle → Pagos; confirmación con resumen en acciones irreversibles), §5.6 `comisionSobreBase`; CA-17 en pantalla; CA-25.
 
@@ -2043,7 +2351,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 10: Precio y Datos editables según estado y rol
+### Task 11: Precio y Datos editables según estado y rol
 
 **Req/CA:** §4.3 (líneas y datos por estado), I-02b; alcance V3 "Pantallas" (campo "Motivo del cambio" para P/A con pagos o confirmado); CA-25.
 
@@ -2053,7 +2361,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `lineChangePolicy`, `nonMonetaryFields`.
-- Produces: `addLineAction` lee `reason`; `removeLineAction(eventId, lineId, reason?)`; `updateNonMonetaryAction` solo envía los campos presentes en el formulario. `EventDetailView` gana `pricePolicy: { editable: boolean; reasonRequired: boolean; message: string | null }` y `dataFields: { editable: boolean; date: boolean; type: boolean }`.
+- Produces: `addLineAction` lee `reason` e `idempotencyKey`; `removeLineAction(eventId, lineId, idempotencyKey, reason?)`; `updateNonMonetaryAction` solo envía los campos presentes en el formulario. El formulario de Precio genera una clave por envío de "Agregar línea" y una por línea al quitar (Task 7). `EventDetailView` gana `pricePolicy: { editable: boolean; reasonRequired: boolean; message: string | null }` y `dataFields: { editable: boolean; date: boolean; type: boolean }`.
 
 - [ ] **Step 1: Escribir la prueba que falla**
 
@@ -2094,16 +2402,17 @@ Expected: FAIL — en `CONFIRMED` el Detalle muestra Datos y Precio de solo lect
 
 En `src/app/(app)/eventos/[id]/actions.ts`:
 
-1. En `addLineAction`, cambia la llamada a `quoteEventLine(ctx, eventId, raw as Parameters<typeof quoteEventLine>[2], reasonOpt(fd))` y añade arriba del archivo:
+1. En `addLineAction`, cambia la llamada a `quoteEventLine(ctx, eventId, raw as Parameters<typeof quoteEventLine>[2], lineOpts(fd))` y añade arriba del archivo:
 
 ```ts
-function reasonOpt(fd: FormData): { reason?: string } {
+/** Motivo (si lo hay) y la clave idempotente del formulario (§5.5, Task 7). La clave siempre viaja. */
+function lineOpts(fd: FormData): { reason?: string; idempotencyKey: string } {
   const reason = String(fd.get('reason') ?? '').trim()
-  return reason ? { reason } : {}
+  return { idempotencyKey: String(fd.get('idempotencyKey') ?? ''), ...(reason ? { reason } : {}) }
 }
 ```
 
-2. `removeLineAction` pasa a `export async function removeLineAction(eventId: string, lineId: string, reason?: string)` y llama `removeEventLine(ctx, eventId, lineId, reason ? { reason } : {})`.
+2. `removeLineAction` pasa a `export async function removeLineAction(eventId: string, lineId: string, idempotencyKey: string, reason?: string)` y llama `removeEventLine(ctx, eventId, lineId, { idempotencyKey, ...(reason ? { reason } : {}) })`.
 3. `updateNonMonetaryAction` solo envía lo que el formulario trae:
 
 ```ts
@@ -2173,17 +2482,24 @@ En `src/app/(app)/eventos/[id]/event-detail-view.tsx`:
             const fd = new FormData(form)
             fd.set('kind', kind)
             if (reasonRequired) fd.set('reason', reason)
+            // §5.5 (Task 7): la clave se crea en el primer envío y se conserva ante error o fallo de
+            // red; solo un éxito la renueva.
+            addKeyRef.current ??= crypto.randomUUID()
+            fd.set('idempotencyKey', addKeyRef.current)
             setPending(true)
             setAddError(null)
-            void addLineAction(event.id, fd).then((result) => {
-              setPending(false)
-              if (result.ok) {
-                form.reset()
-                setReason('')
-              } else {
-                setAddError(result.error.message)
-              }
-            })
+            void addLineAction(event.id, fd)
+              .then((result) => {
+                if (result.ok) {
+                  addKeyRef.current = null
+                  form.reset()
+                  setReason('')
+                } else {
+                  setAddError(result.error.message)
+                }
+              })
+              .catch(() => setAddError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'))
+              .finally(() => setPending(false))
           }}
           className="mt-4 grid max-w-md gap-3"
         >
@@ -2209,7 +2525,37 @@ y para `Data`:
 
 (`Data` no se reinicia al guardar: la `key` del componente ya lo remonta con los valores nuevos.)
 
-7. En `handleRemove`, cambia la llamada a `removeLineAction(event.id, lineId, reasonRequired ? reason : undefined)` y, si `result.ok`, `setReason('')`.
+7. Añade a `Price` las referencias de claves (importa `useRef` de `react`):
+
+```tsx
+  const addKeyRef = useRef<string | null>(null)
+  /** Una clave por línea a quitar; se conserva si falla y se borra al tener éxito (Task 7). */
+  const removeKeys = useRef(new Map<string, string>())
+```
+
+y reemplaza `handleRemove` por:
+
+```tsx
+  async function handleRemove(lineId: string) {
+    setRemoveError(null)
+    setRemovingId(lineId)
+    const key = removeKeys.current.get(lineId) ?? crypto.randomUUID()
+    removeKeys.current.set(lineId, key)
+    try {
+      const result = await removeLineAction(event.id, lineId, key, reasonRequired ? reason : undefined)
+      if (result.ok) {
+        removeKeys.current.delete(lineId)
+        setReason('')
+      } else {
+        setRemoveError(result.error.message)
+      }
+    } catch {
+      setRemoveError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+    } finally {
+      setRemovingId(null)
+    }
+  }
+```
 
 - [ ] **Step 5: Ejecutar y comprobar que pasa**
 
@@ -2229,7 +2575,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 11: Pestaña Pagos de la ficha del cliente
+### Task 12: Pestaña Pagos de la ficha del cliente
 
 **Req/CA:** §7.2 (ficha con Datos · Citas · Eventos · Pagos en alcance), D-20; alcance V3 decisión 9; CA-25.
 
@@ -2329,7 +2675,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 12: Puerta de V3 completa y revisión renderizada con los tres roles (CA-25)
+### Task 13: Puerta de V3 completa y revisión renderizada con los tres roles (CA-25)
 
 **Req/CA:** AGENTS.md "Comandos de verificación" e "Inicio y cierre de cada tarea"; alcance V3 "Pruebas y criterios de cierre — V3b"; CA-12, CA-16, CA-17, CA-25. El ejecutor **no** edita `docs/status.md`.
 
@@ -2350,7 +2696,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-Expected: todo en verde. `pnpm test` incluye `non-monetary`; `pnpm test:db` incluye `refunds-schema`, `register-refund`, `void-refund`, `line-changes`, `ca12-commissions`; `pnpm test:e2e` incluye `v3b-devoluciones`.
+Expected: todo en verde. `pnpm test` incluye `non-monetary`; `pnpm test:db` incluye `refunds-schema`, `register-refund`, `void-refund`, `line-changes`, `line-idempotency`, `ca12-commissions`; `pnpm test:e2e` incluye `v3b-devoluciones`.
 
 - [ ] **Step 2: Comprobaciones de alcance**
 
@@ -2358,7 +2704,9 @@ Run: `ls prisma/migrations` → exactamente una carpeta nueva respecto a V3a (`<
 
 Run: `pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` → `No difference detected.`
 
-Run: `grep -rln "withIdempotency" src/usecases` → además de los de V3a, `register-refund.ts` y `void-refund.ts`.
+Run: `grep -rln "withIdempotency" src/usecases` → además de los de V3a, `quote-event-line.ts`, `register-refund.ts` y `void-refund.ts`.
+
+Run: `grep -n "catalogQueries" src/usecases/quote-event-line.ts` → sin coincidencias (el precio se lee dentro de la transacción).
 
 Run: `grep -rn "from '@/modules/commissions" src/modules/payments src/modules/events src/modules/scheduling` → sin coincidencias.
 
@@ -2388,4 +2736,5 @@ Devuelve (sin editar `docs/status.md`): `git log --oneline <base>..HEAD`, salida
 2. **Cambio de regla anotado:** dos casos de `tests/db/v1-mutations-lock.test.ts` pasaron de "falla" a "espera el candado y conserva HOLD", porque §4.3 permite cambiar líneas en `HOLD` sin abonos.
 3. **Precisión frente al alcance:** en `CONFIRMED`, V cambia asistentes y notas, no el tipo (spec §4.3, "solo comentarios y asistentes").
 4. **Nuevos códigos de error:** `REFUND_EXCEEDS_AVAILABLE`, `REFUND_NOT_ALLOWED_IN_STATE`, `REFUND_VOIDED`, `PAYMENT_HAS_REFUNDS`, `LINE_CHANGE_REASON_REQUIRED`.
-5. **Para V6:** `MANUAL_ADJ` para corregir `comisionSobreBase`, `payCommission`/`PAYOUT`, vista `cash_movements` y pantalla Cobros.
+5. **Scopes nuevos de §5.5 para anotar en el spec:** `event.line.add` y `event.line.remove` (agregar y quitar líneas idempotentes, Task 7); el precio de catálogo se lee con `FOR SHARE` dentro de la transacción.
+6. **Para V6:** `MANUAL_ADJ` para corregir `comisionSobreBase`, `payCommission`/`PAYOUT`, vista `cash_movements` y pantalla Cobros.
