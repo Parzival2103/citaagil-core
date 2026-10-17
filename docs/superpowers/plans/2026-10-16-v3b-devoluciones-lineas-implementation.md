@@ -10,6 +10,33 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (§3.4 movimientos y saldo, §3.6, §4.3, §5.2 I-03/I-07/I-07c/I-10, §5.4 `registerRefund`/`voidRefund`/`reversePayment`, §5.5, §5.6 `REFUND_ADJ`, CA-12, CA-16 b/e, CA-17). **Alcance aprobado:** `docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md` (parte V3b; decisiones 4 y 9). **Plan predecesor:** `docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md` (debe estar ejecutado y fusionado).
 
+## Pendientes de V3a (empezar por aquí)
+
+Revisión del coordinador del 2026-10-17 sobre `v3a-pagos` (`f68380e`, 15 commits sobre `54abbc3`), ejecutado con Cursor. Las Tasks 0–11 están implementadas y la puerta automática pasa en el worktree: `check:versions` OK; `typecheck` y `lint` exit 0 (warning preexistente de `prettier.config.mjs`); `pnpm test` 153/153; `pnpm test:db` 200/200; `build` exit 0; `pnpm test:e2e` 11/11; `migrate diff` → `No difference detected.`; las comprobaciones de alcance del Step 2 de la Task 12 coinciden.
+
+**Antes de la Task 0 (coordinador, no el ejecutor):**
+
+- [x] Fusionar `v3a-pagos` en `main`: merge `68e85b6` (2026-10-17). `origin/v3a-pagos` no se publicó.
+- [ ] Task 12 Step 3 de V3a, la revisión renderizada con P, A y V a 390×844 y ≥ 1280: no hay evidencia en el árbol. Se hace aquí o se suma a la Task 13 de este plan. Step 4, el informe del ejecutor: no se encontró.
+- [ ] Llevar al spec, con aprobación del usuario, las decisiones [spec] del alcance de V3: 1, 2, 3, 5, 6, 7, 8 y 11, más el scope `event.extend` en §5.5. Ver la nota 1 del Step 4 de la Task 12 de V3a.
+- [ ] Registrar el cierre de V3a en `docs/status.md` y marcar las casillas del plan de V3a.
+
+### Task 0: Correcciones de la revisión de V3a
+
+**Req/CA:** CA-1 (también por repetición de clave), §3.4 / decisión 6 de V3 (fecha efectiva), AGENTS.md "`authorize(ctx, action, venueId?)` en cada vía". Una sola tarea con un commit `fix(…)` por punto. Sin migración: el punto 5 va en la migración de la Task 1.
+
+- [ ] **1. La fecha efectiva prellenada atrasa el abono sin avisar.** En `src/app/(app)/eventos/[id]/payment-fields.tsx`, el campo "Fecha efectiva" de P/A trae `defaultValue={today}`, y `today` se calcula al renderizar la página. Si el formulario queda abierto después de medianoche (zona del evento), se envía la fecha de ayer y `resolveEffectiveDate` guarda las 12:00 de ayer en lugar de la hora real. Corrección: quitar `defaultValue`, dejar `max={today}` y poner el texto "Déjala vacía si el abono es de hoy." (`readPaymentFields` ya omite `paidOn` vacío, así que el servidor usa su propio hoy). Prueba: en `tests/e2e/v3a-pagos.spec.ts`, como propietario, `Fecha efectiva` empieza vacía y el abono registrado no muestra "Registrado el …".
+- [ ] **2. El abono combinado no autoriza `payment.register`.** `holdEvent` y `extendHold` llaman a `postPaymentInTx` y solo autorizan `event.hold` o `event.manage`. Corrección: `authorize(ctx, 'payment.register')` al inicio de `postPaymentInTx` (`src/usecases/post-payment.ts`), después del chequeo de `ctx.actor.kind`. Ningún rol de hoy separa los dos permisos. Prueba: `pnpm test:db -- hold-and-pay register-payment` en verde.
+- [ ] **3. Falta probar CA-1 al repetir una clave.** Es el criterio de cierre "CA-1 (… también por repetición de clave)" y no tiene prueba. En `tests/db/register-payment.test.ts`, `tests/db/reverse-payment.test.ts` y `tests/db/hold-and-pay.test.ts` (Extender y abonar): el propietario ejecuta con la clave `K`; un usuario de otro salón repite `K` con el mismo payload → `FORBIDDEN`. Ni pago ni anulación nuevos, y la respuesta guardada no se filtra. El código ya cumple (`lockEventInScope` va antes de `withIdempotency`). La prueba protege ese orden.
+- [ ] **4. Revalidar el evento real al anular.** `reversePaymentAction` (`src/app/(app)/eventos/[id]/actions.ts`) revalida el `eventId` que manda el cliente. Debe revalidar `result.eventId`, que el caso de uso toma del pago.
+- [ ] **5. Falta la FK de `payment_reversals.by_id`.** Esa columna no tiene FK a `user`, a diferencia de `payments.registered_by_id`. Va en la migración de la Task 1 de este plan (`ALTER TABLE "payment_reversals" ADD CONSTRAINT "payment_reversals_by_id_fkey" FOREIGN KEY ("by_id") REFERENCES "user"("id") ON DELETE RESTRICT ON UPDATE CASCADE`), con su relación en `prisma/schema.prisma`, y con el mismo criterio para `refunds.by_id` y `refund_voids.by_id`. No se edita la migración de V3a.
+- [ ] **6. Una sola regla para los nombres `pay…`.** `payment-fields.tsx` (cliente) y `src/app/(app)/payment-form.ts` (servidor) tienen cada uno su función de prefijo (`payAmount`, …). Si una cambia, el formulario combinado llega vacío sin error de compilación. Exportar `paymentFieldName(prefix, field)` desde `payment-form.ts` (solo importa tipos, así que el cliente lo puede importar) y usarla en ambos. `fieldClass` también está duplicado en `payment-fields.tsx`: moverlo con `primaryButton` a `src/app/(app)/eventos/[id]/form-styles.ts` y reexportarlo desde `scheduling-actions.tsx`, para no romper las interfaces que consume este plan.
+- [ ] **7. `exigible` llega del servidor.** `RegisterPaymentForm` (`payments-tab.tsx`) lo reconstruye como `collected + pending − credit`. Añadir `exigible` a `MoneyView` (desde `balance.exigible` en `page.tsx`) antes de que la Task 9 cambie `collected` con las devoluciones.
+
+Cierre: prueba de cada punto en verde + `pnpm typecheck` + `pnpm lint` + `pnpm build`.
+
+Descartado en la revisión: `reversePayment` responde `NOT_FOUND` o `FORBIDDEN` según exista el pago. Es la misma convención de `paymentsQueries.forEvent` y de las pruebas de CA-1, así que no se cambia. Anotado sin tarea: `paymentsQueries.forEvent` vuelve a leer el evento y `Settings`, que `page.tsx` ya cargó.
+
 ## Global Constraints
 
 - **Predecesor:** `main` con V3a fusionado. Antes de la Task 1 comprueba que existen `src/usecases/register-payment.ts`, `src/usecases/reverse-payment.ts`, `src/usecases/post-payment.ts`, `src/modules/payments/{schemas,service,queries}.ts`, `src/modules/payments/domain/{balance,movements}.ts`, `src/modules/commissions/{service.ts,domain/entries.ts}`, `src/app/(app)/eventos/[id]/payments-tab.tsx` y una migración `*_v3a_payments`. Si falta algo, **detente** y avisa al coordinador.
