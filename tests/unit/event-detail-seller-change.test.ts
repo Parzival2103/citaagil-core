@@ -33,22 +33,35 @@ function markup(status: EventStatus): string {
       canHold: true,
       canComplete: false,
       venues: [{ id: 'v', name: 'Salón A', occupancyMode: 'FULL_DAY' }],
+      money: {
+        contracted: '0',
+        collected: '0',
+        pending: '0',
+        credit: '0',
+        minDeposit: null,
+        anticipoInsuficiente: false,
+        apartadoVencidoConAbono: false,
+        liquidacionVencida: false,
+        settleBy: '2026-11-01',
+      },
+      payments: [],
+      availability: {
+        allowed: false,
+        message: 'Aparta la fecha y registra el abono en el mismo paso.',
+      },
+      canBackdate: true,
+      canReverse: true,
+      today: '2026-10-17',
     }),
   )
 }
 
 describe('Cambiar vendedor (§4.3)', () => {
-  it.each(['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const)(
-    'se ofrece en %s',
-    (status) => {
-      expect(markup(status)).toContain('Cambiar vendedor')
-    },
-  )
+  it.each(['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const)('se ofrece en %s', (status) => {
+    expect(markup(status)).toContain('Cambiar vendedor')
+  })
 
-  it.each(['EXPIRED', 'CANCELLED', 'COMPLETED'] as const)(
-    'no se ofrece en %s',
-    (status) => {
-      expect(markup(status)).not.toContain('Cambiar vendedor')
-    },
-  )
+  it.each(['EXPIRED', 'CANCELLED', 'COMPLETED'] as const)('no se ofrece en %s', (status) => {
+    expect(markup(status)).not.toContain('Cambiar vendedor')
+  })
 })

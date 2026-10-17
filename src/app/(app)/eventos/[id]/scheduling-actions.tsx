@@ -27,9 +27,9 @@ const dangerButton =
  * fallo de red (el reintento no duplica el efecto, C-8) y se renueva solo tras un éxito. No se
  * genera al renderizar, para que el HTML del servidor y el del cliente coincidan.
  */
-function useSubmit<T>(
+export function useSubmit<T>(
   run: (fd: FormData) => Promise<Result<T>>,
-  opts: { idempotent?: boolean } = {},
+  opts: { idempotent?: boolean; onSuccess?: () => void } = {},
 ) {
   const keyRef = useRef<string | null>(null)
   const inFlight = useRef(false)
@@ -52,6 +52,7 @@ function useSubmit<T>(
         if (result.ok) {
           keyRef.current = null
           form.reset()
+          opts.onSuccess?.()
         } else {
           setError(result.error.message)
         }
@@ -65,7 +66,7 @@ function useSubmit<T>(
   return { onSubmit, pending, error }
 }
 
-function FormError({ message }: { message: string | null }) {
+export function FormError({ message }: { message: string | null }) {
   return message ? (
     <p role="alert" className="text-destructive">
       {message}
