@@ -3,6 +3,8 @@ import { prisma, withTx } from '@/lib/db'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { lockEvent, stateChanged } from '@/modules/events/lock'
+import { isExpirable } from '@/modules/payments/domain/balance'
+import { paymentsService } from '@/modules/payments/service'
 import { schedulingService } from '@/modules/scheduling/service'
 
 export type ExpireHoldResult = { expired: boolean }
@@ -39,8 +41,19 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
       })
       return (previous?.responseJson as ExpireHoldResult | null) ?? { expired: false }
     }
-    // D-14: V3 añade aquí "si existe algún Payment POSTED → return { expired: false }", también
-    // sin registro. En V2 no existe Payment.
+    // D-14 (decisión 2 de V3): con dinero neto recibido no expira. Sin registro idempotente, para
+    // que expire en cuanto el cobrado vuelva a 0 (anulación o devolución).
+    const collectedNow = await paymentsService.collectedFor(tx, eventId)
+    if (
+      !isExpirable({
+        status: current.status,
+        holdExpiresAt: current.holdExpiresAt,
+        collected: collectedNow,
+        now,
+      })
+    ) {
+      return { expired: false }
+    }
     const { data } = await withIdempotency(
       tx,
       {

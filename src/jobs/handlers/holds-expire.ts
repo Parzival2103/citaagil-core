@@ -1,6 +1,7 @@
 import { systemCtx } from '@/lib/authz'
 import { logger } from '@/lib/logger'
 import { schedulingQueries } from '@/modules/scheduling/queries'
+import { withoutCollected } from '@/usecases/expirable-holds'
 import { expireHoldIfDue } from '@/usecases/expire-hold'
 import { recordHeartbeat } from './heartbeat'
 
@@ -11,7 +12,7 @@ export async function runHoldsExpire(
   now = new Date(),
 ): Promise<{ checked: number; expired: number }> {
   const ctx = systemCtx(HOLDS_EXPIRE_ACTOR)
-  const ids = await schedulingQueries.listDueHoldIds(now)
+  const ids = await withoutCollected(await schedulingQueries.listDueHoldIds(now))
   let expired = 0
   for (const id of ids) {
     try {
