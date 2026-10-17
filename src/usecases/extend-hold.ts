@@ -19,7 +19,7 @@ const extendRequestSchema = z
     path: ['idempotencyKey'],
   })
 export type ExtendHoldRequest = z.input<typeof extendRequestSchema>
-export type ExtendHoldResult = { holdExpiresAt: string; payment: PostedPayment | null }
+export type ExtendHoldResult = { holdExpiresAt: string | null; payment: PostedPayment | null }
 
 /**
  * §3.2: `HOLD → HOLD` con vencimiento `now + Settings.holdHours`, con motivo; sirve también sobre un
@@ -60,7 +60,10 @@ export async function extendHold(
         reason: input.reason,
       })
       const payment = draft ? await postPaymentInTx(tx, ctx, eventId, draft) : null
-      return { holdExpiresAt: holdExpiresAt.toISOString(), payment }
+      return {
+        holdExpiresAt: payment?.confirmed ? null : holdExpiresAt.toISOString(),
+        payment,
+      }
     }
     if (!draft) return run()
     const { data } = await withIdempotency(

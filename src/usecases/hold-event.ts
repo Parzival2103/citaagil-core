@@ -15,7 +15,7 @@ import { postPaymentInTx, type PostedPayment } from './post-payment'
 
 export type HoldEventResult = {
   eventId: string
-  holdExpiresAt: string
+  holdExpiresAt: string | null
   start: string
   end: string
   payment: PostedPayment | null
@@ -117,7 +117,7 @@ export async function holdEvent(
           const payment = draft ? await postPaymentInTx(tx, ctx, eventId, draft) : null
           return {
             eventId,
-            holdExpiresAt: holdExpiresAt.toISOString(),
+            holdExpiresAt: payment?.confirmed ? null : holdExpiresAt.toISOString(),
             start: period.start.toISOString(),
             end: period.end.toISOString(),
             payment,

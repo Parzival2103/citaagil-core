@@ -37,14 +37,14 @@ describe('Apartar y abonar (D-15)', () => {
 
   it('V aparta y abona el anticipo: ocupación, pago, confirmación y asiento en una transacción', async () => {
     const { venue, event } = await quotedEvent()
-    const result = await holdEvent(sellerOf(venue.id), event.id, {
-      idempotencyKey: randomUUID(),
-      payment: payment('4500.00'),
-    })
+    const input = { idempotencyKey: randomUUID(), payment: payment('4500.00') }
+    const result = await holdEvent(sellerOf(venue.id), event.id, input)
     expect(result.payment).toMatchObject({ confirmed: true })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
-      'CONFIRMED',
-    )
+    expect(result.holdExpiresAt).toBeNull()
+    const row = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(row.status).toBe('CONFIRMED')
+    expect(row.holdExpiresAt).toBeNull()
+    expect(await holdEvent(sellerOf(venue.id), event.id, input)).toEqual(result)
     expect(await occupancyOf(event.id)).not.toBeNull()
     expect(await prisma.payment.count({ where: { eventId: event.id } })).toBe(1)
     expect(
@@ -122,7 +122,7 @@ describe('Extender y abonar (CA-3)', () => {
       payment: payment('1000.00'),
     }
     const result = await extendHold(adminOf(venue.id), event.id, input)
-    expect(new Date(result.holdExpiresAt).getTime()).toBeGreaterThan(Date.now())
+    expect(new Date(result.holdExpiresAt!).getTime()).toBeGreaterThan(Date.now())
     expect(result.payment).toMatchObject({ confirmed: false })
     expect(await extendHold(adminOf(venue.id), event.id, input)).toEqual(result)
     expect(await prisma.payment.count()).toBe(1)
@@ -134,6 +134,31 @@ describe('Extender y abonar (CA-3)', () => {
         ['payment.register', null],
       ]),
     )
+  })
+
+  it('el abono que cubre el anticipo confirma y no devuelve el vencimiento borrado', async () => {
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() - 1_000) })
+    await prisma.eventLine.create({
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_500_000n,
+        amount: 1_500_000n,
+      },
+    })
+    const input = {
+      idempotencyKey: randomUUID(),
+      reason: 'Pagó el anticipo',
+      payment: payment('4500.00'),
+    }
+    const result = await extendHold(adminOf(venue.id), event.id, input)
+    expect(result.holdExpiresAt).toBeNull()
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
+    expect(await extendHold(adminOf(venue.id), event.id, input)).toEqual(result)
   })
 
   it('con abono exige clave; sin abono sigue como en V2', async () => {

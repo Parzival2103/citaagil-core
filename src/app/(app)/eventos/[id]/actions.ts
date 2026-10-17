@@ -151,7 +151,7 @@ export async function confirmWithoutDepositAction(
 export async function extendHoldAction(
   eventId: string,
   fd: FormData,
-): Promise<Result<{ holdExpiresAt: string }>> {
+): Promise<Result<{ holdExpiresAt: string | null }>> {
   try {
     const ctx = await requireCtx()
     const result = await extendHold(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
