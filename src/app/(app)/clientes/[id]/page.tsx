@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { can } from '@/lib/authz'
+import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -25,11 +27,16 @@ const STAGE_LABEL: Record<string, string> = {
 export default async function ClienteFichaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireCtx()
-  const [company, venueList, { customer, events }] = await Promise.all([
+  const [company, venueList, found] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
-    customersQueries.getWithEventsInScope(ctx, id),
+    customersQueries.getWithEventsInScope(ctx, id).catch((error: unknown) => {
+      if (isAppError(error) && error.code === 'NOT_FOUND') return null
+      throw error
+    }),
   ])
+  if (!found) notFound()
+  const { customer, events } = found
 
   return (
     <AppShell

@@ -7,6 +7,8 @@ import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { eventsQueries } from '@/modules/events/queries'
+import { paymentAvailability } from '@/modules/payments/domain/movements'
+import { paymentsQueries } from '@/modules/payments/queries'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -35,11 +37,22 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
-  const [history, occupancy, sellers] = await Promise.all([
+  const [history, occupancy, sellers, paid] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
+    paymentsQueries.forEvent(ctx, event.id),
   ])
+  const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
+  const now = new Date()
+  const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
+  const { balance, minDeposit, indicators } = paid.money
+  const availability = paymentAvailability({
+    role,
+    status: event.status,
+    holdExpired:
+      event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now,
+  })
   const tz = company.timeZone
 
   return (
@@ -88,7 +101,38 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         packages={packages.map((p) => ({ id: p.id, name: p.name, price: p.price.toString() }))}
         services={services.map((s) => ({ id: s.id, name: s.name, price: s.price.toString() }))}
         sellers={sellers.map((s) => ({ id: s.id, name: s.name }))}
-        role={ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'}
+        role={role}
+        money={{
+          contracted: balance.contracted.toString(),
+          collected: balance.collected.toString(),
+          pending: balance.pending.toString(),
+          credit: balance.credit.toString(),
+          minDeposit: minDeposit?.toString() ?? null,
+          anticipoInsuficiente: indicators.anticipoInsuficiente,
+          apartadoVencidoConAbono: indicators.apartadoVencidoConAbono,
+          liquidacionVencida: indicators.liquidacionVencida,
+          settleBy: indicators.settleBy,
+        }}
+        payments={paid.payments.map((p) => ({
+          id: p.id,
+          amount: p.amount.toString(),
+          method: p.method,
+          status: p.status,
+          paidOn: localDay(p.paidAt),
+          recordedOn: localDay(p.recordedAt),
+          reference: p.reference,
+          note: p.note,
+          registeredByName: p.registeredByName,
+          reversal: p.reversal ? { on: localDay(p.reversal.at), reason: p.reversal.reason } : null,
+        }))}
+        availability={
+          availability.allowed
+            ? { allowed: true }
+            : { allowed: false, message: availability.message }
+        }
+        canBackdate={role !== 'SELLER'}
+        canReverse={can(ctx, 'payment.reverse')}
+        today={localDay(now)}
         history={history.map((row) => ({
           id: row.id,
           atLabel: formatInstant(row.at, company.timeZone),

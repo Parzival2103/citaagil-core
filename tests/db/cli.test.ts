@@ -5,6 +5,7 @@ import { createOwner } from '@/cli/commands/create-owner'
 import { resetAccess } from '@/cli/commands/reset-access'
 import { verifyRestore } from '@/cli/commands/verify-restore'
 import { truncateAll } from '../helpers/db'
+import { latestMigrationName } from '../helpers/migrations'
 
 describe('CLI de operación', () => {
   beforeEach(truncateAll)
@@ -86,7 +87,7 @@ describe('CLI de operación', () => {
     })
     const r = await verifyRestore()
     expect(r.ok).toBe(true)
-    expect(r.migration).toBe('20261016202742_event_lines_removed_at')
+    expect(r.migration).toBe(latestMigrationName())
     expect(r.counts.user).toBe(1)
     expect(r.problems).toEqual([])
   })

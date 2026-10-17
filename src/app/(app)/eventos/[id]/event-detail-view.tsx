@@ -12,6 +12,12 @@ import {
   removeLineAction,
   updateNonMonetaryAction,
 } from './actions'
+import {
+  PaymentsTab,
+  type AvailabilityView,
+  type MoneyView,
+  type PaymentView,
+} from './payments-tab'
 import { CancelForm, SchedulingActions, type VenueOption } from './scheduling-actions'
 
 const TABS = [
@@ -36,6 +42,9 @@ const ACTION_LABEL: Record<string, string> = {
   'event.extendHold': 'Apartado extendido',
   'event.reschedule': 'Reprogramado',
   'event.complete': 'Marcado como realizado',
+  'event.confirm': 'Confirmado por anticipo',
+  'payment.register': 'Abono registrado',
+  'payment.reverse': 'Abono anulado',
 }
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -442,6 +451,12 @@ export function EventDetailView({
   canHold,
   canComplete,
   venues,
+  money,
+  payments,
+  availability,
+  canBackdate,
+  canReverse,
+  today,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -452,13 +467,18 @@ export function EventDetailView({
   canHold: boolean
   canComplete: boolean
   venues: VenueOption[]
+  money: MoneyView
+  payments: PaymentView[]
+  availability: AvailabilityView
+  canBackdate: boolean
+  canReverse: boolean
+  today: string
 }) {
   const [tab, setTab] = useState<TabId>('datos')
-  const sum = event.lines.reduce((s, l) => s + BigInt(l.amount), 0n)
-  const exigible =
-    event.status === 'CANCELLED' ? BigInt(event.cancellationChargeAmount ?? '0') : sum
-  const pending = exigible > 0n ? exigible : 0n
-  const credit = exigible < 0n ? -exigible : 0n
+  // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
+  const contracted = BigInt(money.contracted)
+  const showSettle =
+    (event.status === 'HOLD' || event.status === 'CONFIRMED') && BigInt(money.pending) > 0n
   const canManage = role !== 'SELLER'
   const editable = event.status === 'DRAFT' || event.status === 'QUOTED'
   const statusPaint = EVENT_STATUS_PAINT[event.status]
@@ -488,21 +508,49 @@ export function EventDetailView({
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Contratado</dt>
-            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(sum)}</dd>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">
+              {formatMoney(contracted)}
+            </dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Cobrado</dt>
-            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(0n)}</dd>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">
+              {formatMoney(BigInt(money.collected))}
+            </dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Pendiente</dt>
-            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(pending)}</dd>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">
+              {formatMoney(BigInt(money.pending))}
+            </dd>
           </div>
           <div>
             <dt className="text-[0.8125rem] text-muted-foreground">Saldo a favor</dt>
-            <dd className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(credit)}</dd>
+            <dd className="font-semibold whitespace-nowrap tabular-nums">
+              {formatMoney(BigInt(money.credit))}
+            </dd>
           </div>
         </dl>
+        {money.anticipoInsuficiente && money.minDeposit !== null ? (
+          <p className="font-semibold text-warning">
+            Confirmado sin anticipo completo: faltan{' '}
+            {formatMoney(BigInt(money.minDeposit) - BigInt(money.collected))} para el anticipo
+            mínimo.
+          </p>
+        ) : null}
+        {money.apartadoVencidoConAbono ? (
+          <p className="font-semibold text-warning">
+            Apartado vencido con abono: decide un administrador.
+          </p>
+        ) : null}
+        {showSettle ? (
+          <p className={money.liquidacionVencida ? 'font-semibold text-destructive' : 'text-sm'}>
+            {money.liquidacionVencida
+              ? 'Liquidación vencida: era antes del '
+              : 'Liquidar antes del '}
+            {formatLongDate(money.settleBy as LocalDate)}
+          </p>
+        ) : null}
       </header>
       <div
         role="tablist"
@@ -556,6 +604,8 @@ export function EventDetailView({
               canManage={canManage}
               canComplete={canComplete}
               venues={venues}
+              canBackdate={canBackdate}
+              today={today}
             />
           </>
         ) : null}
@@ -568,7 +618,18 @@ export function EventDetailView({
             editable={editable}
           />
         ) : null}
-        {tab === 'pagos' ? <Soon /> : null}
+        {tab === 'pagos' ? (
+          <PaymentsTab
+            eventId={event.id}
+            status={event.status}
+            money={money}
+            payments={payments}
+            availability={availability}
+            canBackdate={canBackdate}
+            canReverse={canReverse}
+            today={today}
+          />
+        ) : null}
         {tab === 'documentos' ? <Soon /> : null}
         {tab === 'historial' ? <History rows={history} /> : null}
       </div>
@@ -581,7 +642,7 @@ export function EventDetailView({
         />
       ) : null}
       {canManage && CANCELLABLE.includes(event.status) ? (
-        <CancelForm eventId={event.id} maxCharge={(sum > 0n ? sum : 0n).toString()} />
+        <CancelForm eventId={event.id} maxCharge={money.contracted} />
       ) : null}
     </div>
   )

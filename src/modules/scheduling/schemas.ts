@@ -3,7 +3,7 @@ import { ValidationError } from '@/lib/errors'
 import { localDateSchema } from '@/modules/events/schemas'
 
 const timeSchema = z.string().regex(/^\d{2}:\d{2}$/, 'Hora inválida (HH:mm)')
-const reasonSchema = z
+export const reasonSchema = z
   .string()
   .trim()
   .min(3, 'Escribe el motivo (mínimo 3 caracteres)')

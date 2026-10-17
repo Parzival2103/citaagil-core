@@ -1,0 +1,42 @@
+import type { CommissionSourceType } from '@/generated/prisma/enums'
+import type { Tx } from '@/lib/db'
+import type { Cents } from '@/lib/money'
+import type { EntryDraft } from './domain/entries'
+
+/** Único escritor de `commission_entries` (I-07b la protege la base). */
+export const commissionsService = {
+  async consumedBase(tx: Tx, eventId: string): Promise<Cents> {
+    const r = await tx.commissionEntry.aggregate({ where: { eventId }, _sum: { baseAmount: true } })
+    return r._sum.baseAmount ?? 0n
+  },
+
+  async insert(
+    tx: Tx,
+    e: EntryDraft & {
+      eventId: string
+      sourceType: CommissionSourceType
+      sourceId: string
+      reason?: string | null
+    },
+  ): Promise<void> {
+    await tx.commissionEntry.create({
+      data: {
+        eventId: e.eventId,
+        beneficiaryUserId: e.beneficiaryUserId,
+        rateBps: e.rateBps,
+        kind: e.kind,
+        amount: e.amount,
+        baseAmount: e.baseAmount,
+        sourceType: e.sourceType,
+        sourceId: e.sourceId,
+        reason: e.reason ?? null,
+      },
+    })
+  },
+
+  findAccrual(tx: Tx, paymentId: string) {
+    return tx.commissionEntry.findFirst({
+      where: { sourceType: 'PAYMENT', sourceId: paymentId, kind: 'ACCRUAL' },
+    })
+  },
+}

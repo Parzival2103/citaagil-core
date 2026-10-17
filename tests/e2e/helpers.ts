@@ -59,3 +59,13 @@ export async function createDraftAndOpen(
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
+
+/** Agrega una línea de importe libre desde la pestaña Precio (solo P/A). */
+export async function addFreeLine(page: Page, description: string, amount: string): Promise<void> {
+  await page.getByRole('tab', { name: 'Precio' }).click()
+  await page.getByLabel('Tipo de línea').selectOption('BASE')
+  await page.getByLabel('Descripción').fill(description)
+  await page.getByLabel('Importe unitario').fill(amount)
+  await page.getByRole('button', { name: 'Agregar línea' }).click()
+  await expect(page.getByText(description)).toBeVisible()
+}

@@ -7,11 +7,15 @@ import { eventsService } from '@/modules/events/service'
 import { cancelEvent, type CancelEventResult } from '@/usecases/cancel-event'
 import { completeEvent } from '@/usecases/complete-event'
 import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
-import { extendHold } from '@/usecases/extend-hold'
+import { extendHold, type ExtendHoldResult } from '@/usecases/extend-hold'
 import { holdEvent, type HoldEventResult } from '@/usecases/hold-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
+import { registerPayment } from '@/usecases/register-payment'
 import { rescheduleEvent, type RescheduleEventResult } from '@/usecases/reschedule-event'
+import { reversePayment } from '@/usecases/reverse-payment'
+import type { PostedPayment } from '@/usecases/post-payment'
 import { formError } from '../../form-error'
+import { readPaymentFields } from '../../payment-form'
 import { readSlotTimes } from '../../slot-form'
 
 export async function addLineAction(
@@ -123,9 +127,12 @@ export async function holdEventAction(
 ): Promise<Result<HoldEventResult>> {
   try {
     const ctx = await requireCtx()
+    const reason = String(fd.get('reason') ?? '').trim()
     const result = await holdEvent(ctx, eventId, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       ...readSlotTimes(fd),
+      ...(reason ? { reason } : {}),
+      ...(fd.get('withPayment') === '1' ? { payment: readPaymentFields(fd, 'pay') } : {}),
     })
     revalidateEvent(eventId)
     return ok(result)
@@ -151,10 +158,15 @@ export async function confirmWithoutDepositAction(
 export async function extendHoldAction(
   eventId: string,
   fd: FormData,
-): Promise<Result<{ holdExpiresAt: string }>> {
+): Promise<Result<ExtendHoldResult>> {
   try {
     const ctx = await requireCtx()
-    const result = await extendHold(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
+    const key = String(fd.get('idempotencyKey') ?? '')
+    const result = await extendHold(ctx, eventId, {
+      reason: String(fd.get('reason') ?? ''),
+      ...(key ? { idempotencyKey: key } : {}),
+      ...(fd.get('withPayment') === '1' ? { payment: readPaymentFields(fd, 'pay') } : {}),
+    })
     revalidateEvent(eventId)
     return ok(result)
   } catch (e) {
@@ -187,6 +199,41 @@ export async function completeEventAction(
   try {
     const ctx = await requireCtx()
     const result = await completeEvent(ctx, eventId)
+    revalidateEvent(eventId)
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function registerPaymentAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<PostedPayment>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await registerPayment(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      ...readPaymentFields(fd),
+    })
+    revalidateEvent(eventId)
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function reversePaymentAction(
+  eventId: string,
+  paymentId: string,
+  fd: FormData,
+): Promise<Result<{ paymentId: string; eventId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await reversePayment(ctx, paymentId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+    })
     revalidateEvent(eventId)
     return ok(result)
   } catch (e) {

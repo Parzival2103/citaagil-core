@@ -69,7 +69,10 @@ describe('extendHold', () => {
     expect(after.status).toBe('HOLD')
     expect(after.holdExpiresAt!.getTime()).toBeGreaterThanOrEqual(before + 24 * 3_600_000)
     expect(after.holdExpiresAt!.getTime()).toBeLessThanOrEqual(Date.now() + 24 * 3_600_000)
-    expect(result).toEqual({ holdExpiresAt: after.holdExpiresAt!.toISOString() })
+    expect(result).toEqual({
+      holdExpiresAt: after.holdExpiresAt!.toISOString(),
+      payment: null,
+    })
     expect(await runHoldsExpire()).toEqual({ checked: 0, expired: 0 })
     const audit = await auditOf(event.id)
     expect(audit.map((a) => [a.action, a.reason])).toEqual([

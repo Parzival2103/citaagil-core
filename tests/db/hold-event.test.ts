@@ -61,6 +61,7 @@ describe('holdEvent', () => {
       holdExpiresAt: after.holdExpiresAt!.toISOString(),
       start: expected.start.toISOString(),
       end: expected.end.toISOString(),
+      payment: null,
     })
     const company = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
     expect(company.timeZoneLockedAt).not.toBeNull()

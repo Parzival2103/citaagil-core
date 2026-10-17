@@ -1,0 +1,114 @@
+import type { EventStatus } from '@/generated/prisma/enums'
+import { applyBps, type Cents } from '@/lib/money'
+import { addLocalDays, type LocalDate } from '@/lib/time'
+
+/** §3.4: el saldo se deriva de movimientos y nunca se guarda (I-04). */
+export type Balance = {
+  contracted: Cents
+  collected: Cents
+  exigible: Cents
+  pending: Cents
+  credit: Cents
+}
+
+export type DepositRule = { type: 'PERCENT' | 'FIXED'; value: bigint }
+
+export function contracted(lines: readonly { amount: Cents; removedAt?: Date | null }[]): Cents {
+  return lines.filter((l) => !l.removedAt).reduce((sum, l) => sum + l.amount, 0n)
+}
+
+/** V3a: solo pagos. V3b resta las devoluciones POSTED. */
+export function collected(payments: readonly { amount: Cents; status: 'POSTED' | 'REVERSED' }[]): Cents {
+  return payments.filter((p) => p.status === 'POSTED').reduce((sum, p) => sum + p.amount, 0n)
+}
+
+export function balanceOf(p: {
+  status: EventStatus
+  cancellationChargeAmount: Cents | null
+  contracted: Cents
+  collected: Cents
+}): Balance {
+  const exigible = p.status === 'CANCELLED' ? (p.cancellationChargeAmount ?? 0n) : p.contracted
+  return {
+    contracted: p.contracted,
+    collected: p.collected,
+    exigible,
+    pending: exigible > p.collected ? exigible - p.collected : 0n,
+    credit: p.collected > exigible ? p.collected - exigible : 0n,
+  }
+}
+
+/** La regla del salón, si existe, gana sobre la de Settings. */
+export function depositRuleFor(
+  venue: { depositRuleType: 'PERCENT' | 'FIXED' | null; depositRuleValue: bigint | null },
+  settings: { depositRuleType: 'PERCENT' | 'FIXED'; depositRuleValue: bigint },
+): DepositRule {
+  if (venue.depositRuleType !== null && venue.depositRuleValue !== null) {
+    return { type: venue.depositRuleType, value: venue.depositRuleValue }
+  }
+  return { type: settings.depositRuleType, value: settings.depositRuleValue }
+}
+
+/**
+ * Decisión 5 de V3: `FIXED` se topa al contratado vigente; con contratado 0 no hay anticipo y
+ * ningún abono confirma automáticamente (`null`).
+ */
+export function minDeposit(rule: DepositRule, contractedNow: Cents): Cents | null {
+  if (contractedNow <= 0n) return null
+  if (rule.type === 'PERCENT') return applyBps(contractedNow, Number(rule.value))
+  return rule.value < contractedNow ? rule.value : contractedNow
+}
+
+export type Indicators = {
+  sinPagos: boolean
+  conAnticipo: boolean
+  anticipoInsuficiente: boolean
+  apartadoVencidoConAbono: boolean
+  liquidado: boolean
+  conSaldoAFavor: boolean
+  liquidacionVencida: boolean
+  settleBy: LocalDate
+}
+
+export function indicators(p: {
+  status: EventStatus
+  holdExpiresAt: Date | null
+  eventDate: LocalDate
+  balance: Balance
+  minDeposit: Cents | null
+  settlementDaysBefore: number
+  today: LocalDate
+  now: Date
+}): Indicators {
+  const { balance } = p
+  const reached = p.minDeposit !== null && balance.collected >= p.minDeposit
+  const settleBy = addLocalDays(p.eventDate, -p.settlementDaysBefore)
+  return {
+    sinPagos: balance.collected === 0n,
+    conAnticipo: reached,
+    // Decisión 10: también tras "confirmar sin anticipo"; el Detalle lo explica.
+    anticipoInsuficiente: p.status === 'CONFIRMED' && p.minDeposit !== null && !reached,
+    apartadoVencidoConAbono:
+      p.status === 'HOLD' &&
+      p.holdExpiresAt !== null &&
+      p.now >= p.holdExpiresAt &&
+      balance.collected > 0n,
+    liquidado: balance.pending === 0n && balance.credit === 0n,
+    conSaldoAFavor: balance.credit > 0n,
+    liquidacionVencida:
+      (p.status === 'HOLD' || p.status === 'CONFIRMED') && balance.pending > 0n && p.today > settleBy,
+    settleBy,
+  }
+}
+
+/** D-14 con el criterio de V3 (decisión 2): vencido y sin dinero neto recibido. */
+export function isExpirable(p: {
+  status: EventStatus
+  holdExpiresAt: Date | null
+  collected: Cents
+  now: Date
+}): boolean {
+  return (
+    p.status === 'HOLD' && p.holdExpiresAt !== null && p.now >= p.holdExpiresAt && p.collected === 0n
+  )
+}

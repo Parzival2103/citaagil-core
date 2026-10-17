@@ -48,7 +48,7 @@ function AppNav({ ctx }: { ctx: Ctx }) {
   return (
     <nav
       aria-label="Principal"
-      className="order-last flex justify-around border-t bg-background p-2 md:order-first md:w-56 md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:p-4"
+      className="order-last flex flex-wrap justify-center gap-x-1 border-t bg-background p-2 md:order-first md:w-56 md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:p-4"
     >
       {items.map((i) => (
         <Link

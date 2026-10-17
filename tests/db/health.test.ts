@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { GET } from '@/app/api/health/route'
 import { prisma } from '@/lib/db'
 import { truncateAll } from '../helpers/db'
+import { latestMigrationName } from '../helpers/migrations'
 
 describe('/api/health', () => {
   beforeEach(truncateAll)
@@ -13,7 +14,7 @@ describe('/api/health', () => {
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.db).toBe('ok')
-    expect(body.migration).toBe('20261016202742_event_lines_removed_at')
+    expect(body.migration).toBe(latestMigrationName())
     expect(body.workerHeartbeatAgeSec).toBeLessThan(5)
     expect(body.holdsExpireAgeSec).toBeNull()
   })
