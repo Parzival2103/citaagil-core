@@ -63,7 +63,7 @@ function NavLinks({
           {placement === 'bottom' ? (
             <>
               <span className="block w-full truncate">{item.label}</span>
-              <span className="text-[0.6875rem] leading-tight">(próximamente)</span>
+              <span className="block w-full truncate text-[0.6875rem] leading-tight">(pronto)</span>
             </>
           ) : (
             <span>
