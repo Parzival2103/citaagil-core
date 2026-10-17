@@ -7,7 +7,7 @@ import { eventsService } from '@/modules/events/service'
 import { cancelEvent, type CancelEventResult } from '@/usecases/cancel-event'
 import { completeEvent } from '@/usecases/complete-event'
 import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
-import { extendHold } from '@/usecases/extend-hold'
+import { extendHold, type ExtendHoldResult } from '@/usecases/extend-hold'
 import { holdEvent, type HoldEventResult } from '@/usecases/hold-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
 import { registerPayment } from '@/usecases/register-payment'
@@ -127,9 +127,12 @@ export async function holdEventAction(
 ): Promise<Result<HoldEventResult>> {
   try {
     const ctx = await requireCtx()
+    const reason = String(fd.get('reason') ?? '').trim()
     const result = await holdEvent(ctx, eventId, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       ...readSlotTimes(fd),
+      ...(reason ? { reason } : {}),
+      ...(fd.get('withPayment') === '1' ? { payment: readPaymentFields(fd, 'pay') } : {}),
     })
     revalidateEvent(eventId)
     return ok(result)
@@ -155,10 +158,15 @@ export async function confirmWithoutDepositAction(
 export async function extendHoldAction(
   eventId: string,
   fd: FormData,
-): Promise<Result<{ holdExpiresAt: string | null }>> {
+): Promise<Result<ExtendHoldResult>> {
   try {
     const ctx = await requireCtx()
-    const result = await extendHold(ctx, eventId, { reason: String(fd.get('reason') ?? '') })
+    const key = String(fd.get('idempotencyKey') ?? '')
+    const result = await extendHold(ctx, eventId, {
+      reason: String(fd.get('reason') ?? ''),
+      ...(key ? { idempotencyKey: key } : {}),
+      ...(fd.get('withPayment') === '1' ? { payment: readPaymentFields(fd, 'pay') } : {}),
+    })
     revalidateEvent(eventId)
     return ok(result)
   } catch (e) {

@@ -50,3 +50,36 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
     { status: 'REVERSED', n: 1 },
   ])
 })
+
+test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado en un paso', async ({
+  page,
+}) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Anticipo',
+    phone: '6645550302',
+    date: '2026-12-24',
+  })
+  await addFreeLine(page, 'Paquete boda', '15000.00')
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByLabel('Registrar abono ahora').check()
+  await page.getByLabel('Importe').fill('4500.00')
+  await page.getByLabel('Método').selectOption('TRANSFER')
+  await page.getByLabel('Referencia (opcional)').fill('SPEI 778')
+  await page.getByRole('button', { name: 'Apartar y abonar' }).click()
+  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await expect(page.getByText('Transferencia · E2E · SPEI 778')).toBeVisible()
+
+  const counts = await withPgClient(async (c) => {
+    const r = await c.query<{ payments: number; accruals: number; occupancies: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM payments p WHERE p.event_id = e.id) AS payments,
+         (SELECT count(*)::int FROM commission_entries ce WHERE ce.event_id = e.id AND ce.kind = 'ACCRUAL') AS accruals,
+         (SELECT count(*)::int FROM occupancies o WHERE o.event_id = e.id) AS occupancies
+       FROM events e JOIN customers cu ON cu.id = e.customer_id WHERE cu.phone = '6645550302'`,
+    )
+    return r.rows[0]
+  })
+  expect(counts).toEqual({ payments: 1, accruals: 1, occupancies: 1 })
+})

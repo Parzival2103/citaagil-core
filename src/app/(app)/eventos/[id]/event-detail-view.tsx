@@ -604,6 +604,8 @@ export function EventDetailView({
               canManage={canManage}
               canComplete={canComplete}
               venues={venues}
+              canBackdate={canBackdate}
+              today={today}
             />
           </>
         ) : null}

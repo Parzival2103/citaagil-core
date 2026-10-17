@@ -13,6 +13,7 @@ import {
   holdEventAction,
   rescheduleEventAction,
 } from './actions'
+import { PaymentFields } from './payment-fields'
 
 export const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
 export const primaryButton =
@@ -125,11 +126,75 @@ type SchedulingEvent = {
 
 const UNSUPPORTED_VENUE = 'Este salón todavía no admite apartados desde la app.'
 
-function HoldForm({ event }: { event: SchedulingEvent }) {
+/** Casilla y campos de "Registrar abono ahora" (D-15). Sin marcar, el formulario no envía abono. */
+function PaymentOption({
+  checked,
+  onChange,
+  amount,
+  onAmountChange,
+  canBackdate,
+  today,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  amount: string
+  onAmountChange: (value: string) => void
+  canBackdate: boolean
+  today: string
+}) {
+  return (
+    <>
+      <label className="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          name="withPayment"
+          value="1"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="size-5"
+        />
+        <span>Registrar abono ahora</span>
+      </label>
+      {checked ? (
+        <fieldset className="grid gap-3 border border-border p-3">
+          <legend className="px-1 text-sm font-semibold">Abono</legend>
+          <PaymentFields
+            prefix="pay"
+            amount={amount}
+            onAmountChange={onAmountChange}
+            canBackdate={canBackdate}
+            today={today}
+          />
+        </fieldset>
+      ) : null}
+    </>
+  )
+}
+
+function HoldForm({
+  event,
+  canManage,
+  canBackdate,
+  today,
+}: {
+  event: SchedulingEvent
+  canManage: boolean
+  canBackdate: boolean
+  today: string
+}) {
+  const [withPayment, setWithPayment] = useState(false)
+  const [amount, setAmount] = useState('')
   const { onSubmit, pending, error } = useSubmit((fd) => holdEventAction(event.id, fd), {
     idempotent: true,
+    onSuccess: () => {
+      setWithPayment(false)
+      setAmount('')
+    },
   })
-  const label = event.status === 'EXPIRED' ? 'Re-apartar' : 'Apartar'
+  const reHold = event.status === 'EXPIRED'
+  const label = reHold ? 'Re-apartar' : 'Apartar'
+  // §4.3: re-apartar con abono es de P/A, con motivo.
+  const paymentAllowed = !reHold || canManage
   if (event.occupancyMode === 'SHIFTS') {
     return <p className="text-muted-foreground">{UNSUPPORTED_VENUE}</p>
   }
@@ -144,9 +209,66 @@ function HoldForm({ event }: { event: SchedulingEvent }) {
       <p className="text-sm text-muted-foreground">
         El apartado vence si no se confirma antes del plazo.
       </p>
+      {paymentAllowed ? (
+        <PaymentOption
+          checked={withPayment}
+          onChange={setWithPayment}
+          amount={amount}
+          onAmountChange={setAmount}
+          canBackdate={canBackdate}
+          today={today}
+        />
+      ) : null}
+      {reHold && withPayment ? (
+        <label className="grid gap-1">
+          <span>Motivo</span>
+          <input name="reason" required minLength={3} className={fieldClass} />
+        </label>
+      ) : null}
       <FormError message={error} />
       <button type="submit" className={primaryButton} disabled={pending}>
-        {pending ? 'Apartando…' : label}
+        {pending ? 'Apartando…' : withPayment ? `${label} y abonar` : label}
+      </button>
+    </form>
+  )
+}
+
+function ExtendForm({
+  eventId,
+  canBackdate,
+  today,
+}: {
+  eventId: string
+  canBackdate: boolean
+  today: string
+}) {
+  const [withPayment, setWithPayment] = useState(false)
+  const [amount, setAmount] = useState('')
+  const { onSubmit, pending, error } = useSubmit((fd) => extendHoldAction(eventId, fd), {
+    idempotent: true,
+    onSuccess: () => {
+      setWithPayment(false)
+      setAmount('')
+    },
+  })
+  return (
+    <form onSubmit={onSubmit} className="grid gap-2">
+      <h3 className="font-semibold">Extender apartado</h3>
+      <label className="grid gap-1">
+        <span>Motivo</span>
+        <input name="reason" required minLength={3} className={fieldClass} />
+      </label>
+      <PaymentOption
+        checked={withPayment}
+        onChange={setWithPayment}
+        amount={amount}
+        onAmountChange={setAmount}
+        canBackdate={canBackdate}
+        today={today}
+      />
+      <FormError message={error} />
+      <button type="submit" className={primaryButton} disabled={pending}>
+        {pending ? 'Extendiendo…' : withPayment ? 'Extender y abonar' : 'Extender apartado'}
       </button>
     </form>
   )
@@ -254,12 +376,16 @@ export function SchedulingActions({
   canManage,
   canComplete,
   venues,
+  canBackdate,
+  today,
 }: {
   event: SchedulingEvent
   canHold: boolean
   canManage: boolean
   canComplete: boolean
   venues: VenueOption[]
+  canBackdate: boolean
+  today: string
 }) {
   const s = event.status
   const showHold = canHold && (s === 'DRAFT' || s === 'QUOTED' || s === 'EXPIRED')
@@ -277,7 +403,9 @@ export function SchedulingActions({
       <h2 id="reserva-acciones" className="text-sm font-semibold">
         Reserva
       </h2>
-      {showHold ? <HoldForm event={event} /> : null}
+      {showHold ? (
+        <HoldForm event={event} canManage={canManage} canBackdate={canBackdate} today={today} />
+      ) : null}
       {showHoldManagement ? (
         <>
           <ReasonForm
@@ -286,12 +414,7 @@ export function SchedulingActions({
             pendingLabel="Confirmando…"
             run={(fd) => confirmWithoutDepositAction(event.id, fd)}
           />
-          <ReasonForm
-            title="Extender apartado"
-            submitLabel="Extender apartado"
-            pendingLabel="Extendiendo…"
-            run={(fd) => extendHoldAction(event.id, fd)}
-          />
+          <ExtendForm eventId={event.id} canBackdate={canBackdate} today={today} />
         </>
       ) : null}
       {showReschedule ? <RescheduleForm event={event} venues={reschedulable} /> : null}
