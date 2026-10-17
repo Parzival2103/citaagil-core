@@ -1,12 +1,12 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-16 (segundo cierre de V2 en `v2-correcciones-2`, sin merge). Coordinador únicamente.
+Última actualización: 2026-10-16 (cierre 2 de V2 y planes de V3 en `main`). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
 ## Estado actual
 
-**Fase:** segundo cierre de V2 en la rama `v2-correcciones-2` (`55cad7d`), sin fusionar a `main`. V0.5, V1, V2 y el primer cierre siguen en `main`.
+**Fase:** V2 cerrado en `main`, incluido el segundo cierre (`e33ef7b`, ancestro `55cad7d`). El alcance y los planes de V3 ya están en `main` (`bf2a398`, `9cf9084`, `8983ec2`). Siguiente ejecución: V3a.
 
 **Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
@@ -18,9 +18,10 @@ Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visua
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
 | Plan V2 | ejecutado y fusionado: `docs/superpowers/plans/2026-10-15-v2-ocupacion-apartados-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md` |
 | Correcciones 1 | ejecutadas y fusionadas: `docs/superpowers/plans/2026-10-16-v2-correcciones-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-16-v2-correcciones-scope.md` |
-| Correcciones 2 | ejecutadas en `v2-correcciones-2`, sin merge: `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` |
+| Correcciones 2 | ejecutadas y fusionadas (`e33ef7b`): `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` |
+| Plan V3 | alcance en `main`: `docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md`. Ejecución: `docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md` y, después del merge de V3a, `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` |
 | Código | Lo de V2, más reintento de transacción y timeouts de sesión, candado antes de la idempotencia, cron de limpieza, líneas anuladas en vez de borradas, contratado nunca negativo, vendedor con el salón del evento, y salón que no se archiva ni cambia de modo con reservas vivas |
-| Git | `main` sigue en `27c187e`. La rama `v2-correcciones-2` está en `55cad7d`, sin push |
+| Git | `main` contiene el merge `e33ef7b` y los planes de V3 hasta `8983ec2`. Una sola copia de trabajo; sin ramas ni worktrees de más |
 | Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
 | Pruebas tras V2 | en `main`, 2026-10-16, antes de las correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 |
 | Pruebas tras correcciones 1 | en `main`, 2026-10-16, después de `f8bb808`: `pnpm test` 125/125; `pnpm test:db` 147/147. En la rama, antes del merge: typecheck, lint, build y `pnpm test:e2e` 7/7 |
@@ -30,13 +31,13 @@ La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión d
 
 ## Bloqueantes
 
-Ninguno de código. La rama no está en `main`. No se editaron migraciones aplicadas. La nueva es `20261016202742_event_lines_removed_at`. La desviación de §3.3 (la etapa solo avanza de Contactado a Cotizado) no se escribió en el spec: hace falta tu aprobación.
+Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última es `20261016202742_event_lines_removed_at`. La desviación de §3.3 (la etapa solo avanza de Contactado a Cotizado) no se escribió en el spec: hace falta tu aprobación antes de cerrar V3a.
 
 ## Siguiente tarea
 
-Integrar `v2-correcciones-2` cuando lo pidas. No reabrir el plan.
+Ejecutar V3a (`docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md`) en su worktree. V3b empieza solo con V3a fusionado. No reabrir el plan de correcciones.
 
-Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), editar líneas en `HOLD`/`CONFIRMED` (D-D), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Pagos, citas, fusión de fichas y KPIs de Inicio no entran. Un id de cliente inexistente sigue respondiendo HTTP 500. El detalle está en `docs/agent/compilacion.md`.
+Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
 ## Registro de cierre de tareas
 
@@ -79,7 +80,8 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-14 | V1 tareas 1–14 | sí: clientes, catálogo mínimo, eventos DRAFT/QUOTED, captura, calendario, ficha, detalle, Playwright del primer tramo de CA-11 | CA-1 en `tests/db/ca1-isolation.test.ts`; CA-25 recorrido con propietario en escritorio y 390×844: mes, agenda, día con interés (hoja), captura (borrador y «la fecha no está apartada»), clientes, ficha (etapa Cotizado), detalle (5 pestañas, línea de catálogo, contratado $12,500.00, cobrado $0.00, pendiente $12,500.00). Pagos y documentos dicen «Disponible en una próxima entrega.» | `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1; typecheck, lint y build exit 0 | **V1 en la rama, sin merge** | catálogo mínimo; sin ocupación ni pagos; el vendedor no se recorrió en el navegador (el código oculta importe libre, cambiar vendedor y cancelar) |
 | 2026-10-16 | V2 ocupación y apartados | sí: ocupación real, calendario de 5 estados, teléfono en vivo, «Nueva reserva»; migración `20261015132200_v2_occupancy_holds`; fusionado en `main` | pruebas de motor y e2e del recorrido (teléfono, apartar, bloquear). La revisión renderizada móvil/escritorio de CA-25 no se hizo | en `main` antes de correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 | **V2 en `main`** | CA-25 visual pendiente; D-B, D-D, C-4 y C-11 se dejaron así a propósito |
 | 2026-10-16 | Correcciones 1 de V2 | sí: C-1, C-2, C-3, C-5, C-6, C-7, C-8, C-9, C-10, C-12 y D-A; merge `f8bb808` | en la rama: typecheck, lint, build y e2e 7/7. En `main` tras el merge: unit 125/125 y db 147/147 | esos comandos, exit 0 | **en `main`, con push** | el diálogo de quitar bloqueo no mueve el foco; `pnpm format` sigue rojo en archivos previos |
-| 2026-10-16 | Correcciones 2 de V2 | sí: §5.4, §5.5, §8.3, I-10, §5.6, D-20, D-05 y salones con reservas vivas; migración `20261016202742_event_lines_removed_at`; `55cad7d` | en la rama: unit 134/134, db 169/169, e2e 7/7, typecheck y lint. Revisión renderizada en Chromium a 390×844 y 1280×800 con propietario, administrador y vendedor (carga, error, vacío, contenido largo). «Cambiar vendedor» solo en borrador, cotizado, apartado y confirmado | `pnpm test && pnpm test:db && pnpm test:e2e` exit 0 en `55cad7d` | **en la rama, sin merge** | anotar §3.3 en el spec con tu aprobación; un cliente inexistente responde HTTP 500 |
+| 2026-10-16 | Correcciones 2 de V2 | sí: §5.4, §5.5, §8.3, I-10, §5.6, D-20, D-05 y salones con reservas vivas; migración `20261016202742_event_lines_removed_at`; `55cad7d` | en la rama: unit 134/134, db 169/169, e2e 7/7, typecheck y lint. Revisión renderizada en Chromium a 390×844 y 1280×800 con propietario, administrador y vendedor (carga, error, vacío, contenido largo). «Cambiar vendedor» solo en borrador, cotizado, apartado y confirmado | `pnpm test && pnpm test:db && pnpm test:e2e` exit 0 en `55cad7d` | **en `main`**, merge `e33ef7b` | anotar §3.3 en el spec con tu aprobación; un cliente inexistente responde HTTP 500 |
+| 2026-10-16 | Planes de V3 en `main` | sí: alcance `bf2a398`; planes V3a y V3b `9cf9084`; líneas idempotentes y precio de catálogo bajo candado en V3b `8983ec2` | una sola copia de trabajo; `55cad7d` y `e33ef7b` son ancestros de `main`; sin ramas ni worktrees ligados | `git log`, `git status`, `git worktree list` | **documentos en `main`** | ejecutar V3a; §3.3 sigue fuera del spec |
 
 ### Plantilla (copiar al cerrar)
 
