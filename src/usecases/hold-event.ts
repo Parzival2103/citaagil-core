@@ -1,27 +1,45 @@
-import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
+import { z } from 'zod'
+import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { ValidationError } from '@/lib/errors'
+import { ForbiddenError, ValidationError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
+import { paymentInputSchema, toPaymentDraft } from '@/modules/payments/schemas'
 import { periodFor, slotTimesFor } from '@/modules/scheduling/period'
-import { holdEventSchema, parseInput, type HoldEventInput } from '@/modules/scheduling/schemas'
+import { holdEventSchema, parseInput, reasonSchema } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
 import { lockVenue } from '@/modules/venues/lock'
 import { withInlineExpiry } from './inline-expiry'
+import { postPaymentInTx, type PostedPayment } from './post-payment'
 
-export type HoldEventResult = { eventId: string; holdExpiresAt: string; start: string; end: string }
+export type HoldEventResult = {
+  eventId: string
+  holdExpiresAt: string
+  start: string
+  end: string
+  payment: PostedPayment | null
+}
 
 /** Re-apartar desde `EXPIRED` es la misma transición (§3.2), no un caso de uso aparte. */
 const HOLDABLE = ['DRAFT', 'QUOTED', 'EXPIRED'] as const
 
+/** "Apartar y abonar" / "Re-apartar y abonar" (D-15): el esquema vive aquí porque `scheduling` no
+ * puede importar `payments`. */
+const holdRequestSchema = holdEventSchema.extend({
+  reason: reasonSchema.optional(),
+  payment: paymentInputSchema.optional(),
+})
+export type HoldEventRequest = z.input<typeof holdRequestSchema>
+
 export async function holdEvent(
   ctx: Ctx,
   eventId: string,
-  raw: HoldEventInput,
+  raw: HoldEventRequest,
 ): Promise<HoldEventResult> {
   authorize(ctx, 'event.hold')
-  const input = parseInput(holdEventSchema, raw)
+  const input = parseInput(holdRequestSchema, raw)
+  const draft = input.payment ? toPaymentDraft(input.payment) : null
   return withInlineExpiry(ctx, 'inline:event.hold', () =>
     withTx(async (tx) => {
       // §5.5: el candado y el alcance van antes de la idempotencia, así la repetición de una clave
@@ -38,10 +56,18 @@ export async function holdEvent(
             startLocal: input.startLocal ?? null,
             endLocal: input.endLocal ?? null,
             endsNextDay: input.endsNextDay,
+            reason: input.reason ?? null,
+            payment: draft,
           },
         },
         async (): Promise<HoldEventResult> => {
           assertStatus(locked, HOLDABLE)
+          if (draft && locked.status === 'EXPIRED') {
+            // §4.3: re-apartar con abono es de P/A, con motivo.
+            if (!can(ctx, 'event.manage'))
+              throw new ForbiddenError('Re-apartar con abono lo hace un administrador')
+            if (!input.reason) throw new ValidationError('Escribe el motivo', 'reason')
+          }
           // Un archivado concurrente no debe colarse entre leer el salón y ocuparlo.
           await lockVenue(tx, locked.venueId, 'share')
           const event = await tx.event.findUniqueOrThrow({
@@ -86,12 +112,15 @@ export async function holdEvent(
             entityId: eventId,
             before: { status: locked.status },
             after: { status: 'HOLD', holdExpiresAt, start: period.start, end: period.end },
+            ...(input.reason ? { reason: input.reason } : {}),
           })
+          const payment = draft ? await postPaymentInTx(tx, ctx, eventId, draft) : null
           return {
             eventId,
             holdExpiresAt: holdExpiresAt.toISOString(),
             start: period.start.toISOString(),
             end: period.end.toISOString(),
+            payment,
           }
         },
       )
