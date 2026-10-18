@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 4 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–3 están en la rama (`b909635`).
+Task 5 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–4 están en la rama (`94aa4a8`). `PAYMENT_HAS_REFUNDS` entra aquí.
