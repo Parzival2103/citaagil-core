@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 6 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–5 están en la rama (`dade8c2`).
+Task 7 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–6 están en la rama (`bbf73b0`). `LineChangeOpts` ya existe con `reason?`; esta tarea le añade `idempotencyKey?`.
