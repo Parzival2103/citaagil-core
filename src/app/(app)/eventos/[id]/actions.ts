@@ -234,7 +234,7 @@ export async function reversePaymentAction(
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       reason: String(fd.get('reason') ?? ''),
     })
-    revalidateEvent(eventId)
+    revalidateEvent(result.eventId)
     return ok(result)
   } catch (e) {
     return formError(e)
