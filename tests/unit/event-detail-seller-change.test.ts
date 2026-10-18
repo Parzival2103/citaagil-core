@@ -36,6 +36,7 @@ function markup(status: EventStatus): string {
       money: {
         contracted: '0',
         collected: '0',
+        exigible: '0',
         pending: '0',
         credit: '0',
         minDeposit: null,

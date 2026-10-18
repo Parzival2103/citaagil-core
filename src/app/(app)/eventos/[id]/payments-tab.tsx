@@ -12,6 +12,7 @@ import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-ac
 export type MoneyView = {
   contracted: string
   collected: string
+  exigible: string
   pending: string
   credit: string
   minDeposit: string | null
@@ -153,7 +154,7 @@ function RegisterPaymentForm({
   })
   const typed = typedCents(amount)
   const collectedAfter = BigInt(money.collected) + typed
-  const exigible = BigInt(money.collected) + BigInt(money.pending) - BigInt(money.credit)
+  const exigible = BigInt(money.exigible)
   const pendingAfter = exigible > collectedAfter ? exigible - collectedAfter : 0n
   const creditAfter = collectedAfter > exigible ? collectedAfter - exigible : 0n
   const confirms =

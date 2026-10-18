@@ -105,6 +105,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         money={{
           contracted: balance.contracted.toString(),
           collected: balance.collected.toString(),
+          exigible: balance.exigible.toString(),
           pending: balance.pending.toString(),
           credit: balance.credit.toString(),
           minDeposit: minDeposit?.toString() ?? null,
