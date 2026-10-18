@@ -35,7 +35,7 @@ Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última
 
 ## Siguiente tarea
 
-Ejecutar la Task 5 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
+Ejecutar la Task 6 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
@@ -88,6 +88,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-17 | V3b Task 2 aritmética | sí: `collected` resta devoluciones `POSTED`, `refundAvailable`, `refundAdjFor`, `inverseOf`; commit `4b7891f` | revisión aprobada. El redondeo half-up sigue en `applyBps`, ya probado en `tests/unit/money.test.ts` | unit de balance y commission-entries: rojo 3 fallos, luego 15/15; typecheck y lint exit 0 | **en la rama** | CA-17 completo (tope y anular el pago) es Task 4 y Task 5 |
 | 2026-10-17 | V3b Task 3 políticas | sí: `assertCanRefund`, `lineChangePolicy`, `nonMonetaryFields`; commit `b909635` | revisión aprobada. `thrown` devuelve `null` si no hay error (`tests/unit/movements.test.ts`) | unit de movements y non-monetary: rojo y luego 15/15; typecheck y lint exit 0 | **en la rama** | el título de la prueba de borrador solo afirma `QUOTED`; el plan lo escribió así |
 | 2026-10-17 | V3b Task 4 registerRefund | sí: `registerRefund`, cobrado neto, `REFUND_ADJ`; commit `94aa4a8`. Sin migración | revisión aprobada. `assertCanRefund` lanza `REFUND_NOT_ALLOWED_IN_STATE` y `resolveEffectiveDate` lanza `PAID_AT_INVALID`; half-up sigue en `applyBps` | db de register-refund y compañía: rojo por módulo ausente, luego 4 archivos / 23 pruebas; typecheck y lint exit 0 | **en la rama** | anular un pago con devolución vigente es la Task 5; la segunda devolución no tiene prueba propia |
+| 2026-10-17 | V3b Task 5 voidRefund | sí: `voidRefund` con ajuste inverso y `PAYMENT_HAS_REFUNDS` en `reversePayment`; commit `dade8c2` | revisión aprobada. `payments` no importa `commissions` | db de void-refund, reverse-payment y register-refund: rojo por módulo ausente, luego 3 archivos / 15 pruebas; typecheck y lint exit 0 | **en la rama** | el comentario de `payments/service.ts` no menciona `refund_voids`; la pantalla es la Task 10 |
 
 ### Plantilla (copiar al cerrar)
 
