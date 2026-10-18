@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 12 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–11 están en la rama (`338e334`). `listForCustomer` ya existe.
+Task 13 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–12 están en la rama (`6c3cd06`). La puerta incluye la suite y la revisión renderizada. No corras `test:db` y `test:e2e` a la vez.

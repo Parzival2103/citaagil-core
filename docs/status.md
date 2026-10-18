@@ -35,7 +35,7 @@ Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última
 
 ## Siguiente tarea
 
-Ejecutar la Task 12 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
+Ejecutar la Task 13 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
@@ -95,6 +95,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-17 | V3b Task 9 consultas | sí: devoluciones en `forEvent`, `listForCustomer` en alcance; `collectedByEvents` sigue restando devoluciones `POSTED`; commit `d72ac96` | revisión aprobada | db payments-queries 6/6; typecheck y lint exit 0 | **en la rama** | la prueba no afirma `refunded`; el plan no lo pidió |
 | 2026-10-17 | V3b Task 10 pantalla de devoluciones | sí: devolver y anular desde Pagos, fecha vacía, aviso de comisión cableado; commit `8d7069d` | revisión aprobada. El e2e no enciende `overBase` ni recorre los dos viewports | Playwright v3b + v3a 3/3; typecheck, lint y build exit 0 | **en la rama** | CA-25 visual y el aviso encendido son la Task 13 |
 | 2026-10-17 | V3b Task 11 Precio y Datos | sí: motivo, clave y campos según estado; Guardar datos se rehabilita si falla la red; commits `6f5b78d` y `338e334` | revisión del arreglo: el `.catch` y el `.finally` están. El e2e no simula el rechazo | Playwright v3b 2/2 tras el arreglo; typecheck exit 0. Antes, el conjunto de e2e del brief 11/11 y build exit 0 | **en la rama** | `DataSummary` sigue la frase vieja; la prueba no relee la fecha |
+| 2026-10-17 | V3b Task 12 ficha Pagos | sí: la ficha lista abonos en alcance con enlace al evento; commit `6c3cd06` | revisión aprobada. `listForCustomer` filtra por salón | e2e v3b + layout móvil 5/5; typecheck, lint y build exit 0 | **en la rama** | el e2e no abre vacío, anulado ni devuelto |
 
 ### Plantilla (copiar al cerrar)
 
