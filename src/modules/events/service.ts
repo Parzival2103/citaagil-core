@@ -1,7 +1,8 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
-import { NotFoundError, ValidationError } from '@/lib/errors'
+import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
+import { nonMonetaryFields } from './domain/non-monetary'
 import {
   changeSellerSchema,
   updateNonMonetarySchema,
@@ -31,12 +32,6 @@ function parseWith<T>(
   return r.data as T
 }
 
-function assertDraftOrQuoted(status: string) {
-  if (status !== 'DRAFT' && status !== 'QUOTED') {
-    throw new ValidationError('El evento ya no admite cambios de datos en este estado')
-  }
-}
-
 export const eventsService = {
   async updateNonMonetary(ctx: Ctx, id: string, raw: UpdateNonMonetaryInput): Promise<void> {
     authorize(ctx, 'event.write')
@@ -45,7 +40,26 @@ export const eventsService = {
       // §5.4 (C-1): candado antes de comprobar el estado; sin él, la fecha podía moverse debajo de
       // una ocupación recién creada.
       const locked = await lockEventInScope(tx, ctx, id)
-      assertDraftOrQuoted(locked.status)
+      if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+      const fields = nonMonetaryFields(ctx.actor.role, locked.status)
+      if (!fields.editable) {
+        throw new ValidationError('El evento ya no admite cambios de datos en este estado')
+      }
+      const touchesDate =
+        input.interestDate !== undefined ||
+        input.startLocal !== undefined ||
+        input.endLocal !== undefined ||
+        input.endsNextDay !== undefined
+      // I-02b: con ocupación viva la fecha y el horario solo cambian con Reprogramar.
+      if (touchesDate && !fields.date) {
+        throw new ValidationError(
+          'La fecha y el horario se cambian con «Reprogramar»',
+          'interestDate',
+        )
+      }
+      if (input.type !== undefined && !fields.type) {
+        throw new ForbiddenError('En un evento confirmado solo puedes cambiar asistentes y notas')
+      }
       const before = await tx.event.findUniqueOrThrow({ where: { id } })
       await tx.event.update({
         where: { id },

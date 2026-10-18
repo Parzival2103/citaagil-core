@@ -232,4 +232,47 @@ describe('events service — no monetario', () => {
       eventsService.updateNonMonetary(sellerOtherVenue, event.id, { attendees: 10 }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
+
+  it('HOLD y CONFIRMED: asistentes y notas sí; la fecha solo con Reprogramar; V no cambia el tipo en confirmado', async () => {
+    const { venue, event } = await seedEvent()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: [venue.id],
+    }
+    await prisma.event.update({ where: { id: event.id }, data: { status: 'HOLD' } })
+    await eventsService.updateNonMonetary(seller, event.id, {
+      attendees: 150,
+      type: 'XV años',
+      notes: 'Pastel de tres pisos',
+    })
+    await expect(
+      eventsService.updateNonMonetary(seller, event.id, { interestDate: '2026-11-28' }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'interestDate',
+    })
+    await prisma.event.update({ where: { id: event.id }, data: { status: 'CONFIRMED' } })
+    await eventsService.updateNonMonetary(seller, event.id, {
+      attendees: 160,
+      notes: 'Confirmó menú',
+    })
+    await expect(
+      eventsService.updateNonMonetary(seller, event.id, { type: 'Boda' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await eventsService.updateNonMonetary(admin, event.id, { type: 'Boda' })
+    expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({
+      attendees: 160,
+      type: 'Boda',
+      notes: 'Confirmó menú',
+      eventDate: '2026-11-14',
+    })
+    await prisma.event.update({ where: { id: event.id }, data: { status: 'COMPLETED' } })
+    await expect(
+      eventsService.updateNonMonetary(admin, event.id, { notes: 'Tarde' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+  })
 })
