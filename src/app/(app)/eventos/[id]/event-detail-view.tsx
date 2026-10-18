@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
@@ -86,29 +86,34 @@ function Soon() {
   return <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
 }
 
-function Data({ event }: { event: EventDetail }) {
+function Data({ event, fields }: { event: EventDetail; fields: { date: boolean; type: boolean } }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   return (
     <form
-      action={async (fd) => {
+      onSubmit={(e) => {
+        e.preventDefault()
+        const fd = new FormData(e.currentTarget)
         setPending(true)
         setError(null)
-        const result = await updateNonMonetaryAction(event.id, fd)
-        setPending(false)
-        if (!result.ok) setError(result.error.message)
+        void updateNonMonetaryAction(event.id, fd).then((result) => {
+          setPending(false)
+          if (!result.ok) setError(result.error.message)
+        })
       }}
       className="grid max-w-md gap-3"
     >
-      <label className="grid gap-1">
-        <span>Fecha de interés</span>
-        <input
-          name="interestDate"
-          type="date"
-          defaultValue={event.eventDate}
-          className={fieldClass}
-        />
-      </label>
+      {fields.date ? (
+        <label className="grid gap-1">
+          <span>Fecha de interés</span>
+          <input
+            name="interestDate"
+            type="date"
+            defaultValue={event.eventDate}
+            className={fieldClass}
+          />
+        </label>
+      ) : null}
       <label className="grid gap-1">
         <span>Asistentes</span>
         <input
@@ -119,10 +124,12 @@ function Data({ event }: { event: EventDetail }) {
           className={fieldClass}
         />
       </label>
-      <label className="grid gap-1">
-        <span>Tipo</span>
-        <input name="type" defaultValue={event.type ?? ''} className={fieldClass} />
-      </label>
+      {fields.type ? (
+        <label className="grid gap-1">
+          <span>Tipo</span>
+          <input name="type" defaultValue={event.type ?? ''} className={fieldClass} />
+        </label>
+      ) : null}
       <label className="grid gap-1">
         <span>Notas</span>
         <textarea
@@ -187,18 +194,26 @@ function Price({
   services,
   canFreePrice,
   editable,
+  reasonRequired,
+  lockedMessage,
 }: {
   event: EventDetail
   packages: CatalogOption[]
   services: CatalogOption[]
   canFreePrice: boolean
   editable: boolean
+  reasonRequired: boolean
+  lockedMessage: string | null
 }) {
   const [kind, setKind] = useState<'PACKAGE' | 'SERVICE' | 'BASE' | 'DISCOUNT'>('PACKAGE')
   const [pending, setPending] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [addError, setAddError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const addKeyRef = useRef<string | null>(null)
+  /** Una clave por línea a quitar; se conserva si falla y se borra al tener éxito (Task 7). */
+  const removeKeys = useRef(new Map<string, string>())
   const contracted = event.lines.reduce((sum, l) => sum + BigInt(l.amount), 0n)
   const noCatalogAtAll = packages.length === 0 && services.length === 0
   const noOptionsForKind =
@@ -207,13 +222,46 @@ function Price({
   async function handleRemove(lineId: string) {
     setRemoveError(null)
     setRemovingId(lineId)
-    const result = await removeLineAction(event.id, lineId)
-    setRemovingId(null)
-    if (!result.ok) setRemoveError(result.error.message)
+    const key = removeKeys.current.get(lineId) ?? crypto.randomUUID()
+    removeKeys.current.set(lineId, key)
+    try {
+      const result = await removeLineAction(
+        event.id,
+        lineId,
+        key,
+        reasonRequired ? reason : undefined,
+      )
+      if (result.ok) {
+        removeKeys.current.delete(lineId)
+        setReason('')
+      } else {
+        setRemoveError(result.error.message)
+      }
+    } catch {
+      setRemoveError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+    } finally {
+      setRemovingId(null)
+    }
   }
 
   return (
     <div>
+      {lockedMessage ? <p className="mb-3 text-muted-foreground">{lockedMessage}</p> : null}
+      {editable && reasonRequired ? (
+        <label className="mb-3 grid max-w-md gap-1">
+          <span>Motivo del cambio</span>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={500}
+            className={fieldClass}
+          />
+          <span className="text-sm text-muted-foreground">
+            El evento ya tiene abonos o está confirmado: todo cambio de precio queda auditado con su
+            motivo.
+          </span>
+        </label>
+      ) : null}
       <ul>
         {event.lines.map((line) => (
           <li
@@ -257,13 +305,32 @@ function Price({
 
       {editable ? (
         <form
-          action={async (fd) => {
+          onSubmit={(e) => {
+            e.preventDefault()
+            const form = e.currentTarget
+            const fd = new FormData(form)
+            fd.set('kind', kind)
+            if (reasonRequired) fd.set('reason', reason)
+            // §5.5 (Task 7): la clave se crea en el primer envío y se conserva ante error o fallo de
+            // red; solo un éxito la renueva.
+            addKeyRef.current ??= crypto.randomUUID()
+            fd.set('idempotencyKey', addKeyRef.current)
             setPending(true)
             setAddError(null)
-            fd.set('kind', kind)
-            const result = await addLineAction(event.id, fd)
-            setPending(false)
-            if (!result.ok) setAddError(result.error.message)
+            void addLineAction(event.id, fd)
+              .then((result) => {
+                if (result.ok) {
+                  addKeyRef.current = null
+                  form.reset()
+                  setReason('')
+                } else {
+                  setAddError(result.error.message)
+                }
+              })
+              .catch(() =>
+                setAddError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'),
+              )
+              .finally(() => setPending(false))
           }}
           className="mt-4 grid max-w-md gap-3"
         >
@@ -356,11 +423,7 @@ function Price({
             {pending ? 'Agregando…' : 'Agregar línea'}
           </button>
         </form>
-      ) : (
-        <p className="mt-4 text-muted-foreground">
-          El precio se edita mientras el evento es borrador o cotización.
-        </p>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -462,6 +525,8 @@ export function EventDetailView({
   refundAllowed,
   overBase,
   today,
+  pricePolicy,
+  dataFields,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -481,6 +546,8 @@ export function EventDetailView({
   refundAllowed: boolean
   overBase: boolean
   today: string
+  pricePolicy: { editable: boolean; reasonRequired: boolean; message: string | null }
+  dataFields: { editable: boolean; date: boolean; type: boolean }
 }) {
   const [tab, setTab] = useState<TabId>('datos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
@@ -488,7 +555,6 @@ export function EventDetailView({
   const showSettle =
     (event.status === 'HOLD' || event.status === 'CONFIRMED') && BigInt(money.pending) > 0n
   const canManage = role !== 'SELLER'
-  const editable = event.status === 'DRAFT' || event.status === 'QUOTED'
   const statusPaint = EVENT_STATUS_PAINT[event.status]
 
   return (
@@ -594,10 +660,11 @@ export function EventDetailView({
       <div role="tabpanel" className="min-h-[50vh] pt-4">
         {tab === 'datos' ? (
           <>
-            {editable ? (
+            {dataFields.editable ? (
               <Data
                 key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
                 event={event}
+                fields={dataFields}
               />
             ) : (
               <DataSummary event={event} />
@@ -629,7 +696,9 @@ export function EventDetailView({
             packages={packages}
             services={services}
             canFreePrice={canManage}
-            editable={editable}
+            editable={pricePolicy.editable}
+            reasonRequired={pricePolicy.reasonRequired}
+            lockedMessage={pricePolicy.message}
           />
         ) : null}
         {tab === 'pagos' ? (

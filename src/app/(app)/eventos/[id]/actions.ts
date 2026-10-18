@@ -20,6 +20,12 @@ import { formError } from '../../form-error'
 import { readPaymentFields } from '../../payment-form'
 import { readSlotTimes } from '../../slot-form'
 
+/** Motivo (si lo hay) y la clave idempotente del formulario (§5.5, Task 7). La clave siempre viaja. */
+function lineOpts(fd: FormData): { reason?: string; idempotencyKey: string } {
+  const reason = String(fd.get('reason') ?? '').trim()
+  return { idempotencyKey: String(fd.get('idempotencyKey') ?? ''), ...(reason ? { reason } : {}) }
+}
+
 export async function addLineAction(
   eventId: string,
   fd: FormData,
@@ -46,7 +52,12 @@ export async function addLineAction(
               description: String(fd.get('description') ?? ''),
               amount: String(fd.get('amount') ?? ''),
             }
-    const result = await quoteEventLine(ctx, eventId, raw as Parameters<typeof quoteEventLine>[2])
+    const result = await quoteEventLine(
+      ctx,
+      eventId,
+      raw as Parameters<typeof quoteEventLine>[2],
+      lineOpts(fd),
+    )
     revalidatePath(`/eventos/${eventId}`)
     return ok(result)
   } catch (e) {
@@ -54,12 +65,20 @@ export async function addLineAction(
   }
 }
 
-export async function removeLineAction(eventId: string, lineId: string): Promise<Result<null>> {
+export async function removeLineAction(
+  eventId: string,
+  lineId: string,
+  idempotencyKey: string,
+  reason?: string,
+): Promise<Result<{ lineId: string }>> {
   try {
     const ctx = await requireCtx()
-    await removeEventLine(ctx, eventId, lineId)
+    const result = await removeEventLine(ctx, eventId, lineId, {
+      idempotencyKey,
+      ...(reason ? { reason } : {}),
+    })
     revalidatePath(`/eventos/${eventId}`)
-    return ok(null)
+    return ok(result)
   } catch (e) {
     return formError(e)
   }
@@ -72,10 +91,14 @@ export async function updateNonMonetaryAction(
   try {
     const ctx = await requireCtx()
     await eventsService.updateNonMonetary(ctx, eventId, {
-      interestDate: String(fd.get('interestDate') ?? '') || undefined,
-      attendees: fd.get('attendees') ? Number(fd.get('attendees')) : null,
-      type: String(fd.get('type') ?? '') || null,
-      notes: String(fd.get('notes') ?? '') || null,
+      ...(fd.has('interestDate')
+        ? { interestDate: String(fd.get('interestDate') ?? '') || undefined }
+        : {}),
+      ...(fd.has('attendees')
+        ? { attendees: fd.get('attendees') ? Number(fd.get('attendees')) : null }
+        : {}),
+      ...(fd.has('type') ? { type: String(fd.get('type') ?? '') || null } : {}),
+      ...(fd.has('notes') ? { notes: String(fd.get('notes') ?? '') || null } : {}),
     })
     revalidatePath(`/eventos/${eventId}`)
     return ok(null)

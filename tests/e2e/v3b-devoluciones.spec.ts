@@ -38,3 +38,35 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
     page.getByText(/Devolución anulada el .* · Motivo: No se entregó el dinero/),
   ).toBeVisible()
 })
+
+test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos no mueven la fecha', async ({
+  page,
+}) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Precio',
+    phone: '6645550402',
+    date: '2026-12-27',
+  })
+  await addFreeLine(page, 'Renta del salón', '15000.00')
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByLabel('Registrar abono ahora').check()
+  await page.getByLabel('Importe').fill('4500.00')
+  await page.getByRole('button', { name: 'Apartar y abonar' }).click()
+  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+
+  await expect(page.getByLabel('Fecha de interés')).toHaveCount(0)
+  await page.getByLabel('Asistentes').fill('180')
+  await page.getByRole('button', { name: 'Guardar datos' }).click()
+  await expect(page.getByLabel('Asistentes')).toHaveValue('180')
+
+  await page.getByRole('tab', { name: 'Precio' }).click()
+  await page.getByLabel('Tipo de línea').selectOption('DISCOUNT')
+  await page.getByLabel('Descripción').fill('Descuento final')
+  await page.getByLabel('Importe (negativo)').fill('-1000.00')
+  await page.getByRole('button', { name: 'Agregar línea' }).click()
+  await expect(page.getByText('Escribe el motivo del cambio')).toBeVisible()
+  await page.getByLabel('Motivo del cambio').fill('Negociación final con el cliente')
+  await page.getByRole('button', { name: 'Agregar línea' }).click()
+  await expect(page.getByText('Contratado: $14,000.00')).toBeVisible()
+})

@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { EventDetailView } from '@/app/(app)/eventos/[id]/event-detail-view'
+import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
+import { lineChangePolicy } from '@/modules/payments/domain/movements'
 
 function markup(status: EventStatus): string {
+  const policy = lineChangePolicy({ role: 'ADMIN', status, collected: 0n })
   return renderToStaticMarkup(
     createElement(EventDetailView, {
       event: {
@@ -56,6 +59,10 @@ function markup(status: EventStatus): string {
       refundAllowed: true,
       overBase: false,
       today: '2026-10-17',
+      pricePolicy: policy.allowed
+        ? { editable: true, reasonRequired: policy.reasonRequired, message: null }
+        : { editable: false, reasonRequired: false, message: policy.message },
+      dataFields: nonMonetaryFields('ADMIN', status),
     }),
   )
 }

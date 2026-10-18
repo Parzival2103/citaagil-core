@@ -7,8 +7,9 @@ import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { commissionsQueries } from '@/modules/commissions/queries'
+import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
 import { eventsQueries } from '@/modules/events/queries'
-import { paymentAvailability } from '@/modules/payments/domain/movements'
+import { lineChangePolicy, paymentAvailability } from '@/modules/payments/domain/movements'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import { settingsQueries } from '@/modules/settings/queries'
@@ -57,6 +58,8 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     holdExpired:
       event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now,
   })
+  const policy = lineChangePolicy({ role, status: event.status, collected: balance.collected })
+  const dataFields = nonMonetaryFields(role, event.status)
   const tz = company.timeZone
 
   return (
@@ -153,6 +156,12 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         )}
         overBase={commission?.overBase ?? false}
         today={localDay(now)}
+        pricePolicy={
+          policy.allowed
+            ? { editable: true, reasonRequired: policy.reasonRequired, message: null }
+            : { editable: false, reasonRequired: false, message: policy.message }
+        }
+        dataFields={dataFields}
         history={history.map((row) => ({
           id: row.id,
           atLabel: formatInstant(row.at, company.timeZone),
