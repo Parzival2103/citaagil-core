@@ -35,7 +35,7 @@ Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última
 
 ## Siguiente tarea
 
-Ejecutar la Task 9 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
+Ejecutar la Task 10 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
@@ -92,6 +92,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-17 | V3b Task 6 cambio de líneas | sí: motivo según §4.3, `commissionsQueries.forEvent`, CA-12 sin reescribir asientos; commits `6b40008` y `bbf73b0` | revisión aprobada. El tope del vendedor, el contratado no negativo y el paso DRAFT→QUOTED siguen en `quote-event-line.ts`; HOLD y CONFIRMED pasan por `assertLineChange` | db 5 archivos / 21 pruebas; typecheck y lint exit 0 | **en la rama** | la pantalla manda el motivo en la Task 11; la clave de idempotencia es la Task 7 |
 | 2026-10-17 | V3b Task 7 líneas idempotentes | sí: scopes `event.line.add` y `event.line.remove`, precio de catálogo con `FOR SHARE` dentro de la transacción; commit `5a51152` | revisión aprobada. No queda lectura de catálogo antes de la transacción ni idempotencia antes del candado | db 28 pruebas (idempotencia, cotizar, líneas, comisiones, candados, catálogo, aislamiento); typecheck y lint exit 0 | **en la rama** | la pantalla envía la clave en la Task 11 |
 | 2026-10-17 | V3b Task 8 datos no monetarios | sí: `updateNonMonetary` acepta HOLD y CONFIRMED, rechaza fecha y el tipo para V en confirmado; commit `5fc060a` | revisión aprobada. `nonMonetaryFields` sigue con fecha apagada en ocupación y tipo apagado para V en CONFIRMED | db events-service y v1-mutations-lock 13/13; typecheck y lint exit 0 | **en la rama** | la prueba no envía solo horario; el plan solo manda la fecha |
+| 2026-10-17 | V3b Task 9 consultas | sí: devoluciones en `forEvent`, `listForCustomer` en alcance; `collectedByEvents` sigue restando devoluciones `POSTED`; commit `d72ac96` | revisión aprobada | db payments-queries 6/6; typecheck y lint exit 0 | **en la rama** | la prueba no afirma `refunded`; el plan no lo pidió |
 
 ### Plantilla (copiar al cerrar)
 
