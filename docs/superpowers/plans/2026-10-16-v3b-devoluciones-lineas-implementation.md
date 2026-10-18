@@ -405,7 +405,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `lineChangePolicy(p: { role: Role; status: EventStatus; collected: Cents }): LineChangePolicy`
   - `type NonMonetaryFields = { editable: boolean; date: boolean; type: boolean }`, `nonMonetaryFields(role: Role, status: EventStatus): NonMonetaryFields`
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 En `tests/unit/movements.test.ts`, añade `assertCanRefund` y `lineChangePolicy` al import y añade:
 
@@ -468,12 +468,12 @@ describe('datos no monetarios (§4.3, I-02b)', () => {
 })
 ```
 
-- [ ] **Step 2: Ejecutar y comprobar que fallan**
+- [x] **Step 2: Ejecutar y comprobar que fallan**
 
 Run: `pnpm vitest run --project unit tests/unit/movements.test.ts tests/unit/non-monetary.test.ts`
 Expected: FAIL — funciones inexistentes.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `src/modules/payments/domain/movements.ts`, añade al final:
 
@@ -543,12 +543,12 @@ export function nonMonetaryFields(role: Role, status: EventStatus): NonMonetaryF
 }
 ```
 
-- [ ] **Step 4: Ejecutar y comprobar que pasan**
+- [x] **Step 4: Ejecutar y comprobar que pasan**
 
 Run: `pnpm vitest run --project unit tests/unit/movements.test.ts tests/unit/non-monetary.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: typecheck, lint y commit**
+- [x] **Step 5: typecheck, lint y commit**
 
 Run: `pnpm typecheck && pnpm lint`
 
