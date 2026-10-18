@@ -35,7 +35,7 @@ Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última
 
 ## Siguiente tarea
 
-Ejecutar la Task 1 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. La FK de `by_id` entra en esa migración. No reabrir V3a ni el plan de correcciones.
+Ejecutar la Task 2 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. La migración de devoluciones ya está (`20261018011308_v3b_refunds`). No reabrir V3a.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
@@ -84,6 +84,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-16 | Planes de V3 en `main` | sí: alcance `bf2a398`; planes V3a y V3b `9cf9084`; líneas idempotentes y precio de catálogo bajo candado en V3b `8983ec2` | una sola copia de trabajo; `55cad7d` y `e33ef7b` son ancestros de `main`; sin ramas ni worktrees ligados | `git log`, `git status`, `git worktree list` | **documentos en `main`** | ejecutar V3a; §3.3 sigue fuera del spec |
 | 2026-10-17 | V3a pagos | sí: merge `68e85b6` en `main`, 15 commits de `v3a-pagos` (`f68380e`) sobre `54abbc3`; migración `20261017200226_v3a_payments`; punta `968e517` | puerta automática anotada en el plan de V3b (worktree de V3a, no reejecutada aquí). La revisión renderizada de la Task 12 de V3a no está en el árbol | según el plan de V3b: `check:versions` OK; typecheck y lint exit 0; `pnpm test` 153/153; `pnpm test:db` 200/200; build exit 0; `pnpm test:e2e` 11/11; `migrate diff` sin diferencia | **en `main`, con push** | CA-25 visual de V3a se suma a la Task 13 de V3b; el spec no recibió las decisiones `[spec]` ni §3.3 |
 | 2026-10-17 | V3b Task 0 correcciones de V3a | sí: fecha efectiva vacía, `payment.register` en el abono combinado, CA-1 por clave repetida, revalidar `result.eventId`, `paymentFieldName`, `exigible` en `MoneyView`. Commits `cfe774a`..`48abf9e`. Sin migración | revisión de la tarea aprobada. El e2e vio la fecha vacía y que el abono no muestra «Registrado el» | `pnpm test:e2e tests/e2e/v3a-pagos.spec.ts` 2/2; `pnpm test:db` 203/203; vitest db de registrar/anular/extender 23/23; typecheck, lint y build exit 0 (warning previo de `prettier.config.mjs`) | **en la rama** | la FK de `by_id` es la Task 1 |
+| 2026-10-17 | V3b Task 1 esquema de devoluciones | sí: `Refund`, `RefundVoid`, guardas I-03 y las tres FK `by_id`; migración `20261018011308_v3b_refunds`; commit `f1a3b0a` | revisión aprobada. `forbid_fact_change()` de V3a lanza `I-03:`, así que el DELETE del test sí cubre el mensaje | vitest db de refunds, payments, health y cli 12/12; `migrate diff` sin diferencia; typecheck y lint exit 0 | **en la rama** | la prueba prescrita no toca cada columna inmutable ni el UPDATE de la anulación; el plan la escribió así |
 
 ### Plantilla (copiar al cerrar)
 

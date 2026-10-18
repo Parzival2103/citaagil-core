@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 1 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. La Task 0 ya está en la rama (`cfe774a`..`48abf9e`). El punto 5 (FK de `by_id`) entra en la migración de esta Task 1, junto con las relaciones de Prisma en ambos lados.
+Task 2 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0 y 1 están en la rama. Migración `20261018011308_v3b_refunds`.

@@ -29,7 +29,7 @@ Revisión del coordinador del 2026-10-17 sobre `v3a-pagos` (`f68380e`, 15 commit
 - [x] **2. El abono combinado no autoriza `payment.register`.** `holdEvent` y `extendHold` llaman a `postPaymentInTx` y solo autorizan `event.hold` o `event.manage`. Corrección: `authorize(ctx, 'payment.register')` al inicio de `postPaymentInTx` (`src/usecases/post-payment.ts`), después del chequeo de `ctx.actor.kind`. Ningún rol de hoy separa los dos permisos. Prueba: `pnpm test:db -- hold-and-pay register-payment` en verde.
 - [x] **3. Falta probar CA-1 al repetir una clave.** Es el criterio de cierre "CA-1 (… también por repetición de clave)" y no tiene prueba. En `tests/db/register-payment.test.ts`, `tests/db/reverse-payment.test.ts` y `tests/db/hold-and-pay.test.ts` (Extender y abonar): el propietario ejecuta con la clave `K`; un usuario de otro salón repite `K` con el mismo payload → `FORBIDDEN`. Ni pago ni anulación nuevos, y la respuesta guardada no se filtra. El código ya cumple (`lockEventInScope` va antes de `withIdempotency`). La prueba protege ese orden.
 - [x] **4. Revalidar el evento real al anular.** `reversePaymentAction` (`src/app/(app)/eventos/[id]/actions.ts`) revalida el `eventId` que manda el cliente. Debe revalidar `result.eventId`, que el caso de uso toma del pago.
-- [ ] **5. Falta la FK de `payment_reversals.by_id`.** Esa columna no tiene FK a `user`, a diferencia de `payments.registered_by_id`. Va en la migración de la Task 1 de este plan (`ALTER TABLE "payment_reversals" ADD CONSTRAINT "payment_reversals_by_id_fkey" FOREIGN KEY ("by_id") REFERENCES "user"("id") ON DELETE RESTRICT ON UPDATE CASCADE`), con su relación en `prisma/schema.prisma`, y con el mismo criterio para `refunds.by_id` y `refund_voids.by_id`. No se edita la migración de V3a.
+- [x] **5. Falta la FK de `payment_reversals.by_id`.** Esa columna no tiene FK a `user`, a diferencia de `payments.registered_by_id`. Va en la migración de la Task 1 de este plan (`ALTER TABLE "payment_reversals" ADD CONSTRAINT "payment_reversals_by_id_fkey" FOREIGN KEY ("by_id") REFERENCES "user"("id") ON DELETE RESTRICT ON UPDATE CASCADE`), con su relación en `prisma/schema.prisma`, y con el mismo criterio para `refunds.by_id` y `refund_voids.by_id`. No se edita la migración de V3a.
 - [x] **6. Una sola regla para los nombres `pay…`.** `payment-fields.tsx` (cliente) y `src/app/(app)/payment-form.ts` (servidor) tienen cada uno su función de prefijo (`payAmount`, …). Si una cambia, el formulario combinado llega vacío sin error de compilación. Exportar `paymentFieldName(prefix, field)` desde `payment-form.ts` (solo importa tipos, así que el cliente lo puede importar) y usarla en ambos. `fieldClass` también está duplicado en `payment-fields.tsx`: moverlo con `primaryButton` a `src/app/(app)/eventos/[id]/form-styles.ts` y reexportarlo desde `scheduling-actions.tsx`, para no romper las interfaces que consume este plan.
 - [x] **7. `exigible` llega del servidor.** `RegisterPaymentForm` (`payments-tab.tsx`) lo reconstruye como `collected + pending − credit`. Añadir `exigible` a `MoneyView` (desde `balance.exigible` en `page.tsx`) antes de que la Task 9 cambie `collected` con las devoluciones.
 
@@ -88,7 +88,7 @@ Orden obligatorio: Tasks 1 → 13 en secuencia.
 **Interfaces:**
 - Produces: `Refund` (`paymentId`, `eventId`, `amount`, `method: PaymentMethod`, `refundedAt`, `recordedAt`, `reason`, `byId`, `status: RefundStatus`, relaciones `payment`, `event`, `void`), `RefundVoid` (`refundId` único, `reason`, `byId`, `at`), enum `RefundStatus { POSTED VOIDED }`. `Payment.refunds`, `Event.refunds`.
 
-- [ ] **Step 1: Escribir la prueba que falla**
+- [x] **Step 1: Escribir la prueba que falla**
 
 Crea `tests/db/refunds-schema.test.ts`:
 
@@ -150,12 +150,12 @@ describe('esquema de devoluciones (I-03)', () => {
 })
 ```
 
-- [ ] **Step 2: Ejecutar y comprobar que falla**
+- [x] **Step 2: Ejecutar y comprobar que falla**
 
 Run: `pnpm vitest run --project db tests/db/refunds-schema.test.ts`
 Expected: FAIL — `prisma.refund` no existe.
 
-- [ ] **Step 3: Esquema Prisma**
+- [x] **Step 3: Esquema Prisma**
 
 En `prisma/schema.prisma`: en `model Payment` añade `refunds Refund[]`; en `model Event` añade `refunds Refund[]`; después de `PaymentReversal` añade:
 
@@ -198,7 +198,7 @@ model RefundVoid {
 }
 ```
 
-- [ ] **Step 4: Migración**
+- [x] **Step 4: Migración**
 
 Run: `pnpm prisma migrate dev --create-only --name v3b_refunds`
 
@@ -231,14 +231,14 @@ CREATE TRIGGER refund_voids_frozen BEFORE UPDATE OR DELETE ON "refund_voids"
 
 Run: `pnpm prisma migrate dev`
 
-- [ ] **Step 5: Ejecutar y comprobar que pasa**
+- [x] **Step 5: Ejecutar y comprobar que pasa**
 
 Run: `pnpm vitest run --project db tests/db/refunds-schema.test.ts tests/db/payments-schema.test.ts tests/db/health.test.ts tests/db/cli.test.ts`
 Expected: PASS (health y CLI usan `latestMigrationName()` desde V3a).
 
 Run: `pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` → `No difference detected.`
 
-- [ ] **Step 6: typecheck, lint y commit**
+- [x] **Step 6: typecheck, lint y commit**
 
 Run: `pnpm typecheck && pnpm lint`
 
