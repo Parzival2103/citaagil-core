@@ -13,8 +13,12 @@ export const commissionsQueries = {
     })
     if (!event) throw new NotFoundError('Evento')
     authorize(ctx, 'commission.manage')
-    if (!inScope(ctx, event.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
-    const sum = await prisma.commissionEntry.aggregate({ where: { eventId }, _sum: { baseAmount: true } })
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
+    const sum = await prisma.commissionEntry.aggregate({
+      where: { eventId },
+      _sum: { baseAmount: true },
+    })
     const consumedBase = sum._sum.baseAmount ?? 0n
     const contracted = event.lines.reduce((s, l) => s + l.amount, 0n)
     return { consumedBase, overBase: isOverBase(contracted, consumedBase) }

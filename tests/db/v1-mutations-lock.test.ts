@@ -52,11 +52,19 @@ describe('mutaciones de V1 bajo candado (C-1)', () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'QUOTED' })
     const line = await prisma.eventLine.create({
-      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 500_000n, amount: 500_000n },
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 500_000n,
+        amount: 500_000n,
+      },
     })
     const outcome = await raceAgainstHold(event.id, () => removeEventLine(owner, event.id, line.id))
     expect(outcome).toBe('ok')
-    expect((await prisma.eventLine.findUniqueOrThrow({ where: { id: line.id } })).removedAt).not.toBeNull()
+    expect(
+      (await prisma.eventLine.findUniqueOrThrow({ where: { id: line.id } })).removedAt,
+    ).not.toBeNull()
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
   })
 
