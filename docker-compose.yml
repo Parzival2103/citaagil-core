@@ -47,6 +47,13 @@ services:
     profiles: ['prod']
     env_file: .env
     command: ['pnpm', 'worker']
+    # No sirve HTTP: el HEALTHCHECK de la imagen (/api/health) lo daría siempre por enfermo.
+    healthcheck:
+      test: ['CMD', 'node', 'src/jobs/healthcheck.mjs']
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
     depends_on:
       db: { condition: service_healthy }
     volumes:
