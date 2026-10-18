@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 8 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–7 están en la rama (`5a51152`). `nonMonetaryFields` ya existe.
+Task 9 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–8 están en la rama (`5fc060a`). No revertir `collectedByEvents` de la Task 4.
