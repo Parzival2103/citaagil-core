@@ -1,4 +1,4 @@
-import { actorId, actorLabel, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
@@ -29,6 +29,7 @@ export async function postPaymentInTx(
   draft: PaymentDraft,
 ): Promise<PostedPayment> {
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+  authorize(ctx, 'payment.register')
   const role = ctx.actor.role
   const event = await tx.event.findUniqueOrThrow({
     where: { id: eventId },
