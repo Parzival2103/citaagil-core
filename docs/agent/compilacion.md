@@ -1,31 +1,31 @@
-# Compilación — 2026-10-16
+# Compilación — 2026-10-17
 
-HEAD al escribir esto: `8983ec2` en `main`. Este archivo se commitea encima. Si Git ya avanzó, manda `git log`, no este número.
+HEAD al escribir esto: `968e517` en `origin/main`. V3b corre en `.worktrees/v3b-devoluciones` (`v3b-devoluciones`). Si Git ya avanzó, manda `git log`, no este número.
 
 ## Dónde vamos
 
-V2 está cerrado en `main` (merge `e33ef7b`). El siguiente trabajo es V3a: `docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md`.
+V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md`, Task 0. Alcance: `docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md`.
 
 ## Hecho (no rehacer)
 
-- V1, V2 y los dos cierres de correcciones, ya en `main`.
-- Cierre 2: reintento y timeouts (§5.4); candado antes de la idempotencia (§5.5); cron `maintenance.cleanup`; líneas anuladas (`removedAt`); contratado nunca negativo; vendedor con el salón (D-05); salón con reservas vivas no se archiva ni cambia de modo. Migración `20261016202742_event_lines_removed_at`.
-- Revisión renderizada de V2 con los tres roles, en 390×844 y 1280×800.
-- Planes V3a y V3b commiteados. V3b exige líneas idempotentes y el precio de catálogo bajo el candado.
+- V1, V2, los dos cierres de correcciones y V3a, ya en `main`.
+- V3a: pagos, saldo, anulación, abono al apartar o extender. Migración `20261017200226_v3a_payments`.
+- La rama `v3a-pagos` y su worktree siguen, pero no tienen commits fuera de `main`.
 
 ## Dejado así a propósito
 
-- D-B, C-4 y C-11. D-D (cambio de líneas con pagos) es V3b.
-- §3.3: la etapa solo pasa de Contactado a Cotizado. Falta anotarlo en el spec, con aprobación, antes de cerrar V3a.
+- D-B, C-4 y C-11.
+- §3.3 y las decisiones `[spec]` del alcance de V3 no se escribieron en el spec: hace falta aprobación.
+- La revisión renderizada de V3a no tiene evidencia. Se recorre en la Task 13 de V3b.
 - Citas, fusión de fichas, KPIs de Inicio y turnos (`SHIFTS`).
-- Un id de cliente que no existe responde HTTP 500. La tarea 0 de V3a lo pasa a 404.
 
 ## Qué no reabrir
 
-- No editar migraciones aplicadas, incluida `20261016202742_event_lines_removed_at`.
+- No editar migraciones aplicadas, incluida `20261017200226_v3a_payments`.
 - `prisma migrate dev --create-only` puede crear una carpeta vacía aunque no haya deriva. No la commitees.
-- V3b no empieza hasta que V3a esté fusionado.
+- Una sola migración nueva en V3b (Task 1), con las FK de `by_id` de anulaciones y devoluciones.
+- No reabrir el plan de V3a ni el de correcciones.
 
 ## Siguiente paso
 
-Ejecutar la tarea 0 de `docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md` en el worktree de V3a.
+Task 0 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. El punto 5 (FK) no se commitea en la Task 0: entra en la migración de la Task 1.

@@ -1,12 +1,12 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-16 (cierre 2 de V2 y planes de V3 en `main`). Coordinador únicamente.
+Última actualización: 2026-10-17 (V3a fusionado; V3b en ejecución). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visual` (`1ca8a48`) y que V1 aún no se planeaba. Git ya estaba en `main` (`992578b`), 26 commits por delante de `origin/main`, con el alcance y el plan de V1 commiteados. No se reescribió ese historial: la entrega de abajo es lo que esta sesión integró encima.
 
 ## Estado actual
 
-**Fase:** V2 cerrado en `main`, incluido el segundo cierre (`e33ef7b`, ancestro `55cad7d`). El alcance y los planes de V3 ya están en `main` (`bf2a398`, `9cf9084`, `8983ec2`). Siguiente ejecución: V3a.
+**Fase:** V3a fusionado en `main` (merge `68e85b6`, punta `origin/main` `968e517`). V3b está en ejecución en `v3b-devoluciones`. Al abrir la sesión del 2026-10-17 este archivo aún decía que lo siguiente era V3a: Git ya lo había fusionado. No se reescribió ese historial.
 
 **Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
@@ -21,7 +21,7 @@ Al abrir esta sesión, este archivo decía que el trabajo seguía en `v0.5-visua
 | Correcciones 2 | ejecutadas y fusionadas (`e33ef7b`): `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` |
 | Plan V3 | alcance en `main`: `docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md`. Ejecución: `docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md` y, después del merge de V3a, `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` |
 | Código | Lo de V2, más reintento de transacción y timeouts de sesión, candado antes de la idempotencia, cron de limpieza, líneas anuladas en vez de borradas, contratado nunca negativo, vendedor con el salón del evento, y salón que no se archiva ni cambia de modo con reservas vivas |
-| Git | `main` contiene el merge `e33ef7b` y los planes de V3 hasta `8983ec2`. Una sola copia de trabajo; sin ramas ni worktrees de más |
+| Git | `origin/main` en `968e517`. V3b corre en el worktree `.worktrees/v3b-devoluciones`. `v3a-pagos` ya está contenido en `main`; su worktree y su rama remota siguen, sin commits fuera de `main` |
 | Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
 | Pruebas tras V2 | en `main`, 2026-10-16, antes de las correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 |
 | Pruebas tras correcciones 1 | en `main`, 2026-10-16, después de `f8bb808`: `pnpm test` 125/125; `pnpm test:db` 147/147. En la rama, antes del merge: typecheck, lint, build y `pnpm test:e2e` 7/7 |
@@ -31,11 +31,11 @@ La pantalla de apariencia y los tres prototipos sí se recorrieron con sesión d
 
 ## Bloqueantes
 
-Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última es `20261016202742_event_lines_removed_at`. La desviación de §3.3 (la etapa solo avanza de Contactado a Cotizado) no se escribió en el spec: hace falta tu aprobación antes de cerrar V3a.
+Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última en `main` es `20261017200226_v3a_payments`. La desviación de §3.3 y las decisiones de alcance de V3 marcadas `[spec]` siguen fuera del spec: hace falta tu aprobación. La revisión renderizada de V3a no tiene evidencia en el árbol; se recorre con la puerta de V3b.
 
 ## Siguiente tarea
 
-Ejecutar V3a (`docs/superpowers/plans/2026-10-16-v3a-pagos-implementation.md`) en su worktree. V3b empieza solo con V3a fusionado. No reabrir el plan de correcciones.
+Ejecutar la Task 0 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en `.worktrees/v3b-devoluciones`. No reabrir V3a ni el plan de correcciones.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 
@@ -82,6 +82,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-16 | Correcciones 1 de V2 | sí: C-1, C-2, C-3, C-5, C-6, C-7, C-8, C-9, C-10, C-12 y D-A; merge `f8bb808` | en la rama: typecheck, lint, build y e2e 7/7. En `main` tras el merge: unit 125/125 y db 147/147 | esos comandos, exit 0 | **en `main`, con push** | el diálogo de quitar bloqueo no mueve el foco; `pnpm format` sigue rojo en archivos previos |
 | 2026-10-16 | Correcciones 2 de V2 | sí: §5.4, §5.5, §8.3, I-10, §5.6, D-20, D-05 y salones con reservas vivas; migración `20261016202742_event_lines_removed_at`; `55cad7d` | en la rama: unit 134/134, db 169/169, e2e 7/7, typecheck y lint. Revisión renderizada en Chromium a 390×844 y 1280×800 con propietario, administrador y vendedor (carga, error, vacío, contenido largo). «Cambiar vendedor» solo en borrador, cotizado, apartado y confirmado | `pnpm test && pnpm test:db && pnpm test:e2e` exit 0 en `55cad7d` | **en `main`**, merge `e33ef7b` | anotar §3.3 en el spec con tu aprobación; un cliente inexistente responde HTTP 500 |
 | 2026-10-16 | Planes de V3 en `main` | sí: alcance `bf2a398`; planes V3a y V3b `9cf9084`; líneas idempotentes y precio de catálogo bajo candado en V3b `8983ec2` | una sola copia de trabajo; `55cad7d` y `e33ef7b` son ancestros de `main`; sin ramas ni worktrees ligados | `git log`, `git status`, `git worktree list` | **documentos en `main`** | ejecutar V3a; §3.3 sigue fuera del spec |
+| 2026-10-17 | V3a pagos | sí: merge `68e85b6` en `main`, 15 commits de `v3a-pagos` (`f68380e`) sobre `54abbc3`; migración `20261017200226_v3a_payments`; punta `968e517` | puerta automática anotada en el plan de V3b (worktree de V3a, no reejecutada aquí). La revisión renderizada de la Task 12 de V3a no está en el árbol | según el plan de V3b: `check:versions` OK; typecheck y lint exit 0; `pnpm test` 153/153; `pnpm test:db` 200/200; build exit 0; `pnpm test:e2e` 11/11; `migrate diff` sin diferencia | **en `main`, con push** | CA-25 visual de V3a se suma a la Task 13 de V3b; el spec no recibió las decisiones `[spec]` ni §3.3 |
 
 ### Plantilla (copiar al cerrar)
 
