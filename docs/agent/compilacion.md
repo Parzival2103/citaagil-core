@@ -28,4 +28,4 @@ V3a está fusionado (`68e85b6`). El trabajo en curso es V3b: `docs/superpowers/p
 
 ## Siguiente paso
 
-Task 11 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–10 están en la rama (`8d7069d`). No quitar la UI de devoluciones ni `exigible`. La clave de agregar y quitar línea entra aquí.
+Task 12 de `docs/superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md` en el worktree de V3b. Tasks 0–11 están en la rama (`338e334`). `listForCustomer` ya existe.
