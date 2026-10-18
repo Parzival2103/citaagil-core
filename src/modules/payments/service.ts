@@ -3,7 +3,7 @@ import { ConflictError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
 import type { PaymentDraft } from './schemas'
 
-/** Único escritor de `payments` y `payment_reversals`. Siempre con la `tx` del caso de uso (§5.4). */
+/** Único escritor de `payments`, `payment_reversals` y `refunds`. Siempre con la `tx` del caso de uso (§5.4). */
 export const paymentsService = {
   insert(
     tx: Tx,
@@ -23,13 +23,45 @@ export const paymentsService = {
     })
   },
 
-  /** Cobrado del evento (V3a: pagos POSTED; V3b resta devoluciones). Bajo el candado del evento. */
+  /** §3.4: pagos POSTED − devoluciones POSTED del evento. Bajo el candado del evento. */
   async collectedFor(tx: Tx, eventId: string): Promise<Cents> {
-    const r = await tx.payment.aggregate({
-      where: { eventId, status: 'POSTED' },
+    const [paid, returned] = await Promise.all([
+      tx.payment.aggregate({ where: { eventId, status: 'POSTED' }, _sum: { amount: true } }),
+      tx.refund.aggregate({ where: { eventId, status: 'POSTED' }, _sum: { amount: true } }),
+    ])
+    return (paid._sum.amount ?? 0n) - (returned._sum.amount ?? 0n)
+  },
+
+  async refundedFor(tx: Tx, paymentId: string): Promise<Cents> {
+    const r = await tx.refund.aggregate({
+      where: { paymentId, status: 'POSTED' },
       _sum: { amount: true },
     })
     return r._sum.amount ?? 0n
+  },
+
+  insertRefund(
+    tx: Tx,
+    p: {
+      paymentId: string
+      eventId: string
+      amount: Cents
+      method: 'CASH' | 'TRANSFER' | 'OTHER'
+      refundedAt: Date
+      reason: string
+      byId: string
+    },
+  ): Promise<{ id: string }> {
+    return tx.refund.create({ data: p, select: { id: true } })
+  },
+
+  /** Orígenes de los REFUND_ADJ de un pago: sus devoluciones y las anulaciones de esas devoluciones. */
+  async refundAdjSources(tx: Tx, paymentId: string): Promise<string[]> {
+    const refunds = await tx.refund.findMany({
+      where: { paymentId },
+      select: { id: true, void: { select: { id: true } } },
+    })
+    return refunds.flatMap((r) => (r.void ? [r.id, r.void.id] : [r.id]))
   },
 
   /** I-03: la anulación es un hecho nuevo; el pago solo cambia de estado. */

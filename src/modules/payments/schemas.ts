@@ -49,3 +49,18 @@ export const reversePaymentSchema = z.object({
   reason: reasonSchema,
 })
 export type ReversePaymentInput = z.input<typeof reversePaymentSchema>
+
+export const registerRefundSchema = z.object({
+  idempotencyKey: idempotencyKeySchema,
+  amount: z.string().trim().min(1, 'Escribe el importe'),
+  method: z.enum(['CASH', 'TRANSFER', 'OTHER'], { message: 'Elige un método' }),
+  refundedOn: localDateSchema.optional(),
+  reason: reasonSchema,
+})
+export type RegisterRefundInput = z.input<typeof registerRefundSchema>
+
+export const voidRefundSchema = z.object({
+  idempotencyKey: idempotencyKeySchema,
+  reason: reasonSchema,
+})
+export type VoidRefundInput = z.input<typeof voidRefundSchema>

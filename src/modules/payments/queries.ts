@@ -51,7 +51,8 @@ export const paymentsQueries = {
       },
     })
     if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId)) throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (!inScope(ctx, event.venueId))
+      throw new ForbiddenError('Este salón está fuera de tu alcance')
     const [rows, settings] = await Promise.all([
       prisma.payment.findMany({
         where: { eventId },
@@ -102,14 +103,23 @@ export const paymentsQueries = {
     }
   },
 
-  /** Interna (worker `holds.expire` y expiración en línea, que corren como sistema): cobrado por evento. */
+  /** Interna (worker `holds.expire` y expiración en línea): cobrado neto por evento (§3.4). */
   async collectedByEvents(eventIds: string[]): Promise<Map<string, Cents>> {
     if (eventIds.length === 0) return new Map()
-    const rows = await prisma.payment.groupBy({
-      by: ['eventId'],
-      where: { eventId: { in: eventIds }, status: 'POSTED' },
-      _sum: { amount: true },
-    })
-    return new Map(rows.map((r) => [r.eventId, r._sum.amount ?? 0n]))
+    const [paid, returned] = await Promise.all([
+      prisma.payment.groupBy({
+        by: ['eventId'],
+        where: { eventId: { in: eventIds }, status: 'POSTED' },
+        _sum: { amount: true },
+      }),
+      prisma.refund.groupBy({
+        by: ['eventId'],
+        where: { eventId: { in: eventIds }, status: 'POSTED' },
+        _sum: { amount: true },
+      }),
+    ])
+    const out = new Map(paid.map((r) => [r.eventId, r._sum.amount ?? 0n]))
+    for (const r of returned) out.set(r.eventId, (out.get(r.eventId) ?? 0n) - (r._sum.amount ?? 0n))
+    return out
   },
 }

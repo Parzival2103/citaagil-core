@@ -1,4 +1,4 @@
-import type { CommissionSourceType } from '@/generated/prisma/enums'
+import type { CommissionEntryKind, CommissionSourceType } from '@/generated/prisma/enums'
 import type { Tx } from '@/lib/db'
 import type { Cents } from '@/lib/money'
 import type { EntryDraft } from './domain/entries'
@@ -38,5 +38,23 @@ export const commissionsService = {
     return tx.commissionEntry.findFirst({
       where: { sourceType: 'PAYMENT', sourceId: paymentId, kind: 'ACCRUAL' },
     })
+  },
+
+  async refundAdjBase(tx: Tx, sourceIds: string[]): Promise<Cents> {
+    if (sourceIds.length === 0) return 0n
+    const r = await tx.commissionEntry.aggregate({
+      where: { kind: 'REFUND_ADJ', sourceId: { in: sourceIds } },
+      _sum: { baseAmount: true },
+    })
+    return r._sum.baseAmount ?? 0n
+  },
+
+  findBySource(
+    tx: Tx,
+    sourceType: CommissionSourceType,
+    sourceId: string,
+    kind: CommissionEntryKind,
+  ) {
+    return tx.commissionEntry.findFirst({ where: { sourceType, sourceId, kind } })
   },
 }
