@@ -45,6 +45,8 @@ const ACTION_LABEL: Record<string, string> = {
   'event.confirm': 'Confirmado por anticipo',
   'payment.register': 'Abono registrado',
   'payment.reverse': 'Abono anulado',
+  'refund.register': 'Devolución registrada',
+  'refund.void': 'Devolución anulada',
 }
 
 const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
@@ -456,6 +458,9 @@ export function EventDetailView({
   availability,
   canBackdate,
   canReverse,
+  canRefund,
+  refundAllowed,
+  overBase,
   today,
 }: {
   event: EventDetail
@@ -472,6 +477,9 @@ export function EventDetailView({
   availability: AvailabilityView
   canBackdate: boolean
   canReverse: boolean
+  canRefund: boolean
+  refundAllowed: boolean
+  overBase: boolean
   today: string
 }) {
   const [tab, setTab] = useState<TabId>('datos')
@@ -551,6 +559,12 @@ export function EventDetailView({
             {formatLongDate(money.settleBy as LocalDate)}
           </p>
         ) : null}
+        {overBase ? (
+          <p className="font-semibold text-warning">
+            Comisión sobre la base: el contratado bajó de lo ya comisionado. Se ajusta con un
+            asiento manual (comisiones, V6).
+          </p>
+        ) : null}
       </header>
       <div
         role="tablist"
@@ -627,6 +641,8 @@ export function EventDetailView({
             availability={availability}
             canBackdate={canBackdate}
             canReverse={canReverse}
+            canRefund={canRefund}
+            refundAllowed={refundAllowed}
             today={today}
           />
         ) : null}

@@ -52,6 +52,9 @@ function markup(status: EventStatus): string {
       },
       canBackdate: true,
       canReverse: true,
+      canRefund: true,
+      refundAllowed: true,
+      overBase: false,
       today: '2026-10-17',
     }),
   )

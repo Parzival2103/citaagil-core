@@ -6,6 +6,7 @@ import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
 import { catalogQueries } from '@/modules/catalog/queries'
+import { commissionsQueries } from '@/modules/commissions/queries'
 import { eventsQueries } from '@/modules/events/queries'
 import { paymentAvailability } from '@/modules/payments/domain/movements'
 import { paymentsQueries } from '@/modules/payments/queries'
@@ -37,11 +38,14 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
-  const [history, occupancy, sellers, paid] = await Promise.all([
+  const [history, occupancy, sellers, paid, commission] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
     paymentsQueries.forEvent(ctx, event.id),
+    can(ctx, 'commission.manage')
+      ? commissionsQueries.forEvent(ctx, event.id)
+      : Promise.resolve(null),
   ])
   const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
   const now = new Date()
@@ -125,6 +129,16 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           note: p.note,
           registeredByName: p.registeredByName,
           reversal: p.reversal ? { on: localDay(p.reversal.at), reason: p.reversal.reason } : null,
+          available: p.available.toString(),
+          refunds: p.refunds.map((f) => ({
+            id: f.id,
+            amount: f.amount.toString(),
+            method: f.method,
+            status: f.status,
+            refundedOn: localDay(f.refundedAt),
+            reason: f.reason,
+            void: f.void ? { on: localDay(f.void.at), reason: f.void.reason } : null,
+          })),
         }))}
         availability={
           availability.allowed
@@ -133,6 +147,11 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         }
         canBackdate={role !== 'SELLER'}
         canReverse={can(ctx, 'payment.reverse')}
+        canRefund={can(ctx, 'refund.manage')}
+        refundAllowed={['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED'].includes(
+          event.status,
+        )}
+        overBase={commission?.overBase ?? false}
         today={localDay(now)}
         history={history.map((row) => ({
           id: row.id,

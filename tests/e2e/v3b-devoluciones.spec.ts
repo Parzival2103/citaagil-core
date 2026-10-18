@@ -1,0 +1,40 @@
+import { expect } from '@playwright/test'
+import { addFreeLine, createDraftAndOpen, login, test } from './helpers'
+
+test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
+  page,
+}) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Devolución',
+    phone: '6645550401',
+    date: '2026-12-26',
+  })
+  await addFreeLine(page, 'Renta del salón', '15000.00')
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByLabel('Registrar abono ahora').check()
+  await page.getByLabel('Importe').fill('4500.00')
+  await page.getByRole('button', { name: 'Apartar y abonar' }).click()
+  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await page.getByRole('button', { name: 'Devolver de este abono' }).click()
+  await page.getByLabel('Importe a devolver').fill('1000.00')
+  await page.getByLabel('Motivo de la devolución').fill('Quitó la mesa de dulces')
+  await page.getByRole('button', { name: 'Confirmar devolución' }).click()
+  await expect(page.getByText(/Devuelto .* · \$1,000\.00 · Quitó la mesa de dulces/)).toBeVisible()
+  await expect(page.getByText('$3,500.00').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Anular abono de $4,500.00' }).click()
+  await page.getByLabel('Motivo de la anulación').fill('Prueba')
+  await page.getByRole('button', { name: 'Confirmar anulación' }).click()
+  await expect(page.getByText(/tiene devoluciones vigentes/)).toBeVisible()
+  await page.getByRole('button', { name: 'No anular' }).click()
+
+  await page.getByRole('button', { name: 'Anular devolución de $1,000.00' }).click()
+  await page.getByLabel('Motivo para anular la devolución').fill('No se entregó el dinero')
+  await page.getByRole('button', { name: 'Confirmar anulación de la devolución' }).click()
+  await expect(
+    page.getByText(/Devolución anulada el .* · Motivo: No se entregó el dinero/),
+  ).toBeVisible()
+})

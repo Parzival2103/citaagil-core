@@ -5,7 +5,12 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney, parseMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
-import { registerPaymentAction, reversePaymentAction } from './actions'
+import {
+  registerPaymentAction,
+  registerRefundAction,
+  reversePaymentAction,
+  voidRefundAction,
+} from './actions'
 import { PaymentFields } from './payment-fields'
 import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-actions'
 
@@ -22,6 +27,16 @@ export type MoneyView = {
   settleBy: string
 }
 
+export type RefundView = {
+  id: string
+  amount: string
+  method: 'CASH' | 'TRANSFER' | 'OTHER'
+  status: 'POSTED' | 'VOIDED'
+  refundedOn: string
+  reason: string
+  void: { on: string; reason: string } | null
+}
+
 export type PaymentView = {
   id: string
   amount: string
@@ -33,6 +48,8 @@ export type PaymentView = {
   note: string | null
   registeredByName: string
   reversal: { on: string; reason: string } | null
+  available: string
+  refunds: RefundView[]
 }
 
 export type AvailabilityView = { allowed: true } | { allowed: false; message: string }
@@ -89,14 +106,139 @@ function ReverseForm({ eventId, payment }: { eventId: string; payment: PaymentVi
   )
 }
 
+function RefundForm({
+  eventId,
+  payment,
+  canBackdate,
+  today,
+}: {
+  eventId: string
+  payment: PaymentView
+  canBackdate: boolean
+  today: string
+}) {
+  const [open, setOpen] = useState(false)
+  const { onSubmit, pending, error } = useSubmit(
+    (fd) => registerRefundAction(eventId, payment.id, fd),
+    { idempotent: true, onSuccess: () => setOpen(false) },
+  )
+  const available = formatMoney(BigInt(payment.available))
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="inline-flex min-h-11 w-fit items-center border border-border px-3.5"
+        onClick={() => setOpen(true)}
+      >
+        Devolver de este abono
+      </button>
+    )
+  }
+  return (
+    <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-border p-3">
+      <p className="font-semibold">Devolver dinero de este abono</p>
+      <p className="text-sm">
+        Disponible para devolver: {available}. El cobrado baja lo que devuelvas; el estado del
+        evento no cambia.
+      </p>
+      <label className="grid gap-1">
+        <span>Importe a devolver</span>
+        <input
+          name="amount"
+          inputMode="decimal"
+          autoComplete="off"
+          required
+          placeholder="0.00"
+          className={fieldClass}
+        />
+      </label>
+      <label className="grid gap-1">
+        <span>Método de la devolución</span>
+        <select name="method" defaultValue="CASH" className={fieldClass}>
+          <option value="CASH">Efectivo</option>
+          <option value="TRANSFER">Transferencia</option>
+          <option value="OTHER">Otro</option>
+        </select>
+      </label>
+      {canBackdate ? (
+        <label className="grid gap-1">
+          <span>Fecha efectiva de la devolución</span>
+          <input name="refundedOn" type="date" max={today} className={fieldClass} />
+          <span className="text-sm text-muted-foreground">
+            Déjala vacía si la devolución es de hoy.
+          </span>
+        </label>
+      ) : null}
+      <label className="grid gap-1">
+        <span>Motivo de la devolución</span>
+        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
+      </label>
+      <FormError message={error} />
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={primaryButton} disabled={pending}>
+          {pending ? 'Devolviendo…' : 'Confirmar devolución'}
+        </button>
+        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+          No devolver
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundView }) {
+  const [open, setOpen] = useState(false)
+  const { onSubmit, pending, error } = useSubmit((fd) => voidRefundAction(eventId, refund.id, fd), {
+    idempotent: true,
+    onSuccess: () => setOpen(false),
+  })
+  const amount = formatMoney(BigInt(refund.amount))
+  if (!open) {
+    return (
+      <button type="button" className={dangerButton} onClick={() => setOpen(true)}>
+        Anular devolución de {amount}
+      </button>
+    )
+  }
+  return (
+    <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-destructive p-3">
+      <p className="font-semibold">Anular devolución de {amount}</p>
+      <p className="text-sm">
+        Úsalo si la devolución no se hizo: el cobrado vuelve a subir {amount}.
+      </p>
+      <label className="grid gap-1">
+        <span>Motivo para anular la devolución</span>
+        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
+      </label>
+      <FormError message={error} />
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={dangerButton} disabled={pending}>
+          {pending ? 'Anulando…' : 'Confirmar anulación de la devolución'}
+        </button>
+        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+          No anular
+        </button>
+      </div>
+    </form>
+  )
+}
+
 function PaymentItem({
   eventId,
   payment,
   canReverse,
+  canRefund,
+  refundAllowed,
+  canBackdate,
+  today,
 }: {
   eventId: string
   payment: PaymentView
   canReverse: boolean
+  canRefund: boolean
+  refundAllowed: boolean
+  canBackdate: boolean
+  today: string
 }) {
   const reversed = payment.status === 'REVERSED'
   return (
@@ -125,9 +267,36 @@ function PaymentItem({
           {payment.reversal.reason}
         </p>
       ) : null}
+      {payment.refunds.length > 0 ? (
+        <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">
+          {payment.refunds.map((refund) => (
+            <li key={refund.id}>
+              <p className={`text-sm ${refund.status === 'VOIDED' ? 'line-through' : ''}`}>
+                Devuelto {formatShortDate(refund.refundedOn as LocalDate)} ·{' '}
+                {formatMoney(BigInt(refund.amount))} · {refund.reason}
+              </p>
+              {refund.void ? (
+                <p className="text-sm font-semibold text-destructive">
+                  Devolución anulada el {formatShortDate(refund.void.on as LocalDate)} · Motivo:{' '}
+                  {refund.void.reason}
+                </p>
+              ) : canRefund ? (
+                <div className="mt-1">
+                  <VoidRefundForm eventId={eventId} refund={refund} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {canReverse && !reversed ? (
         <div className="mt-2">
           <ReverseForm eventId={eventId} payment={payment} />
+        </div>
+      ) : null}
+      {canRefund && refundAllowed && !reversed && BigInt(payment.available) > 0n ? (
+        <div className="mt-2">
+          <RefundForm eventId={eventId} payment={payment} canBackdate={canBackdate} today={today} />
         </div>
       ) : null}
     </li>
@@ -195,6 +364,8 @@ export function PaymentsTab({
   availability,
   canBackdate,
   canReverse,
+  canRefund,
+  refundAllowed,
   today,
 }: {
   eventId: string
@@ -204,6 +375,8 @@ export function PaymentsTab({
   availability: AvailabilityView
   canBackdate: boolean
   canReverse: boolean
+  canRefund: boolean
+  refundAllowed: boolean
   today: string
 }) {
   return (
@@ -218,6 +391,10 @@ export function PaymentsTab({
               eventId={eventId}
               payment={payment}
               canReverse={canReverse}
+              canRefund={canRefund}
+              refundAllowed={refundAllowed}
+              canBackdate={canBackdate}
+              today={today}
             />
           ))}
         </ul>

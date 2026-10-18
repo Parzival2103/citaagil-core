@@ -11,8 +11,10 @@ import { extendHold, type ExtendHoldResult } from '@/usecases/extend-hold'
 import { holdEvent, type HoldEventResult } from '@/usecases/hold-event'
 import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
 import { registerPayment } from '@/usecases/register-payment'
+import { registerRefund } from '@/usecases/register-refund'
 import { rescheduleEvent, type RescheduleEventResult } from '@/usecases/reschedule-event'
 import { reversePayment } from '@/usecases/reverse-payment'
+import { voidRefund } from '@/usecases/void-refund'
 import type { PostedPayment } from '@/usecases/post-payment'
 import { formError } from '../../form-error'
 import { readPaymentFields } from '../../payment-form'
@@ -236,6 +238,46 @@ export async function reversePaymentAction(
     })
     revalidateEvent(result.eventId)
     return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function registerRefundAction(
+  eventId: string,
+  paymentId: string,
+  fd: FormData,
+): Promise<Result<{ refundId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const refundedOn = String(fd.get('refundedOn') ?? '').trim()
+    const result = await registerRefund(ctx, paymentId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      amount: String(fd.get('amount') ?? ''),
+      method: String(fd.get('method') ?? '') as 'CASH' | 'TRANSFER' | 'OTHER',
+      reason: String(fd.get('reason') ?? ''),
+      ...(refundedOn ? { refundedOn } : {}),
+    })
+    revalidateEvent(eventId)
+    return ok({ refundId: result.refundId })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function voidRefundAction(
+  eventId: string,
+  refundId: string,
+  fd: FormData,
+): Promise<Result<{ refundId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await voidRefund(ctx, refundId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+    })
+    revalidateEvent(eventId)
+    return ok({ refundId: result.refundId })
   } catch (e) {
     return formError(e)
   }
