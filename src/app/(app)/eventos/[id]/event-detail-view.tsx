@@ -96,10 +96,12 @@ function Data({ event, fields }: { event: EventDetail; fields: { date: boolean; 
         const fd = new FormData(e.currentTarget)
         setPending(true)
         setError(null)
-        void updateNonMonetaryAction(event.id, fd).then((result) => {
-          setPending(false)
-          if (!result.ok) setError(result.error.message)
-        })
+        void updateNonMonetaryAction(event.id, fd)
+          .then((result) => {
+            if (!result.ok) setError(result.error.message)
+          })
+          .catch(() => setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'))
+          .finally(() => setPending(false))
       }}
       className="grid max-w-md gap-3"
     >
