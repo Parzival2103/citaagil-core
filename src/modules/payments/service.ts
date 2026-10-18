@@ -64,6 +64,24 @@ export const paymentsService = {
     return refunds.flatMap((r) => (r.void ? [r.id, r.void.id] : [r.id]))
   },
 
+  /** I-03: la anulación de una devolución es un hecho nuevo; la devolución solo cambia de estado. */
+  async voidRefund(
+    tx: Tx,
+    p: { refundId: string; reason: string; byId: string },
+  ): Promise<{ voidId: string }> {
+    const updated = await tx.refund.updateMany({
+      where: { id: p.refundId, status: 'POSTED' },
+      data: { status: 'VOIDED' },
+    })
+    if (updated.count !== 1)
+      throw new ConflictError('REFUND_VOIDED', 'Esta devolución ya está anulada')
+    const v = await tx.refundVoid.create({
+      data: { refundId: p.refundId, reason: p.reason, byId: p.byId },
+      select: { id: true },
+    })
+    return { voidId: v.id }
+  },
+
   /** I-03: la anulación es un hecho nuevo; el pago solo cambia de estado. */
   async reverse(
     tx: Tx,

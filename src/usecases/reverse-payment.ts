@@ -1,6 +1,6 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError } from '@/lib/errors'
+import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { reversalOf } from '@/modules/commissions/domain/entries'
@@ -44,6 +44,13 @@ export async function reversePayment(
           where: { id: paymentId },
           select: { amount: true, status: true },
         })
+        // §3.4 / CA-17: un pago con devoluciones vigentes no se anula; primero se anulan ellas.
+        if ((await paymentsService.refundedFor(tx, paymentId)) > 0n) {
+          throw new ConflictError(
+            'PAYMENT_HAS_REFUNDS',
+            'Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono',
+          )
+        }
         const { reversalId } = await paymentsService.reverse(tx, {
           paymentId,
           reason: input.reason,
