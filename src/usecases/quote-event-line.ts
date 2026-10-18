@@ -1,12 +1,16 @@
 import { z } from 'zod'
+import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
-import { withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { withTx, type Tx } from '@/lib/db'
+import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { applyBps, parseMoney } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { addLineSchema, type AddLineInput } from '@/modules/events/schemas'
+import { lineChangePolicy } from '@/modules/payments/domain/movements'
+import { paymentsService } from '@/modules/payments/service'
+import { reasonSchema } from '@/modules/scheduling/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
 
 type ParsedAddLine = z.output<typeof addLineSchema>
@@ -61,10 +65,38 @@ async function resolveLine(ctx: Ctx, input: ParsedAddLine) {
   }
 }
 
+type LineChangeOpts = { reason?: string }
+
+/** §4.3 (decisión 4 de V3): quién cambia líneas en qué estado y cuándo hace falta motivo. */
+async function assertLineChange(
+  tx: Tx,
+  ctx: Ctx,
+  locked: { id: string; status: EventStatus },
+  opts: LineChangeOpts,
+): Promise<string | null> {
+  if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+  const policy = lineChangePolicy({
+    role: ctx.actor.role,
+    status: locked.status,
+    collected: await paymentsService.collectedFor(tx, locked.id),
+  })
+  if (!policy.allowed) {
+    if (policy.code === 'FORBIDDEN') throw new ForbiddenError(policy.message)
+    throw new ValidationError(policy.message)
+  }
+  if (!policy.reasonRequired) return null
+  const parsed = reasonSchema.safeParse(opts.reason ?? '')
+  if (!parsed.success) {
+    throw new AppError('LINE_CHANGE_REASON_REQUIRED', 'Escribe el motivo del cambio', 422, 'reason')
+  }
+  return parsed.data
+}
+
 export async function quoteEventLine(
   ctx: Ctx,
   eventId: string,
   raw: AddLineInput,
+  opts: LineChangeOpts = {},
 ): Promise<{ lineId: string }> {
   const parsed = addLineSchema.safeParse(raw)
   if (!parsed.success) {
@@ -77,9 +109,7 @@ export async function quoteEventLine(
     // §5.4 (C-1): candado antes de leer estado y líneas; sin él, un apartado concurrente quedaba
     // pisado por la transición a QUOTED.
     const locked = await lockEventInScope(tx, ctx, eventId)
-    if (locked.status !== 'DRAFT' && locked.status !== 'QUOTED') {
-      throw new ValidationError('El evento ya no admite cambios de precio en este estado')
-    }
+    const reason = await assertLineChange(tx, ctx, locked, opts)
     const event = await tx.event.findUniqueOrThrow({
       where: { id: eventId },
       include: { lines: { where: { removedAt: null } } },
@@ -143,19 +173,23 @@ export async function quoteEventLine(
       entity: 'Event',
       entityId: eventId,
       after: { kind: resolved.kind, amount: resolved.amount.toString() },
+      ...(reason ? { reason } : {}),
     })
 
     return { lineId: line.id }
   })
 }
 
-export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string): Promise<void> {
+export async function removeEventLine(
+  ctx: Ctx,
+  eventId: string,
+  lineId: string,
+  opts: LineChangeOpts = {},
+): Promise<void> {
   authorize(ctx, 'event.price.catalog')
   await withTx(async (tx) => {
     const locked = await lockEventInScope(tx, ctx, eventId)
-    if (locked.status !== 'DRAFT' && locked.status !== 'QUOTED') {
-      throw new ValidationError('El evento ya no admite cambios de precio en este estado')
-    }
+    const reason = await assertLineChange(tx, ctx, locked, opts)
     const line = await tx.eventLine.findUnique({ where: { id: lineId } })
     if (!line || line.eventId !== eventId || line.removedAt) throw new NotFoundError('Línea')
     const rest = await tx.eventLine.findMany({
@@ -197,6 +231,7 @@ export async function removeEventLine(ctx: Ctx, eventId: string, lineId: string)
       entity: 'Event',
       entityId: eventId,
       before: { lineId, amount: line.amount.toString() },
+      ...(reason ? { reason } : {}),
     })
   })
 }

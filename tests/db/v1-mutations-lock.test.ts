@@ -36,28 +36,28 @@ async function raceAgainstHold(eventId: string, run: () => Promise<unknown>): Pr
 describe('mutaciones de V1 bajo candado (C-1)', () => {
   beforeEach(resetScheduling)
 
-  it('agregar línea contra un apartado concurrente: falla y el evento sigue HOLD', async () => {
+  it('agregar línea contra un apartado concurrente: espera el candado y el evento sigue HOLD (no vuelve a QUOTED)', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id)
     const pkg = await prisma.package.create({ data: { name: 'Paquete', price: 1_000_000n } })
     const outcome = await raceAgainstHold(event.id, () =>
       quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 }),
     )
-    expect(outcome).toMatchObject({ code: 'VALIDATION' })
-    const after = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
-    expect(after.status).toBe('HOLD')
-    expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(0)
+    expect(outcome).toBe('ok')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
+    expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(1)
   })
 
-  it('quitar línea contra un apartado concurrente: falla y la línea sigue', async () => {
+  it('quitar línea contra un apartado concurrente: espera el candado y la anula sin cambiar el estado', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'QUOTED' })
     const line = await prisma.eventLine.create({
       data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 500_000n, amount: 500_000n },
     })
     const outcome = await raceAgainstHold(event.id, () => removeEventLine(owner, event.id, line.id))
-    expect(outcome).toMatchObject({ code: 'VALIDATION' })
-    expect(await prisma.eventLine.findUnique({ where: { id: line.id } })).not.toBeNull()
+    expect(outcome).toBe('ok')
+    expect((await prisma.eventLine.findUniqueOrThrow({ where: { id: line.id } })).removedAt).not.toBeNull()
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
   })
 
   it('guardar datos contra un apartado concurrente: falla y la fecha no se mueve', async () => {
