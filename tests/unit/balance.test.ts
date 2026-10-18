@@ -7,6 +7,7 @@ import {
   indicators,
   isExpirable,
   minDeposit,
+  refundAvailable,
 } from '@/modules/payments/domain/balance'
 
 const settings = { depositRuleType: 'PERCENT' as const, depositRuleValue: 3000n }
@@ -16,6 +17,17 @@ describe('saldo (§3.4)', () => {
   it('contratado suma solo líneas vigentes; cobrado solo pagos POSTED', () => {
     expect(contracted([{ amount: 1_000_000n }, { amount: -100_000n }, { amount: 50_000n, removedAt: now }])).toBe(900_000n)
     expect(collected([{ amount: 300_000n, status: 'POSTED' }, { amount: 200_000n, status: 'REVERSED' }])).toBe(300_000n)
+  })
+
+  it('el cobrado resta devoluciones POSTED; el disponible de un pago es su importe menos sus devoluciones', () => {
+    const payments = [{ amount: 200_000n, status: 'POSTED' as const }]
+    const refunds = [
+      { amount: 50_000n, status: 'POSTED' as const },
+      { amount: 30_000n, status: 'VOIDED' as const },
+    ]
+    expect(collected(payments, refunds)).toBe(150_000n)
+    expect(refundAvailable(payments[0]!, refunds)).toBe(150_000n)
+    expect(refundAvailable({ amount: 200_000n, status: 'REVERSED' }, [])).toBe(0n)
   })
 
   it('exigible = contratado; en CANCELLED, el cargo (D-16)', () => {

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   accrualFor,
   consumedBase,
+  inverseOf,
   isOverBase,
+  refundAdjFor,
   reversalOf,
   type EntryDraft,
 } from '@/modules/commissions/domain/entries'
@@ -57,5 +59,24 @@ describe('asientos (§5.6, D-19)', () => {
   it('comisionSobreBase cuando el contratado baja por debajo de la base consumida', () => {
     expect(isOverBase(200_000n, 800_000n)).toBe(true)
     expect(isOverBase(800_000n, 800_000n)).toBe(false)
+  })
+})
+
+describe('devoluciones (§5.6 REFUND_ADJ)', () => {
+  const accrual = { beneficiaryUserId: 's2', rateBps: 800, baseAmount: 500_000n }
+
+  it('CA-12: tres devoluciones del pago 2 liberan primero su base y después el exceso sin base', () => {
+    const a = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: 0n })
+    expect(a).toEqual({ kind: 'REFUND_ADJ', beneficiaryUserId: 's2', rateBps: 800, baseAmount: -200_000n, amount: -16_000n })
+    const b = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: -200_000n })
+    expect(b).toMatchObject({ baseAmount: -200_000n, amount: -16_000n })
+    const c = refundAdjFor({ refundAmount: 300_000n, accrual, priorRefundAdjBase: -400_000n })
+    expect(c).toMatchObject({ baseAmount: -100_000n, amount: -8_000n })
+    expect(refundAdjFor({ refundAmount: 50_000n, accrual, priorRefundAdjBase: -500_000n })).toBeNull()
+  })
+
+  it('anular una devolución crea el inverso exacto de su ajuste', () => {
+    const adj = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: 0n })!
+    expect(inverseOf(adj)).toEqual({ kind: 'REFUND_ADJ', beneficiaryUserId: 's2', rateBps: 800, baseAmount: 200_000n, amount: 16_000n })
   })
 })

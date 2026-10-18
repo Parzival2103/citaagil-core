@@ -58,3 +58,31 @@ export function reversalOf(accrual: {
 export function isOverBase(contracted: Cents, consumed: Cents): boolean {
   return consumed > contracted
 }
+
+/**
+ * §5.6: `baseLiberada = min(devolución, ACCRUAL.baseAmount + Σ base de REFUND_ADJ previos del pago)`
+ * (los previos son negativos; las anulaciones de devolución los compensan). Las devoluciones liberan
+ * primero la base comisionada; devolver un exceso sin base no genera ajuste (`null`).
+ */
+export function refundAdjFor(p: {
+  refundAmount: Cents
+  accrual: { beneficiaryUserId: string; rateBps: number; baseAmount: Cents }
+  priorRefundAdjBase: Cents
+}): EntryDraft | null {
+  const remaining = p.accrual.baseAmount + p.priorRefundAdjBase
+  const released =
+    remaining <= 0n ? 0n : p.refundAmount < remaining ? p.refundAmount : remaining
+  if (released === 0n) return null
+  return {
+    kind: 'REFUND_ADJ',
+    beneficiaryUserId: p.accrual.beneficiaryUserId,
+    rateBps: p.accrual.rateBps,
+    baseAmount: -released,
+    amount: -applyBps(released, p.accrual.rateBps),
+  }
+}
+
+/** `RefundVoid` (§5.6): el inverso exacto del ajuste, con el mismo tipo, beneficiario y tasa. */
+export function inverseOf(entry: EntryDraft): EntryDraft {
+  return { ...entry, amount: -entry.amount, baseAmount: -entry.baseAmount }
+}

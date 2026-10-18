@@ -17,9 +17,24 @@ export function contracted(lines: readonly { amount: Cents; removedAt?: Date | n
   return lines.filter((l) => !l.removedAt).reduce((sum, l) => sum + l.amount, 0n)
 }
 
-/** V3a: solo pagos. V3b resta las devoluciones POSTED. */
-export function collected(payments: readonly { amount: Cents; status: 'POSTED' | 'REVERSED' }[]): Cents {
-  return payments.filter((p) => p.status === 'POSTED').reduce((sum, p) => sum + p.amount, 0n)
+/** §3.4: Σ pagos POSTED − Σ devoluciones POSTED. Nunca negativo: cada devolución ≤ disponible de su pago. */
+export function collected(
+  payments: readonly { amount: Cents; status: 'POSTED' | 'REVERSED' }[],
+  refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[] = [],
+): Cents {
+  const paid = payments.filter((p) => p.status === 'POSTED').reduce((sum, p) => sum + p.amount, 0n)
+  const returned = refunds.filter((r) => r.status === 'POSTED').reduce((sum, r) => sum + r.amount, 0n)
+  return paid - returned
+}
+
+/** §3.4: lo que aún se puede devolver de un pago. Un pago anulado no tiene disponible. */
+export function refundAvailable(
+  payment: { amount: Cents; status: 'POSTED' | 'REVERSED' },
+  refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[],
+): Cents {
+  if (payment.status !== 'POSTED') return 0n
+  const returned = refunds.filter((r) => r.status === 'POSTED').reduce((sum, r) => sum + r.amount, 0n)
+  return payment.amount - returned
 }
 
 export function balanceOf(p: {
