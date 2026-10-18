@@ -266,7 +266,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `refundAdjFor(p: { refundAmount: Cents; accrual: { beneficiaryUserId: string; rateBps: number; baseAmount: Cents }; priorRefundAdjBase: Cents }): EntryDraft | null` (`null` si no queda base que liberar)
   - `inverseOf(entry: EntryDraft): EntryDraft` (mismo `kind`, signos invertidos)
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 En `tests/unit/balance.test.ts`, añade `refundAvailable` al import y, dentro del `describe('saldo (§3.4)'…)`, añade:
 
@@ -306,12 +306,12 @@ describe('devoluciones (§5.6 REFUND_ADJ)', () => {
 })
 ```
 
-- [ ] **Step 2: Ejecutar y comprobar que fallan**
+- [x] **Step 2: Ejecutar y comprobar que fallan**
 
 Run: `pnpm vitest run --project unit tests/unit/balance.test.ts tests/unit/commission-entries.test.ts`
 Expected: FAIL — `refundAvailable`, `refundAdjFor` e `inverseOf` no existen y `collected` ignora devoluciones.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `src/modules/payments/domain/balance.ts`, reemplaza `collected` por:
 
@@ -369,12 +369,12 @@ export function inverseOf(entry: EntryDraft): EntryDraft {
 }
 ```
 
-- [ ] **Step 4: Ejecutar y comprobar que pasan**
+- [x] **Step 4: Ejecutar y comprobar que pasan**
 
 Run: `pnpm vitest run --project unit tests/unit/balance.test.ts tests/unit/commission-entries.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: typecheck, lint y commit**
+- [x] **Step 5: typecheck, lint y commit**
 
 Run: `pnpm typecheck && pnpm lint`
 
