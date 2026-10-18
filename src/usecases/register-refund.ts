@@ -89,7 +89,11 @@ export async function registerRefund(
           })
         } catch (e) {
           if (e instanceof AppError && e.code === 'PAID_AT_INVALID') {
-            throw new AppError(e.code, e.message, e.status, 'refundedOn')
+            const message =
+              e.message === 'Solo un administrador registra abonos con fecha anterior'
+                ? 'Solo un administrador registra devoluciones con fecha anterior'
+                : e.message
+            throw new AppError(e.code, message, e.status, 'refundedOn')
           }
           throw e
         }

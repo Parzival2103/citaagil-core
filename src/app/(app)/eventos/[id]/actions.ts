@@ -281,7 +281,7 @@ export async function registerRefundAction(
       reason: String(fd.get('reason') ?? ''),
       ...(refundedOn ? { refundedOn } : {}),
     })
-    revalidateEvent(eventId)
+    revalidateEvent(result.eventId)
     return ok({ refundId: result.refundId })
   } catch (e) {
     return formError(e)
@@ -299,7 +299,7 @@ export async function voidRefundAction(
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       reason: String(fd.get('reason') ?? ''),
     })
-    revalidateEvent(eventId)
+    revalidateEvent(result.eventId)
     return ok({ refundId: result.refundId })
   } catch (e) {
     return formError(e)
