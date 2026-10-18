@@ -13,11 +13,10 @@ import {
   holdEventAction,
   rescheduleEventAction,
 } from './actions'
+import { fieldClass, primaryButton } from './form-styles'
 import { PaymentFields } from './payment-fields'
 
-export const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
-export const primaryButton =
-  'inline-flex min-h-11 w-fit items-center bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-100'
+export { fieldClass, primaryButton }
 const dangerButton =
   'inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive disabled:opacity-100'
 

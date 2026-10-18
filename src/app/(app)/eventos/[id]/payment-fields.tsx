@@ -1,4 +1,5 @@
-const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
+import { paymentFieldName } from '../../payment-form'
+import { fieldClass } from './form-styles'
 
 type Field = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
 
@@ -19,7 +20,7 @@ export function PaymentFields({
   canBackdate: boolean
   today: string
 }) {
-  const name = (field: Field) => (prefix ? `pay${field[0]!.toUpperCase()}${field.slice(1)}` : field)
+  const name = (field: Field) => paymentFieldName(prefix, field)
   return (
     <>
       <label className="grid gap-1">
