@@ -102,3 +102,47 @@ export function resolveEffectiveDate(p: {
   }
   return localToInstant(date, '12:00', p.timeZone)
 }
+
+const REFUNDABLE: readonly EventStatus[] = ['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED']
+
+/** §3.4: se devuelve en los estados donde puede haber dinero recibido. */
+export function assertCanRefund(status: EventStatus): void {
+  if (!REFUNDABLE.includes(status)) {
+    throw new AppError(
+      'REFUND_NOT_ALLOWED_IN_STATE',
+      'Este evento no tiene abonos que devolver en su estado actual',
+      409,
+    )
+  }
+}
+
+export type LineChangePolicy =
+  | { allowed: true; reasonRequired: boolean }
+  | { allowed: false; code: 'FORBIDDEN' | 'VALIDATION'; message: string }
+
+/**
+ * §4.3 (decisión 4 de V3): borrador, cotizado y apartado sin dinero → todos (V con sus límites de
+ * catálogo y descuento); confirmado o con cobrado > 0 → solo P/A con motivo; el resto, nadie.
+ */
+export function lineChangePolicy(p: {
+  role: Role
+  status: EventStatus
+  collected: Cents
+}): LineChangePolicy {
+  if (p.status === 'DRAFT' || p.status === 'QUOTED') return { allowed: true, reasonRequired: false }
+  if (p.status === 'HOLD' && p.collected === 0n) return { allowed: true, reasonRequired: false }
+  if (p.status === 'HOLD' || p.status === 'CONFIRMED') {
+    return p.role === 'SELLER'
+      ? {
+          allowed: false,
+          code: 'FORBIDDEN',
+          message: 'Con abonos o con el evento confirmado, solo un administrador cambia el precio.',
+        }
+      : { allowed: true, reasonRequired: true }
+  }
+  return {
+    allowed: false,
+    code: 'VALIDATION',
+    message: 'El evento ya no admite cambios de precio en este estado',
+  }
+}

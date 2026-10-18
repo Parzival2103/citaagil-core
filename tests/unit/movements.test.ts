@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { localToInstant } from '@/lib/time'
 import {
+  assertCanRefund,
   assertCanRegisterPayment,
+  lineChangePolicy,
   paymentAvailability,
   resolveEffectiveDate,
 } from '@/modules/payments/domain/movements'
@@ -85,5 +87,37 @@ describe('fecha efectiva (decisión 6)', () => {
     expect(thrown(() => resolveEffectiveDate({ role: 'OWNER', date: '2030-03-11', timeZone: TZ, now }))).toMatchObject({
       code: 'PAID_AT_INVALID',
     })
+  })
+})
+
+describe('devolver según estado (§3.4)', () => {
+  it('se devuelve donde puede haber dinero; no en borrador ni cotizado', () => {
+    for (const status of ['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED'] as const) {
+      expect(thrown(() => assertCanRefund(status))).toBeNull()
+    }
+    for (const status of ['DRAFT', 'QUOTED'] as const) {
+      expect(thrown(() => assertCanRefund(status))).toMatchObject({ code: 'REFUND_NOT_ALLOWED_IN_STATE' })
+    }
+  })
+})
+
+describe('cambiar líneas según §4.3 (decisión 4)', () => {
+  it('borrador, cotizado y apartado sin pagos: todos, sin motivo', () => {
+    for (const status of ['DRAFT', 'QUOTED', 'HOLD'] as const) {
+      expect(lineChangePolicy({ role: 'SELLER', status, collected: 0n })).toEqual({ allowed: true, reasonRequired: false })
+    }
+  })
+
+  it('con pagos o confirmado: solo P/A y con motivo', () => {
+    expect(lineChangePolicy({ role: 'ADMIN', status: 'HOLD', collected: 1n })).toEqual({ allowed: true, reasonRequired: true })
+    expect(lineChangePolicy({ role: 'OWNER', status: 'CONFIRMED', collected: 0n })).toEqual({ allowed: true, reasonRequired: true })
+    expect(lineChangePolicy({ role: 'SELLER', status: 'CONFIRMED', collected: 0n })).toMatchObject({ allowed: false, code: 'FORBIDDEN' })
+    expect(lineChangePolicy({ role: 'SELLER', status: 'HOLD', collected: 1n })).toMatchObject({ allowed: false, code: 'FORBIDDEN' })
+  })
+
+  it('realizado, cancelado y vencido: nadie', () => {
+    for (const status of ['COMPLETED', 'CANCELLED', 'EXPIRED'] as const) {
+      expect(lineChangePolicy({ role: 'OWNER', status, collected: 0n })).toMatchObject({ allowed: false, code: 'VALIDATION' })
+    }
   })
 })
