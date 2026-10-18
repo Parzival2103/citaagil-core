@@ -18,12 +18,14 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await expect(page.getByText('Todavía no hay abonos.')).toBeVisible()
+  await expect(page.getByLabel('Fecha efectiva')).toHaveValue('')
   await page.getByLabel('Importe').fill('1000.00')
   await expect(
     page.getByText('Saldo después de este abono: pendiente $14,000.00 · a favor $0.00'),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Registrar abono' }).click()
   await expect(page.getByText('Efectivo · E2E')).toBeVisible()
+  await expect(page.getByText('Registrado el')).toHaveCount(0)
   await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
 
   await page.getByLabel('Importe').fill('3500.00')

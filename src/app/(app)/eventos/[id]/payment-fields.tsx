@@ -47,13 +47,8 @@ export function PaymentFields({
       {canBackdate ? (
         <label className="grid gap-1">
           <span>Fecha efectiva</span>
-          <input
-            name={name('paidOn')}
-            type="date"
-            defaultValue={today}
-            max={today}
-            className={fieldClass}
-          />
+          <input name={name('paidOn')} type="date" max={today} className={fieldClass} />
+          <span className="text-sm text-muted-foreground">Déjala vacía si el abono es de hoy.</span>
         </label>
       ) : (
         <p className="text-sm text-muted-foreground">Fecha efectiva: hoy.</p>
