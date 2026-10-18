@@ -4,8 +4,10 @@ import { can } from '@/lib/authz'
 import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
-import { formatLongDate } from '@/lib/calendar-format'
+import { formatLongDate, formatShortDate } from '@/lib/calendar-format'
+import { formatMoney } from '@/lib/money'
 import { customersQueries } from '@/modules/customers/queries'
+import { paymentsQueries } from '@/modules/payments/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { instantToLocal, type LocalDate } from '@/lib/time'
@@ -37,6 +39,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   ])
   if (!found) notFound()
   const { customer, events } = found
+  const payments = await paymentsQueries.listForCustomer(ctx, customer.id)
 
   return (
     <AppShell
@@ -113,7 +116,33 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
       <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
 
       <h2 className="mt-6 text-sm font-semibold">Pagos</h2>
-      <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
+      {payments.length === 0 ? (
+        <p className="text-muted-foreground">Sin abonos en tus salones.</p>
+      ) : (
+        <ul>
+          {payments.map((p) => {
+            const paidOn = instantToLocal(p.paidAt, p.timeZone).date
+            const reversed = p.status === 'REVERSED'
+            return (
+              <li key={p.id} className="border-t border-border">
+                <Link href={`/eventos/${p.eventId}`} className="flex min-h-11 flex-col justify-center py-2">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span>{formatShortDate(paidOn as LocalDate)}</span>
+                    <span className={`whitespace-nowrap tabular-nums ${reversed ? 'line-through' : ''}`}>
+                      {formatMoney(p.amount)}
+                    </span>
+                  </span>
+                  <span className="text-sm text-muted-foreground" style={{ overflowWrap: 'anywhere' }}>
+                    Evento del {formatShortDate(p.eventDate as LocalDate)} · {p.venueName}
+                    {reversed ? ' · Anulado' : ''}
+                    {p.refunded > 0n ? ` · Devuelto ${formatMoney(p.refunded)}` : ''}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </AppShell>
   )
 }

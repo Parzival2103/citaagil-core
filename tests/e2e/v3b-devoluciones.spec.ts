@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { withPgClient } from '../helpers/db'
 import { addFreeLine, createDraftAndOpen, login, test } from './helpers'
 
 test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
@@ -69,4 +70,26 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await page.getByLabel('Motivo del cambio').fill('Negociación final con el cliente')
   await page.getByRole('button', { name: 'Agregar línea' }).click()
   await expect(page.getByText('Contratado: $14,000.00')).toBeVisible()
+})
+
+test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({ page }) => {
+  await login(page)
+  await createDraftAndOpen(page, { name: 'Cliente Ficha Pagos', phone: '6645550403', date: '2026-12-28' })
+  await addFreeLine(page, 'Renta del salón', '15000.00')
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByLabel('Registrar abono ahora').check()
+  await page.getByLabel('Importe').fill('2000.00')
+  await page.getByRole('button', { name: 'Apartar y abonar' }).click()
+  await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
+
+  const customerId = await withPgClient(async (c) => {
+    const r = await c.query<{ id: string }>(`SELECT id FROM customers WHERE phone = '6645550403'`)
+    return r.rows[0]!.id
+  })
+  await page.goto(`/clientes/${customerId}`)
+  await expect(page.getByText('Sin abonos en tus salones.')).toHaveCount(0)
+  const row = page.getByRole('link', { name: /\$2,000\.00/ })
+  await expect(row).toBeVisible()
+  await row.click()
+  await expect(page.getByRole('heading', { name: 'Cliente Ficha Pagos' })).toBeVisible()
 })
