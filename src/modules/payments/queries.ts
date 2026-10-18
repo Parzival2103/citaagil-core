@@ -1,4 +1,4 @@
-import { authorize, inScope, type Ctx } from '@/lib/authz'
+import { authorize, inScope, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
@@ -10,9 +10,21 @@ import {
   depositRuleFor,
   indicators,
   minDeposit,
+  refundAvailable,
   type Balance,
   type Indicators,
 } from './domain/balance'
+
+export type RefundRow = {
+  id: string
+  amount: Cents
+  method: 'CASH' | 'TRANSFER' | 'OTHER'
+  status: 'POSTED' | 'VOIDED'
+  refundedAt: Date
+  recordedAt: Date
+  reason: string
+  void: { at: Date; reason: string } | null
+}
 
 export type PaymentRow = {
   id: string
@@ -25,6 +37,21 @@ export type PaymentRow = {
   note: string | null
   registeredByName: string
   reversal: { at: Date; reason: string } | null
+  refunds: RefundRow[]
+  available: Cents
+}
+
+export type CustomerPaymentRow = {
+  id: string
+  eventId: string
+  eventDate: string
+  venueName: string
+  amount: Cents
+  method: 'CASH' | 'TRANSFER' | 'OTHER'
+  status: 'POSTED' | 'REVERSED'
+  paidAt: Date
+  timeZone: string
+  refunded: Cents
 }
 
 export type EventMoney = { balance: Balance; minDeposit: Cents | null; indicators: Indicators }
@@ -60,6 +87,10 @@ export const paymentsQueries = {
         include: {
           registeredBy: { select: { name: true } },
           reversal: { select: { at: true, reason: true } },
+          refunds: {
+            orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
+            include: { void: { select: { at: true, reason: true } } },
+          },
         },
       }),
       prisma.settings.findUniqueOrThrow({ where: { id: 1 } }),
@@ -69,7 +100,10 @@ export const paymentsQueries = {
       status: event.status,
       cancellationChargeAmount: event.cancellationChargeAmount,
       contracted: contractedNow,
-      collected: collected(rows),
+      collected: collected(
+        rows,
+        rows.flatMap((r) => r.refunds),
+      ),
     })
     const min = minDeposit(depositRuleFor(event.venue, settings), contractedNow)
     return {
@@ -99,8 +133,46 @@ export const paymentsQueries = {
         note: r.note,
         registeredByName: r.registeredBy.name,
         reversal: r.reversal,
+        refunds: r.refunds.map((f) => ({
+          id: f.id,
+          amount: f.amount,
+          method: f.method,
+          status: f.status,
+          refundedAt: f.refundedAt,
+          recordedAt: f.recordedAt,
+          reason: f.reason,
+          void: f.void,
+        })),
+        available: refundAvailable(r, r.refunds),
       })),
     }
+  },
+
+  /** Ficha del cliente (§7.2): pagos de sus eventos en el alcance del usuario; nada fuera (D-20). */
+  async listForCustomer(ctx: Ctx, customerId: string): Promise<CustomerPaymentRow[]> {
+    authorize(ctx, 'venue.read')
+    const rows = await prisma.payment.findMany({
+      where: { event: { customerId, ...scopeFilter(ctx) } },
+      orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
+      include: {
+        event: {
+          select: { id: true, eventDate: true, timeZone: true, venue: { select: { name: true } } },
+        },
+        refunds: { where: { status: 'POSTED' }, select: { amount: true } },
+      },
+    })
+    return rows.map((r) => ({
+      id: r.id,
+      eventId: r.event.id,
+      eventDate: r.event.eventDate,
+      venueName: r.event.venue.name,
+      amount: r.amount,
+      method: r.method,
+      status: r.status,
+      paidAt: r.paidAt,
+      timeZone: r.event.timeZone,
+      refunded: r.refunds.reduce((s, f) => s + f.amount, 0n),
+    }))
   },
 
   /** Interna (worker `holds.expire` y expiración en línea): cobrado neto por evento (§3.4). */
