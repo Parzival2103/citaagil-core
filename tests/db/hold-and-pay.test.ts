@@ -169,4 +169,24 @@ describe('Extender y abonar (CA-3)', () => {
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'idempotencyKey' })
     expect((await extendHold(owner, event.id, { reason: 'Más tiempo' })).payment).toBeNull()
   })
+
+  it('CA-1: repetir la clave desde otro salón no filtra la respuesta guardada', async () => {
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() - 1_000) })
+    const other = await seedVenue({ name: 'Otro' })
+    const input = {
+      idempotencyKey: randomUUID(),
+      reason: 'Pagó por transferencia',
+      payment: payment('1000.00'),
+    }
+    const first = await extendHold(owner, event.id, input)
+    await expect(extendHold(adminOf(other.id), event.id, input)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await prisma.payment.count()).toBe(1)
+    const stored = await prisma.idempotencyRecord.findUniqueOrThrow({
+      where: { scope_key: { scope: 'event.extend', key: input.idempotencyKey } },
+    })
+    expect(stored.responseJson).toEqual(first)
+  })
 })

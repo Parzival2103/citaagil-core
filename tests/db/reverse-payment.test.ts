@@ -89,6 +89,22 @@ describe('reversePayment', () => {
     expect(await prisma.commissionEntry.count({ where: { kind: 'REVERSAL' } })).toBe(1)
   })
 
+  it('CA-1: repetir la clave desde otro salón no filtra la respuesta guardada', async () => {
+    const { event } = await heldEvent()
+    const other = await seedVenue({ name: 'Otro' })
+    const { paymentId } = await registerPayment(owner, event.id, pay('1000.00'))
+    const input = reverse()
+    const first = await reversePayment(owner, paymentId, input)
+    await expect(reversePayment(adminOf(other.id), paymentId, input)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await prisma.paymentReversal.count()).toBe(1)
+    const stored = await prisma.idempotencyRecord.findUniqueOrThrow({
+      where: { scope_key: { scope: 'payment.reverse', key: input.idempotencyKey } },
+    })
+    expect(stored.responseJson).toEqual(first)
+  })
+
   it('permisos: V no anula; A de otro salón tampoco (CA-1); pago inexistente → NotFound', async () => {
     const { venue, event } = await heldEvent()
     const { paymentId } = await registerPayment(owner, event.id, pay('1000.00'))

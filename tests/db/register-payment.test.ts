@@ -118,6 +118,21 @@ describe('registerPayment', () => {
     ).toBe(1)
   })
 
+  it('CA-1: repetir la clave desde otro salón no filtra la respuesta guardada', async () => {
+    const { event } = await heldEvent()
+    const other = await seedVenue({ name: 'Otro' })
+    const input = pay('1000.00')
+    const first = await registerPayment(owner, event.id, input)
+    await expect(registerPayment(sellerOf(other.id), event.id, input)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await prisma.payment.count({ where: { eventId: event.id } })).toBe(1)
+    const stored = await prisma.idempotencyRecord.findUniqueOrThrow({
+      where: { scope_key: { scope: 'payment.register', key: input.idempotencyKey } },
+    })
+    expect(stored.responseJson).toEqual(first)
+  })
+
   it('estados: DRAFT no; HOLD vencido según rol; CANCELLED solo P/A hasta el cargo pendiente', async () => {
     const venue = await seedVenue()
     const draft = await seedEvent(venue.id, { eventDate: '2030-04-01' })
