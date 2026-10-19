@@ -57,6 +57,11 @@ describe('esquema de documentos (I-05, §8.2)', () => {
         c.query(`UPDATE document_templates SET body = 'otro' WHERE id = $1`, [receipt.id]),
       ).rejects.toThrow(/I-05/)
       await expect(
+        c.query(`UPDATE document_templates SET id = gen_random_uuid()::text WHERE id = $1`, [
+          receipt.id,
+        ]),
+      ).rejects.toThrow(/I-05/)
+      await expect(
         c.query('DELETE FROM document_templates WHERE id = $1', [receipt.id]),
       ).rejects.toThrow(/I-05/)
       await c.query('BEGIN')
@@ -131,6 +136,9 @@ describe('esquema de documentos (I-05, §8.2)', () => {
     await withPgClient(async (c) => {
       await expect(
         c.query(`UPDATE issued_documents SET folio = 'R-1' WHERE id = $1`, [doc.id]),
+      ).rejects.toThrow(/I-05/)
+      await expect(
+        c.query(`UPDATE issued_documents SET id = gen_random_uuid()::text WHERE id = $1`, [doc.id]),
       ).rejects.toThrow(/I-05/)
       await expect(
         c.query(`UPDATE issued_documents SET data_snapshot = '{}'::jsonb WHERE id = $1`, [doc.id]),

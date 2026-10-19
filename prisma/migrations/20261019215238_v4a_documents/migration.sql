@@ -133,9 +133,9 @@ END $$;
 
 CREATE FUNCTION document_templates_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF ROW(NEW.kind, NEW.version, NEW.layout_version, NEW.body, NEW.created_at)
+  IF ROW(NEW.id, NEW.kind, NEW.version, NEW.layout_version, NEW.body, NEW.created_at)
      IS DISTINCT FROM
-     ROW(OLD.kind, OLD.version, OLD.layout_version, OLD.body, OLD.created_at) THEN
+     ROW(OLD.id, OLD.kind, OLD.version, OLD.layout_version, OLD.body, OLD.created_at) THEN
     RAISE EXCEPTION 'I-05: una plantilla no se edita; se crea otra versión' USING ERRCODE = 'P0001';
   END IF;
   RETURN NEW;
@@ -148,11 +148,11 @@ CREATE TRIGGER document_templates_no_delete BEFORE DELETE ON "document_templates
 
 CREATE FUNCTION issued_documents_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF ROW(NEW.kind, NEW.event_id, NEW.payment_id, NEW.template_id, NEW.template_version,
+  IF ROW(NEW.id, NEW.kind, NEW.event_id, NEW.payment_id, NEW.template_id, NEW.template_version,
          NEW.layout_version, NEW.data_snapshot, NEW.folio, NEW.issued_at, NEW.issued_by_id,
          NEW.supersedes_id, NEW.reason, NEW.original_of)
      IS DISTINCT FROM
-     ROW(OLD.kind, OLD.event_id, OLD.payment_id, OLD.template_id, OLD.template_version,
+     ROW(OLD.id, OLD.kind, OLD.event_id, OLD.payment_id, OLD.template_id, OLD.template_version,
          OLD.layout_version, OLD.data_snapshot, OLD.folio, OLD.issued_at, OLD.issued_by_id,
          OLD.supersedes_id, OLD.reason, OLD.original_of) THEN
     RAISE EXCEPTION 'I-05: un documento emitido no cambia; se emite otra versión' USING ERRCODE = 'P0001';
