@@ -35,7 +35,7 @@ Ninguno de código ni de merge. No se editaron migraciones aplicadas. La última
 
 ## Siguiente tarea
 
-Ejecutar la revisión de rama de V3b. La Task 13 ya pasó. No reabrir V3a.
+V3b está en `v3b-devoluciones`, con la corrección D-26 (el vendedor agrega del catálogo si ya hay abono). D-27 (comprobante y cola de transferencias) queda escrito para V4 y V6, sin implementar.
 
 Queda fuera, a propósito: bloqueo sin expiración en línea (D-B), la carrera de zona horaria (C-4), el latido de `events.complete` (C-11), el aviso al vendedor al vencer y sugerir Ganado al confirmar (D-C, §3.3). Citas, fusión de fichas y KPIs de Inicio no entran. El cambio de líneas con pagos es V3b. Un id de cliente inexistente sigue respondiendo HTTP 500; la tarea 0 de V3a lo pasa a 404. El detalle está en `docs/agent/compilacion.md`.
 

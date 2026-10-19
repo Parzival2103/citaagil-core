@@ -39,6 +39,8 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4)
 |---|---|---|---|
 | D-05 | Rol define acciones; asignación usuario↔salón define alcance. P implícito en todos. | Un administrador no ve salones ajenos; el dueño no se reasigna. | §4 |
 | D-20 | Catálogo solo P; V cotiza del catálogo sin importes libres; fuera de alcance no se revela nada (B-07). | Evita precios inventados y fugas por conteos. | §4.2–4.3 |
+| D-26 | Con cobrado > 0, el vendedor agrega paquete o servicio del catálogo y no quita líneas. Quitar pide motivo de P/A. Confirmado sin abono sigue cerrado para el vendedor. | Lo vendido no se deshace solo; un extra de última hora no espera a un administrador. | §4.3 |
+| D-27 | Transferencia y depósito llevan comprobante y nacen Pendiente hasta que un administrador acepta, rechaza o salta. El recibo de V4 muestra esa palabra; en V4 todos salen Pendiente. | La contabilidad no trata como cobrado un depósito que nadie revisó. | §7.2, §8.2 |
 | D-06 | Recordatorios de cita configurables; default los cuatro solo a personal. | El vendedor necesita el aviso; el cliente no se spamea de entrada. | §8.1 |
 | D-21 | Plantilla `appointment.rescheduled`; no se reenvía `created` (B-08). | Reprogramar no es “cita nueva”. | §8.1, CA-19 |
 

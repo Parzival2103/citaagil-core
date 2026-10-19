@@ -84,29 +84,31 @@ function parseLineKey(key: string | undefined): string | undefined {
 
 export type LineChangeOpts = { reason?: string; idempotencyKey?: string }
 
-/** §4.3 (decisión 4 de V3): quién cambia líneas en qué estado y cuándo hace falta motivo. */
+/** §4.3 y D-26: quién agrega o quita líneas, y cuándo hace falta motivo. */
 async function assertLineChange(
   tx: Tx,
   ctx: Ctx,
   locked: { id: string; status: EventStatus },
   opts: LineChangeOpts,
-): Promise<string | null> {
+  action: 'add' | 'remove',
+): Promise<{ reason: string | null; catalogOnly: boolean }> {
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const policy = lineChangePolicy({
     role: ctx.actor.role,
     status: locked.status,
     collected: await paymentsService.collectedFor(tx, locked.id),
+    action,
   })
   if (!policy.allowed) {
     if (policy.code === 'FORBIDDEN') throw new ForbiddenError(policy.message)
     throw new ValidationError(policy.message)
   }
-  if (!policy.reasonRequired) return null
+  if (!policy.reasonRequired) return { reason: null, catalogOnly: policy.catalogOnly }
   const parsed = reasonSchema.safeParse(opts.reason ?? '')
   if (!parsed.success) {
     throw new AppError('LINE_CHANGE_REASON_REQUIRED', 'Escribe el motivo del cambio', 422, 'reason')
   }
-  return parsed.data
+  return { reason: parsed.data, catalogOnly: policy.catalogOnly }
 }
 
 export async function quoteEventLine(
@@ -128,7 +130,11 @@ export async function quoteEventLine(
     // §5.4 / §5.5: candado y alcance antes de la idempotencia (la repetición se re-autoriza).
     const locked = await lockEventInScope(tx, ctx, eventId)
     const run = async (): Promise<{ lineId: string }> => {
-      const reason = await assertLineChange(tx, ctx, locked, opts)
+      const gate = await assertLineChange(tx, ctx, locked, opts, 'add')
+      if (gate.catalogOnly && input.kind !== 'PACKAGE' && input.kind !== 'SERVICE') {
+        throw new ForbiddenError('Con abonos solo puedes agregar paquetes y servicios del catálogo.')
+      }
+      const reason = gate.reason
       const resolved = await resolveLine(tx, input)
       const event = await tx.event.findUniqueOrThrow({
         where: { id: eventId },
@@ -228,7 +234,7 @@ export async function removeEventLine(
   return withTx(async (tx) => {
     const locked = await lockEventInScope(tx, ctx, eventId)
     const run = async (): Promise<{ lineId: string }> => {
-      const reason = await assertLineChange(tx, ctx, locked, opts)
+      const reason = (await assertLineChange(tx, ctx, locked, opts, 'remove')).reason
       const line = await tx.eventLine.findUnique({ where: { id: lineId } })
       if (!line || line.eventId !== eventId || line.removedAt) throw new NotFoundError('Línea')
       const rest = await tx.eventLine.findMany({

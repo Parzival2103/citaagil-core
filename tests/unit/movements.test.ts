@@ -101,23 +101,59 @@ describe('devolver según estado (§3.4)', () => {
   })
 })
 
-describe('cambiar líneas según §4.3 (decisión 4)', () => {
+describe('cambiar líneas según §4.3 y D-26', () => {
   it('borrador, cotizado y apartado sin pagos: todos, sin motivo', () => {
     for (const status of ['DRAFT', 'QUOTED', 'HOLD'] as const) {
-      expect(lineChangePolicy({ role: 'SELLER', status, collected: 0n })).toEqual({ allowed: true, reasonRequired: false })
+      for (const action of ['add', 'remove'] as const) {
+        expect(lineChangePolicy({ role: 'SELLER', status, collected: 0n, action })).toEqual({
+          allowed: true,
+          reasonRequired: false,
+          catalogOnly: false,
+        })
+      }
     }
   })
 
-  it('con pagos o confirmado: solo P/A y con motivo', () => {
-    expect(lineChangePolicy({ role: 'ADMIN', status: 'HOLD', collected: 1n })).toEqual({ allowed: true, reasonRequired: true })
-    expect(lineChangePolicy({ role: 'OWNER', status: 'CONFIRMED', collected: 0n })).toEqual({ allowed: true, reasonRequired: true })
-    expect(lineChangePolicy({ role: 'SELLER', status: 'CONFIRMED', collected: 0n })).toMatchObject({ allowed: false, code: 'FORBIDDEN' })
-    expect(lineChangePolicy({ role: 'SELLER', status: 'HOLD', collected: 1n })).toMatchObject({ allowed: false, code: 'FORBIDDEN' })
+  it('con abono: el vendedor agrega del catálogo y no quita; P/A sí, con motivo', () => {
+    expect(lineChangePolicy({ role: 'SELLER', status: 'HOLD', collected: 1n, action: 'add' })).toEqual({
+      allowed: true,
+      reasonRequired: false,
+      catalogOnly: true,
+    })
+    expect(lineChangePolicy({ role: 'SELLER', status: 'CONFIRMED', collected: 1n, action: 'add' })).toEqual({
+      allowed: true,
+      reasonRequired: false,
+      catalogOnly: true,
+    })
+    expect(lineChangePolicy({ role: 'SELLER', status: 'HOLD', collected: 1n, action: 'remove' })).toMatchObject({
+      allowed: false,
+      code: 'FORBIDDEN',
+    })
+    expect(lineChangePolicy({ role: 'ADMIN', status: 'HOLD', collected: 1n, action: 'remove' })).toEqual({
+      allowed: true,
+      reasonRequired: true,
+      catalogOnly: false,
+    })
+  })
+
+  it('confirmado sin abono: solo P/A y con motivo', () => {
+    expect(lineChangePolicy({ role: 'OWNER', status: 'CONFIRMED', collected: 0n, action: 'add' })).toEqual({
+      allowed: true,
+      reasonRequired: true,
+      catalogOnly: false,
+    })
+    expect(lineChangePolicy({ role: 'SELLER', status: 'CONFIRMED', collected: 0n, action: 'add' })).toMatchObject({
+      allowed: false,
+      code: 'FORBIDDEN',
+    })
   })
 
   it('realizado, cancelado y vencido: nadie', () => {
     for (const status of ['COMPLETED', 'CANCELLED', 'EXPIRED'] as const) {
-      expect(lineChangePolicy({ role: 'OWNER', status, collected: 0n })).toMatchObject({ allowed: false, code: 'VALIDATION' })
+      expect(lineChangePolicy({ role: 'OWNER', status, collected: 0n, action: 'add' })).toMatchObject({
+        allowed: false,
+        code: 'VALIDATION',
+      })
     }
   })
 })

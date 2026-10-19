@@ -44,20 +44,23 @@ describe('cambio de líneas según §4.3', () => {
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
   })
 
-  it('HOLD con abono: V no; A sí con motivo, que queda auditado', async () => {
+  it('HOLD con abono: V agrega del catálogo y no quita; A sí con motivo, que queda auditado', async () => {
     const { venue, event, pkg, base } = await held()
     await registerPayment(owner, event.id, {
       idempotencyKey: randomUUID(),
       amount: '1000.00',
       method: 'CASH',
     })
+    const seller = sellerOf(venue.id)
+    await quoteEventLine(seller, event.id, {
+      kind: 'PACKAGE',
+      sourceId: pkg.id,
+      quantity: 1,
+    })
     await expect(
-      quoteEventLine(sellerOf(venue.id), event.id, {
-        kind: 'PACKAGE',
-        sourceId: pkg.id,
-        quantity: 1,
-      }),
+      quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-10.00' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(removeEventLine(seller, event.id, base.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(
       quoteEventLine(adminOf(venue.id), event.id, {
         kind: 'PACKAGE',
@@ -73,7 +76,9 @@ describe('cambio de líneas según §4.3', () => {
     )
     await removeEventLine(adminOf(venue.id), event.id, base.id, { reason: 'Cambio de renta' })
     const audit = await auditOf(event.id)
-    expect(audit.find((a) => a.action === 'event.addLine')?.reason).toBe('Agregó mesa de dulces')
+    expect(audit.find((a) => a.action === 'event.addLine' && a.reason)?.reason).toBe(
+      'Agregó mesa de dulces',
+    )
     expect(audit.find((a) => a.action === 'event.removeLine')?.reason).toBe('Cambio de renta')
   })
 

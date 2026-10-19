@@ -196,6 +196,8 @@ function Price({
   services,
   canFreePrice,
   editable,
+  canRemove,
+  catalogOnly,
   reasonRequired,
   lockedMessage,
 }: {
@@ -204,6 +206,8 @@ function Price({
   services: CatalogOption[]
   canFreePrice: boolean
   editable: boolean
+  canRemove: boolean
+  catalogOnly: boolean
   reasonRequired: boolean
   lockedMessage: string | null
 }) {
@@ -277,7 +281,7 @@ function Price({
               <span className="whitespace-nowrap tabular-nums">
                 {formatMoney(BigInt(line.amount))}
               </span>
-              {editable ? (
+              {canRemove ? (
                 <button
                   type="button"
                   className="inline-flex min-h-11 items-center px-2 text-sm text-destructive underline disabled:opacity-100"
@@ -303,6 +307,13 @@ function Price({
 
       {editable && noCatalogAtAll ? (
         <p className="mt-4 text-muted-foreground">El catálogo aún no tiene precios.</p>
+      ) : null}
+
+      {editable && !canRemove ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador,
+          con motivo.
+        </p>
       ) : null}
 
       {editable ? (
@@ -345,8 +356,8 @@ function Price({
             >
               <option value="PACKAGE">Paquete del catálogo</option>
               <option value="SERVICE">Servicio del catálogo</option>
-              {canFreePrice ? <option value="BASE">Importe libre</option> : null}
-              <option value="DISCOUNT">Descuento</option>
+              {canFreePrice && !catalogOnly ? <option value="BASE">Importe libre</option> : null}
+              {catalogOnly ? null : <option value="DISCOUNT">Descuento</option>}
             </select>
           </label>
           {kind === 'PACKAGE' && packages.length > 0 ? (
@@ -548,7 +559,13 @@ export function EventDetailView({
   refundAllowed: boolean
   overBase: boolean
   today: string
-  pricePolicy: { editable: boolean; reasonRequired: boolean; message: string | null }
+  pricePolicy: {
+    editable: boolean
+    canRemove: boolean
+    catalogOnly: boolean
+    reasonRequired: boolean
+    message: string | null
+  }
   dataFields: { editable: boolean; date: boolean; type: boolean }
 }) {
   const [tab, setTab] = useState<TabId>('datos')
@@ -699,6 +716,8 @@ export function EventDetailView({
             services={services}
             canFreePrice={canManage}
             editable={pricePolicy.editable}
+            canRemove={pricePolicy.canRemove}
+            catalogOnly={pricePolicy.catalogOnly}
             reasonRequired={pricePolicy.reasonRequired}
             lockedMessage={pricePolicy.message}
           />

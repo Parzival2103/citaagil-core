@@ -58,7 +58,18 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     holdExpired:
       event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now,
   })
-  const policy = lineChangePolicy({ role, status: event.status, collected: balance.collected })
+  const addPolicy = lineChangePolicy({
+    role,
+    status: event.status,
+    collected: balance.collected,
+    action: 'add',
+  })
+  const removePolicy = lineChangePolicy({
+    role,
+    status: event.status,
+    collected: balance.collected,
+    action: 'remove',
+  })
   const dataFields = nonMonetaryFields(role, event.status)
   const tz = company.timeZone
 
@@ -157,9 +168,23 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         overBase={commission?.overBase ?? false}
         today={localDay(now)}
         pricePolicy={
-          policy.allowed
-            ? { editable: true, reasonRequired: policy.reasonRequired, message: null }
-            : { editable: false, reasonRequired: false, message: policy.message }
+          addPolicy.allowed
+            ? {
+                editable: true,
+                canRemove: removePolicy.allowed,
+                catalogOnly: addPolicy.catalogOnly,
+                reasonRequired:
+                  addPolicy.reasonRequired ||
+                  (removePolicy.allowed && removePolicy.reasonRequired),
+                message: null,
+              }
+            : {
+                editable: false,
+                canRemove: false,
+                catalogOnly: false,
+                reasonRequired: false,
+                message: addPolicy.message,
+              }
         }
         dataFields={dataFields}
         history={history.map((row) => ({

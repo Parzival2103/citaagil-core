@@ -7,7 +7,7 @@ import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
 import { lineChangePolicy } from '@/modules/payments/domain/movements'
 
 function markup(status: EventStatus): string {
-  const policy = lineChangePolicy({ role: 'ADMIN', status, collected: 0n })
+  const policy = lineChangePolicy({ role: 'ADMIN', status, collected: 0n, action: 'add' })
   return renderToStaticMarkup(
     createElement(EventDetailView, {
       event: {
@@ -60,8 +60,20 @@ function markup(status: EventStatus): string {
       overBase: false,
       today: '2026-10-17',
       pricePolicy: policy.allowed
-        ? { editable: true, reasonRequired: policy.reasonRequired, message: null }
-        : { editable: false, reasonRequired: false, message: policy.message },
+        ? {
+            editable: true,
+            canRemove: true,
+            catalogOnly: policy.catalogOnly,
+            reasonRequired: policy.reasonRequired,
+            message: null,
+          }
+        : {
+            editable: false,
+            canRemove: false,
+            catalogOnly: false,
+            reasonRequired: false,
+            message: policy.message,
+          },
       dataFields: nonMonetaryFields('ADMIN', status),
     }),
   )

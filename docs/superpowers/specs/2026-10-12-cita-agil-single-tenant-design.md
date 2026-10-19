@@ -222,7 +222,8 @@ Ver §8.1. Estados: `PENDING → SENDING → ACCEPTED → SENT | FAILED_PROVIDER
 | Evento: líneas desde catálogo a precio de catálogo, cantidades y asistentes | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ✔ |
 | Evento: líneas con importe libre, cambiar unitarios | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | — |
 | Evento: descuento | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ≤ `sellerMaxDiscountPct` (default 0) |
-| Evento: cualquier cambio de líneas (motivo) | `CONFIRMED`; cualquier estado con pagos | ✔ | ✔ | — |
+| Evento: agregar paquete o servicio del catálogo, a precio de catálogo, sin motivo | Cobrado > 0, y el evento no está realizado, cancelado ni vencido | ✔ | ✔ | ✔ |
+| Evento: quitar líneas, importe libre, descuento o cualquier otro cambio de precio (motivo) | `CONFIRMED`; cualquier estado con pagos | ✔ | ✔ | — |
 | Evento: cambio de líneas | `COMPLETED`, `CANCELLED` | — | — | — |
 | Apartar / re-apartar | `DRAFT`, `QUOTED`, `EXPIRED` | ✔ | ✔ | ✔ |
 | Extender apartado; confirmar sin anticipo (motivo) | `HOLD` | ✔ | ✔ | — |
@@ -471,10 +472,10 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 - **Calendario:** mes por defecto con chips de texto (Apartado/Confirmado/Realizado/Bloqueo); vista agenda 60 días; filtros salón/estado; tocar día → hoja con eventos + "Nueva reserva"; tocar evento → detalle.
 - **Captura rápida:** hoja de 3 campos (nombre, teléfono, fecha de interés; + salón si hay varios). Crea/enlaza `Customer` y `Event DRAFT`. Mensaje: "Guardado como borrador; la fecha no está apartada". Acciones: "Completar" / "Apartar ahora" / "Apartar y abonar".
 - **Detalle de evento:** cabecera fija con fecha (con día de la semana), salón, estado (texto+color), contratado/cobrado/pendiente/saldo a favor; pestañas Datos · Precio · Pagos · Documentos · Historial; acciones por permiso y estado (§4.3).
-- **Registrar abono:** importe con teclado numérico (texto decimal), método, fecha efectiva (default hoy), referencia; saldo resultante antes de confirmar; botón bloqueado hasta respuesta; éxito solo tras confirmación del servidor; el recibo aparece "Generando…" hasta `READY`.
+- **Registrar abono:** importe con teclado numérico (texto decimal), método, fecha efectiva (default hoy), referencia; saldo resultante antes de confirmar; botón bloqueado hasta respuesta; éxito solo tras confirmación del servidor. En V6, transferencia y depósito piden el comprobante. El recibo (V4) muestra el estado de revisión del abono: Pendiente, Aceptado o Rechazado. Hasta que exista la cola de V6, todo recibo sale **Pendiente**. Aceptar o rechazar vuelve a emitir el recibo con la palabra nueva. Ese estado no se confunde con el estado técnico del PDF (`PENDING` / `READY` / `FAILED` / `MISSING`). El recibo aparece "Generando…" hasta `READY`.
 - **Clientes:** búsqueda nombre/teléfono; ficha con Datos · Citas · Eventos · Pagos (en alcance); aviso de duplicados al crear.
 - **Citas:** lista día/semana del vendedor; alta con cliente, salón opcional, tipo, fecha/hora, duración, fecha de interés; aviso de solapamiento.
-- **Cobros:** movimientos del periodo por fecha efectiva con filtros por método; anular/devolver (P/A); gastos.
+- **Cobros (V6):** movimientos del periodo por fecha efectiva con filtros por método; anular/devolver (P/A); gastos. Las transferencias y los depósitos traen un comprobante (imagen o PDF): se revisa el tipo, se compacta la imagen y hay un tope de peso; si la subida no termina, el abono no queda a medias. Ese abono nace **Pendiente** y no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepta. La revisión es una cola: imagen grande, datos del abono, y Aceptar, Rechazar o Saltar. Saltar lo deja en la cola. Rechazar lo saca del cobrado y deja el motivo. El efectivo puede registrarse sin archivo y cuenta al momento.
 - **Reportes (P/A):** definición en una línea por reporte; "Exportar CSV".
 - **Mensajes (P/A):** pendientes/aceptados/enviados/fallidos/inciertos; reintentar; conciliar incierto ("confirmar enviado" / "reenviar como nuevo"); ver error.
 - **Configuración (P):** secciones del onboarding + apariencia (preview/reset, D-25) + módulos habilitados (D-24) + usuarios/roles/asignaciones, enlaces de recuperación de acceso, plantillas de documentos (editor de texto con variables y vista previa PDF), plantillas de WhatsApp, auditoría.

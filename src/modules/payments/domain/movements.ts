@@ -117,28 +117,36 @@ export function assertCanRefund(status: EventStatus): void {
 }
 
 export type LineChangePolicy =
-  | { allowed: true; reasonRequired: boolean }
+  | { allowed: true; reasonRequired: boolean; catalogOnly: boolean }
   | { allowed: false; code: 'FORBIDDEN' | 'VALIDATION'; message: string }
 
 /**
- * §4.3 (decisión 4 de V3): borrador, cotizado y apartado sin dinero → todos (V con sus límites de
- * catálogo y descuento); confirmado o con cobrado > 0 → solo P/A con motivo; el resto, nadie.
+ * §4.3 y D-26: borrador, cotizado y apartado sin dinero → todos. Con cobrado > 0 el vendedor solo
+ * agrega paquete o servicio del catálogo; quitar lo hace P/A con motivo. Confirmado sin abono sigue
+ * cerrado para el vendedor. Realizado, cancelado y vencido: nadie.
  */
 export function lineChangePolicy(p: {
   role: Role
   status: EventStatus
   collected: Cents
+  action: 'add' | 'remove'
 }): LineChangePolicy {
-  if (p.status === 'DRAFT' || p.status === 'QUOTED') return { allowed: true, reasonRequired: false }
-  if (p.status === 'HOLD' && p.collected === 0n) return { allowed: true, reasonRequired: false }
+  if (p.status === 'DRAFT' || p.status === 'QUOTED' || (p.status === 'HOLD' && p.collected === 0n)) {
+    return { allowed: true, reasonRequired: false, catalogOnly: false }
+  }
   if (p.status === 'HOLD' || p.status === 'CONFIRMED') {
-    return p.role === 'SELLER'
-      ? {
-          allowed: false,
-          code: 'FORBIDDEN',
-          message: 'Con abonos o con el evento confirmado, solo un administrador cambia el precio.',
-        }
-      : { allowed: true, reasonRequired: true }
+    if (p.role !== 'SELLER') return { allowed: true, reasonRequired: true, catalogOnly: false }
+    if (p.collected > 0n && p.action === 'add') {
+      return { allowed: true, reasonRequired: false, catalogOnly: true }
+    }
+    return {
+      allowed: false,
+      code: 'FORBIDDEN',
+      message:
+        p.collected > 0n && p.action === 'remove'
+          ? 'Quitar una línea la hace un administrador, con motivo.'
+          : 'Con el evento confirmado, solo un administrador cambia el precio.',
+    }
   }
   return {
     allowed: false,
