@@ -14,6 +14,7 @@ import {
 import { assertCanRegisterPayment, resolveEffectiveDate } from '@/modules/payments/domain/movements'
 import type { PaymentDraft } from '@/modules/payments/schemas'
 import { paymentsService } from '@/modules/payments/service'
+import { issueReceiptInTx } from './issue-document'
 
 export type PostedPayment = { paymentId: string; confirmed: boolean }
 
@@ -108,6 +109,8 @@ export async function postPaymentInTx(
     sourceType: 'PAYMENT',
     sourceId: payment.id,
   })
+  // §5.4 y decisión 5 de V4: recibo PENDING + trabajo de render, en esta misma transacción.
+  await issueReceiptInTx(tx, ctx, { eventId, paymentId: payment.id })
   await audit.record(tx, {
     actorId: actorId(ctx),
     actorLabel: actorLabel(ctx),

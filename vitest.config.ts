@@ -28,6 +28,7 @@ export default defineConfig({
           environment: 'node',
           include: ['tests/db/**/*.test.ts'],
           globalSetup: ['tests/helpers/global-setup.ts'],
+          setupFiles: ['tests/helpers/boss-teardown.ts'],
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 60_000,
