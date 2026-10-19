@@ -1,8 +1,11 @@
+import type { PrismaClient } from '@/generated/prisma/client'
 import type { DocumentKind } from '@/generated/prisma/enums'
 import { Prisma, type Tx } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { FOLIO_SEQUENCE, formatFolio } from './domain/folio'
 import type { DocumentSnapshot } from './domain/snapshot'
+
+type Db = PrismaClient | Tx
 
 export type IssueRow = {
   kind: DocumentKind
@@ -52,5 +55,58 @@ export const documentsService = {
       },
       select: { id: true, folio: true },
     })
+  },
+
+  /** Cuenta un intento. `null` si ya está READY (otro intento ganó). */
+  async claimRenderAttempt(
+    db: Db,
+    id: string,
+  ): Promise<{ attempts: number; previousHash: string | null } | null> {
+    const rows = await db.$queryRaw<{ render_attempts: number; content_hash: string | null }[]>`
+      UPDATE issued_documents SET render_attempts = render_attempts + 1
+      WHERE id = ${id} AND render_status IN ('PENDING', 'FAILED', 'MISSING')
+      RETURNING render_attempts, content_hash`
+    const row = rows[0]
+    return row ? { attempts: row.render_attempts, previousHash: row.content_hash } : null
+  },
+
+  async markReady(
+    db: Tx,
+    id: string,
+    p: { pdfPath: string; contentHash: string; readyAt: Date },
+  ): Promise<boolean> {
+    const r = await db.issuedDocument.updateMany({
+      where: { id, renderStatus: { in: ['PENDING', 'FAILED', 'MISSING'] } },
+      data: { renderStatus: 'READY', ...p, lastRenderError: null },
+    })
+    return r.count === 1
+  },
+
+  async recordRenderError(db: Db, id: string, message: string, final: boolean): Promise<void> {
+    await db.issuedDocument.updateMany({
+      where: { id, renderStatus: { in: ['PENDING', 'FAILED', 'MISSING'] } },
+      data: {
+        lastRenderError: message.slice(0, 500),
+        ...(final ? { renderStatus: 'FAILED' as const } : {}),
+      },
+    })
+  },
+
+  /** §8.2 descarga: archivo faltante o alterado → MISSING y cuatro intentos nuevos. */
+  async markMissing(db: Tx, id: string): Promise<boolean> {
+    const r = await db.issuedDocument.updateMany({
+      where: { id, renderStatus: 'READY' },
+      data: { renderStatus: 'MISSING', renderAttempts: 0 },
+    })
+    return r.count === 1
+  },
+
+  /** "Reintentar" (§4.3): FAILED o MISSING → PENDING con cuatro intentos nuevos. */
+  async resetForRetry(db: Tx, id: string): Promise<boolean> {
+    const r = await db.issuedDocument.updateMany({
+      where: { id, renderStatus: { in: ['FAILED', 'MISSING'] } },
+      data: { renderStatus: 'PENDING', renderAttempts: 0, lastRenderError: null },
+    })
+    return r.count === 1
   },
 }

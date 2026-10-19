@@ -1,7 +1,8 @@
 import { logger } from '@/lib/logger'
 import { ensureQueues, getBoss, QUEUES } from './boss'
-import { recordHeartbeat } from './handlers/heartbeat'
+import { runDocumentsRender } from './handlers/documents-render'
 import { runEventsComplete } from './handlers/events-complete'
+import { recordHeartbeat } from './handlers/heartbeat'
 import { runHoldsExpire } from './handlers/holds-expire'
 import { runMaintenanceCleanup } from './handlers/maintenance-cleanup'
 
@@ -27,6 +28,9 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   await boss.schedule(QUEUES.maintenanceCleanup, '15 9 * * *', {}, { missed: 'once' })
   await boss.work(QUEUES.maintenanceCleanup, async () => {
     await runMaintenanceCleanup()
+  })
+  await boss.work<{ documentId: string }>(QUEUES.documentsRender, async (jobs) => {
+    await runDocumentsRender(jobs)
   })
   await recordHeartbeat('worker.heartbeat', true, 'arranque')
   logger.info('worker iniciado')
