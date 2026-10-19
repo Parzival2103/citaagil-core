@@ -18,7 +18,9 @@ export async function withPgClient<T>(fn: (c: pg.Client) => Promise<T>): Promise
 export async function truncateAll(): Promise<void> {
   await withPgClient(async (c) => {
     const { rows } = await c.query<{ tablename: string }>(
-      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
+      // `document_templates` es dato de referencia sembrado por la migración (como `_prisma_migrations`).
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+         AND tablename NOT IN ('_prisma_migrations', 'document_templates')`,
     )
     if (rows.length === 0) return
     const list = rows.map((r) => `"${r.tablename}"`).join(', ')
