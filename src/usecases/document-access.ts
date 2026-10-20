@@ -19,7 +19,7 @@ export type DocumentDownload =
   | { kind: 'generating' | 'regenerating' | 'failed' }
 
 /** Decisión 5 de V4: módulo apagado → la descarga y el reintento se rechazan; la emisión sigue. */
-async function assertDocumentsOn(): Promise<void> {
+export async function assertDocumentsOn(): Promise<void> {
   const row = await prisma.settings.findUniqueOrThrow({
     where: { id: 1 },
     select: { enabledModules: true },

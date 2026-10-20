@@ -50,6 +50,15 @@ function markup(status: EventStatus): string {
       },
       payments: [],
       documents: { enabled: false, companyName: 'Empresa', customerPhone: null },
+      documentsTab: {
+        rows: [],
+        canIssueContract: false,
+        canReissueContract: false,
+        canIssueStatement: false,
+        autoIssueContract: true,
+        eventCancelled: false,
+        currentContractFolio: null,
+      },
       availability: {
         allowed: false,
         message: 'Aparta la fecha y registra el abono en el mismo paso.',

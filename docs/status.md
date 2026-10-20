@@ -1,12 +1,12 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-10-19 (V4a listo en rama; revisión final Approve with nits). Coordinador únicamente.
+Última actualización: 2026-10-19 (V4b listo en rama; revisión final: lista con arreglos ya aplicados). Coordinador únicamente.
 
-Al abrir esta sesión, este archivo aún decía que V3b estaba en ejecución. Git ya tenía V3b en `main` (`5ebb3df`) y los planes de V4/V4a/V4b en punta `9c56d91`. No se reescribió ese historial: la entrega de abajo es V4a en la rama `v4a-documentos`.
+Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. Git ya tenía V4a fusionado en `main` (`21fd5a4`). No se reescribió ese historial: la entrega de abajo es V4b en la rama `v4b-documentos`.
 
 ## Estado actual
 
-**Fase:** V3b está en `main` (punta de producto `5ebb3df`; planes V4 en `9c56d91`). V4a (infraestructura de documentos + recibo) está **implementada y revisada** en `v4a-documentos` (`5b1733a`), worktree `.worktrees/v4a-documentos`. Revisión final de rama: Approve with nits. **Sin merge ni push** hasta que elijas integración.
+**Fase:** V4a está en `main` (merge `21fd5a4`). V4b (contrato, estado de cuenta, pestaña Documentos, interruptor del contrato automático) está **implementada, revisada y verificada** en `v4b-documentos` (`95b5f35`), worktree `.worktrees/v4b-documentos`. Revisión final de rama: sin Critical ni Important; los arreglos que recomendó ya están en la rama. **Sin merge ni push** hasta que elijas integración.
 
 **Catálogo de Paquetes/Servicios: mínimo e incompleto.** Solo nombre y precio, y solo el propietario edita. No hay categorías, variantes ni imágenes. Una ampliación futura no debe tratarlo como pieza terminada.
 
@@ -20,24 +20,25 @@ Al abrir esta sesión, este archivo aún decía que V3b estaba en ejecución. Gi
 | Correcciones 1 | ejecutadas y fusionadas: `docs/superpowers/plans/2026-10-16-v2-correcciones-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-16-v2-correcciones-scope.md` |
 | Correcciones 2 | ejecutadas y fusionadas (`e33ef7b`): `docs/superpowers/plans/2026-10-16-v2-correcciones-2-implementation.md` |
 | Plan V3 | ejecutado y en `main`: alcance + V3a + V3b (`docs/superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md` y planes V3a/V3b) |
-| Plan V4 | alcance en `main`: `docs/superpowers/plans/2026-10-19-v4-documentos-scope.md`. V4a ejecutada en rama: `docs/superpowers/plans/2026-10-19-v4a-documentos-implementation.md`. V4b planificado: `docs/superpowers/plans/2026-10-19-v4b-documentos-implementation.md` |
-| Código | Lo de V3b en `main`, más en la rama V4a: plantillas/documentos emitidos (I-05), folio/letra/snapshot, layout recibo v1, emisión en el abono, worker de render, descarga/MISSING/Reintentar, logo por contenido, chip en Pagos, `cli render-pending` y e2e |
-| Git | `main` local en `9c56d91` (incluye V3b `5ebb3df` y planes V4). Rama `v4a-documentos` en `5b1733a` (11 commits de producto sobre `9c56d91`). Worktree `.worktrees/v4a-documentos` |
+| Plan V4 | alcance en `main`: `docs/superpowers/plans/2026-10-19-v4-documentos-scope.md`. V4a ejecutada y en `main`: `docs/superpowers/plans/2026-10-19-v4a-documentos-implementation.md`. V4b ejecutada en rama: `docs/superpowers/plans/2026-10-19-v4b-documentos-implementation.md` |
+| Código | V4a en `main`. En la rama V4b: snapshots CONTRACT/STATEMENT y movimientos, layouts `contract.v1`/`statement.v1`, contrato automático al confirmar (abono, apartar/extender y abonar, confirmar sin anticipo), contrato si falta, versión nueva con motivo, estado de cuenta, pestaña Documentos, interruptor en Configuración → Empresa, e2e |
+| Git | `main` local en `21fd5a4` (V4a fusionado). Rama `v4b-documentos` en `95b5f35` (11 commits de producto sobre `21fd5a4`, más el de este cierre). Worktree `.worktrees/v4b-documentos` |
 | Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
 | Pruebas tras V2 | en `main`, 2026-10-16, antes de las correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 |
 | Pruebas tras correcciones 1 | en `main`, 2026-10-16, después de `f8bb808`: `pnpm test` 125/125; `pnpm test:db` 147/147. En la rama, antes del merge: typecheck, lint, build y `pnpm test:e2e` 7/7 |
 | Pruebas tras correcciones 2 | en `v2-correcciones-2` (`55cad7d`), 2026-10-16: `pnpm test` 134/134; `pnpm test:db` 169/169; `pnpm test:e2e` 7/7. Typecheck y lint exit 0 (warning preexistente de `prettier.config.mjs`) |
 | Pruebas V4a (rama) | en `v4a-documentos` (`5b1733a`), 2026-10-19: `check:versions` OK; typecheck y lint exit 0 (2 warnings previos); `pnpm test` 190/190; `pnpm test:db` 264/264; build exit 0; `pnpm test:e2e` 15/15; `migrate diff` sin diferencia |
+| Pruebas V4b (rama) | en `v4b-documentos` (`95b5f35`), 2026-10-19: `check:versions` OK; typecheck exit 0; lint 0 errores (warnings: `prettier.config.mjs`, `jsx-a11y/alt-text` en los 3 layouts de react-pdf, y scripts de trabajo git-ignorados en `.superpowers/`); `pnpm test` 199/199; `pnpm test:db` 282/282; build exit 0; `pnpm test:e2e` 18/18; `migrate diff` sin diferencia |
 
 ## Bloqueantes
 
-Ninguno de código ni de merge para V4a. No se editaron migraciones aplicadas. Última migración de la rama: `20261019215238_v4a_documents` (en `main` sigue `20261018011308_v3b_refunds` hasta integrar). Las decisiones de alcance V4 marcadas `[spec]` (unicidad por `original_of`, etc.) y las de V3 siguen fuera del spec: hace falta tu aprobación. Follow-ups no bloqueantes: reset de `ticks` en `useRefreshWhile`; recuperación UI de MISSING/PENDING con job perdido (hoy: CLI); R12/R13 aparcados (PNG vivo / timing worker vivo).
+Ninguno de código ni de merge para V4b. Sin migración nueva; la última sigue siendo `20261019215238_v4a_documents`. Las decisiones de alcance V4 marcadas `[spec]` (unicidad por `original_of`, etc.), el scope `document.reissue` y las de V3 siguen fuera del spec: hace falta tu aprobación. O-02 y O-04 quedan por cerrar en el spec. Follow-ups no bloqueantes: reset de `ticks` en `useRefreshWhile`; recuperación UI de MISSING/PENDING con job perdido (hoy: CLI); R12/R13 aparcados (PNG vivo / timing worker vivo).
 
 ## Siguiente tarea
 
-Integrar `v4a-documentos` cuando elijas (merge local / PR / dejar). Después: V4b (contrato, estado de cuenta, pestaña Documentos) según `docs/superpowers/plans/2026-10-19-v4b-documentos-implementation.md`.
+Integrar `v4b-documentos` cuando elijas (merge local / PR / dejar). Con eso V4 queda completa en código; falta volcar al spec las decisiones `[spec]`, `document.reissue`, O-02 y O-04.
 
-Queda fuera de V4a a propósito: contrato y estado de cuenta (V4b); versionado V6; D-B, C-4, C-11; §3.3 y decisiones `[spec]` sin volcar al spec. El detalle de rulings SDD está en `.superpowers/sdd/2026-10-19-v4a-documentos-implementation/progress.md`.
+Follow-ups no bloqueantes de V4b: "Sin contrato." no se refresca tras un rechazo del servidor (`useSubmit` solo refresca en éxito); el aviso "tarda más de lo normal" queda arriba de la pestaña, fuera de pantalla si se está abajo; `/configuracion/empresa` responde 500 en vez de 403 a A/V (previo); la app no tiene `loading.tsx` (previo); ESLint no ignora `.superpowers/**`; override de `jsx-a11y/alt-text` para `layouts/**`. Queda fuera a propósito: versionado V6; D-B, C-4, C-11; §3.3. El detalle de rulings SDD y la evidencia de CA-25 (capturas y logs) están en `.superpowers/sdd/2026-10-19-v4b-documentos-implementation/` dentro del worktree.
 
 ## Registro de cierre de tareas
 
@@ -98,6 +99,7 @@ Cada fila la escribe el coordinador después de revisar. Los subagentes no edita
 | 2026-10-17 | V3b Task 12 ficha Pagos | sí: la ficha lista abonos en alcance con enlace al evento; commit `6c3cd06` | revisión aprobada. `listForCustomer` filtra por salón | e2e v3b + layout móvil 5/5; typecheck, lint y build exit 0 | **en la rama** | el e2e no abre vacío, anulado ni devuelto |
 | 2026-10-17 | V3b Task 13 puerta | sí: sin commits de código. Una migración `20261018011308_v3b_refunds`. Recorrido Chromium a 390×844 y 1280×900 con propietario, administrador y vendedora | revisión del informe aprobada. Suites en verde. La pestaña del editor no se quedó abierta | `check:versions`, typecheck, lint exit 0 (warning previo de prettier); `pnpm test` 164/164; `pnpm test:db` 231/231; build exit 0; `pnpm test:e2e` 14/14; `migrate diff` sin diferencia | **en la rama** | el spec no recibió las decisiones `[spec]` ni los scopes nuevos; hace falta tu aprobación |
 | 2026-10-19 | V4a Tasks 0–10 + revisión final | sí: 11 commits `7fbfe73`..`5b1733a` sobre `9c56d91`; migración `20261019215238_v4a_documents`; emit→worker→descarga→Pagos→CLI/e2e | puerta Task 10 verde; revisión final Approve with nits (`a4384c1c`); CA-25 P/A/V en 390 y 1280 (parcial: R12/R13 aparcados) | `check:versions`; typecheck; lint exit 0; `pnpm test` 190/190; `pnpm test:db` 264/264; build; `pnpm test:e2e` 15/15; `migrate diff` limpio | **en la rama**, listo para integrar | follow-ups: `useRefreshWhile` ticks; MISSING sin Reintentar UI; R12/R13; decisiones `[spec]` V4 fuera del spec |
+| 2026-10-19 | V4b Tasks 0–8 + revisión final | sí: 11 commits `034bba5`..`95b5f35` sobre `21fd5a4`; sin migración. Snapshots y movimientos, layouts `contract.v1`/`statement.v1` (hashes fijados), contrato automático (O-02), contrato si falta / versión nueva / estado de cuenta (CA-6), pestaña Documentos, interruptor del propietario | revisión por tarea (T1–T2 una; T3–T7 spec y calidad; T8 informe), todas aprobadas; arreglos: recibo anulado marcado en Documentos (§8.2), texto vacío según estado, encabezados de tabla repetidos y sin huérfanos. CA-25 P/A/V a 390×844 y 1280×900 con evidencia guardada (celdas menores sin cubrir: estados técnicos A390/V1280, aviso lento en 3 combinaciones) | `check:versions`; typecheck; lint 0 errores; `pnpm test` 199/199; `pnpm test:db` 282/282; build; `pnpm test:e2e` 18/18; `migrate diff` limpio (corridos por el coordinador en `95b5f35`) | **en la rama**, listo para integrar | desviaciones: `ReceiptChip` usa `DocumentActions`; `assertDocumentsOn` exportada; `renderPendingDocuments` en `tests/e2e/helpers.ts`; fixture `documentsTab` en `event-detail-seller-change.test.ts`; fechas del e2e cambiadas por ocupación; layouts v1 nuevos ajustados antes de publicarse; dos trailers dicen Sonnet 5.5 |
 
 ### Plantilla (copiar al cerrar)
 

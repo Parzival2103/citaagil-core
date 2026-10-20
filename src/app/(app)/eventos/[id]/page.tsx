@@ -4,6 +4,7 @@ import { AppShell } from '@/components/shell/app-shell'
 import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
+import { formatMoney } from '@/lib/money'
 import { instantToLocal } from '@/lib/time'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { catalogQueries } from '@/modules/catalog/queries'
@@ -16,6 +17,7 @@ import { paymentsQueries } from '@/modules/payments/queries'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import type { DocumentView } from './documents-tab'
 import { EventDetailView } from './event-detail-view'
 
 export const instant = false
@@ -41,7 +43,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
-  const [history, occupancy, sellers, paid, commission, modules] = await Promise.all([
+  const [history, occupancy, sellers, paid, commission, modules, settings] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
@@ -50,6 +52,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
       ? commissionsQueries.forEvent(ctx, event.id)
       : Promise.resolve(null),
     appearanceQueries.getModules(ctx),
+    settingsQueries.getSettings(ctx),
   ])
   const receipts = modules.documents
     ? await documentsQueries.receiptsForEvent(ctx, event.id)
@@ -57,6 +60,26 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
   const now = new Date()
   const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
+  const documentRows = modules.documents ? await documentsQueries.forEvent(ctx, event.id) : []
+  const contractRows = documentRows.filter((d) => d.kind === 'CONTRACT')
+  const currentContract = contractRows.find((d) => d.supersededByFolio === null) ?? null
+  // Misma fecha de anulación que Pagos pasa a `ReceiptChip` (`payment.reversal.on`).
+  const reversedOnByPayment = new Map(
+    paid.payments.flatMap((p) => (p.reversal ? [[p.id, localDay(p.reversal.at)] as const] : [])),
+  )
+  const amountByPayment = new Map(paid.payments.map((p) => [p.id, formatMoney(p.amount)] as const))
+  const documentViews: DocumentView[] = documentRows.map((d) => ({
+    id: d.id,
+    kind: d.kind,
+    folio: d.folio,
+    status: d.renderStatus,
+    issuedLabel: formatInstant(d.issuedAt, event.timeZone),
+    reason: d.reason,
+    supersededByFolio: d.supersededByFolio,
+    reversedOn: d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
+    amount: d.kind === 'RECEIPT' && d.paymentId ? (amountByPayment.get(d.paymentId) ?? null) : null,
+    version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
+  }))
   const { balance, minDeposit, indicators } = paid.money
   const availability = paymentAvailability({
     role,
@@ -168,6 +191,19 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           enabled: modules.documents,
           companyName: company.name,
           customerPhone: event.customer.phone,
+        }}
+        documentsTab={{
+          rows: documentViews,
+          canIssueContract:
+            can(ctx, 'document.issue') &&
+            (event.status === 'CONFIRMED' || event.status === 'COMPLETED') &&
+            contractRows.length === 0,
+          canReissueContract:
+            can(ctx, 'document.reissue') && event.status === 'CONFIRMED' && currentContract !== null,
+          canIssueStatement: can(ctx, 'document.issue') && event.status !== 'DRAFT',
+          autoIssueContract: settings.autoIssueContract,
+          eventCancelled: event.status === 'CANCELLED',
+          currentContractFolio: currentContract?.folio ?? null,
         }}
         availability={
           availability.allowed

@@ -15,6 +15,8 @@ import { registerRefund } from '@/usecases/register-refund'
 import { rescheduleEvent, type RescheduleEventResult } from '@/usecases/reschedule-event'
 import { reversePayment } from '@/usecases/reverse-payment'
 import { retryRender } from '@/usecases/document-access'
+import { issueContract, reissueContract } from '@/usecases/issue-contract'
+import { issueStatement } from '@/usecases/issue-statement'
 import { voidRefund } from '@/usecases/void-refund'
 import type { PostedPayment } from '@/usecases/post-payment'
 import { formError } from '../../form-error'
@@ -316,6 +318,55 @@ export async function retryRenderAction(
     const result = await retryRender(ctx, documentId)
     revalidateEvent(result.eventId)
     return ok({ requeued: result.requeued })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function issueContractAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<{ documentId: string; folio: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await issueContract(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+    })
+    revalidateEvent(result.eventId)
+    return ok({ documentId: result.documentId, folio: result.folio })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function reissueContractAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<{ documentId: string; folio: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await reissueContract(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+    })
+    revalidateEvent(result.eventId)
+    return ok({ documentId: result.documentId, folio: result.folio })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function issueStatementAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<{ documentId: string; folio: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await issueStatement(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+    })
+    revalidateEvent(result.eventId)
+    return ok({ documentId: result.documentId, folio: result.folio })
   } catch (e) {
     return formError(e)
   }

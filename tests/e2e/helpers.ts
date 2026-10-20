@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
@@ -68,4 +69,12 @@ export async function addFreeLine(page: Page, description: string, amount: strin
   await page.getByLabel('Importe unitario').fill(amount)
   await page.getByRole('button', { name: 'Agregar línea' }).click()
   await expect(page.getByText(description)).toBeVisible()
+}
+
+/** El worker no corre en e2e: el mismo render lo hace la CLI, contra la base y FILES_DIR de la app. */
+export function renderPendingDocuments(): void {
+  execSync('node --import tsx src/cli/index.ts render-pending', {
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL ?? '', OPERATOR: 'e2e' },
+  })
 }

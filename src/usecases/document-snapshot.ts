@@ -3,7 +3,14 @@ import type { Tx } from '@/lib/db'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { amountInWords } from '@/modules/documents/domain/amount-in-words'
 import { EVENT_STATUS_LABEL, METHOD_LABEL } from '@/modules/documents/domain/labels'
-import type { CommonSnapshot, LogoRef, ReceiptSnapshot } from '@/modules/documents/domain/snapshot'
+import type {
+  CommonSnapshot,
+  ContractSnapshot,
+  LogoRef,
+  ReceiptSnapshot,
+  StatementSnapshot,
+} from '@/modules/documents/domain/snapshot'
+import { statementMovements } from '@/modules/documents/domain/statement'
 import { balanceOf, contracted, depositRuleFor, minDeposit } from '@/modules/payments/domain/balance'
 import { paymentsService } from '@/modules/payments/service'
 
@@ -132,5 +139,45 @@ export async function buildReceiptSnapshot(
       registeredByName: payment.registeredBy.name,
       reviewStatus: 'PENDING',
     },
+  }
+}
+
+export async function buildContractSnapshot(
+  tx: Tx,
+  p: { eventId: string; supersedes: { folio: string; issuedAtLocal: string } | null },
+  issuedAt: Date,
+): Promise<ContractSnapshot> {
+  const common = await commonSnapshot(tx, p.eventId, issuedAt)
+  return { ...common, kind: 'CONTRACT', supersedes: p.supersedes }
+}
+
+/** Decisión 11 de V4: movimientos de abonos y devoluciones a la fecha, en la zona del evento. */
+export async function buildStatementSnapshot(
+  tx: Tx,
+  eventId: string,
+  issuedAt: Date,
+): Promise<StatementSnapshot> {
+  const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { timeZone: true } })
+  const payments = await tx.payment.findMany({
+    where: { eventId },
+    orderBy: [{ paidAt: 'asc' }, { id: 'asc' }],
+    select: {
+      amount: true,
+      method: true,
+      paidAt: true,
+      reference: true,
+      reversal: { select: { at: true } },
+    },
+  })
+  const refunds = await tx.refund.findMany({
+    where: { eventId },
+    orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
+    select: { amount: true, refundedAt: true, void: { select: { at: true } } },
+  })
+  const common = await commonSnapshot(tx, eventId, issuedAt)
+  return {
+    ...common,
+    kind: 'STATEMENT',
+    movements: statementMovements(payments, refunds, event.timeZone),
   }
 }

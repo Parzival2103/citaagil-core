@@ -1,41 +1,47 @@
+import type { DocumentKind } from '@/generated/prisma/enums'
 import { enqueueInTx, QUEUES } from '@/jobs/boss'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
-import { receiptSnapshotSchema } from '@/modules/documents/domain/snapshot'
+import {
+  contractSnapshotSchema,
+  receiptSnapshotSchema,
+  statementSnapshotSchema,
+  type DocumentSnapshot,
+} from '@/modules/documents/domain/snapshot'
 import { documentsService } from '@/modules/documents/service'
-import { buildReceiptSnapshot } from './document-snapshot'
+import { buildContractSnapshot, buildReceiptSnapshot, buildStatementSnapshot } from './document-snapshot'
+
+export type IssuedRef = { documentId: string; folio: string }
 
 /** §8.3: un trabajo por documento (`singletonKey`), en la misma transacción (`fromPrisma`). */
 export function enqueueRender(tx: Tx, documentId: string): Promise<string | null> {
   return enqueueInTx(tx, QUEUES.documentsRender, { documentId }, { singletonKey: documentId })
 }
 
-/**
- * §5.4 `registerPayment`: recibo del abono recién registrado. El llamador ya tiene el candado del
- * evento y la idempotencia de la operación madre. Decisión 5 de V4: se emite aunque el módulo
- * `documents` esté apagado.
- */
-export async function issueReceiptInTx(
-  tx: Tx,
-  ctx: Ctx,
-  p: { eventId: string; paymentId: string },
-): Promise<{ documentId: string; folio: string }> {
+/** Emite solo una persona con `document.issue` (CA-23: el sistema no emite). */
+function issuerId(ctx: Ctx): string {
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   authorize(ctx, 'document.issue')
-  const issuedAt = new Date()
-  const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
-  const doc = await documentsService.insertIssued(tx, {
-    kind: 'RECEIPT',
-    eventId: p.eventId,
-    paymentId: p.paymentId,
-    issuedById: ctx.actor.id,
-    issuedAt,
-    snapshot,
-    supersedesId: null,
-    reason: null,
-  })
+  return ctx.actor.id
+}
+
+/** §5.4 `issueDocument` fase 1. El llamador ya tiene el candado del evento. */
+async function issueInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: {
+    kind: DocumentKind
+    eventId: string
+    paymentId: string | null
+    snapshot: DocumentSnapshot
+    supersedesId: string | null
+    reason: string | null
+    issuedAt: Date
+  },
+): Promise<IssuedRef> {
+  const doc = await documentsService.insertIssued(tx, { ...p, issuedById: issuerId(ctx) })
   await enqueueRender(tx, doc.id)
   // Entidad `IssuedDocument`: el historial del evento (entidad `Event`) no cambia.
   await audit.record(tx, {
@@ -44,7 +50,107 @@ export async function issueReceiptInTx(
     action: 'document.issue',
     entity: 'IssuedDocument',
     entityId: doc.id,
-    after: { kind: 'RECEIPT', folio: doc.folio, eventId: p.eventId, paymentId: p.paymentId },
+    after: {
+      kind: p.kind,
+      folio: doc.folio,
+      eventId: p.eventId,
+      paymentId: p.paymentId,
+      supersedesId: p.supersedesId,
+    },
+    ...(p.reason ? { reason: p.reason } : {}),
   })
   return { documentId: doc.id, folio: doc.folio }
+}
+
+/** §5.4 `registerPayment`: recibo del abono. Decisión 5 de V4: aunque el módulo esté apagado. */
+export async function issueReceiptInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: { eventId: string; paymentId: string },
+): Promise<IssuedRef> {
+  issuerId(ctx)
+  const issuedAt = new Date()
+  const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
+  return issueInTx(tx, ctx, {
+    kind: 'RECEIPT',
+    eventId: p.eventId,
+    paymentId: p.paymentId,
+    snapshot,
+    supersedesId: null,
+    reason: null,
+    issuedAt,
+  })
+}
+
+/** Contrato original (`supersedes` nulo) o versión nueva que sustituye al vigente (decisión 10). */
+export async function issueContractInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: {
+    eventId: string
+    supersedes: { id: string; folio: string; issuedAtLocal: string } | null
+    reason: string | null
+  },
+): Promise<IssuedRef> {
+  issuerId(ctx)
+  const issuedAt = new Date()
+  const snapshot = contractSnapshotSchema.parse(
+    await buildContractSnapshot(
+      tx,
+      {
+        eventId: p.eventId,
+        supersedes: p.supersedes
+          ? { folio: p.supersedes.folio, issuedAtLocal: p.supersedes.issuedAtLocal }
+          : null,
+      },
+      issuedAt,
+    ),
+  )
+  return issueInTx(tx, ctx, {
+    kind: 'CONTRACT',
+    eventId: p.eventId,
+    paymentId: null,
+    snapshot,
+    supersedesId: p.supersedes?.id ?? null,
+    reason: p.reason,
+    issuedAt,
+  })
+}
+
+export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Promise<IssuedRef> {
+  issuerId(ctx)
+  const issuedAt = new Date()
+  const snapshot = statementSnapshotSchema.parse(await buildStatementSnapshot(tx, eventId, issuedAt))
+  return issueInTx(tx, ctx, {
+    kind: 'STATEMENT',
+    eventId,
+    paymentId: null,
+    snapshot,
+    supersedesId: null,
+    reason: null,
+    issuedAt,
+  })
+}
+
+/**
+ * O-02 (decisión 3 de V4): al quedar CONFIRMED, si `autoIssueContract` está encendido y el evento no
+ * tiene contrato original. Bajo el candado del evento: dos confirmaciones no pueden ocurrir, y
+ * `original_of` único es la última línea. Decisión 5: aunque el módulo esté apagado.
+ */
+export async function autoIssueContractInTx(
+  tx: Tx,
+  ctx: Ctx,
+  eventId: string,
+): Promise<IssuedRef | null> {
+  const settings = await tx.settings.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { autoIssueContract: true },
+  })
+  if (!settings.autoIssueContract) return null
+  const existing = await tx.issuedDocument.findUnique({
+    where: { originalOf: `CONTRACT:${eventId}` },
+    select: { id: true },
+  })
+  if (existing) return null
+  return issueContractInTx(tx, ctx, { eventId, supersedes: null, reason: null })
 }

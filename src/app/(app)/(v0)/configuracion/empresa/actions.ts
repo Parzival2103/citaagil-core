@@ -26,3 +26,20 @@ export async function updateCompanyAction(
     return formError(e)
   }
 }
+
+/** Decisión 3 de V4: el propietario enciende o apaga el contrato automático (O-02). */
+export async function updateDocumentSettingsAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await settingsService.updateSettings(ctx, {
+      autoIssueContract: fd.get('autoIssueContract') === 'on',
+    })
+    revalidatePath('/configuracion/empresa')
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}

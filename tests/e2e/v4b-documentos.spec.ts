@@ -1,0 +1,93 @@
+import { expect, type Page } from '@playwright/test'
+import { withPgClient } from '../helpers/db'
+import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test } from './helpers'
+
+/** Cotiza 15 000.00 y usa "Apartar y abonar" con el anticipo (4 500.00): queda Confirmado. */
+async function confirmWithDeposit(page: Page, p: { name: string; phone: string; date: string }) {
+  await createDraftAndOpen(page, p)
+  await addFreeLine(page, 'Paquete boda', '15000.00')
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByLabel('Registrar abono ahora').check()
+  await page.getByLabel('Importe').fill('4500.00')
+  await page.getByRole('button', { name: 'Apartar y abonar' }).click()
+  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+}
+
+// El plan pedía 2026-12-28 / 12-29 / 12-30; v3b (12-28) y v4a (12-29) ya ocupan esas fechas en la misma sede.
+test('CA-11 (tramo V4): apartar y abonar → confirmado → contrato READY descargado', async ({ page }) => {
+  await login(page)
+  await confirmWithDeposit(page, { name: 'Cliente Contrato', phone: '6645550501', date: '2026-12-30' })
+  await page.getByRole('tab', { name: 'Documentos' }).click()
+  await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+  await expect(page.getByText('Generando…').first()).toBeVisible()
+
+  renderPendingDocuments()
+  const contract = page.getByRole('listitem').filter({ hasText: /^Contrato C-\d{6} · versión 1/ })
+  const download = contract.getByRole('link', { name: 'Descargar' })
+  await expect(download).toBeVisible({ timeout: 15_000 })
+  const res = await page.request.get(String(await download.getAttribute('href')))
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toBe('application/pdf')
+  expect((await res.body()).subarray(0, 4).toString()).toBe('%PDF')
+})
+
+test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ page }) => {
+  await login(page)
+  await confirmWithDeposit(page, { name: 'Cliente Versiones', phone: '6645550502', date: '2026-12-31' })
+  await page.getByRole('tab', { name: 'Documentos' }).click()
+  await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Nueva versión' }).click()
+  await expect(page.getByText(/El contrato C-\d{6} queda sustituido/)).toBeVisible()
+  await page.getByLabel('Motivo de la nueva versión').fill('Cambió el horario')
+  await page.getByRole('button', { name: 'Emitir nueva versión' }).click()
+  await expect(page.getByText(/^Contrato C-\d{6} · versión 2$/)).toBeVisible()
+  await expect(page.getByText('Motivo: Cambió el horario')).toBeVisible()
+  await page.getByText('Versiones anteriores (1)').click()
+  await expect(page.getByText(/^Sustituido por C-\d{6}$/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Generar estado de cuenta' }).click()
+  await expect(page.getByText(/^Estado de cuenta E-\d{6}$/)).toBeVisible()
+
+  renderPendingDocuments()
+  await expect(page.getByRole('link', { name: 'Descargar' })).toHaveCount(4, { timeout: 15_000 })
+
+  const kinds = await withPgClient(async (c) => {
+    const r = await c.query<{ kind: string; n: number }>(
+      `SELECT d.kind::text AS kind, count(*)::int AS n FROM issued_documents d
+         JOIN events e ON e.id = d.event_id JOIN customers cu ON cu.id = e.customer_id
+        WHERE cu.phone = '6645550502' AND d.render_status = 'READY'
+        GROUP BY d.kind ORDER BY d.kind`,
+    )
+    return r.rows
+  })
+  expect(kinds).toEqual([
+    { kind: 'CONTRACT', n: 2 },
+    { kind: 'RECEIPT', n: 1 },
+    { kind: 'STATEMENT', n: 1 },
+  ])
+})
+
+test('O-02 en pantalla: con el interruptor apagado el contrato se emite a mano', async ({ page }) => {
+  await login(page)
+  await page.goto('/configuracion/empresa')
+  const toggle = page.getByLabel('Emitir el contrato automáticamente al confirmar')
+  await expect(toggle).toBeChecked()
+  try {
+    await toggle.uncheck()
+    await page.getByRole('button', { name: 'Guardar' }).last().click()
+    await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
+    await page.reload()
+    await expect(toggle).not.toBeChecked()
+    await confirmWithDeposit(page, { name: 'Cliente Manual', phone: '6645550503', date: '2027-01-04' })
+    await page.getByRole('tab', { name: 'Documentos' }).click()
+    await expect(page.getByText('Sin contrato.')).toBeVisible()
+    await page.getByRole('button', { name: 'Emitir contrato' }).click()
+    await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+  } finally {
+    await page.goto('/configuracion/empresa')
+    await page.getByLabel('Emitir el contrato automáticamente al confirmar').check()
+    await page.getByRole('button', { name: 'Guardar' }).last().click()
+    await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
+  }
+})

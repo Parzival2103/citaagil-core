@@ -1,15 +1,6 @@
-import { execSync } from 'node:child_process'
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { addFreeLine, createDraftAndOpen, login, test } from './helpers'
-
-/** El worker no corre en e2e: el mismo render lo hace la CLI, contra la base y FILES_DIR de la app. */
-function renderPending(): void {
-  execSync('node --import tsx src/cli/index.ts render-pending', {
-    stdio: 'inherit',
-    env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL ?? '', OPERATOR: 'e2e' },
-  })
-}
+import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test } from './helpers'
 
 test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', async ({ page }) => {
   await login(page)
@@ -26,7 +17,7 @@ test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', asyn
   await expect(page.getByText(/^Recibo R-\d{6}$/)).toBeVisible()
   await expect(page.getByText('Generando…')).toBeVisible()
 
-  renderPending()
+  renderPendingDocuments()
   const download = page.getByRole('link', { name: 'Descargar' })
   await expect(download).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible()
