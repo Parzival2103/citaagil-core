@@ -14,6 +14,7 @@ import { registerPayment } from '@/usecases/register-payment'
 import { registerRefund } from '@/usecases/register-refund'
 import { rescheduleEvent, type RescheduleEventResult } from '@/usecases/reschedule-event'
 import { reversePayment } from '@/usecases/reverse-payment'
+import { retryRender } from '@/usecases/document-access'
 import { voidRefund } from '@/usecases/void-refund'
 import type { PostedPayment } from '@/usecases/post-payment'
 import { formError } from '../../form-error'
@@ -301,6 +302,20 @@ export async function voidRefundAction(
     })
     revalidateEvent(result.eventId)
     return ok({ refundId: result.refundId })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function retryRenderAction(
+  eventId: string,
+  documentId: string,
+): Promise<Result<{ requeued: boolean }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await retryRender(ctx, documentId)
+    revalidateEvent(result.eventId)
+    return ok({ requeued: result.requeued })
   } catch (e) {
     return formError(e)
   }

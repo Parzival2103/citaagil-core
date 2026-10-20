@@ -185,6 +185,10 @@ function AppearanceFields({
             accept="image/png,image/jpeg,image/webp"
             className="min-h-11 w-full text-base file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:text-foreground"
           />
+          <p className="text-sm text-muted-foreground">
+            Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se
+            ve en la app.
+          </p>
         </div>
 
         <fieldset className="grid gap-1">

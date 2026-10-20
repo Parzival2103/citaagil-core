@@ -1,12 +1,36 @@
+import { mkdir, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { prisma } from '@/lib/db'
 import { runMaintenanceCleanup } from '@/jobs/handlers/maintenance-cleanup'
+import { env } from '@/lib/config'
+import { prisma } from '@/lib/db'
 import { truncateAll } from '../helpers/db'
 
 const DAY = 86_400_000
 
+/** Evita que `.tmp` de una corrida anterior inflen `renderTemps` cuando `now` es futuro. */
+async function clearRenderTemps(): Promise<void> {
+  for (const dir of [
+    path.join(env.FILES_DIR, 'documents'),
+    path.join(env.FILES_DIR, 'documents', 'assets'),
+  ]) {
+    let names: string[]
+    try {
+      names = await readdir(dir)
+    } catch {
+      continue
+    }
+    await Promise.all(
+      names.filter((n) => n.endsWith('.tmp')).map((n) => rm(path.join(dir, n), { force: true })),
+    )
+  }
+}
+
 describe('maintenance.cleanup (§8.3)', () => {
-  beforeEach(truncateAll)
+  beforeEach(async () => {
+    await truncateAll()
+    await clearRenderTemps()
+  })
 
   it('borra claves idempotentes y latidos de más de 30 días; conserva lo reciente', async () => {
     const now = new Date('2030-06-01T12:00:00Z')
@@ -22,11 +46,27 @@ describe('maintenance.cleanup (§8.3)', () => {
         { name: 'holds.expire', lastRunAt: new Date(now.getTime() - 60_000) },
       ],
     })
-    expect(await runMaintenanceCleanup(now)).toEqual({ idempotency: 1, heartbeats: 1 })
+    expect(await runMaintenanceCleanup(now)).toEqual({ idempotency: 1, heartbeats: 1, renderTemps: 0 })
     expect((await prisma.idempotencyRecord.findMany()).map((r) => r.key)).toEqual(['reciente'])
     expect((await prisma.workerHeartbeat.findMany({ orderBy: { name: 'asc' } })).map((h) => h.name)).toEqual([
       'holds.expire',
       'maintenance.cleanup',
     ])
+  })
+
+  it('§8.3: borra los temporales de render de más de un día y deja los recientes', async () => {
+    const dir = path.join(env.FILES_DIR, 'documents')
+    await mkdir(dir, { recursive: true })
+    const old = path.join(dir, 'viejo.pdf.tmp')
+    const fresh = path.join(dir, 'reciente.pdf.tmp')
+    await writeFile(old, 'x')
+    await writeFile(fresh, 'x')
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+    await utimes(old, twoDaysAgo, twoDaysAgo)
+    const result = await runMaintenanceCleanup(new Date())
+    expect(result.renderTemps).toBe(1)
+    await expect(stat(old)).rejects.toThrow()
+    await expect(stat(fresh)).resolves.toBeTruthy()
+    await rm(fresh)
   })
 })

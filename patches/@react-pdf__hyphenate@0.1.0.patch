@@ -1,0 +1,22 @@
+diff --git a/package.json b/package.json
+index 477fe06e7938a695df193bb1af1d70880078ffad..e6a4802a7a48e3491800ae2d80aa0ab84d41c699 100644
+--- a/package.json
++++ b/package.json
+@@ -11,11 +11,15 @@
+   "exports": {
+     ".": {
+       "types": "./lib/index.d.ts",
+-      "import": "./lib/index.js"
++      "import": "./lib/index.js",
++      "require": "./lib/index.js",
++      "default": "./lib/index.js"
+     },
+     "./*": {
+       "types": "./lib/*.d.ts",
+-      "import": "./lib/*.js"
++      "import": "./lib/*.js",
++      "require": "./lib/*.js",
++      "default": "./lib/*.js"
+     }
+   },
+   "typesVersions": {

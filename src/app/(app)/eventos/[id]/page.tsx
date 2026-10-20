@@ -5,8 +5,10 @@ import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
+import { appearanceQueries } from '@/modules/appearance/queries'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { commissionsQueries } from '@/modules/commissions/queries'
+import { documentsQueries, type ReceiptRow } from '@/modules/documents/queries'
 import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
 import { eventsQueries } from '@/modules/events/queries'
 import { lineChangePolicy, paymentAvailability } from '@/modules/payments/domain/movements'
@@ -39,7 +41,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
-  const [history, occupancy, sellers, paid, commission] = await Promise.all([
+  const [history, occupancy, sellers, paid, commission, modules] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
@@ -47,7 +49,11 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     can(ctx, 'commission.manage')
       ? commissionsQueries.forEvent(ctx, event.id)
       : Promise.resolve(null),
+    appearanceQueries.getModules(ctx),
   ])
+  const receipts = modules.documents
+    ? await documentsQueries.receiptsForEvent(ctx, event.id)
+    : new Map<string, ReceiptRow>()
   const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
   const now = new Date()
   const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
@@ -153,7 +159,16 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
             reason: f.reason,
             void: f.void ? { on: localDay(f.void.at), reason: f.void.reason } : null,
           })),
+          receipt: (() => {
+            const r = receipts.get(p.id)
+            return r ? { id: r.id, folio: r.folio, status: r.renderStatus } : null
+          })(),
         }))}
+        documents={{
+          enabled: modules.documents,
+          companyName: company.name,
+          customerPhone: event.customer.phone,
+        }}
         availability={
           availability.allowed
             ? { allowed: true }

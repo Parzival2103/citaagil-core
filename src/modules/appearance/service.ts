@@ -1,13 +1,17 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx, type Tx } from '@/lib/db'
 import { env } from '@/lib/config'
 import { ForbiddenError, ValidationError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { deriveBrand } from '@/lib/theme/contrast'
 import { DEFAULT_PRIMARY } from '@/lib/theme/tokens'
 import { audit } from '@/modules/audit/service'
 import {
   assertLogo,
   discardStagedLogo,
+  publishLogoAsset,
   publishStagedLogo,
   stageLogoBytes,
   type LogoExt,
@@ -15,6 +19,7 @@ import {
 } from './logo'
 import {
   ALL_MODULES_ON,
+  LOGO_PATH_PATTERN,
   appearanceUpdateSchema,
   parseEnabledModules,
   setModulesSchema,
@@ -64,6 +69,7 @@ type AppearanceInput = {
   primaryColor?: string | undefined
   menuScheme?: 'LIGHT' | 'DARK' | undefined
   logoPath?: string | null | undefined
+  logoSha256?: string | null | undefined
 }
 
 async function writeAppearance(tx: Tx, ctx: Ctx, input: AppearanceInput): Promise<void> {
@@ -79,6 +85,13 @@ async function writeAppearance(tx: Tx, ctx: Ctx, input: AppearanceInput): Promis
       primaryColor: input.primaryColor,
       menuScheme: input.menuScheme,
       logoPath: input.logoPath,
+      // Un logo nuevo sin hash (vía `update`) deja el hash vacío; el worker lo rellena al arrancar.
+      logoSha256:
+        input.logoSha256 !== undefined
+          ? input.logoSha256
+          : input.logoPath !== undefined
+            ? null
+            : undefined,
     }),
   })
   await audit.record(tx, {
@@ -169,14 +182,16 @@ export const appearanceService = {
       appearance.menuScheme ?? current.menuScheme,
     )
     let staged: StagedLogo | null = null
+    let logoSha256: string | null = null
     try {
       if (logo && ext) staged = await stageLogoBytes(env.FILES_DIR, logo)
       if (staged) await publishStagedLogo(env.FILES_DIR, staged)
+      if (logo && ext) logoSha256 = await publishLogoAsset(env.FILES_DIR, logo.bytes, ext)
       await withTx(async (tx) => {
         await writeAppearance(
           tx,
           ctx,
-          ext ? { ...appearance, logoPath: `brand/logo.${ext}` } : appearance,
+          ext ? { ...appearance, logoPath: `brand/logo.${ext}`, logoSha256 } : appearance,
         )
         await writeModules(tx, ctx, modules)
       })
@@ -196,6 +211,7 @@ export const appearanceService = {
           primaryColor: DEFAULT_PRIMARY,
           menuScheme: 'LIGHT',
           logoPath: null,
+          logoSha256: null,
         },
       })
       await audit.record(tx, {
@@ -229,5 +245,39 @@ export const appearanceService = {
     authorize(ctx, 'settings.manage')
     const input = parseModules(raw)
     await withTx((tx) => writeModules(tx, ctx, input))
+  },
+
+  /**
+   * Decisión 12 de V4: un logo guardado antes de V4 no tiene hash. El worker lo calcula al arrancar.
+   * Sin auditoría: no cambia la marca, solo completa un dato técnico derivado del archivo.
+   */
+  async ensureLogoAsset(ctx: Ctx): Promise<string | null> {
+    authorize(ctx, 'system.renderDocument')
+    const company = await prisma.company.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { logoPath: true, logoSha256: true },
+    })
+    if (!company.logoPath || company.logoSha256) return company.logoSha256
+    // Defensa en profundidad: aunque el esquema ya lo exige, no se lee del disco nada fuera de
+    // `brand/logo.<ext>` (una fila escrita a mano no puede apuntar a otro archivo).
+    if (!LOGO_PATH_PATTERN.test(company.logoPath)) {
+      logger.warn({ logoPath: company.logoPath }, 'ruta de logo inválida: los PDF saldrán sin logo')
+      return null
+    }
+    const ext = company.logoPath.slice(company.logoPath.lastIndexOf('.') + 1)
+    if (ext !== 'png' && ext !== 'jpg' && ext !== 'webp') return null
+    let bytes: Buffer
+    try {
+      bytes = await readFile(path.join(env.FILES_DIR, company.logoPath))
+    } catch (err) {
+      logger.warn({ err, logoPath: company.logoPath }, 'logo sin archivo: los PDF saldrán sin logo')
+      return null
+    }
+    const sha = await publishLogoAsset(env.FILES_DIR, bytes, ext)
+    await prisma.company.updateMany({
+      where: { id: 1, logoPath: company.logoPath, logoSha256: null },
+      data: { logoSha256: sha },
+    })
+    return sha
   },
 }

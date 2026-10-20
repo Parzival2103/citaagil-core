@@ -1,7 +1,10 @@
+import { systemCtx } from '@/lib/authz'
 import { logger } from '@/lib/logger'
+import { appearanceService } from '@/modules/appearance/service'
 import { ensureQueues, getBoss, QUEUES } from './boss'
-import { recordHeartbeat } from './handlers/heartbeat'
+import { runDocumentsRender } from './handlers/documents-render'
 import { runEventsComplete } from './handlers/events-complete'
+import { recordHeartbeat } from './handlers/heartbeat'
 import { runHoldsExpire } from './handlers/holds-expire'
 import { runMaintenanceCleanup } from './handlers/maintenance-cleanup'
 
@@ -28,6 +31,12 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   await boss.work(QUEUES.maintenanceCleanup, async () => {
     await runMaintenanceCleanup()
   })
+  await boss.work<{ documentId: string }>(QUEUES.documentsRender, async (jobs) => {
+    await runDocumentsRender(jobs)
+  })
+  await appearanceService
+    .ensureLogoAsset(systemCtx('worker:startup'))
+    .catch((err: unknown) => logger.error({ err }, 'no se pudo preparar el logo de los documentos'))
   await recordHeartbeat('worker.heartbeat', true, 'arranque')
   logger.info('worker iniciado')
   return { stop: () => boss.stop({ graceful: true, timeout: 30_000 }) }

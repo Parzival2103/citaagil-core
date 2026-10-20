@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ValidationError } from '@/lib/errors'
+import { ASSETS_DIR } from '@/modules/documents/assets'
 
 const TYPES = {
   'image/png': 'png',
@@ -57,4 +58,19 @@ export async function publishStagedLogo(root: string, staged: StagedLogo): Promi
 /** Borra solo el archivo entrante. El logo vigente se queda. */
 export async function discardStagedLogo(root: string, staged: StagedLogo): Promise<void> {
   await rm(path.join(root, 'brand', incomingName(staged)), { force: true })
+}
+
+/**
+ * Decisión 12 de V4: copia del logo por contenido para los PDF. No se borra nunca; un documento
+ * emitido sigue apuntando a su hash aunque el logo vigente cambie. Devuelve el sha256.
+ */
+export async function publishLogoAsset(root: string, bytes: Uint8Array, ext: LogoExt): Promise<string> {
+  const sha = createHash('sha256').update(bytes).digest('hex')
+  const dir = path.join(root, ASSETS_DIR)
+  await mkdir(dir, { recursive: true })
+  const target = path.join(dir, `${sha}.${ext}`)
+  const tmp = `${target}.${randomUUID()}.tmp`
+  await writeFile(tmp, bytes)
+  await rename(tmp, target)
+  return sha
 }

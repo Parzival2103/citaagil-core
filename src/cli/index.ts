@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { createOwner } from './commands/create-owner'
+import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
 import { verifyRestore } from './commands/verify-restore'
 
@@ -43,9 +44,15 @@ async function main() {
       if (!r.ok) process.exit(2)
       break
     }
+    case 'render-pending': {
+      const r = await renderPending({ operator: values.operator })
+      console.log(`Documentos listos: ${r.ready} · fallidos: ${r.failed}`)
+      if (r.failed > 0) process.exit(2)
+      break
+    }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore> [--email --name --password --operator --allow-additional]',
+        'Uso: cli <create-owner|reset-access|verify-restore|render-pending> [--email --name --password --operator --allow-additional]',
       )
       process.exit(1)
   }

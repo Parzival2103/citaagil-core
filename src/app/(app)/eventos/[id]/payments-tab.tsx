@@ -5,6 +5,7 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney, parseMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
+import { shareText } from '@/modules/documents/domain/share'
 import {
   registerPaymentAction,
   registerRefundAction,
@@ -12,7 +13,11 @@ import {
   voidRefundAction,
 } from './actions'
 import { PaymentFields } from './payment-fields'
+import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
 import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-actions'
+import { useRefreshWhile } from './use-refresh-while'
+
+export type { DocumentsView, ReceiptView }
 
 export type MoneyView = {
   contracted: string
@@ -50,6 +55,7 @@ export type PaymentView = {
   reversal: { on: string; reason: string } | null
   available: string
   refunds: RefundView[]
+  receipt: ReceiptView | null
 }
 
 export type AvailabilityView = { allowed: true } | { allowed: false; message: string }
@@ -226,6 +232,7 @@ function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundVi
 function PaymentItem({
   eventId,
   payment,
+  documents,
   canReverse,
   canRefund,
   refundAllowed,
@@ -234,6 +241,7 @@ function PaymentItem({
 }: {
   eventId: string
   payment: PaymentView
+  documents: DocumentsView
   canReverse: boolean
   canRefund: boolean
   refundAllowed: boolean
@@ -266,6 +274,24 @@ function PaymentItem({
           Anulado el {formatShortDate(payment.reversal.on as LocalDate)} · Motivo:{' '}
           {payment.reversal.reason}
         </p>
+      ) : null}
+      {documents.enabled ? (
+        payment.receipt ? (
+          <ReceiptChip
+            eventId={eventId}
+            receipt={payment.receipt}
+            reversedOn={payment.reversal?.on ?? null}
+            shareText={shareText(
+              'RECEIPT',
+              payment.receipt.folio,
+              documents.companyName,
+              formatMoney(BigInt(payment.amount)),
+            )}
+            phone={documents.customerPhone}
+          />
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">Sin recibo</p>
+        )
       ) : null}
       {payment.refunds.length > 0 ? (
         <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">
@@ -355,12 +381,13 @@ function RegisterPaymentForm({
   )
 }
 
-/** §7.2: pagos del evento, registrar abono y anular (P/A). Sin recibos hasta V4. */
+/** §7.2: pagos del evento, registrar abono y anular (P/A). Cada abono muestra su recibo (V4a). */
 export function PaymentsTab({
   eventId,
   status,
   money,
   payments,
+  documents,
   availability,
   canBackdate,
   canReverse,
@@ -372,6 +399,7 @@ export function PaymentsTab({
   status: EventStatus
   money: MoneyView
   payments: PaymentView[]
+  documents: DocumentsView
   availability: AvailabilityView
   canBackdate: boolean
   canReverse: boolean
@@ -379,6 +407,10 @@ export function PaymentsTab({
   refundAllowed: boolean
   today: string
 }) {
+  const waiting =
+    documents.enabled &&
+    payments.some((p) => p.receipt?.status === 'PENDING' || p.receipt?.status === 'MISSING')
+  const { timedOut, refresh } = useRefreshWhile(waiting)
   return (
     <div>
       {payments.length === 0 ? (
@@ -390,6 +422,7 @@ export function PaymentsTab({
               key={payment.id}
               eventId={eventId}
               payment={payment}
+              documents={documents}
               canReverse={canReverse}
               canRefund={canRefund}
               refundAllowed={refundAllowed}
@@ -399,6 +432,14 @@ export function PaymentsTab({
           ))}
         </ul>
       )}
+      {timedOut ? (
+        <p className="mt-2 text-sm">
+          El recibo tarda más de lo normal.{' '}
+          <button type="button" className="min-h-11 px-2 underline" onClick={refresh}>
+            Actualizar
+          </button>
+        </p>
+      ) : null}
       {availability.allowed ? (
         <RegisterPaymentForm
           eventId={eventId}

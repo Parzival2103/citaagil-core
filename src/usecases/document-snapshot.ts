@@ -1,0 +1,136 @@
+import { formatLongDate } from '@/lib/calendar-format'
+import type { Tx } from '@/lib/db'
+import { addLocalDays, instantToLocal } from '@/lib/time'
+import { amountInWords } from '@/modules/documents/domain/amount-in-words'
+import { EVENT_STATUS_LABEL, METHOD_LABEL } from '@/modules/documents/domain/labels'
+import type { CommonSnapshot, LogoRef, ReceiptSnapshot } from '@/modules/documents/domain/snapshot'
+import { balanceOf, contracted, depositRuleFor, minDeposit } from '@/modules/payments/domain/balance'
+import { paymentsService } from '@/modules/payments/service'
+
+function logoRef(logoPath: string | null, sha256: string | null): LogoRef | null {
+  if (!logoPath || !sha256) return null
+  const ext = logoPath.slice(logoPath.lastIndexOf('.') + 1)
+  return ext === 'png' || ext === 'jpg' || ext === 'webp' ? { sha256, ext } : null
+}
+
+function timeLabel(e: { startLocal: string | null; endLocal: string | null; endsNextDay: boolean }): string {
+  if (!e.startLocal || !e.endLocal) return 'día completo'
+  return `${e.startLocal} a ${e.endLocal}${e.endsNextDay ? ' (termina al día siguiente)' : ''}`
+}
+
+/**
+ * §8.2 fase 1: datos del PDF ya resueltos, leídos con la `tx` que tiene el candado del evento.
+ * Fechas en la zona del evento; importes como cadena de centavos. El render no lee nada vivo.
+ */
+export async function commonSnapshot(tx: Tx, eventId: string, issuedAt: Date): Promise<CommonSnapshot> {
+  const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
+  const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+  const event = await tx.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: {
+      status: true,
+      eventDate: true,
+      startLocal: true,
+      endLocal: true,
+      endsNextDay: true,
+      timeZone: true,
+      attendees: true,
+      type: true,
+      cancellationChargeAmount: true,
+      customer: { select: { name: true, phone: true, email: true } },
+      venue: { select: { name: true, depositRuleType: true, depositRuleValue: true } },
+      seller: { select: { name: true } },
+      lines: {
+        where: { removedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { description: true, quantity: true, unitAmount: true, amount: true },
+      },
+    },
+  })
+  const contractedNow = contracted(event.lines)
+  const balance = balanceOf({
+    status: event.status,
+    cancellationChargeAmount: event.cancellationChargeAmount,
+    contracted: contractedNow,
+    collected: await paymentsService.collectedFor(tx, eventId),
+  })
+  const min = minDeposit(depositRuleFor(event.venue, settings), contractedNow)
+  const issued = instantToLocal(issuedAt, event.timeZone)
+  return {
+    snapshotVersion: 1,
+    issuedAtLocal: `${formatLongDate(issued.date)}, ${issued.time}`,
+    company: {
+      name: company.name,
+      legalName: company.legalName ?? company.name,
+      taxId: company.taxId,
+      address: company.address,
+      phone: company.phone,
+      email: company.email,
+      primaryColor: company.primaryColor,
+      logo: logoRef(company.logoPath, company.logoSha256),
+    },
+    customer: {
+      name: event.customer.name,
+      phone: event.customer.phone,
+      email: event.customer.email,
+    },
+    event: {
+      typeLabel: event.type,
+      dateLong: formatLongDate(event.eventDate),
+      timeLabel: timeLabel(event),
+      venueName: event.venue.name,
+      attendees: event.attendees,
+      sellerName: event.seller.name,
+      statusLabel: EVENT_STATUS_LABEL[event.status],
+    },
+    lines: event.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitAmount: l.unitAmount.toString(),
+      amount: l.amount.toString(),
+    })),
+    balance: {
+      contracted: balance.contracted.toString(),
+      collected: balance.collected.toString(),
+      pending: balance.pending.toString(),
+      credit: balance.credit.toString(),
+      minDeposit: min?.toString() ?? null,
+      settleByLong: formatLongDate(addLocalDays(event.eventDate, -settings.settlementDaysBefore)),
+    },
+  }
+}
+
+export async function buildReceiptSnapshot(
+  tx: Tx,
+  p: { eventId: string; paymentId: string },
+  issuedAt: Date,
+): Promise<ReceiptSnapshot> {
+  const payment = await tx.payment.findUniqueOrThrow({
+    where: { id: p.paymentId },
+    select: {
+      eventId: true,
+      amount: true,
+      method: true,
+      paidAt: true,
+      reference: true,
+      registeredBy: { select: { name: true } },
+      event: { select: { timeZone: true } },
+    },
+  })
+  if (payment.eventId !== p.eventId) throw new Error('El pago no pertenece a este evento')
+  const common = await commonSnapshot(tx, p.eventId, issuedAt)
+  return {
+    ...common,
+    kind: 'RECEIPT',
+    receipt: {
+      paymentId: p.paymentId,
+      amount: payment.amount.toString(),
+      amountInWords: amountInWords(payment.amount),
+      methodLabel: METHOD_LABEL[payment.method],
+      paidOnLong: formatLongDate(instantToLocal(payment.paidAt, payment.event.timeZone).date),
+      reference: payment.reference,
+      registeredByName: payment.registeredBy.name,
+      reviewStatus: 'PENDING',
+    },
+  }
+}
