@@ -50,4 +50,22 @@ describe('logo por contenido para los PDF (decisión 12)', () => {
     expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(sha256(PNG_1PX))
     expect(await readFile(assetOf(sha256(PNG_1PX)))).toEqual(PNG_1PX)
   })
+  it('una ruta de logo fuera de brand/logo.<ext> no se acepta ni se lee del disco', async () => {
+    for (const logoPath of ['../../etc/passwd', 'brand/../../secreto.png', '/etc/hosts', 'brand/logo.svg']) {
+      await expect(appearanceService.update(owner, { logoPath })).rejects.toMatchObject({
+        code: 'VALIDATION',
+      })
+    }
+    await appearanceService.update(owner, { logoPath: null })
+    // Una fila escrita a mano con una ruta ajena: el worker no la lee ni copia nada.
+    const outside = path.join(env.FILES_DIR, 'brand', 'otro.png')
+    await mkdir(path.dirname(outside), { recursive: true })
+    await writeFile(outside, PNG_1PX)
+    await prisma.company.update({
+      where: { id: 1 },
+      data: { logoPath: 'brand/../brand/otro.png', logoSha256: null },
+    })
+    expect(await appearanceService.ensureLogoAsset(systemCtx('worker:startup'))).toBeNull()
+    expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBeNull()
+  })
 })

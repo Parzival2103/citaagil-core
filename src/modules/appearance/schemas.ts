@@ -12,6 +12,9 @@ export const ALL_MODULES_ON: EnabledModules = {
   documents: true,
 }
 
+/** La única ruta de logo que existe: `brand/logo.<ext>` dentro de `FILES_DIR` (ver `logo.ts`). */
+export const LOGO_PATH_PATTERN = /^brand\/logo\.(png|jpg|webp)$/
+
 /** Igual que `companySchema.name`: trim, 2–120. */
 export const appearanceUpdateSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
@@ -20,7 +23,8 @@ export const appearanceUpdateSchema = z.object({
     .regex(/^#[0-9A-Fa-f]{6}$/, 'El color debe ser #RRGGBB')
     .optional(),
   menuScheme: z.enum(['LIGHT', 'DARK']).optional(),
-  logoPath: z.string().nullable().optional(),
+  // Solo la ruta que escribe `save`: nunca una ruta libre que luego se lea del disco.
+  logoPath: z.string().regex(LOGO_PATH_PATTERN, 'Ruta de logo inválida').nullable().optional(),
 })
 
 export const setModulesSchema = z.strictObject({

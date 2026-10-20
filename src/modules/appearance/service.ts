@@ -19,6 +19,7 @@ import {
 } from './logo'
 import {
   ALL_MODULES_ON,
+  LOGO_PATH_PATTERN,
   appearanceUpdateSchema,
   parseEnabledModules,
   setModulesSchema,
@@ -257,6 +258,12 @@ export const appearanceService = {
       select: { logoPath: true, logoSha256: true },
     })
     if (!company.logoPath || company.logoSha256) return company.logoSha256
+    // Defensa en profundidad: aunque el esquema ya lo exige, no se lee del disco nada fuera de
+    // `brand/logo.<ext>` (una fila escrita a mano no puede apuntar a otro archivo).
+    if (!LOGO_PATH_PATTERN.test(company.logoPath)) {
+      logger.warn({ logoPath: company.logoPath }, 'ruta de logo inválida: los PDF saldrán sin logo')
+      return null
+    }
     const ext = company.logoPath.slice(company.logoPath.lastIndexOf('.') + 1)
     if (ext !== 'png' && ext !== 'jpg' && ext !== 'webp') return null
     let bytes: Buffer
