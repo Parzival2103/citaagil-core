@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderPending } from '@/cli/commands/render-pending'
@@ -7,7 +8,12 @@ import { systemCtx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { sha256 } from '@/modules/documents/domain/hash'
-import { MAX_RENDER_ATTEMPTS, RENDER_ACTOR, renderDocument } from '@/usecases/render-document'
+import {
+  MAX_RENDER_ATTEMPTS,
+  RENDER_ACTOR,
+  renderDocument,
+  writeFileAtomically,
+} from '@/usecases/render-document'
 import { seedPaidReceipt } from '../helpers/documents-seed'
 import { withPgClient } from '../helpers/db'
 import { owner, resetScheduling } from '../helpers/scheduling-seed'
@@ -17,6 +23,17 @@ const failing = () => Promise.reject(new Error('falla de prueba'))
 
 describe('render de documentos (§8.2 fase 2, CA-20)', () => {
   beforeEach(resetScheduling)
+
+  it('dos escrituras simultáneas del mismo PDF no se pisan el temporal', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'citaagil-pdf-'))
+    const target = path.join(dir, 'doc.pdf')
+    const a = Buffer.alloc(8 * 1024 * 1024, 'a')
+    const b = Buffer.alloc(8 * 1024 * 1024, 'b')
+    await Promise.all([writeFileAtomically(target, a), writeFileAtomically(target, b)])
+    const final = await readFile(target)
+    expect([sha256(a), sha256(b)]).toContain(sha256(final))
+    expect(await readdir(dir)).toEqual(['doc.pdf'])
+  })
 
   it('la cola existe con la política de §8.3', async () => {
     const queue = await (await getBoss()).getQueue(QUEUES.documentsRender)

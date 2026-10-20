@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdir, open, rename } from 'node:fs/promises'
 import path from 'node:path'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
@@ -23,10 +24,14 @@ export function pdfRelativePath(documentId: string): string {
   return path.join('documents', `${documentId}.pdf`)
 }
 
-/** §8.2: `.tmp` → `fsync` → `rename` atómico. Un lector nunca ve un PDF a medias. */
-async function writeAtomically(target: string, bytes: Uint8Array): Promise<void> {
+/**
+ * §8.2: `.tmp` → `fsync` → `rename` atómico. Un lector nunca ve un PDF a medias. El temporal es
+ * único por intento: el worker y `cli render-pending` pueden generar el mismo documento a la vez, y
+ * con un nombre fijo uno truncaría el temporal del otro antes del `rename`.
+ */
+export async function writeFileAtomically(target: string, bytes: Uint8Array): Promise<void> {
   await mkdir(path.dirname(target), { recursive: true })
-  const tmp = `${target}.tmp`
+  const tmp = `${target}.${randomUUID()}.tmp`
   const handle = await open(tmp, 'w')
   try {
     await handle.writeFile(bytes)
@@ -70,7 +75,7 @@ export async function renderDocument(
       logoPath: logoAssetPath(env.FILES_DIR, snapshot.company.logo),
     })
     const relative = pdfRelativePath(documentId)
-    await writeAtomically(path.join(env.FILES_DIR, relative), bytes)
+    await writeFileAtomically(path.join(env.FILES_DIR, relative), bytes)
     const contentHash = sha256(bytes)
     await withTx(async (tx) => {
       const ready = await documentsService.markReady(tx, documentId, {
