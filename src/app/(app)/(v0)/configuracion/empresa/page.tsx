@@ -3,6 +3,7 @@ import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { settingsQueries } from '@/modules/settings/queries'
 import { CompanyForm } from './company-form'
+import { DocumentSettingsForm } from './document-settings-form'
 
 export default async function CompanyPage() {
   const ctx = await requireCtx()
@@ -16,6 +17,7 @@ export default async function CompanyPage() {
 
 async function CompanySettings({ ctx }: { ctx: Ctx }) {
   const company = await settingsQueries.getCompanyPrivate(ctx)
+  const settings = await settingsQueries.getSettings(ctx)
   return (
     <section className="grid max-w-xl gap-4">
       <h1 className="text-xl font-semibold">Empresa</h1>
@@ -30,6 +32,7 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
           timeZoneLockedAt: company.timeZoneLockedAt,
         }}
       />
+      <DocumentSettingsForm autoIssueContract={settings.autoIssueContract} />
     </section>
   )
 }
