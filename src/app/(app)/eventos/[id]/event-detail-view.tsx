@@ -19,6 +19,7 @@ import {
   type MoneyView,
   type PaymentView,
 } from './payments-tab'
+import { DocumentsTab, type DocumentsTabView } from './documents-tab'
 import { CancelForm, SchedulingActions, type VenueOption } from './scheduling-actions'
 
 const TABS = [
@@ -81,10 +82,6 @@ type HistoryRow = {
   action: string
   actorName: string
   reason: string | null
-}
-
-function Soon() {
-  return <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
 }
 
 function Data({ event, fields }: { event: EventDetail; fields: { date: boolean; type: boolean } }) {
@@ -533,6 +530,7 @@ export function EventDetailView({
   money,
   payments,
   documents,
+  documentsTab,
   availability,
   canBackdate,
   canReverse,
@@ -555,6 +553,7 @@ export function EventDetailView({
   money: MoneyView
   payments: PaymentView[]
   documents: DocumentsView
+  documentsTab: DocumentsTabView
   availability: AvailabilityView
   canBackdate: boolean
   canReverse: boolean
@@ -572,6 +571,7 @@ export function EventDetailView({
   dataFields: { editable: boolean; date: boolean; type: boolean }
 }) {
   const [tab, setTab] = useState<TabId>('datos')
+  const visibleTabs = documents.enabled ? TABS : TABS.filter((t) => t.id !== 'documentos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
   const contracted = BigInt(money.contracted)
   const showSettle =
@@ -659,7 +659,7 @@ export function EventDetailView({
         aria-label="Secciones del evento"
         className="sticky top-0 z-10 -mx-4 flex flex-wrap bg-background px-4 md:-mx-8 md:px-8"
       >
-        {TABS.map((item) => {
+        {visibleTabs.map((item) => {
           const selected = tab === item.id
           return (
             <button
@@ -740,7 +740,9 @@ export function EventDetailView({
             today={today}
           />
         ) : null}
-        {tab === 'documentos' ? <Soon /> : null}
+        {tab === 'documentos' && documents.enabled ? (
+          <DocumentsTab eventId={event.id} view={documentsTab} share={documents} />
+        ) : null}
         {tab === 'historial' ? <History rows={history} /> : null}
       </div>
       {canManage && SELLER_CHANGEABLE.includes(event.status) ? (
