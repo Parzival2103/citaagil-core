@@ -88,13 +88,22 @@ describe('descarga y reintento de documentos (§8.2, CA-20, CA-1)', () => {
     expect(await retryRender(owner, doc.id)).toMatchObject({ requeued: false })
   })
 
-  it('CA-1: fuera de alcance no se descarga ni se reintenta; inexistente → 404', async () => {
+  it('CA-1 / D-20: fuera de alcance responde igual que un id inexistente (404)', async () => {
     const a = await seedPaidReceipt({ venueName: 'Salón A' })
     const b = await readyReceipt()
     const sellerA = sellerOf(a.venue.id)
-    await expect(openDocument(sellerA, b.doc.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(retryRender(sellerA, b.doc.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(openDocument(owner, 'no-existe')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    const missing = { code: 'NOT_FOUND', message: 'Documento no encontrado' }
+    await expect(openDocument(sellerA, b.doc.id)).rejects.toMatchObject(missing)
+    await expect(retryRender(sellerA, b.doc.id)).rejects.toMatchObject(missing)
+    await expect(openDocument(sellerA, 'no-existe')).rejects.toMatchObject(missing)
+    await expect(retryRender(sellerA, 'no-existe')).rejects.toMatchObject(missing)
+    // Y sin efectos: el documento ajeno sigue READY y sin auditoría nueva.
+    expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id: b.doc.id } })).renderStatus).toBe(
+      'READY',
+    )
+    expect(
+      await prisma.auditLog.count({ where: { entity: 'IssuedDocument', entityId: b.doc.id } }),
+    ).toBe(1)
   })
 
   it('decisión 5: con el módulo apagado no se descarga ni se reintenta', async () => {
