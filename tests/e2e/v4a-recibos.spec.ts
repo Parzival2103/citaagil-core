@@ -36,6 +36,8 @@ test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', asyn
   const res = await page.request.get(String(href))
   expect(res.status()).toBe(200)
   expect(res.headers()['content-type']).toBe('application/pdf')
+  expect(res.headers()['x-content-type-options']).toBe('nosniff')
+  expect(res.headers()['cache-control']).toBe('private, no-store')
   expect((await res.body()).subarray(0, 4).toString()).toBe('%PDF')
   expect((await page.request.get('/api/documents/no-existe')).status()).toBe(404)
 

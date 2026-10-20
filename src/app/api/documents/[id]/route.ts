@@ -26,6 +26,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         'Content-Type': 'application/pdf',
         'Content-Disposition': `inline; filename="${result.filename}"`,
         'Cache-Control': 'private, no-store',
+        // El navegador no adivina otro tipo: solo se sirve como PDF.
+        'X-Content-Type-Options': 'nosniff',
       },
     })
   } catch (error) {
