@@ -49,6 +49,7 @@ function markup(status: EventStatus): string {
         settleBy: '2026-11-01',
       },
       payments: [],
+      documents: { enabled: false, companyName: 'Empresa', customerPhone: null },
       availability: {
         allowed: false,
         message: 'Aparta la fecha y registra el abono en el mismo paso.',

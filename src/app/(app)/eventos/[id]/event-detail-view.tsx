@@ -15,6 +15,7 @@ import {
 import {
   PaymentsTab,
   type AvailabilityView,
+  type DocumentsView,
   type MoneyView,
   type PaymentView,
 } from './payments-tab'
@@ -531,6 +532,7 @@ export function EventDetailView({
   venues,
   money,
   payments,
+  documents,
   availability,
   canBackdate,
   canReverse,
@@ -552,6 +554,7 @@ export function EventDetailView({
   venues: VenueOption[]
   money: MoneyView
   payments: PaymentView[]
+  documents: DocumentsView
   availability: AvailabilityView
   canBackdate: boolean
   canReverse: boolean
@@ -728,6 +731,7 @@ export function EventDetailView({
             status={event.status}
             money={money}
             payments={payments}
+            documents={documents}
             availability={availability}
             canBackdate={canBackdate}
             canReverse={canReverse}
