@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { renderPending } from '@/cli/commands/render-pending'
 import { getBoss, QUEUES } from '@/jobs/boss'
 import { systemCtx } from '@/lib/authz'
 import { env } from '@/lib/config'
@@ -74,5 +75,15 @@ describe('render de documentos (§8.2 fase 2, CA-20)', () => {
   it('§4.4: solo el sistema renderiza', async () => {
     const { doc } = await seedPaidReceipt()
     await expect(renderDocument(owner, doc.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('cli render-pending deja listos los pendientes con actor cli', async () => {
+    const a = await seedPaidReceipt({ venueName: 'Salón A' })
+    const b = await seedPaidReceipt({ venueName: 'Salón B' })
+    expect(await renderPending({ operator: 'prueba' })).toEqual({ ready: 2, failed: 0 })
+    for (const id of [a.doc.id, b.doc.id]) {
+      expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id } })).renderStatus).toBe('READY')
+    }
+    expect(await renderPending({ operator: 'prueba' })).toEqual({ ready: 0, failed: 0 })
   })
 })
