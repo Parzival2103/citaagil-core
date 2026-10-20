@@ -3,6 +3,7 @@ import { withTx } from '@/lib/db'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { parseInput, reasonOnlySchema, type ReasonOnlyInput } from '@/modules/scheduling/schemas'
+import { autoIssueContractInTx } from './issue-document'
 
 /** §3.2: P/A confirman un apartado sin anticipo, con motivo. La ocupación no cambia. */
 export async function confirmWithoutDeposit(
@@ -34,5 +35,7 @@ export async function confirmWithoutDeposit(
       after: { status: 'CONFIRMED' },
       reason: input.reason,
     })
+    // §3.2 / O-02: confirmar por excepción también solicita el contrato.
+    await autoIssueContractInTx(tx, ctx, eventId)
   })
 }
