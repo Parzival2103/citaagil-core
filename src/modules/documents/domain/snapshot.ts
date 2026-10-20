@@ -48,7 +48,7 @@ const common = {
   }),
 }
 
-/** §8.2: todo lo que el PDF muestra, ya resuelto. V4b agrega CONTRACT y STATEMENT a la unión. */
+/** §8.2: todo lo que el PDF muestra, ya resuelto. La unión de abajo junta los tres tipos. */
 export const receiptSnapshotSchema = z.object({
   ...common,
   kind: z.literal('RECEIPT'),
@@ -65,9 +65,29 @@ export const receiptSnapshotSchema = z.object({
   }),
 })
 
-export const documentSnapshotSchema = z.discriminatedUnion('kind', [receiptSnapshotSchema])
+/** Decisión 10 de V4: la versión nueva guarda qué contrato sustituye. */
+export const contractSnapshotSchema = z.object({
+  ...common,
+  kind: z.literal('CONTRACT'),
+  supersedes: z.object({ folio: z.string(), issuedAtLocal: z.string() }).nullable(),
+})
+
+/** Decisión 11 de V4: movimientos a la fecha; Σ amount = cobrado (§3.4). */
+export const statementSnapshotSchema = z.object({
+  ...common,
+  kind: z.literal('STATEMENT'),
+  movements: z.array(z.object({ dateLabel: z.string(), concept: z.string(), amount: money })),
+})
+
+export const documentSnapshotSchema = z.discriminatedUnion('kind', [
+  receiptSnapshotSchema,
+  contractSnapshotSchema,
+  statementSnapshotSchema,
+])
 
 export type ReceiptSnapshot = z.infer<typeof receiptSnapshotSchema>
+export type ContractSnapshot = z.infer<typeof contractSnapshotSchema>
+export type StatementSnapshot = z.infer<typeof statementSnapshotSchema>
 export type DocumentSnapshot = z.infer<typeof documentSnapshotSchema>
 export type CommonSnapshot = Omit<ReceiptSnapshot, 'kind' | 'receipt'>
 export type LogoRef = z.infer<typeof logoRef>
