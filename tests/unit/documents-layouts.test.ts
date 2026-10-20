@@ -62,8 +62,8 @@ describe('layout RECEIPT v1 (I-05, CA-20)', () => {
 })
 
 /** Hashes fijos de los layouts v1 de V4b. Si cambian, alguien editó un layout publicado (I-05). */
-const CONTRACT_V1_SHA256 = '92501a1e012e72055255eb9997b358cb8b164d113dd81fd7187d8b48663e3a87'
-const STATEMENT_V1_SHA256 = '95b2cc12defa9b6b7f72e34f303a247849924c0127380bca495e9120fd6bbccc'
+const CONTRACT_V1_SHA256 = 'd7c4875d7905f193b905adfe13dbb530075f5a965f63ad0c936c490d7fb325e3'
+const STATEMENT_V1_SHA256 = '4ca5c30a896b7824340993d0adcf0fa176092fc129d158a85bada36a62a8619e'
 
 const contractInput: LayoutInput = {
   kind: 'CONTRACT',

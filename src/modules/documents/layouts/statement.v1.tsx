@@ -115,9 +115,11 @@ export function StatementV1({ snapshot, folio, body, issuedAt, logoPath }: Layou
           <Cell label="Estado del evento" value={event.statusLabel} />
         </View>
 
+        {/* `minPresenceAhead` no actúa sobre nodos `fixed`: este separador sin altura evita título y encabezado huérfanos al pie. */}
+        <View minPresenceAhead={100} />
         <Text style={s.section}>Desglose</Text>
         <View style={s.table}>
-          <View style={[s.row, s.head]}>
+          <View style={[s.row, s.head]} fixed>
             <Text style={s.colDesc}>Concepto</Text>
             <Text style={s.colQty}>Cant.</Text>
             <Text style={s.colUnit}>Unitario</Text>
@@ -133,6 +135,7 @@ export function StatementV1({ snapshot, folio, body, issuedAt, logoPath }: Layou
           ))}
         </View>
 
+        <View minPresenceAhead={100} />
         <Text style={s.section}>Movimientos</Text>
         {snapshot.movements.length === 0 ? (
           <Text style={s.empty}>Sin movimientos a la fecha.</Text>

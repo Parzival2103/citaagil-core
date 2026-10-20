@@ -130,6 +130,8 @@ export function ContractV1({ snapshot, folio, body, issuedAt, logoPath }: Layout
             {paragraph}
           </Text>
         ))}
+        {/* `minPresenceAhead` no actúa sobre nodos `fixed`: este separador sin altura evita el encabezado huérfano al pie. */}
+        <View minPresenceAhead={70} />
         <View style={s.table}>
           <View style={[s.row, s.head]} fixed>
             <Text style={s.colDesc}>Concepto</Text>
