@@ -56,9 +56,16 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const receipts = modules.documents
     ? await documentsQueries.receiptsForEvent(ctx, event.id)
     : new Map<string, ReceiptRow>()
+  const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
+  const now = new Date()
+  const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
   const documentRows = modules.documents ? await documentsQueries.forEvent(ctx, event.id) : []
   const contractRows = documentRows.filter((d) => d.kind === 'CONTRACT')
   const currentContract = contractRows.find((d) => d.supersededByFolio === null) ?? null
+  // Misma fecha de anulación que Pagos pasa a `ReceiptChip` (`payment.reversal.on`).
+  const reversedOnByPayment = new Map(
+    paid.payments.flatMap((p) => (p.reversal ? [[p.id, localDay(p.reversal.at)] as const] : [])),
+  )
   const documentViews: DocumentView[] = documentRows.map((d) => ({
     id: d.id,
     kind: d.kind,
@@ -67,11 +74,9 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     issuedLabel: formatInstant(d.issuedAt, event.timeZone),
     reason: d.reason,
     supersededByFolio: d.supersededByFolio,
+    reversedOn: d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
     version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
   }))
-  const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
-  const now = new Date()
-  const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
   const { balance, minDeposit, indicators } = paid.money
   const availability = paymentAvailability({
     role,

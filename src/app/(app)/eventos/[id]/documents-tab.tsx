@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { formatShortDate } from '@/lib/calendar-format'
+import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
 import type { RenderStatusName } from '@/modules/documents/domain/labels'
 import { issueContractAction, issueStatementAction, reissueContractAction } from './actions'
@@ -17,6 +19,7 @@ export type DocumentView = {
   issuedLabel: string
   reason: string | null
   supersededByFolio: string | null
+  reversedOn: string | null
   version: number | null
 }
 
@@ -44,7 +47,9 @@ function DocumentItem({
   const heading =
     doc.kind === 'CONTRACT' && doc.version !== null
       ? `Contrato ${doc.folio} · versión ${doc.version}`
-      : `${TITLE[doc.kind]} ${doc.folio}`
+      : doc.kind === 'RECEIPT' && doc.reversedOn
+        ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
+        : `${TITLE[doc.kind]} ${doc.folio}`
   return (
     <li className="grid gap-1 border-t border-border py-3">
       <p className="font-semibold" style={{ overflowWrap: 'anywhere' }}>
