@@ -163,9 +163,11 @@ export function DocumentsTab({
     <div className="grid gap-6">
       {view.rows.length === 0 ? (
         <p className="text-muted-foreground">
-          {view.autoIssueContract
-            ? 'Aún no hay documentos. El contrato se emite al confirmar el evento.'
-            : 'Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.'}
+          {view.canIssueContract
+            ? 'Aún no hay documentos. Usa Emitir contrato.'
+            : view.autoIssueContract
+              ? 'Aún no hay documentos. El contrato se emite al confirmar el evento.'
+              : 'Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.'}
         </p>
       ) : null}
       {timedOut ? (
