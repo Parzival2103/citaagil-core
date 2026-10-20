@@ -194,8 +194,8 @@ function AppearanceFields({
         <fieldset className="grid gap-1">
           <legend className="text-sm font-medium">Módulos</legend>
           <p className="text-sm text-muted-foreground">
-            Por ahora solo oculta o muestra secciones del menú; las entregas futuras de cada
-            módulo respetarán este ajuste también en el backend.
+            Oculta o muestra secciones del menú. Apagar Documentos también oculta la pestaña
+            Documentos y bloquea las descargas; los recibos y contratos se siguen emitiendo.
           </p>
           {MODULES.map((module) => (
             <label key={module.key} className="flex min-h-11 items-center gap-3">

@@ -20,6 +20,8 @@ export type DocumentView = {
   reason: string | null
   supersededByFolio: string | null
   reversedOn: string | null
+  /** Importe formateado del abono (solo recibos), igual que lo muestra Pagos al compartir. */
+  amount: string | null
   version: number | null
 }
 
@@ -29,6 +31,7 @@ export type DocumentsTabView = {
   canReissueContract: boolean
   canIssueStatement: boolean
   autoIssueContract: boolean
+  eventCancelled: boolean
   currentContractFolio: string | null
 }
 
@@ -69,7 +72,7 @@ function DocumentItem({
         documentId={doc.id}
         filename={`${TITLE[doc.kind]} ${doc.folio}.pdf`}
         status={doc.status}
-        shareText={shareText(doc.kind, doc.folio, share.companyName)}
+        shareText={shareText(doc.kind, doc.folio, share.companyName, doc.amount ?? undefined)}
         phone={share.customerPhone}
       />
     </li>
@@ -165,9 +168,11 @@ export function DocumentsTab({
         <p className="text-muted-foreground">
           {view.canIssueContract
             ? 'Aún no hay documentos. Usa Emitir contrato.'
-            : view.autoIssueContract
+            : view.autoIssueContract && !view.eventCancelled
               ? 'Aún no hay documentos. El contrato se emite al confirmar el evento.'
-              : 'Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.'}
+              : view.eventCancelled
+                ? 'Aún no hay documentos.'
+                : 'Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.'}
         </p>
       ) : null}
       {timedOut ? (

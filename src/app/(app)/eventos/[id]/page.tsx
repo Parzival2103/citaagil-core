@@ -4,6 +4,7 @@ import { AppShell } from '@/components/shell/app-shell'
 import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
+import { formatMoney } from '@/lib/money'
 import { instantToLocal } from '@/lib/time'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { catalogQueries } from '@/modules/catalog/queries'
@@ -66,6 +67,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const reversedOnByPayment = new Map(
     paid.payments.flatMap((p) => (p.reversal ? [[p.id, localDay(p.reversal.at)] as const] : [])),
   )
+  const amountByPayment = new Map(paid.payments.map((p) => [p.id, formatMoney(p.amount)] as const))
   const documentViews: DocumentView[] = documentRows.map((d) => ({
     id: d.id,
     kind: d.kind,
@@ -75,6 +77,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     reason: d.reason,
     supersededByFolio: d.supersededByFolio,
     reversedOn: d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
+    amount: d.kind === 'RECEIPT' && d.paymentId ? (amountByPayment.get(d.paymentId) ?? null) : null,
     version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
   }))
   const { balance, minDeposit, indicators } = paid.money
@@ -199,6 +202,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
             can(ctx, 'document.reissue') && event.status === 'CONFIRMED' && currentContract !== null,
           canIssueStatement: can(ctx, 'document.issue') && event.status !== 'DRAFT',
           autoIssueContract: settings.autoIssueContract,
+          eventCancelled: event.status === 'CANCELLED',
           currentContractFolio: currentContract?.folio ?? null,
         }}
         availability={

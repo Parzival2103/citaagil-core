@@ -56,6 +56,7 @@ function markup(status: EventStatus): string {
         canReissueContract: false,
         canIssueStatement: false,
         autoIssueContract: true,
+        eventCancelled: false,
         currentContractFolio: null,
       },
       availability: {
