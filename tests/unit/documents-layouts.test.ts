@@ -6,6 +6,12 @@ import { logoAssetPath } from '@/modules/documents/assets'
 import { sha256 } from '@/modules/documents/domain/hash'
 import type { LayoutInput } from '@/modules/documents/layouts'
 import { renderIssued } from '@/modules/documents/render'
+import {
+  CONTRACT_BODY_V1,
+  STATEMENT_BODY_V1,
+  contractSnapshot,
+  statementSnapshot,
+} from '../helpers/document-snapshots'
 import { RECEIPT_BODY_V1, receiptSnapshot } from '../helpers/receipt-snapshot'
 
 /**
@@ -52,5 +58,64 @@ describe('layout RECEIPT v1 (I-05, CA-20)', () => {
 
   it('un tipo o versión sin layout es un error', () => {
     expect(() => renderIssued({ ...input, layoutVersion: 2 })).toThrow(/Sin layout/)
+  })
+})
+
+/** Hashes fijos de los layouts v1 de V4b. Si cambian, alguien editó un layout publicado (I-05). */
+const CONTRACT_V1_SHA256 = '92501a1e012e72055255eb9997b358cb8b164d113dd81fd7187d8b48663e3a87'
+const STATEMENT_V1_SHA256 = '95b2cc12defa9b6b7f72e34f303a247849924c0127380bca495e9120fd6bbccc'
+
+const contractInput: LayoutInput = {
+  kind: 'CONTRACT',
+  layoutVersion: 1,
+  snapshot: contractSnapshot,
+  folio: 'C-000042',
+  templateBody: CONTRACT_BODY_V1,
+  issuedAt: new Date('2026-10-19T18:05:00.000Z'),
+  logoPath: null,
+}
+
+const statementInput: LayoutInput = {
+  kind: 'STATEMENT',
+  layoutVersion: 1,
+  snapshot: statementSnapshot,
+  folio: 'E-000007',
+  templateBody: STATEMENT_BODY_V1,
+  issuedAt: new Date('2026-10-19T18:05:00.000Z'),
+  logoPath: null,
+}
+
+describe('layouts CONTRACT v1 y STATEMENT v1 (I-05, CA-20)', () => {
+  it('contrato: dos renders, mismo hash, y el hash fijo del layout', async () => {
+    const first = sha256(await renderIssued(contractInput))
+    expect(sha256(await renderIssued(contractInput))).toBe(first)
+    expect(first).toBe(CONTRACT_V1_SHA256)
+  })
+
+  it('estado de cuenta: dos renders, mismo hash, y el hash fijo del layout', async () => {
+    const first = sha256(await renderIssued(statementInput))
+    expect(sha256(await renderIssued(statementInput))).toBe(first)
+    expect(first).toBe(STATEMENT_V1_SHA256)
+  })
+
+  it('un estado de cuenta largo pasa a varias páginas sin perder el hash reproducible', async () => {
+    const long: LayoutInput = {
+      ...statementInput,
+      snapshot: {
+        ...statementSnapshot,
+        movements: Array.from({ length: 80 }, (_, i) => ({
+          dateLabel: '19 oct 2026',
+          concept: `Abono · Efectivo · ref ${i + 1}`,
+          amount: '10000',
+        })),
+      },
+    }
+    const bytes = await renderIssued(long)
+    expect(bytes.toString('latin1').match(/\/Type \/Page\b/g)?.length ?? 0).toBeGreaterThan(1)
+    expect(sha256(await renderIssued(long))).toBe(sha256(bytes))
+  })
+
+  it('el tipo del snapshot tiene que coincidir con el del documento', () => {
+    expect(() => renderIssued({ ...contractInput, snapshot: statementSnapshot })).toThrow(/Sin layout/)
   })
 })
