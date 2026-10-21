@@ -34,15 +34,6 @@ export function AppointmentActions(props: {
   const [open, setOpen] = useState<null | 'reschedule' | 'edit' | 'seller' | 'cancel'>(null)
   const [overlap, setOverlap] = useState(false)
   const canManage = props.sellers !== null
-  const close = () => {
-    setOpen(null)
-    setOverlap(false)
-  }
-  // Un solo estado `overlap` sirve a dos formularios: se reinicia al abrir cada uno.
-  const openForm = (form: 'reschedule' | 'edit' | 'seller' | 'cancel') => {
-    setOverlap(false)
-    setOpen(form)
-  }
   const reschedule = useSubmit(
     async (fd) => {
       const r = await rescheduleAppointmentAction(props.appointmentId, fd)
@@ -73,6 +64,31 @@ export function AppointmentActions(props: {
   const noShow = useSubmit((fd) => closeAppointmentAction(props.appointmentId, 'NO_SHOW', fd), {
     idempotent: true,
   })
+
+  // Un solo estado `overlap` sirve a dos formularios: se reinicia al abrir cada uno, y los errores
+  // de cada formulario (también el de encimado) no sobreviven a cerrarlo ni a reabrirlo.
+  function clearErrors() {
+    reschedule.clearError()
+    edit.clearError()
+    seller.clearError()
+    cancel.clearError()
+  }
+  function close() {
+    setOpen(null)
+    setOverlap(false)
+    clearErrors()
+  }
+  function openForm(form: 'reschedule' | 'edit' | 'seller' | 'cancel') {
+    setOverlap(false)
+    clearErrors()
+    setOpen(form)
+  }
+  // Al cambiar hora, duración o vendedor el aviso de encimado ya no aplica: se va con su error.
+  const clearOverlap = (which: 'reschedule' | 'seller') => () => {
+    if (!overlap) return
+    setOverlap(false)
+    ;(which === 'reschedule' ? reschedule : seller).clearError()
+  }
 
   const overrideField =
     overlap && canManage ? (
@@ -139,7 +155,7 @@ export function AppointmentActions(props: {
               name="date"
               required
               defaultValue={props.date}
-              onChange={() => setOverlap(false)}
+              onChange={clearOverlap('reschedule')}
               className={fieldClass}
             />
           </label>
@@ -150,7 +166,7 @@ export function AppointmentActions(props: {
               name="time"
               required
               defaultValue={props.time}
-              onChange={() => setOverlap(false)}
+              onChange={clearOverlap('reschedule')}
               className={fieldClass}
             />
           </label>
@@ -163,7 +179,7 @@ export function AppointmentActions(props: {
               max={480}
               step={5}
               defaultValue={props.durationMin}
-              onChange={() => setOverlap(false)}
+              onChange={clearOverlap('reschedule')}
               className={fieldClass}
             />
           </label>
@@ -245,7 +261,7 @@ export function AppointmentActions(props: {
             <select
               name="sellerId"
               defaultValue={props.sellerId}
-              onChange={() => setOverlap(false)}
+              onChange={clearOverlap('seller')}
               className={fieldClass}
             >
               {props.sellers.map((s) => (

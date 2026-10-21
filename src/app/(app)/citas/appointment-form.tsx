@@ -26,7 +26,7 @@ export function AppointmentForm(props: {
   const [sellerId, setSellerId] = useState(props.selfId)
   const [overlap, setOverlap] = useState(false)
   const { matches } = usePhoneMatches(customer ? '' : phone)
-  const { onSubmit, pending, error } = useSubmit(
+  const { onSubmit, pending, error, clearError } = useSubmit(
     async (fd) => {
       const r = await scheduleAppointmentAction(fd)
       if (r.ok) router.push(`/citas/${r.data.appointmentId}`)
@@ -35,6 +35,12 @@ export function AppointmentForm(props: {
     },
     { idempotent: true },
   )
+  // Al cambiar hora, duración o vendedor el aviso de encimado ya no aplica: se va con su error.
+  const clearOverlap = () => {
+    if (!overlap) return
+    setOverlap(false)
+    clearError()
+  }
   const sellerHasPhone = canManage
     ? (props.sellers!.find((s) => s.id === sellerId)?.hasPhone ?? false)
     : props.selfHasPhone
@@ -49,7 +55,11 @@ export function AppointmentForm(props: {
           </p>
           <p className="text-sm text-muted-foreground">{customer.phone}</p>
           {props.customer ? null : (
-            <button type="button" className="min-h-11 w-fit px-2 underline" onClick={() => setCustomer(null)}>
+            <button
+              type="button"
+              className="min-h-11 w-fit px-2 underline"
+              onClick={() => setCustomer(null)}
+            >
               Elegir otro cliente
             </button>
           )}
@@ -59,7 +69,13 @@ export function AppointmentForm(props: {
           <legend className="font-semibold">Cliente</legend>
           <label className="grid gap-1">
             <span>Nombre</span>
-            <input name="customerName" required minLength={2} maxLength={120} className={fieldClass} />
+            <input
+              name="customerName"
+              required
+              minLength={2}
+              maxLength={120}
+              className={fieldClass}
+            />
           </label>
           <label className="grid gap-1">
             <span>Teléfono</span>
@@ -106,13 +122,13 @@ export function AppointmentForm(props: {
             name="date"
             required
             defaultValue={props.defaultDate}
-            onChange={() => setOverlap(false)}
+            onChange={clearOverlap}
             className={fieldClass}
           />
         </label>
         <label className="grid gap-1">
           <span>Hora</span>
-          <input type="time" name="time" required onChange={() => setOverlap(false)} className={fieldClass} />
+          <input type="time" name="time" required onChange={clearOverlap} className={fieldClass} />
         </label>
         <label className="grid gap-1">
           <span>Duración (minutos)</span>
@@ -123,7 +139,7 @@ export function AppointmentForm(props: {
             max={480}
             step={5}
             defaultValue={props.defaultDurationMin}
-            onChange={() => setOverlap(false)}
+            onChange={clearOverlap}
             className={fieldClass}
           />
         </label>
@@ -147,7 +163,7 @@ export function AppointmentForm(props: {
             value={sellerId}
             onChange={(e) => {
               setSellerId(e.target.value)
-              setOverlap(false)
+              clearOverlap()
             }}
             className={fieldClass}
           >
@@ -177,7 +193,13 @@ export function AppointmentForm(props: {
       {overlap && canManage ? (
         <label className="grid gap-1">
           <span>Motivo para encimar</span>
-          <input name="overlapOverrideReason" required minLength={3} maxLength={500} className={fieldClass} />
+          <input
+            name="overlapOverrideReason"
+            required
+            minLength={3}
+            maxLength={500}
+            className={fieldClass}
+          />
         </label>
       ) : null}
       {overlap && !canManage ? (
