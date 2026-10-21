@@ -2,7 +2,7 @@ import { PgBoss, fromPrisma, type SendOptions } from 'pg-boss'
 import { env } from '@/lib/config'
 import type { Tx } from '@/lib/db'
 import { logger } from '@/lib/logger'
-import { QUEUES } from './queues'
+import { QUEUES, REMINDERS_SEND_RETRY_LIMIT, REMINDERS_STATUS_RETRY_LIMIT } from './queues'
 export { QUEUES }
 
 let instance: Promise<PgBoss> | null = null
@@ -42,6 +42,23 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryBackoff: true,
     expireInSeconds: 180,
   })
+  // §8.3: la DLQ guarda los avisos que agotaron sus intentos, para inspección.
+  await boss.createQueue(QUEUES.remindersDlq, { retryLimit: 0 })
+  await boss.createQueue(QUEUES.remindersSend, {
+    retryLimit: REMINDERS_SEND_RETRY_LIMIT,
+    retryBackoff: true,
+    retryDelay: 30,
+    retryDelayMax: 600,
+    expireInSeconds: 120,
+    deadLetter: QUEUES.remindersDlq,
+  })
+  await boss.createQueue(QUEUES.remindersStatus, {
+    retryLimit: REMINDERS_STATUS_RETRY_LIMIT,
+    retryBackoff: true,
+    retryDelay: 60,
+    expireInSeconds: 60,
+  })
+  await boss.createQueue(QUEUES.remindersReconcile, { retryLimit: 0, expireInSeconds: 600 })
 }
 
 /** Detiene la instancia (si la hay) y permite crear otra. Pruebas y CLI; el worker usa su `stop`. */
