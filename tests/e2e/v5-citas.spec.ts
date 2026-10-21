@@ -145,9 +145,17 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
   } finally {
     await page.goto('/configuracion/plantillas-whatsapp')
-    await h1()
-      .getByLabel('Texto de "1 hora antes"')
-      .fill(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
+    // Con la máquina cargada, rellenar antes de la hidratación puede dejar el texto viejo pegado:
+    // se reintenta hasta que el campo tenga exactamente el texto original.
+    await expect(async () => {
+      await h1()
+        .getByLabel('Texto de "1 hora antes"')
+        .fill(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
+      await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
+        MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'],
+        { timeout: 1000 },
+      )
+    }).toPass()
     await h1().getByLabel('Habilitada').check()
     await recipients().selectOption(original)
     await h1().getByRole('button', { name: 'Guardar' }).click()
