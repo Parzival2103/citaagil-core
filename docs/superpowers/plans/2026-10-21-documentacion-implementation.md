@@ -1328,14 +1328,23 @@ Cubre la parte «ejecutados» de DOC-CA-06 (spec de documentación §7.3). **La 
 - Create: `docs/qa/ejecuciones.md`
 - Modify: `docs/qa/README.md` (enlace), los `docs/qa/casos/*.md` que resulten con errores, y el archivo de hallazgos
 
-- [ ] **Step 1: Levantar local en el worktree**
+- [ ] **Step 1: Levantar local en el worktree, aislado de V5**
+
+V5 puede estar corriendo en paralelo, y aplica su migración a `citaagil_dev`, usa `citaagil_test` y el puerto 3100 en e2e y el 3000 en `pnpm dev`. Esta tarea usa su propia base (`citaagil_docs`) y el puerto 3200, para no pisar ni ser pisada:
 
 ```bash
 cp ../../.env .env
-pnpm db:up && pnpm db:deploy
-pnpm dev        # en segundo plano
-pnpm worker     # en segundo plano
+pnpm db:up
+docker compose exec -T postgres createdb -U citaagil citaagil_docs 2>/dev/null || true
+sed -i '' -e 's#/citaagil_dev#/citaagil_docs#' \
+  -e 's#^BETTER_AUTH_URL=.*#BETTER_AUTH_URL=http://localhost:3200#' \
+  -e 's#^APP_URL=.*#APP_URL=http://localhost:3200#' .env
+grep -q citaagil_docs .env && pnpm db:deploy
+pnpm dev -p 3200   # en segundo plano
+pnpm worker        # en segundo plano
 ```
+
+Abre `http://localhost:3200`. No corras `pnpm db:reset` ni `pnpm db:migrate`: `db:deploy` basta, porque esta rama no crea migraciones.
 
 Crea los usuarios y datos de `preparacion.md`. Si un paso de `preparacion.md` no funciona tal como está escrito, corrígelo primero: es el primer caso de prueba.
 
