@@ -12,4 +12,8 @@ Las reglas llevan un identificador estable que QA y el manual citan. Un identifi
 
 ## Páginas
 
-Por escribir en las tareas siguientes de la entrega de documentación.
+| Área                                  | Estado                         | Qué cubre                                                                             |
+| ------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| [Acceso y equipo](acceso-y-equipo.md) | Disponible (V0)                | Inicio de sesión, recuperación de acceso, roles, salones asignados y alta de usuarios |
+| [Configuración](configuracion.md)     | Disponible en parte (V0, V0.5) | Empresa, salones, apariencia, módulos y catálogo. Onboarding: Planeado (V8)           |
+| [Clientes](clientes.md)               | Disponible (V1, V2)            | Alta, búsqueda, ficha, aviso de teléfono repetido, etapa comercial y archivo          |
