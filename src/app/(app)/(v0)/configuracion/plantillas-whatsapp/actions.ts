@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
-import { TEMPLATE_KEYS } from '@/modules/notifications/domain/templates'
+import type { UpdateMessageTemplateInput } from '@/modules/notifications/schemas'
 import { updateMessageTemplate } from '@/usecases/update-message-template'
 import { formError } from '../../../form-error'
 
@@ -13,14 +13,11 @@ export async function updateMessageTemplateAction(
 ): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()
-    const key = String(fd.get('key') ?? '')
-    const recipients = String(fd.get('recipients') ?? 'STAFF')
+    // Cadenas tal cual: el esquema (`z.enum`) rechaza claves o destinatarios manipulados.
     await updateMessageTemplate(ctx, {
-      key: (TEMPLATE_KEYS as readonly string[]).includes(key)
-        ? (key as (typeof TEMPLATE_KEYS)[number])
-        : 'appointment.created',
+      key: String(fd.get('key') ?? '') as UpdateMessageTemplateInput['key'],
       body: String(fd.get('body') ?? ''),
-      recipients: recipients === 'CUSTOMER' || recipients === 'BOTH' ? recipients : 'STAFF',
+      recipients: String(fd.get('recipients') ?? '') as UpdateMessageTemplateInput['recipients'],
       enabled: fd.get('enabled') === 'on',
     })
     revalidatePath('/configuracion/plantillas-whatsapp')

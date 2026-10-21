@@ -38,7 +38,7 @@ async function Templates({ ctx }: { ctx: Ctx }) {
       </p>
       {rows.map((t) => (
         <TemplateForm
-          key={t.key}
+          key={`${t.key}|${t.body}|${t.recipients}|${t.enabled}`}
           templateKey={t.key as TemplateKey}
           body={t.body}
           recipients={t.recipients}

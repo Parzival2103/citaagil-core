@@ -24,6 +24,7 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
     })
     expect(log.action).toBe('template.update')
     expect(log.before).toMatchObject({ enabled: true, recipients: 'STAFF' })
+    expect(log.after).toEqual({ body: input.body, recipients: 'BOTH', enabled: false })
   })
 
   it('A no edita; variable desconocida → VALIDATION en body; módulo apagado → Forbidden', async () => {
@@ -41,7 +42,21 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
     await expect(updateMessageTemplate(owner, input)).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
+  it('clave o destinatarios desconocidos → VALIDATION; no se edita otra plantilla', async () => {
+    const before = await prisma.messageTemplate.findMany({ orderBy: { key: 'asc' } })
+    await expect(
+      updateMessageTemplate(owner, { ...input, key: 'appointment.x' as typeof input.key }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(
+      updateMessageTemplate(owner, { ...input, recipients: 'ALL' as typeof input.recipients }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await prisma.messageTemplate.findMany({ orderBy: { key: 'asc' } })).toEqual(before)
+  })
+
   it('marcador mal formado ({{cliente nombre}}, {{cita.hora}, {{}}) → VALIDATION en body y no se guarda', async () => {
+    const seeded = await prisma.messageTemplate.findUniqueOrThrow({
+      where: { key: 'appointment.h1' },
+    })
     for (const body of ['Hola {{cliente nombre}}', 'A las {{cita.hora}', 'Hola {{}}', 'Hola }}']) {
       await expect(updateMessageTemplate(owner, { ...input, body })).rejects.toMatchObject({
         code: 'VALIDATION',
@@ -49,7 +64,8 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
       })
     }
     const row = await prisma.messageTemplate.findUniqueOrThrow({ where: { key: 'appointment.h1' } })
-    expect(row.body).not.toContain('{{cliente nombre}}')
+    expect(row).toEqual(seeded)
+    expect(await prisma.auditLog.count({ where: { action: 'template.update' } })).toBe(0)
   })
 
   it('P registra o borra el teléfono de un usuario; A no; formato a 10 dígitos', async () => {
