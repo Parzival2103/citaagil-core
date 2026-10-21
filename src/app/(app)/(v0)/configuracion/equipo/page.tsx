@@ -4,6 +4,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { authAccessQueries } from '@/modules/auth-access/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { UserForm } from './user-form'
+import { UserPhoneForm } from './user-phone-form'
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Propietario',
@@ -40,6 +41,7 @@ async function TeamSettings({ ctx }: { ctx: Ctx }) {
                 ? 'Todos los salones'
                 : u.venueAssignments.map((a) => a.venue.name).join(', ') || 'Sin salones asignados'}
             </div>
+            <UserPhoneForm userId={u.id} name={u.name} phone={u.phone} />
           </li>
         ))}
       </ul>

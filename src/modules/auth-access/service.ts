@@ -1,9 +1,9 @@
 import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
-import { AppError, NotFoundError } from '@/lib/errors'
+import { AppError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
-import { createUserSchema, type CreateUserInput } from './schemas'
+import { createUserSchema, setPhoneSchema, type CreateUserInput } from './schemas'
 
 async function assertVenuesExist(venueIds: string[]): Promise<void> {
   if (venueIds.length === 0) return
@@ -102,6 +102,29 @@ export const authAccess = {
         entityId: userId,
         before: u.role,
         after: role,
+      })
+    })
+  },
+
+  async setPhone(ctx: Ctx, raw: { userId: string; phone: string }): Promise<void> {
+    authorize(ctx, 'user.manage')
+    const parsed = setPhoneSchema.safeParse(raw)
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', 'phone')
+    }
+    const phone = parsed.data.phone === '' ? null : parsed.data.phone
+    await withTx(async (tx) => {
+      const u = await tx.user.findUnique({ where: { id: parsed.data.userId } })
+      if (!u) throw new NotFoundError('Usuario')
+      await tx.user.update({ where: { id: u.id }, data: { phone } })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'user.phone',
+        entity: 'User',
+        entityId: u.id,
+        before: u.phone,
+        after: phone,
       })
     })
   },
