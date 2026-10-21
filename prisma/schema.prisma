@@ -30,6 +30,8 @@ model User {
   refundVoids          RefundVoid[]      @relation("RefundVoidBy")
   commissionEntries    CommissionEntry[] @relation("CommissionBeneficiary")
   documentsIssued      IssuedDocument[]  @relation("DocumentIssuedBy")
+  appointmentsAsSeller Appointment[]     @relation("AppointmentSeller")
+  appointmentsCreated  Appointment[]     @relation("AppointmentCreatedBy")
 
   @@unique([email])
   @@map("user")
@@ -155,6 +157,7 @@ model Venue {
   assignments      UserVenueAssignment[]
   occupancies      Occupancy[]
   events           Event[]
+  appointments     Appointment[]
 
   @@map("venues")
 }
@@ -213,6 +216,7 @@ model Customer {
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
   events        Event[]
+  appointments  Appointment[]
 
   @@index([phone])
   @@map("customers")
@@ -541,4 +545,125 @@ model WorkerHeartbeat {
   detail    String?
 
   @@map("worker_heartbeats")
+}
+
+// ---------- V5: citas y mensajes de WhatsApp ----------
+enum AppointmentKind {
+  VISIT
+  CALL
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  DONE
+  NO_SHOW
+  CANCELLED
+}
+
+enum MessageRecipients {
+  STAFF
+  CUSTOMER
+  BOTH
+}
+
+enum RecipientRole {
+  STAFF
+  CUSTOMER
+}
+
+enum MessageStatus {
+  PENDING
+  SENDING
+  ACCEPTED
+  SENT
+  FAILED_PROVIDER
+  FAILED
+  CANCELLED
+  UNCERTAIN
+}
+
+model Appointment {
+  id                    String            @id @default(uuid(7))
+  customerId            String            @map("customer_id")
+  venueId               String?           @map("venue_id")
+  sellerId              String            @map("seller_id")
+  startsAt              DateTime          @map("starts_at")
+  durationMin           Int               @map("duration_min")
+  kind                  AppointmentKind
+  interestDate          String?           @map("interest_date")
+  notes                 String?
+  status                AppointmentStatus @default(SCHEDULED)
+  scheduleVersion       Int               @default(1) @map("schedule_version")
+  overlapOverrideReason String?           @map("overlap_override_reason")
+  cancelReason          String?           @map("cancel_reason")
+  closedAt              DateTime?         @map("closed_at")
+  timeZone              String            @map("time_zone")
+  createdById           String            @map("created_by_id")
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+  customer              Customer          @relation(fields: [customerId], references: [id])
+  venue                 Venue?            @relation(fields: [venueId], references: [id])
+  seller                User              @relation("AppointmentSeller", fields: [sellerId], references: [id])
+  createdBy             User              @relation("AppointmentCreatedBy", fields: [createdById], references: [id])
+  messages              OutboundMessage[]
+
+  @@index([sellerId, startsAt])
+  @@index([customerId, startsAt])
+  @@index([venueId, startsAt])
+  @@map("appointments")
+}
+
+model MessageTemplate {
+  id         String            @id @default(uuid(7))
+  key        String            @unique
+  body       String
+  recipients MessageRecipients @default(STAFF)
+  enabled    Boolean           @default(true)
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  @@map("message_templates")
+}
+
+model OutboundMessage {
+  id                     String        @id @default(uuid(7))
+  appointmentId          String        @map("appointment_id")
+  templateKey            String        @map("template_key")
+  recipientRole          RecipientRole @map("recipient_role")
+  scheduleVersion        Int           @map("schedule_version")
+  scheduledFor           DateTime      @map("scheduled_for")
+  dedupeKey              String        @unique @map("dedupe_key")
+  status                 MessageStatus @default(PENDING)
+  providerIdempotencyKey String        @map("provider_idempotency_key")
+  providerMessageId      String?       @map("provider_message_id")
+  recipientPhone         String?       @map("recipient_phone")
+  renderedBody           String?       @map("rendered_body")
+  attempts               Int           @default(0)
+  firstAttemptAt         DateTime?     @map("first_attempt_at")
+  lastErrorKind          String?       @map("last_error_kind")
+  lastErrorDetail        String?       @map("last_error_detail")
+  cancelReason           String?       @map("cancel_reason")
+  claimedAt              DateTime?     @map("claimed_at")
+  acceptedAt             DateTime?     @map("accepted_at")
+  sentAt                 DateTime?     @map("sent_at")
+  staleAt                DateTime?     @map("stale_at")
+  staleReason            String?       @map("stale_reason")
+  reconcileNote          String?       @map("reconcile_note")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+  appointment            Appointment   @relation(fields: [appointmentId], references: [id])
+
+  @@index([status, scheduledFor])
+  @@index([appointmentId])
+  @@map("outbound_messages")
+}
+
+model FakeWhatsAppMessage {
+  id                String   @id @default(uuid(7))
+  idempotencyKey    String   @unique @map("idempotency_key")
+  recipient         String
+  body              String
+  providerMessageId String   @map("provider_message_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@map("fake_whatsapp_messages")
 }
