@@ -86,6 +86,14 @@ export const appointmentsQueries = {
     return users.map((u) => ({ id: u.id, name: u.name, hasPhone: Boolean(u.phone) }))
   },
 
+  /** Aviso del alta: "No recibirá avisos por WhatsApp" si el vendedor no tiene teléfono. */
+  async actorHasPhone(ctx: Ctx): Promise<boolean> {
+    authorize(ctx, 'appointment.write')
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    const me = await prisma.user.findUnique({ where: { id: ctx.actor.id }, select: { phone: true } })
+    return Boolean(me?.phone)
+  },
+
   /** El actor puede gestionar citas de otros (para mostrar filtros y acciones). */
   canManage(ctx: Ctx): boolean {
     return can(ctx, 'appointment.manage')
