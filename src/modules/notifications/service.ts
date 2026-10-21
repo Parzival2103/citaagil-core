@@ -35,4 +35,24 @@ export const notificationsService = {
     }
     return out
   },
+
+  /**
+   * §8.1: reprogramar, cancelar o cerrar cancela solo los `PENDING`; los que ya se reclamaron,
+   * aceptaron o enviaron no se retiran (no hay API) y quedan marcados como desactualizados.
+   */
+  async supersede(
+    tx: Tx,
+    appointmentId: string,
+    reason: 'RESCHEDULED' | 'APPOINTMENT_CANCELLED' | 'APPOINTMENT_CLOSED',
+    now: Date,
+  ): Promise<void> {
+    await tx.outboundMessage.updateMany({
+      where: { appointmentId, status: 'PENDING' },
+      data: { status: 'CANCELLED', cancelReason: reason },
+    })
+    await tx.outboundMessage.updateMany({
+      where: { appointmentId, status: { in: ['SENDING', 'ACCEPTED', 'SENT'] }, staleAt: null },
+      data: { staleAt: now, staleReason: reason },
+    })
+  },
 }
