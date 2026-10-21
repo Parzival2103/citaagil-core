@@ -128,6 +128,63 @@ describe('reminders.send (§8.1, CA-7)', () => {
     ])
   })
 
+  it('uncertain → throttled → accepted usa UNA clave en las tres llamadas', async () => {
+    const { created } = await scheduled()
+    scriptFakeSends([
+      { kind: 'uncertain', detail: 'timeout' },
+      { kind: 'throttled', retryAfterSec: 30 },
+    ])
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+    const mid = await row(created.id)
+    expect(mid).toMatchObject({ status: 'SENDING', lastErrorKind: 'UNCERTAIN' })
+    expect(mid.providerIdempotencyKey).toBe(created.providerIdempotencyKey)
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('accepted')
+    expect(await row(created.id)).toMatchObject({ status: 'ACCEPTED', lastErrorKind: null })
+    expect(new Set(fakeCalls().map((c) => c.idempotencyKey))).toEqual(
+      new Set([created.providerIdempotencyKey]),
+    )
+    expect(fakeCalls()).toHaveLength(3)
+  })
+
+  it('uncertain → throttled → throttled conserva la clave y la marca UNCERTAIN', async () => {
+    const { created } = await scheduled()
+    scriptFakeSends([
+      { kind: 'uncertain', detail: 'timeout' },
+      { kind: 'throttled' },
+      { kind: 'throttled' },
+    ])
+    for (let i = 0; i < 3; i += 1) {
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+    }
+    const after = await row(created.id)
+    expect(after).toMatchObject({ status: 'SENDING', lastErrorKind: 'UNCERTAIN' })
+    expect(after.lastErrorDetail).toContain('tras un intento incierto')
+    expect(after.providerIdempotencyKey).toBe(created.providerIdempotencyKey)
+    expect(new Set(fakeCalls().map((c) => c.idempotencyKey)).size).toBe(1)
+  })
+
+  it('último intento tras un uncertain y un transient final → UNCERTAIN y exhausted', async () => {
+    const { created } = await scheduled()
+    scriptFakeSends([{ kind: 'uncertain', detail: 'timeout' }, transient])
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+    expect(await sendReminder(sys, created.id, { finalAttempt: true })).toBe('exhausted')
+    expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN', lastErrorKind: 'UNCERTAIN' })
+  })
+
+  it('un resultado tardío no degrada un mensaje que ya no está en SENDING', async () => {
+    const { created } = await scheduled()
+    onNextFakeSend(async () => {
+      await prisma.outboundMessage.update({
+        where: { id: created.id },
+        data: { status: 'ACCEPTED', providerMessageId: 'otro' },
+      })
+    })
+    scriptFakeSends([transient])
+    expect(await sendReminder(sys, created.id, { finalAttempt: true })).toBe('skipped')
+    expect(await row(created.id)).toMatchObject({ status: 'ACCEPTED', providerMessageId: 'otro' })
+  })
+
   it('teléfono inválido → FAILED(INVALID_PHONE) sin llamar al proveedor', async () => {
     const { created } = await scheduled()
     await setPhone('u-seller', null)

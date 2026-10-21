@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { enqueueInTx, QUEUES } from '@/jobs/boss'
 import { authorize, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
-import { withTx } from '@/lib/db'
+import { Prisma, withTx, type Tx } from '@/lib/db'
 import { normalizeWhatsAppRecipient } from '@/modules/notifications/domain/phone'
 import { renderTemplate, templateValues } from '@/modules/notifications/domain/templates'
 import { getWhatsAppProvider } from '@/modules/notifications/providers'
@@ -22,6 +22,8 @@ type Claim = {
   firstAttemptAt: Date
   scheduleVersion: number
   appointmentId: string
+  /** Marca pegajosa: `UNCERTAIN` si un intento anterior con esta clave quedó incierto. */
+  lastErrorKind: string | null
 }
 
 /**
@@ -121,6 +123,7 @@ export async function sendReminder(
       firstAttemptAt,
       scheduleVersion: msg.scheduleVersion,
       appointmentId: appt.id,
+      lastErrorKind: msg.lastErrorKind,
     }
   })
   if (typeof phase1 === 'string') return phase1
@@ -133,6 +136,11 @@ export async function sendReminder(
     timeoutMs: env.WHATSAPP_HTTP_TIMEOUT_MS,
   })
 
+  // Todas las escrituras del resultado exigen `SENDING`: un trabajo duplicado y concurrente nunca
+  // degrada un `ACCEPTED` ni un estado terminal. Si no coincide, no hay nada que hacer: `skipped`.
+  const guarded = (tx: Tx, data: Prisma.OutboundMessageUpdateManyMutationInput) =>
+    tx.outboundMessage.updateMany({ where: { id: messageId, status: 'SENDING' }, data })
+
   return withTx(async (tx): Promise<SendOutcome> => {
     if (result.kind === 'accepted') {
       const appt = await tx.appointment.findUniqueOrThrow({
@@ -140,27 +148,25 @@ export async function sendReminder(
         select: { status: true, scheduleVersion: true },
       })
       const changed = appt.status !== 'SCHEDULED' || appt.scheduleVersion !== claim.scheduleVersion
-      await tx.outboundMessage.update({
-        where: { id: messageId },
-        data: {
-          status: 'ACCEPTED',
-          providerMessageId: result.providerMessageId,
-          acceptedAt: new Date(),
-          lastErrorKind: null,
-          lastErrorDetail: null,
-          ...(changed
-            ? {
-                staleAt: new Date(),
-                staleReason:
-                  appt.status === 'SCHEDULED'
-                    ? 'RESCHEDULED'
-                    : appt.status === 'CANCELLED'
-                      ? 'APPOINTMENT_CANCELLED'
-                      : 'APPOINTMENT_CLOSED',
-              }
-            : {}),
-        },
+      const written = await guarded(tx, {
+        status: 'ACCEPTED',
+        providerMessageId: result.providerMessageId,
+        acceptedAt: new Date(),
+        lastErrorKind: null,
+        lastErrorDetail: null,
+        ...(changed
+          ? {
+              staleAt: new Date(),
+              staleReason:
+                appt.status === 'SCHEDULED'
+                  ? 'RESCHEDULED'
+                  : appt.status === 'CANCELLED'
+                    ? 'APPOINTMENT_CANCELLED'
+                    : 'APPOINTMENT_CLOSED',
+            }
+          : {}),
       })
+      if (written.count !== 1) return 'skipped'
       await enqueueInTx(
         tx,
         QUEUES.remindersStatus,
@@ -170,44 +176,53 @@ export async function sendReminder(
       return 'accepted'
     }
     if (result.kind === 'rejected') {
-      await notificationsService.fail(tx, messageId, `REJECTED_${result.code}`, result.detail)
-      return 'failed'
+      const written = await guarded(tx, {
+        status: 'FAILED',
+        lastErrorKind: `REJECTED_${result.code}`,
+        lastErrorDetail: result.detail,
+      })
+      return written.count === 1 ? 'failed' : 'skipped'
     }
-    const kind = result.kind.toUpperCase()
-    const detail =
+    // Una vez incierto con esta clave, el proveedor pudo haber aceptado: la marca se conserva hasta
+    // `accepted` y la clave no se rota (un 429 de `throttle:api` no se guarda por clave).
+    const wasUncertain = claim.lastErrorKind === 'UNCERTAIN'
+    const uncertain = result.kind === 'uncertain' || wasUncertain
+    const baseDetail =
       result.kind === 'throttled'
         ? `Límite del proveedor${result.retryAfterSec ? `; reintentar en ${result.retryAfterSec} s` : ''}`
         : result.detail
+    const kind = uncertain ? 'UNCERTAIN' : result.kind.toUpperCase()
+    const detail =
+      wasUncertain && result.kind !== 'uncertain'
+        ? `${baseDetail} (tras un intento incierto)`
+        : baseDetail
     const windowClosed = Date.now() - claim.firstAttemptAt.getTime() >= DAY_MS
-    if (result.kind === 'uncertain' && windowClosed) {
+    if (uncertain && windowClosed) {
       // §8.1 (b): pasadas 24 h nunca se reenvía solo; queda para conciliación.
-      await tx.outboundMessage.update({
-        where: { id: messageId },
-        data: { status: 'UNCERTAIN', lastErrorKind: kind, lastErrorDetail: detail },
-      })
-      return 'failed'
-    }
-    if (opts.finalAttempt) {
-      await tx.outboundMessage.update({
-        where: { id: messageId },
-        data: {
-          status: result.kind === 'uncertain' ? 'UNCERTAIN' : 'FAILED',
-          lastErrorKind: kind,
-          lastErrorDetail: detail,
-        },
-      })
-      return 'exhausted'
-    }
-    // Lebytek guarda cada 4xx (también el 429) por Idempotency-Key 24 h: reintentar con la misma
-    // clave devolvería el mismo 429. `transient` y `uncertain` conservan la clave (no se duplica).
-    await tx.outboundMessage.update({
-      where: { id: messageId },
-      data: {
+      const written = await guarded(tx, {
+        status: 'UNCERTAIN',
         lastErrorKind: kind,
         lastErrorDetail: detail,
-        ...(result.kind === 'throttled' ? { providerIdempotencyKey: randomUUID() } : {}),
-      },
+      })
+      return written.count === 1 ? 'failed' : 'skipped'
+    }
+    if (opts.finalAttempt) {
+      const written = await guarded(tx, {
+        status: uncertain ? 'UNCERTAIN' : 'FAILED',
+        lastErrorKind: kind,
+        lastErrorDetail: detail,
+      })
+      return written.count === 1 ? 'exhausted' : 'skipped'
+    }
+    // Lebytek guarda cada 4xx (también el 429) por Idempotency-Key 24 h: reintentar un `throttled`
+    // con la misma clave devolvería el mismo 429, así que se rota, salvo tras un intento incierto.
+    const written = await guarded(tx, {
+      lastErrorKind: kind,
+      lastErrorDetail: detail,
+      ...(result.kind === 'throttled' && !uncertain
+        ? { providerIdempotencyKey: randomUUID() }
+        : {}),
     })
-    return 'retry'
+    return written.count === 1 ? 'retry' : 'skipped'
   })
 }
