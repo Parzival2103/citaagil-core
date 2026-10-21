@@ -11,30 +11,41 @@ import {
   type ReconcileMessageInput,
   type RetryMessageInput,
 } from '@/modules/notifications/schemas'
+import { RETRY_WINDOW_MS } from '@/modules/notifications/domain/actions'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { enqueueReminder } from './appointment-messages'
 import { assertNotificationsOn } from './notifications-module'
-
-const DAY_MS = 24 * 3_600_000
 
 function notRetryable(): ConflictError {
   return new ConflictError('MESSAGE_NOT_RETRYABLE', 'Este aviso no se puede reintentar.')
 }
 
 async function lockMessage(tx: Tx, ctx: Ctx, messageId: string) {
-  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM outbound_messages WHERE id = ${messageId} FOR UPDATE`
+  const rows = await tx.$queryRaw<
+    { id: string }[]
+  >`SELECT id FROM outbound_messages WHERE id = ${messageId} FOR UPDATE`
   if (rows.length === 0) throw new NotFoundError('Aviso')
   const msg = await tx.outboundMessage.findUniqueOrThrow({
     where: { id: messageId },
-    include: { appointment: { select: { id: true, venueId: true, sellerId: true, status: true, scheduleVersion: true } } },
+    include: {
+      appointment: {
+        select: { id: true, venueId: true, sellerId: true, status: true, scheduleVersion: true },
+      },
+    },
   })
   await assertAppointmentScope(tx, ctx, msg.appointment)
   return msg
 }
 
 /** Solo tiene sentido reenviar el aviso de una cita vigente y de su versión actual. */
-function assertStillRelevant(msg: { scheduleVersion: number; appointment: { status: string; scheduleVersion: number } }) {
-  if (msg.appointment.status !== 'SCHEDULED' || msg.appointment.scheduleVersion !== msg.scheduleVersion) {
+function assertStillRelevant(msg: {
+  scheduleVersion: number
+  appointment: { status: string; scheduleVersion: number }
+}) {
+  if (
+    msg.appointment.status !== 'SCHEDULED' ||
+    msg.appointment.scheduleVersion !== msg.scheduleVersion
+  ) {
     throw notRetryable()
   }
 }
@@ -64,7 +75,7 @@ export async function retryMessage(
         const uncertainInWindow =
           msg.status === 'UNCERTAIN' &&
           msg.firstAttemptAt !== null &&
-          Date.now() - msg.firstAttemptAt.getTime() < DAY_MS
+          Date.now() - msg.firstAttemptAt.getTime() < RETRY_WINDOW_MS
         if (!failed && !uncertainInWindow) throw notRetryable()
         const updated = await tx.outboundMessage.update({
           where: { id: msg.id },

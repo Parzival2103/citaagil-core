@@ -123,7 +123,13 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
   const original = await recipients().inputValue()
   const changed = original === 'BOTH' ? 'CUSTOMER' : 'BOTH'
   try {
-    await h1().getByLabel('Texto de "1 hora antes"').fill('Hola {{cliente.rfc}}')
+    // Los campos son controlados: se espera a que la página hidrate antes de interactuar.
+    await expect(async () => {
+      await h1().getByLabel('Texto de "1 hora antes"').fill('Hola {{cliente.rfc}}')
+      await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue('Hola {{cliente.rfc}}', {
+        timeout: 1000,
+      })
+    }).toPass()
     await h1().getByLabel('Habilitada').uncheck()
     await recipients().selectOption(changed)
     await h1().getByRole('button', { name: 'Guardar' }).click()
@@ -172,6 +178,8 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     await h1().getByLabel('Habilitada').check()
     await recipients().selectOption(original)
     await h1().getByRole('button', { name: 'Guardar' }).click()
+    // Confirma que la restauración llegó al servidor antes de terminar.
+    await expect(h1().getByRole('status')).toHaveText('Guardado')
     await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
       MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'],
     )

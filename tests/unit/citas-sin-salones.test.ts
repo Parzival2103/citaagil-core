@@ -6,7 +6,7 @@ describe('estado vacío de Citas sin salones asignados', () => {
     expect(sinSalones({ venueIds: [] }, true)).toBe(true)
     expect(sinSalones({ venueIds: ['v1'] }, true)).toBe(false)
     expect(sinSalones({ venueIds: 'ALL' }, true)).toBe(false)
-    // Un vendedor sin salones sigue viendo sus propias citas.
+    // Un vendedor sin salones no gestiona citas de otros: ve el vacío genérico, no este aviso.
     expect(sinSalones({ venueIds: [] }, false)).toBe(false)
   })
 })
