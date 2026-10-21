@@ -6,10 +6,15 @@ import { ok, type Result } from '@/lib/result'
 import { reconcileMessage, retryMessage } from '@/usecases/retry-message'
 import { formError } from '../form-error'
 
-export async function retryMessageAction(messageId: string, fd: FormData): Promise<Result<{ messageId: string }>> {
+export async function retryMessageAction(
+  messageId: string,
+  fd: FormData,
+): Promise<Result<{ messageId: string }>> {
   try {
     const ctx = await requireCtx()
-    const r = await retryMessage(ctx, messageId, { idempotencyKey: String(fd.get('idempotencyKey') ?? '') })
+    const r = await retryMessage(ctx, messageId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+    })
     revalidatePath('/mensajes')
     revalidatePath('/citas/[id]', 'page')
     return ok(r)

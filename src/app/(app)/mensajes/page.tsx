@@ -5,7 +5,11 @@ import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { TEMPLATE_LABEL, type TemplateKey } from '@/modules/notifications/domain/templates'
-import { MESSAGE_TABS, notificationsQueries, type MessageTab } from '@/modules/notifications/queries'
+import {
+  MESSAGE_TABS,
+  notificationsQueries,
+  type MessageTab,
+} from '@/modules/notifications/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { MessageActions } from './message-actions'
@@ -36,13 +40,18 @@ export default async function MensajesPage({
   ])
   // D-24 y §4.3: sin módulo o sin permiso, la pantalla no existe.
   if (!modules.notifications || !can(ctx, 'message.manage')) notFound()
-  const tab = (MESSAGE_TABS as readonly string[]).includes(String(q.estado)) ? (q.estado as MessageTab) : 'pendientes'
+  const tab = (MESSAGE_TABS as readonly string[]).includes(String(q.estado))
+    ? (q.estado as MessageTab)
+    : 'pendientes'
   const rows = await notificationsQueries.list(ctx, tab)
 
   return (
     <AppShell
       venueCount={venueList.length}
-      venues={[{ id: 'todos', name: 'Todos' }, ...venueList.map((v) => ({ id: v.id, name: v.name }))]}
+      venues={[
+        { id: 'todos', name: 'Todos' },
+        ...venueList.map((v) => ({ id: v.id, name: v.name })),
+      ]}
       venue="todos"
       companyName={company.name}
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}

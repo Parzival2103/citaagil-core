@@ -19,9 +19,18 @@ export function MessageActions({
 }) {
   const [step, setStep] = useState<null | 'retry' | 'confirm' | 'resend'>(null)
   const done = () => setStep(null)
-  const retry = useSubmit((fd) => retryMessageAction(messageId, fd), { idempotent: true, onSuccess: done })
-  const confirm = useSubmit((fd) => reconcileMessageAction(messageId, 'confirmSent', fd), { idempotent: true, onSuccess: done })
-  const resend = useSubmit((fd) => reconcileMessageAction(messageId, 'resendAsNew', fd), { idempotent: true, onSuccess: done })
+  const retry = useSubmit((fd) => retryMessageAction(messageId, fd), {
+    idempotent: true,
+    onSuccess: done,
+  })
+  const confirm = useSubmit((fd) => reconcileMessageAction(messageId, 'confirmSent', fd), {
+    idempotent: true,
+    onSuccess: done,
+  })
+  const resend = useSubmit((fd) => reconcileMessageAction(messageId, 'resendAsNew', fd), {
+    idempotent: true,
+    onSuccess: done,
+  })
   const failed = status === 'FAILED' || status === 'FAILED_PROVIDER'
   const uncertain = status === 'UNCERTAIN'
   if (!failed && !uncertain) return null
@@ -89,7 +98,8 @@ export function MessageActions({
       {step === 'resend' ? (
         <form onSubmit={resend.onSubmit} className="grid gap-2 border border-border p-3">
           <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
-            Se envía otra vez {summary} como un mensaje nuevo. Si el primero sí llegó, el destinatario lo recibirá dos veces.
+            Se envía otra vez {summary} como un mensaje nuevo. Si el primero sí llegó, el
+            destinatario lo recibirá dos veces.
           </p>
           <FormError message={resend.error} />
           <div className="flex flex-wrap gap-2">
