@@ -1,0 +1,97 @@
+# Operación
+
+Cómo se empaqueta, se instala y se vigila una instalación. Una instalación es una empresa: un directorio con su `docker-compose.yml`, su `.env` propio, una base PostgreSQL y un volumen de archivos. Contrato: [spec §10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación).
+
+Revisado: 2026-10-21 contra `45a6282`.
+
+> Esta página no contiene valores reales: ni contraseñas, ni claves, ni direcciones de servidores. Las variables se nombran por su propósito. Los valores de una instalación nunca se escriben en el repositorio.
+
+## La imagen (`Dockerfile`)
+
+Imagen única para `web`, `worker` y CLI, en tres etapas:
+
+1. **`base`**: Node 24 (`bookworm-slim`), `openssl` (Prisma lo necesita) y pnpm activado con Corepack a la versión fijada.
+2. **`build`**: instala dependencias con el lockfile congelado, copia el código y corre `prisma generate` y `next build` con variables de compilación ficticias, solo para que el build no falle; después deja solo dependencias de producción. `APP_VERSION` entra como argumento de build.
+3. **`runner`**: usuario `node`, copia `.next`, `node_modules`, `prisma` y `src` (el worker y el CLI se ejecutan con `tsx` desde `src`), crea `/app/files` y arranca con `pnpm start` (puerto 3000).
+
+El `HEALTHCHECK` de la imagen pide `/api/health` y considera sano un 200 o un 503 (el servicio responde, aunque esté degradado). El contenedor `worker` no sirve HTTP, así que Compose le pone otro healthcheck: `src/jobs/healthcheck.mjs`, que mira el latido en la base. Diferencias con el spec (imagen `standalone` y `worker.js` compilado): [H-13 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md).
+
+## Compose (`docker-compose.yml`)
+
+Dos perfiles en el mismo archivo.
+
+| Perfil | Servicios                                                                                                                             | Para qué                                                                                                                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dev`  | `postgres` (PostgreSQL 16, publicado solo en `127.0.0.1` con un puerto propio, con una segunda base `citaagil_test` para las pruebas) | Desarrollo y CI: `pnpm db:up`, `pnpm db:down`.                                                                                                                                                                                 |
+| `prod` | `db` (PostgreSQL 16, sin puertos publicados), `web`, `worker`                                                                         | Una instalación. `web` publica solo en `127.0.0.1` el puerto configurado, para el proxy inverso del host. `web` y `worker` comparten el volumen `files`, esperan a que la base esté sana y reinician solos (`unless-stopped`). |
+
+El nombre del proyecto Compose de cada instalación es el de su directorio (lo fija `install.sh`); así los volúmenes y contenedores de dos instalaciones no se mezclan, ni con la base de desarrollo.
+
+## Scripts de `scripts/ops/`
+
+Todos se ejecutan en el host, no dentro de un contenedor.
+
+| Script          | Uso                                                                   | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install.sh`    | `install.sh <directorio> <imagen:versión> <url de la app> [modo]`     | Crea el directorio de la instalación, copia el `docker-compose.yml`, genera un `.env` nuevo desde `scripts/ops/.env.template` con contraseña de base y secreto de sesión aleatorios (permisos 600; si ya existe, no lo toca), levanta la base, aplica las migraciones (`prisma migrate deploy`), levanta `web` y `worker` y espera a que `/api/health` responda. Se niega a seguir si el proyecto Compose se llamara como el de desarrollo. |
+| `backup.sh`     | `backup.sh <directorio> <destino>`                                    | Respaldo consistente: primero `pg_dump` en formato personalizado (instantánea de una transacción) y después un `tar` de los archivos. El orden importa: los PDF son inmutables y solo se añaden, así que todo documento del volcado tiene archivo. Escribe `LATEST` con la marca de tiempo.                                                                                                                                                 |
+| `restore.sh`    | `restore.sh <directorio de una instalación vacía> <respaldo> [marca]` | Solo sobre una instalación recién creada con `install.sh` y sin uso. Detiene `web` y `worker`, restaura la base en una base temporal y la renombra, restaura los archivos, aplica migraciones, levanta los servicios y corre `pnpm cli verify-restore`. Para ensayos, instalar con el modo `rehearsal`.                                                                                                                                     |
+| `ci-smoke.sh`   | `ci-smoke.sh`                                                         | Prueba de humo de operación en CI: construye la imagen, instala, crea un propietario, verifica `/api/health`, respalda, instala una segunda instalación, restaura y verifica.                                                                                                                                                                                                                                                               |
+| `.env.template` | —                                                                     | Plantilla del `.env` de una instalación (marcadores de posición, no valores).                                                                                                                                                                                                                                                                                                                                                               |
+
+En CI (`.github/workflows/ci.yml`) corren los trabajos `quality` (versiones, lint, tipos, formato, pruebas unitarias), `db` (pruebas con PostgreSQL), `build` y `ops-smoke` (en `main` o con la etiqueta `ops`).
+
+### Planeado (V9)
+
+| Pieza                                       | Etiqueta      | Qué hará                                                                                                                                             |
+| ------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upgrade.sh`                                | Planeado (V9) | Actualización con ventana de mantenimiento: modo mantenimiento, apagado ordenado del worker, respaldo, nueva imagen, migraciones, humo y reapertura. |
+| `healthcheck.sh`                            | Planeado (V9) | Supervisión desde el host: salud, antigüedad del último respaldo y alerta a un webhook.                                                              |
+| Instalación demo, `seed-demo`, `reset-demo` | Planeado (V9) | Una instalación más con la misma imagen y datos ficticios. Ver [trabajos](trabajos.md#comandos-planeados).                                           |
+| Respaldo a destino externo y retención      | Planeado (V9) | Copia a un almacenamiento externo con retención de respaldos diarios y semanales.                                                                    |
+
+## Salud del sistema
+
+`GET /api/health` (`src/app/api/health/route.ts`) responde JSON con `status`, `version`, `db`, la última migración aplicada, la antigüedad en segundos del latido `worker.heartbeat` y la del latido `holds.expire`.
+
+| Estado     | Código HTTP | Cuándo                                                                              |
+| ---------- | ----------- | ----------------------------------------------------------------------------------- |
+| `ok`       | 200         | La base responde y el latido del worker tiene 300 segundos o menos y reportó éxito. |
+| `degraded` | 503         | La base responde, pero no hay latido, tiene más de 300 segundos o reportó fallo.    |
+| `down`     | 503         | La base no responde.                                                                |
+
+El healthcheck del contenedor `worker` (`src/jobs/healthcheck.mjs`) aplica el mismo criterio sobre el mismo latido. Los registros se escriben como JSON a la salida estándar con `pino` (`src/lib/logger.ts`), con las variables y cabeceras sensibles redactadas.
+
+## Variables de entorno
+
+Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o es inválida, el proceso no arranca y dice cuál. El archivo `.env.example` del repositorio es la plantilla para desarrollo.
+
+| Variable                                                      | Obligatoria                     | Para qué sirve                                                                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                | Sí                              | Cadena de conexión a PostgreSQL.                                                                                                                                                      |
+| `BETTER_AUTH_SECRET`                                          | Sí (32 caracteres o más)        | Secreto con que Better Auth firma las sesiones.                                                                                                                                       |
+| `BETTER_AUTH_URL`                                             | Sí                              | URL base de la autenticación.                                                                                                                                                         |
+| `APP_URL`                                                     | Sí                              | URL pública de la aplicación; es el único origen de confianza para la autenticación y la base de los enlaces de recuperación.                                                         |
+| `APP_MODE`                                                    | Sí                              | `production`, `rehearsal` (ensayo: fuerza el proveedor de WhatsApp simulado y apaga el correo) o `dev`. Las propuestas visuales `/prototipo` solo se muestran en `dev` y `rehearsal`. |
+| `FILES_DIR`                                                   | Sí                              | Carpeta de los archivos (PDF emitidos, logo). En contenedor es el volumen `files`.                                                                                                    |
+| `WHATSAPP_PROVIDER`                                           | Sí                              | `fake` o `lebytek`. Hoy solo se valida; el envío llega con V5.                                                                                                                        |
+| `LEBYTEK_API_URL`, `LEBYTEK_API_TOKEN`, `LEBYTEK_INSTANCE_ID` | Solo con el proveedor `lebytek` | Datos de la cuenta del proveedor. Si se elige `lebytek` y falta alguno, el arranque falla. Hoy ningún código los usa.                                                                 |
+| `SMTP_URL`                                                    | No                              | Servidor de correo. Hoy no se envía correo: si está definida, el sistema solo avisa en el registro que el envío no está implementado.                                                 |
+| `ALERT_WEBHOOK_URL`                                           | No                              | Destino de alertas. Hoy solo se valida; la supervisión que lo usa es de V9.                                                                                                           |
+| `LOG_LEVEL`                                                   | No (`info`)                     | Nivel de registro: `fatal`, `error`, `warn`, `info`, `debug` o `trace`.                                                                                                               |
+| `APP_VERSION`                                                 | No (`dev`)                      | Versión que reporta `/api/health` y que lleva cada línea de registro. La fija la imagen.                                                                                              |
+| `NODE_ENV`                                                    | No                              | La define Next y el contenedor. En producción activa cookies seguras y el límite de peticiones de la autenticación.                                                                   |
+
+Variables de la instalación con Compose (las lee `docker-compose.yml`, no la aplicación): `CITAAGIL_IMAGE` (imagen y versión), `WEB_PORT` (puerto local de `web`), `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB` (la base del perfil `prod`) y `COMPOSE_PROJECT_NAME` (la agrega `install.sh`). Variables de desarrollo y pruebas: `TEST_DATABASE_URL` (base de las pruebas con PostgreSQL) y `OPERATOR` (nombre del operador para el CLI).
+
+Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `fake` y descarta `SMTP_URL`, aunque el `.env` los defina.
+
+## Migraciones y datos
+
+- Se aplican con `pnpm db:deploy` (`prisma migrate deploy`). `install.sh` y `restore.sh` lo hacen por ti. En desarrollo: `pnpm db:migrate` crea una migración y `pnpm db:reset` reinicia la base.
+- Una migración por tarea, solo hacia adelante; no se editan las ya aplicadas. Ver [datos](datos.md).
+- El volcado de la base incluye el esquema `pgboss`, las tablas de autenticación y las secuencias de folios.
+
+## Recuperar el acceso
+
+Sin correo configurado, el acceso se recupera desde el CLI: `reset-access` imprime un enlace de un solo uso de 30 minutos. Ver [trabajos](trabajos.md#comandos-del-cli).

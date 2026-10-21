@@ -6,4 +6,13 @@ Empieza por la arquitectura, sigue con el mapa de módulos y los datos, y deja l
 
 ## Páginas
 
-Por escribir en las tareas siguientes de la entrega de documentación.
+Orden de lectura:
+
+1. [Arquitectura](arquitectura.md): las capas, el recorrido real de «registrar un abono» y las piezas transversales (permisos, dinero, tiempo, errores, idempotencia).
+2. [Módulos y casos de uso](modulos.md): una fila por módulo y por caso de uso, con las tablas que posee cada módulo y quién lo usa.
+3. [Datos](datos.md): el diagrama de entidades del esquema de Prisma y una frase por entidad.
+4. [Trabajos y comandos](trabajos.md): las colas de pg-boss, sus handlers y los comandos de `pnpm cli`.
+5. [Operación](operacion.md): imagen, Compose, scripts de instalación y respaldo, salud del sistema y variables de entorno.
+6. [Cómo contribuir](como-contribuir.md): el ciclo de una entrega, los comandos de verificación y dónde se documenta.
+
+Las reglas de arquitectura que no se negocian están en [AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea); aquí se explican con ejemplos.
