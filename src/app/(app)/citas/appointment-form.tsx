@@ -101,11 +101,18 @@ export function AppointmentForm(props: {
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1">
           <span>Fecha</span>
-          <input type="date" name="date" required defaultValue={props.defaultDate} className={fieldClass} />
+          <input
+            type="date"
+            name="date"
+            required
+            defaultValue={props.defaultDate}
+            onChange={() => setOverlap(false)}
+            className={fieldClass}
+          />
         </label>
         <label className="grid gap-1">
           <span>Hora</span>
-          <input type="time" name="time" required className={fieldClass} />
+          <input type="time" name="time" required onChange={() => setOverlap(false)} className={fieldClass} />
         </label>
         <label className="grid gap-1">
           <span>Duración (minutos)</span>
@@ -116,6 +123,7 @@ export function AppointmentForm(props: {
             max={480}
             step={5}
             defaultValue={props.defaultDurationMin}
+            onChange={() => setOverlap(false)}
             className={fieldClass}
           />
         </label>
@@ -137,7 +145,10 @@ export function AppointmentForm(props: {
           <select
             name="sellerId"
             value={sellerId}
-            onChange={(e) => setSellerId(e.target.value)}
+            onChange={(e) => {
+              setSellerId(e.target.value)
+              setOverlap(false)
+            }}
             className={fieldClass}
           >
             {props.sellers!.map((s) => (

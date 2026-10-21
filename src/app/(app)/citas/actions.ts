@@ -1,23 +1,15 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
 import { scheduleAppointment } from '@/usecases/schedule-appointment'
 import { formError } from '../form-error'
+import { revalidateAppointments } from './revalidate'
 
 /** Texto recortado o `undefined` si el campo viene vacío. */
 export async function optional(fd: FormData, name: string): Promise<string | undefined> {
   const v = String(fd.get(name) ?? '').trim()
   return v ? v : undefined
-}
-
-export async function revalidateAppointments(appointmentId?: string): Promise<void> {
-  revalidatePath('/citas')
-  revalidatePath('/inicio')
-  revalidatePath('/mensajes')
-  revalidatePath('/clientes/[id]', 'page')
-  if (appointmentId) revalidatePath(`/citas/${appointmentId}`)
 }
 
 export async function scheduleAppointmentAction(
@@ -52,7 +44,7 @@ export async function scheduleAppointmentAction(
       ...(notes ? { notes } : {}),
       ...(overlapOverrideReason ? { overlapOverrideReason } : {}),
     })
-    await revalidateAppointments(result.appointmentId)
+    revalidateAppointments(result.appointmentId)
     return ok(result)
   } catch (e) {
     return formError(e)
