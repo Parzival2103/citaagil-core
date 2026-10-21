@@ -12,13 +12,26 @@ export function MessageActions({
   messageId,
   status,
   summary,
+  retry: canRetry,
+  resend: canResend,
+  hint,
 }: {
   messageId: string
   status: string
   summary: string
+  /** Del servidor (`messageActionState`): solo se ofrece lo que el servidor no rechazará. */
+  retry: boolean
+  resend: boolean
+  hint: string | null
 }) {
   const [step, setStep] = useState<null | 'retry' | 'confirm' | 'resend'>(null)
-  const done = () => setStep(null)
+  // Cerrar o reabrir un panel no arrastra el error del intento anterior.
+  function done() {
+    setStep(null)
+    retry.clearError()
+    confirm.clearError()
+    resend.clearError()
+  }
   const retry = useSubmit((fd) => retryMessageAction(messageId, fd), {
     idempotent: true,
     onSuccess: done,
@@ -39,7 +52,7 @@ export function MessageActions({
     <div className="mt-2 grid gap-2">
       {step === null ? (
         <div className="flex flex-wrap gap-2">
-          {failed || uncertain ? (
+          {canRetry ? (
             <button type="button" className={secondary} onClick={() => setStep('retry')}>
               Reintentar
             </button>
@@ -49,13 +62,16 @@ export function MessageActions({
               <button type="button" className={secondary} onClick={() => setStep('confirm')}>
                 Confirmar enviado
               </button>
-              <button type="button" className={secondary} onClick={() => setStep('resend')}>
-                Reenviar como nuevo
-              </button>
+              {canResend ? (
+                <button type="button" className={secondary} onClick={() => setStep('resend')}>
+                  Reenviar como nuevo
+                </button>
+              ) : null}
             </>
           ) : null}
         </div>
       ) : null}
+      {step === null && hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
 
       {step === 'retry' ? (
         <form onSubmit={retry.onSubmit} className="grid gap-2 border border-border p-3">

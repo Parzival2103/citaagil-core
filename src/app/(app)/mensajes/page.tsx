@@ -12,6 +12,7 @@ import {
 } from '@/modules/notifications/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { messageActionState } from '@/modules/notifications/domain/actions'
 import { MessageActions } from './message-actions'
 import { MessageLine } from './message-line'
 
@@ -44,6 +45,7 @@ export default async function MensajesPage({
     ? (q.estado as MessageTab)
     : 'pendientes'
   const rows = await notificationsQueries.list(ctx, tab)
+  const now = new Date()
 
   return (
     <AppShell
@@ -81,6 +83,7 @@ export default async function MensajesPage({
               <MessageActions
                 messageId={m.id}
                 status={m.status}
+                {...messageActionState(m, now)}
                 summary={`el aviso «${TEMPLATE_LABEL[m.templateKey as TemplateKey]}» de la cita de ${m.appointment.customer.name}`}
               />
             </li>
