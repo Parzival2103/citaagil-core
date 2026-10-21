@@ -2,12 +2,19 @@ import Link from 'next/link'
 import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate, mondayOffset } from '@/lib/calendar-format'
-import { addLocalDays, instantToLocal, isValidLocalDate, startOfLocalDay, type LocalDate } from '@/lib/time'
+import {
+  addLocalDays,
+  instantToLocal,
+  isValidLocalDate,
+  startOfLocalDay,
+  type LocalDate,
+} from '@/lib/time'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { fieldClass, primaryButton } from '../eventos/[id]/form-styles'
+import { SinSalones, sinSalones } from './sin-salones'
 
 export const instant = false
 
@@ -20,7 +27,10 @@ export default async function CitasPage({
 }) {
   const q = await searchParams
   const ctx = await requireCtx()
-  const [company, venueList] = await Promise.all([settingsQueries.getCompany(), venuesQueries.listForCtx(ctx)])
+  const [company, venueList] = await Promise.all([
+    settingsQueries.getCompany(),
+    venuesQueries.listForCtx(ctx),
+  ])
   const tz = company.timeZone
   const today = instantToLocal(new Date(), tz).date
   const fecha = isValidLocalDate(one(q.fecha)) ? (one(q.fecha) as LocalDate) : today
@@ -29,6 +39,21 @@ export default async function CitasPage({
   const days = vista === 'dia' ? 1 : 7
   const salon = venueList.some((v) => v.id === one(q.salon)) ? one(q.salon) : ''
   const manage = appointmentsQueries.canManage(ctx)
+  if (sinSalones(ctx, manage)) {
+    return (
+      <AppShell
+        venueCount={venueList.length}
+        venues={[{ id: 'todos', name: 'Todos' }]}
+        venue="todos"
+        companyName={company.name}
+        userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
+        current="mas"
+        venueSelectAction="/citas"
+      >
+        <SinSalones />
+      </AppShell>
+    )
+  }
   const vendedor = manage ? one(q.vendedor) : ''
   const [rows, sellers] = await Promise.all([
     appointmentsQueries.listRange(ctx, {
@@ -41,14 +66,23 @@ export default async function CitasPage({
   ])
   const dayList = Array.from({ length: days }, (_, i) => addLocalDays(start, i))
   const href = (p: Record<string, string>) => {
-    const params = new URLSearchParams({ vista, fecha, ...(salon ? { salon } : {}), ...(vendedor ? { vendedor } : {}), ...p })
+    const params = new URLSearchParams({
+      vista,
+      fecha,
+      ...(salon ? { salon } : {}),
+      ...(vendedor ? { vendedor } : {}),
+      ...p,
+    })
     return `/citas?${params.toString()}`
   }
 
   return (
     <AppShell
       venueCount={venueList.length}
-      venues={[{ id: 'todos', name: 'Todos' }, ...venueList.map((v) => ({ id: v.id, name: v.name }))]}
+      venues={[
+        { id: 'todos', name: 'Todos' },
+        ...venueList.map((v) => ({ id: v.id, name: v.name })),
+      ]}
       venue={salon || 'todos'}
       companyName={company.name}
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
@@ -62,19 +96,36 @@ export default async function CitasPage({
         </Link>
       </div>
       <nav aria-label="Periodo" className="mb-4 flex flex-wrap gap-2">
-        <Link href={href({ vista: 'dia' })} aria-current={vista === 'dia' ? 'page' : undefined} className="inline-flex min-h-11 items-center border border-border px-3">
+        <Link
+          href={href({ vista: 'dia' })}
+          aria-current={vista === 'dia' ? 'page' : undefined}
+          className="inline-flex min-h-11 items-center border border-border px-3"
+        >
           Día
         </Link>
-        <Link href={href({ vista: 'semana' })} aria-current={vista === 'semana' ? 'page' : undefined} className="inline-flex min-h-11 items-center border border-border px-3">
+        <Link
+          href={href({ vista: 'semana' })}
+          aria-current={vista === 'semana' ? 'page' : undefined}
+          className="inline-flex min-h-11 items-center border border-border px-3"
+        >
           Semana
         </Link>
-        <Link href={href({ fecha: addLocalDays(start, -days) })} className="inline-flex min-h-11 items-center border border-border px-3">
+        <Link
+          href={href({ fecha: addLocalDays(start, -days) })}
+          className="inline-flex min-h-11 items-center border border-border px-3"
+        >
           Anterior
         </Link>
-        <Link href={href({ fecha: today })} className="inline-flex min-h-11 items-center border border-border px-3">
+        <Link
+          href={href({ fecha: today })}
+          className="inline-flex min-h-11 items-center border border-border px-3"
+        >
           Hoy
         </Link>
-        <Link href={href({ fecha: addLocalDays(start, days) })} className="inline-flex min-h-11 items-center border border-border px-3">
+        <Link
+          href={href({ fecha: addLocalDays(start, days) })}
+          className="inline-flex min-h-11 items-center border border-border px-3"
+        >
           Siguiente
         </Link>
       </nav>
@@ -101,7 +152,11 @@ export default async function CitasPage({
       ) : null}
       {rows.length === 0 ? (
         <p className="text-muted-foreground">
-          Sin citas en estos días. <Link href="/citas/nueva" className="font-semibold underline">Agenda una</Link>.
+          Sin citas en estos días.{' '}
+          <Link href="/citas/nueva" className="font-semibold underline">
+            Agenda una
+          </Link>
+          .
         </p>
       ) : (
         dayList.map((day) => {
@@ -120,7 +175,8 @@ export default async function CitasPage({
                         {instantToLocal(r.startsAt, r.timeZone).time} · {r.customer.name}
                       </span>
                       <span className="block text-sm text-muted-foreground">
-                        {KIND_LABEL[r.kind]} · {r.venue?.name ?? 'Sin salón'} · {STATUS_LABEL[r.status]}
+                        {KIND_LABEL[r.kind]} · {r.venue?.name ?? 'Sin salón'} ·{' '}
+                        {STATUS_LABEL[r.status]}
                         {manage ? ` · ${r.seller.name}` : ''}
                       </span>
                     </Link>
