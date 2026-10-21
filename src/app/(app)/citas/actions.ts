@@ -9,26 +9,21 @@ import { rescheduleAppointment } from '@/usecases/reschedule-appointment'
 import { scheduleAppointment } from '@/usecases/schedule-appointment'
 import { updateAppointment } from '@/usecases/update-appointment'
 import { formError } from '../form-error'
+import { optional } from './form-utils'
 import { revalidateAppointments } from './revalidate'
-
-/** Texto recortado o `undefined` si el campo viene vacío. */
-export async function optional(fd: FormData, name: string): Promise<string | undefined> {
-  const v = String(fd.get(name) ?? '').trim()
-  return v ? v : undefined
-}
 
 export async function scheduleAppointmentAction(
   fd: FormData,
 ): Promise<Result<{ appointmentId: string }>> {
   try {
     const ctx = await requireCtx()
-    const customerId = await optional(fd, 'customerId')
-    const sellerId = await optional(fd, 'sellerId')
-    const venueId = await optional(fd, 'venueId')
-    const duration = await optional(fd, 'durationMin')
-    const interestDate = await optional(fd, 'interestDate')
-    const notes = await optional(fd, 'notes')
-    const overlapOverrideReason = await optional(fd, 'overlapOverrideReason')
+    const customerId = optional(fd, 'customerId')
+    const sellerId = optional(fd, 'sellerId')
+    const venueId = optional(fd, 'venueId')
+    const duration = optional(fd, 'durationMin')
+    const interestDate = optional(fd, 'interestDate')
+    const notes = optional(fd, 'notes')
+    const overlapOverrideReason = optional(fd, 'overlapOverrideReason')
     const result = await scheduleAppointment(ctx, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       ...(customerId
@@ -65,9 +60,9 @@ export async function updateAppointmentAction(
     const result = await updateAppointment(ctx, appointmentId, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       kind: fd.get('kind') === 'CALL' ? 'CALL' : 'VISIT',
-      venueId: (await optional(fd, 'venueId')) ?? null,
-      interestDate: (await optional(fd, 'interestDate')) ?? null,
-      notes: (await optional(fd, 'notes')) ?? null,
+      venueId: optional(fd, 'venueId') ?? null,
+      interestDate: optional(fd, 'interestDate') ?? null,
+      notes: optional(fd, 'notes') ?? null,
     })
     revalidateAppointments(appointmentId)
     return ok(result)
@@ -82,8 +77,8 @@ export async function rescheduleAppointmentAction(
 ): Promise<Result<{ appointmentId: string }>> {
   try {
     const ctx = await requireCtx()
-    const duration = await optional(fd, 'durationMin')
-    const override = await optional(fd, 'overlapOverrideReason')
+    const duration = optional(fd, 'durationMin')
+    const override = optional(fd, 'overlapOverrideReason')
     const result = await rescheduleAppointment(ctx, appointmentId, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       date: String(fd.get('date') ?? ''),
@@ -121,7 +116,7 @@ export async function changeAppointmentSellerAction(
 ): Promise<Result<{ appointmentId: string }>> {
   try {
     const ctx = await requireCtx()
-    const override = await optional(fd, 'overlapOverrideReason')
+    const override = optional(fd, 'overlapOverrideReason')
     const result = await changeAppointmentSeller(ctx, appointmentId, {
       idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
       sellerId: String(fd.get('sellerId') ?? ''),

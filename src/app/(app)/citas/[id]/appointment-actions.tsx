@@ -38,6 +38,11 @@ export function AppointmentActions(props: {
     setOpen(null)
     setOverlap(false)
   }
+  // Un solo estado `overlap` sirve a dos formularios: se reinicia al abrir cada uno.
+  const openForm = (form: 'reschedule' | 'edit' | 'seller' | 'cancel') => {
+    setOverlap(false)
+    setOpen(form)
+  }
   const reschedule = useSubmit(
     async (fd) => {
       const r = await rescheduleAppointmentAction(props.appointmentId, fd)
@@ -86,18 +91,18 @@ export function AppointmentActions(props: {
   return (
     <div className="mt-4 grid gap-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={secondary} onClick={() => setOpen('reschedule')}>
+        <button type="button" className={secondary} onClick={() => openForm('reschedule')}>
           Reprogramar
         </button>
-        <button type="button" className={secondary} onClick={() => setOpen('edit')}>
+        <button type="button" className={secondary} onClick={() => openForm('edit')}>
           Editar datos
         </button>
         {canManage ? (
-          <button type="button" className={secondary} onClick={() => setOpen('seller')}>
+          <button type="button" className={secondary} onClick={() => openForm('seller')}>
             Cambiar vendedor
           </button>
         ) : null}
-        <button type="button" className={danger} onClick={() => setOpen('cancel')}>
+        <button type="button" className={danger} onClick={() => openForm('cancel')}>
           Cancelar cita
         </button>
       </div>
@@ -134,6 +139,7 @@ export function AppointmentActions(props: {
               name="date"
               required
               defaultValue={props.date}
+              onChange={() => setOverlap(false)}
               className={fieldClass}
             />
           </label>
@@ -144,6 +150,7 @@ export function AppointmentActions(props: {
               name="time"
               required
               defaultValue={props.time}
+              onChange={() => setOverlap(false)}
               className={fieldClass}
             />
           </label>
@@ -156,6 +163,7 @@ export function AppointmentActions(props: {
               max={480}
               step={5}
               defaultValue={props.durationMin}
+              onChange={() => setOverlap(false)}
               className={fieldClass}
             />
           </label>
@@ -234,7 +242,12 @@ export function AppointmentActions(props: {
           <p className="font-semibold">Cambiar vendedor</p>
           <label className="grid gap-1">
             <span>Vendedor</span>
-            <select name="sellerId" defaultValue={props.sellerId} className={fieldClass}>
+            <select
+              name="sellerId"
+              defaultValue={props.sellerId}
+              onChange={() => setOverlap(false)}
+              className={fieldClass}
+            >
               {props.sellers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}

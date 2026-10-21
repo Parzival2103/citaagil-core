@@ -17,7 +17,10 @@ import { AppointmentActions } from './appointment-actions'
 
 export const instant = false
 
-/** Función aparte: el reloj no se lee dentro del render del componente. */
+/**
+ * Se llama durante el render; en un Server Component es aceptable. Va en función aparte
+ * solo para aislar `Date.now()` de la regla de lint react-hooks/purity.
+ */
 function hasStarted(startsAt: Date): boolean {
   return Date.now() >= startsAt.getTime()
 }
