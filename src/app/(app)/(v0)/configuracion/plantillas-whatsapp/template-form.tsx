@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useRef, useState } from 'react'
+import { startTransition, useActionState, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/form-message'
 import {
@@ -20,7 +20,13 @@ export function TemplateForm(props: {
   enabled: boolean
 }) {
   const [state, action, pending] = useActionState(updateMessageTemplateAction, null)
+  // Todo el estado del formulario es controlado y el componente no se remonta al guardar: así
+  // «Guardado» sobrevive y un error de validación no revierte lo que el usuario puso. Se envía con
+  // `onSubmit` y no con `<form action>` porque este último restablece el formulario al terminar y
+  // devolvería el select y la casilla a su valor inicial.
   const [body, setBody] = useState(props.body)
+  const [recipients, setRecipients] = useState(props.recipients)
+  const [enabled, setEnabled] = useState(props.enabled)
   const area = useRef<HTMLTextAreaElement>(null)
   const label = TEMPLATE_LABEL[props.templateKey]
   const headingId = `plantilla-${props.templateKey.replace('.', '-')}`
@@ -38,7 +44,14 @@ export function TemplateForm(props: {
       <h2 id={headingId} className="text-lg font-semibold">
         {label}
       </h2>
-      <form action={action} className="grid gap-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          startTransition(() => action(data))
+        }}
+        className="grid gap-3"
+      >
         <input type="hidden" name="key" value={props.templateKey} />
         <label className="grid gap-1">
           <span>Texto de &quot;{label}&quot;</span>
@@ -76,7 +89,8 @@ export function TemplateForm(props: {
           <span>Destinatarios</span>
           <select
             name="recipients"
-            defaultValue={props.recipients}
+            value={recipients}
+            onChange={(e) => setRecipients(e.target.value as typeof recipients)}
             className="min-h-11 border border-border bg-card px-2.5"
           >
             {(['STAFF', 'CUSTOMER', 'BOTH'] as const).map((r) => (
@@ -87,7 +101,13 @@ export function TemplateForm(props: {
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" name="enabled" defaultChecked={props.enabled} className="size-6" />
+          <input
+            type="checkbox"
+            name="enabled"
+            checked={enabled}
+            onChange={(e) => setEnabled(e.target.checked)}
+            className="size-6"
+          />
           <span>Habilitada</span>
         </label>
         <FormMessage state={state} />

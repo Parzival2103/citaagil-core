@@ -116,17 +116,21 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
   const changed = original === 'BOTH' ? 'CUSTOMER' : 'BOTH'
   try {
     await h1().getByLabel('Texto de "1 hora antes"').fill('Hola {{cliente.rfc}}')
+    await h1().getByLabel('Habilitada').uncheck()
+    await recipients().selectOption(changed)
     await h1().getByRole('button', { name: 'Guardar' }).click()
     await expect(h1().getByRole('alert')).toHaveText('Variable desconocida: {{cliente.rfc}}')
+    // Tras un error de validación se conserva lo que el usuario puso, no lo guardado.
+    await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
+    await expect(recipients()).toHaveValue(changed)
 
     await h1()
       .getByLabel('Texto de "1 hora antes"')
       .fill('Recordatorio: {{cliente.nombre}} en una hora.')
     await expect(h1().getByText('Recordatorio: María Fernanda López en una hora.')).toBeVisible()
-    await h1().getByLabel('Habilitada').uncheck()
-    await recipients().selectOption(changed)
     await h1().getByRole('button', { name: 'Guardar' }).click()
-    // Tras guardar la sección se remonta con lo guardado: el select ya no es el valor local del navegador.
+    // «Guardado» se ve a la vez que los valores guardados.
+    await expect(h1().getByRole('status')).toHaveText('Guardado')
     await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
     await expect(recipients()).toHaveValue(changed)
     await page.reload()
@@ -136,6 +140,7 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     // Editar solo el texto no revierte los destinatarios guardados.
     await h1().getByLabel('Texto de "1 hora antes"').fill('Recordatorio 2: {{cliente.nombre}}.')
     await h1().getByRole('button', { name: 'Guardar' }).click()
+    await expect(h1().getByRole('status')).toHaveText('Guardado')
     await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
       'Recordatorio 2: {{cliente.nombre}}.',
     )
