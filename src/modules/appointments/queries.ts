@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client'
 import { authorize, can, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
@@ -73,13 +74,25 @@ export const appointmentsQueries = {
   async sellerOptions(ctx: Ctx, venueId: string | null) {
     authorize(ctx, 'appointment.manage', venueId ?? undefined)
     if (ctx.venueIds !== 'ALL' && ctx.venueIds.length === 0) throw new ForbiddenError()
-    const venueFilter = venueId
-      ? { venueAssignments: { some: { venueId } } }
-      : ctx.venueIds === 'ALL'
-        ? {}
-        : { venueAssignments: { some: { venueId: { in: ctx.venueIds } } } }
+    // Sin salón y con alcance total no se filtra por salón (un `{}` dentro de `OR` no es "todos").
+    const where: Prisma.UserWhereInput =
+      !venueId && ctx.venueIds === 'ALL'
+        ? { archivedAt: null }
+        : {
+            archivedAt: null,
+            OR: [
+              { role: 'OWNER' },
+              {
+                venueAssignments: {
+                  some: {
+                    venueId: venueId ? venueId : { in: ctx.venueIds === 'ALL' ? [] : ctx.venueIds },
+                  },
+                },
+              },
+            ],
+          }
     const users = await prisma.user.findMany({
-      where: { archivedAt: null, OR: [{ role: 'OWNER' }, venueFilter] },
+      where,
       select: { id: true, name: true, phone: true },
       orderBy: { name: 'asc' },
     })
@@ -90,7 +103,10 @@ export const appointmentsQueries = {
   async actorHasPhone(ctx: Ctx): Promise<boolean> {
     authorize(ctx, 'appointment.write')
     if (ctx.actor.kind !== 'user') throw new ForbiddenError()
-    const me = await prisma.user.findUnique({ where: { id: ctx.actor.id }, select: { phone: true } })
+    const me = await prisma.user.findUnique({
+      where: { id: ctx.actor.id },
+      select: { phone: true },
+    })
     return Boolean(me?.phone)
   },
 
