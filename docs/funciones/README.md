@@ -19,3 +19,5 @@ Las reglas llevan un identificador estable que QA y el manual citan. Un identifi
 | [Clientes](clientes.md)                                       | Disponible (V1, V2)            | Alta, búsqueda, ficha, aviso de teléfono repetido, etapa comercial y archivo                      |
 | [Eventos y cotizaciones](eventos-y-cotizaciones.md)           | Disponible (V1, V2, V3)        | Captura rápida, borrador, líneas de precio, descuento y cambio de vendedor                        |
 | [Calendario y disponibilidad](calendario-y-disponibilidad.md) | Disponible (V1, V2, V3)        | Calendario, apartar, vencimiento, extender, confirmar, reprogramar, cancelar, bloqueo y Realizado |
+| [Pagos y saldo](pagos-y-saldo.md)                             | Disponible (V3)                | Abonos, «Apartar y abonar», anulación, devolución, saldo y sobrepago                              |
+| [Documentos](documentos.md)                                   | Disponible (V4)                | Recibo, contrato, estado de cuenta, folios, PDF y compartir por WhatsApp                          |
