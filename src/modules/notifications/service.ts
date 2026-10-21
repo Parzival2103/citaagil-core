@@ -55,4 +55,18 @@ export const notificationsService = {
       data: { staleAt: now, staleReason: reason },
     })
   },
+
+  cancel(tx: Tx, id: string, reason: string) {
+    return tx.outboundMessage.update({
+      where: { id },
+      data: { status: 'CANCELLED', cancelReason: reason },
+    })
+  },
+
+  fail(tx: Tx, id: string, kind: string, detail: string | null) {
+    return tx.outboundMessage.update({
+      where: { id },
+      data: { status: 'FAILED', lastErrorKind: kind, lastErrorDetail: detail },
+    })
+  },
 }
