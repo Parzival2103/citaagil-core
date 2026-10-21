@@ -1,0 +1,33 @@
+# Documentación de Cita Ágil
+
+Cita Ágil organiza reservas, clientes y pagos de salones, jardines y espacios de eventos en un solo lugar, en lugar de libretas, hojas de cálculo y conversaciones de WhatsApp. Prioriza capturar rápido, ver con claridad cuánto falta por cobrar y confiar en la disponibilidad de las fechas, sobre todo desde el celular.
+
+## ¿Quién eres?
+
+| ¿Quién eres?         | Empieza aquí                   | Luego                                                         |
+| -------------------- | ------------------------------ | ------------------------------------------------------------- |
+| Programador o agente | [Técnica](tecnica/README.md)   | [`AGENTS.md`](../AGENTS.md), [Funciones](funciones/README.md) |
+| Marketing            | [Producto](producto/README.md) | [Glosario](glosario.md)                                       |
+| QA                   | [QA](qa/README.md)             | [Funciones](funciones/README.md)                              |
+| Usuario del producto | [Manual](manual/README.md)     |                                                               |
+
+## Cómo está organizada
+
+Una regla, un lugar legible: el [spec del producto](superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md) es el contrato y manda si hay diferencias. El [catálogo de funciones](funciones/README.md) es el único lugar donde cada regla se explica en lenguaje llano y con su fuente. Las demás carpetas enlazan al catálogo en vez de copiarlo, y solo resumen en una frase cuando la lectura lo necesita.
+
+Cada función del catálogo, del manual y de QA lleva una de tres etiquetas de disponibilidad:
+
+- **Disponible** (desde Vn): ya está en `main` y cerrada; la página describe el comportamiento real.
+- **En construcción** (Vn): tiene alcance o plan aprobado y se está programando; lo escrito puede cambiar.
+- **Planeado** (Vn): solo existe en el spec o en el plan maestro; puede cambiar y no se debe probar ni anunciar como existente.
+
+Si un término no te suena, búscalo en el [glosario](glosario.md).
+
+## Documentos de coordinación
+
+Estos documentos los mantiene el coordinador de cada entrega; no se reorganizan aquí.
+
+- [Spec del producto](superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md): el contrato con decisiones, reglas, permisos y criterios de aceptación.
+- [`status.md`](status.md): estado actual, pendientes, siguiente tarea y registro de cierres.
+- [`decisions.md`](decisions.md): índice de decisiones aprobadas y su motivo.
+- [Plan maestro](superpowers/plans/2026-10-12-cita-agil-master-plan.md): índice de entregas y sus dependencias.

@@ -1,0 +1,15 @@
+# Catálogo de funciones
+
+Esta carpeta es la fuente legible de las reglas del producto: cada página explica, en lenguaje llano y con la fuente citada, qué hace un área de Cita Ágil. Las páginas de producto, manual, QA y técnica enlazan aquí en lugar de repetir las reglas. Si una página discrepa del [spec del producto](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md), manda el spec: se corrige la página o se registra un hallazgo.
+
+Cada página abre con una línea de estado que usa una de tres etiquetas:
+
+- **Disponible** (desde Vn): ya está en `main` y cerrada en `docs/status.md`. Se describe lo que hace el programa hoy.
+- **En construcción** (Vn): tiene alcance o plan aprobado y se está programando. Lo escrito puede cambiar antes de entregarse.
+- **Planeado** (Vn): solo existe en el spec o en el plan maestro. Puede cambiar.
+
+Las reglas llevan un identificador estable que QA y el manual citan. Un identificador no se reutiliza.
+
+## Páginas
+
+Por escribir en las tareas siguientes de la entrega de documentación.
