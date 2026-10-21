@@ -151,12 +151,15 @@ export default async function CitasPage({
         </form>
       ) : null}
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">
-          Sin citas en estos días.{' '}
-          <Link href="/citas/nueva" className="font-semibold underline">
+        <p className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
+          <span>Sin citas en estos días.</span>
+          <Link
+            href="/citas/nueva"
+            className="inline-flex min-h-11 items-center font-semibold underline"
+          >
             Agenda una
           </Link>
-          .
+          <span aria-hidden="true">.</span>
         </p>
       ) : (
         dayList.map((day) => {

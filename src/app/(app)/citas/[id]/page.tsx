@@ -78,11 +78,14 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
         </p>
         <p>Atiende: {appt.seller.name}</p>
         <p className="font-semibold">Estado: {STATUS_LABEL[appt.status]}</p>
-        <p className="text-sm text-muted-foreground">
-          <Link href={`/clientes/${appt.customer.id}`} className="underline">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          <Link
+            href={`/clientes/${appt.customer.id}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
             Ver ficha del cliente
-          </Link>{' '}
-          · {appt.customer.phone}
+          </Link>
+          <span>· {appt.customer.phone}</span>
         </p>
         {appt.interestDate ? (
           <p className="text-sm">Fecha de interés: {formatLongDate(appt.interestDate)}</p>
