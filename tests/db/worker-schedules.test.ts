@@ -13,6 +13,7 @@ describe('worker: crons de V2 (§8.3)', () => {
       expect(crons.get('holds.expire')).toBe('* * * * *')
       expect(crons.get('events.complete')).toBe('0 * * * *')
       expect(crons.get('maintenance.cleanup')).toBe('15 9 * * *')
+      expect(crons.get('reminders.reconcile')).toBe('30 9 * * *')
     } finally {
       await worker.stop()
     }
