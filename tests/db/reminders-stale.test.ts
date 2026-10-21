@@ -21,6 +21,7 @@ import {
   resetAppointments,
   scheduleIn,
   seedCustomer,
+  setNotifications,
   setPhone,
 } from '../helpers/appointments-seed'
 import { adminOf, seedVenue, sellerOf } from '../helpers/scheduling-seed'
@@ -140,6 +141,78 @@ describe('CA-19: avisos ya enviados, cambio de vendedor e inciertos', () => {
     await expect(retryMessage(adminOf(venue.id), (await byKey('appointment.m30')).id, { idempotencyKey: key() })).rejects.toMatchObject({
       code: 'MESSAGE_NOT_RETRYABLE',
     })
+  })
+
+  it('UNCERTAIN con marca y primer intento de hace 24 h o más: no se llama al proveedor y queda para conciliar', async () => {
+    const { byKey } = await setup()
+    const created = await byKey('appointment.created')
+    await prisma.outboundMessage.update({
+      where: { id: created.id },
+      data: {
+        status: 'SENDING',
+        attempts: 2,
+        lastErrorKind: 'UNCERTAIN',
+        firstAttemptAt: new Date(Date.now() - 25 * 3_600_000),
+      },
+    })
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+    expect(fakeCalls()).toHaveLength(0)
+    const after = await row(created.id)
+    expect(after).toMatchObject({ status: 'UNCERTAIN', lastErrorKind: 'UNCERTAIN', attempts: 2 })
+    expect(after.lastErrorDetail).toContain('24 h')
+    // Ya en UNCERTAIN: un segundo trabajo tampoco hace nada.
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+    expect(fakeCalls()).toHaveLength(0)
+  })
+
+  it('retryMessage de un UNCERTAIN dentro de 24 h: misma clave, conserva la marca, PENDING, encola y audita', async () => {
+    const { venue, byKey } = await setup()
+    const created = await byKey('appointment.created')
+    await prisma.outboundMessage.update({
+      where: { id: created.id },
+      data: {
+        status: 'UNCERTAIN',
+        attempts: 5,
+        lastErrorKind: 'UNCERTAIN',
+        firstAttemptAt: new Date(Date.now() - 2 * 3_600_000),
+      },
+    })
+    const before = await jobsOf('reminders.send', created.dedupeKey)
+    await retryMessage(adminOf(venue.id), created.id, { idempotencyKey: key() })
+    const after = await row(created.id)
+    expect(after).toMatchObject({ status: 'PENDING', lastErrorKind: 'UNCERTAIN' })
+    expect(after.providerIdempotencyKey).toBe(created.providerIdempotencyKey)
+    expect(await jobsOf('reminders.send', created.dedupeKey)).toBe(before + 1)
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entity: 'OutboundMessage', entityId: created.id } })
+    expect(log.action).toBe('message.retry')
+  })
+
+  it('retryMessage de un UNCERTAIN de más de 24 h → MESSAGE_NOT_RETRYABLE', async () => {
+    const { venue, byKey } = await setup()
+    const created = await byKey('appointment.created')
+    await prisma.outboundMessage.update({
+      where: { id: created.id },
+      data: {
+        status: 'UNCERTAIN',
+        lastErrorKind: 'UNCERTAIN',
+        firstAttemptAt: new Date(Date.now() - 25 * 3_600_000),
+      },
+    })
+    await expect(retryMessage(adminOf(venue.id), created.id, { idempotencyKey: key() })).rejects.toMatchObject({
+      code: 'MESSAGE_NOT_RETRYABLE',
+    })
+    expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN' })
+  })
+
+  it('retryMessage con el módulo de notificaciones apagado → FORBIDDEN', async () => {
+    const { venue, byKey } = await setup()
+    const h1 = await byKey('appointment.h1')
+    await prisma.outboundMessage.update({ where: { id: h1.id }, data: { status: 'FAILED', attempts: 5 } })
+    await setNotifications(false)
+    await expect(retryMessage(adminOf(venue.id), h1.id, { idempotencyKey: key() })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await row(h1.id)).toMatchObject({ status: 'FAILED' })
   })
 
   it('reminders.status: sent → SENT; failed → FAILED_PROVIDER; queued → reintenta', async () => {

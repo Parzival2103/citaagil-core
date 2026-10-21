@@ -99,6 +99,22 @@ export async function sendReminder(
         interestDate: appt.interestDate,
       }),
     )
+    // §8.1: Lebytek guarda la Idempotency-Key 24 h. Pasado ese plazo desde el primer intento, un
+    // aviso con marca incierta no se reenvía solo (ni con la misma clave): queda para conciliar.
+    if (
+      msg.lastErrorKind === 'UNCERTAIN' &&
+      msg.firstAttemptAt &&
+      now.getTime() - msg.firstAttemptAt.getTime() >= DAY_MS
+    ) {
+      await tx.outboundMessage.updateMany({
+        where: { id: msg.id, status: { in: ['PENDING', 'SENDING'] } },
+        data: {
+          status: 'UNCERTAIN',
+          lastErrorDetail: 'Pasaron 24 h desde el primer intento: concilia manualmente',
+        },
+      })
+      return 'skipped'
+    }
     const firstAttemptAt = msg.firstAttemptAt ?? now
     const claimed = await tx.outboundMessage.updateMany({
       where: {
