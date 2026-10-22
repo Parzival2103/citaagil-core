@@ -1,6 +1,6 @@
 # Catálogo de funciones
 
-Esta carpeta es la fuente legible de las reglas del producto: cada página explica, en lenguaje llano y con la fuente citada, qué hace un área de Cita Ágil. Las páginas de producto, manual, QA y técnica enlazan aquí en lugar de repetir las reglas. Si una página discrepa del [spec del producto](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md), manda el spec: se corrige la página o se registra un hallazgo.
+Esta carpeta es la fuente legible de las reglas del producto: cada página explica, en lenguaje llano y con la fuente citada, qué hace un área de Cita Ágil. Las páginas de producto, manual, QA y técnica enlazan aquí en lugar de repetir las reglas. Si una página discrepa del [spec del producto](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md), la página describe el código, marca la regla como «difiere del spec» y se registra un hallazgo; el spec solo cambia con aprobación del usuario.
 
 Cada página abre con una línea de estado que usa una de tres etiquetas:
 

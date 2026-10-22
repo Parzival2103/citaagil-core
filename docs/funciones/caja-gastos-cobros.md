@@ -19,7 +19,7 @@ Todo lo de esta tabla es Planeado (V6) y puede cambiar.
 | Registrar y anular un gasto de un evento o de un salón            | Sí                 | Sí, en sus salones                            | No                 |
 | Registrar y anular un gasto general (sin salón)                   | Sí                 | No                                            | No                 |
 | Ver los movimientos de caja y el reporte diario                   | Sí, todos          | Sí, en sus salones                            | Por definir (H-36) |
-| Adjuntar el comprobante al registrar una transferencia o depósito | Sí                 | Sí, en sus salones                            | Sí, en sus salones |
+| Adjuntar el comprobante al registrar una transferencia o depósito | Sí                 | Sí, en sus salones                            | Por definir (H-36) |
 | Aceptar, Rechazar o Saltar un comprobante                         | Por definir (H-36) | Sí, en sus salones (D-27: «un administrador») | No                 |
 | Cerrar la caja (apertura, arqueo, bloqueo de periodos)            | No existe en v1    | No existe en v1                               | No existe en v1    |
 
@@ -54,7 +54,7 @@ stateDiagram-v2
 
 - **CAJ-RN-01** Planeado (V6). Cada pago es un solo movimiento de caja. Registrar un abono (por ejemplo, un anticipo) nunca crea un segundo ingreso: la caja es una vista de los abonos, las anulaciones, las devoluciones y los gastos ya registrados, no una tabla aparte donde se vuelva a anotar el dinero. Puede cambiar. Fuente: spec §8.5, CA-13.
 - **CAJ-RN-02** Planeado (V6). Cada movimiento se fecha por su propia fecha efectiva y lleva signo: el abono suma, su anulación resta, la devolución resta, la anulación de una devolución suma, el gasto resta, la anulación de un gasto suma y el pago de una comisión resta. Puede cambiar. Fuente: spec §8.5, CA-8. Ver COM-RN-13.
-- **CAJ-RN-03** Planeado (V6). Corregir no reescribe el pasado. Si un abono de octubre se anula en noviembre, el flujo de octubre queda igual y el de noviembre muestra el movimiento contrario. Un abono registrado tarde con fecha de un día anterior conserva la fecha en que se capturó, y esa diferencia se ve en el detalle y en el CSV. Puede cambiar. Fuente: spec §8.5, CA-18. Ver PAG-RN-08.
+- **CAJ-RN-03** Planeado (V6). Corregir no reescribe el pasado. Si un abono de octubre se anula en noviembre, el flujo de octubre queda igual y el de noviembre muestra el movimiento contrario. Un abono registrado tarde con fecha de un día anterior cuenta en esa fecha efectiva y conserva aparte su fecha de captura; la diferencia se ve en el detalle y en el CSV. Puede cambiar. Fuente: spec §8.5, CA-18. Ver PAG-RN-08.
 - **CAJ-RN-04** Planeado (V6). Los gastos se registran de un evento, de un salón o generales. El Propietario registra y anula todos; el Administrador, solo los de sus salones. Un gasto general (sin salón) es solo del Propietario, igual que cualquier operación global de caja. Puede cambiar. Fuente: spec §4.2, §4.3.
 - **CAJ-RN-05** Planeado (V6). Un gasto no se edita ni se borra: se anula, y la anulación queda como un movimiento nuevo con su propia fecha. Repetir el mismo envío del formulario no duplica el gasto ni su anulación. Puede cambiar. Fuente: spec §2.1, §5.2 (I-03), §5.5, D-12.
 - **CAJ-RN-06** Planeado (V6). El reporte diario muestra lo cobrado y lo gastado del día separado por método (efectivo, transferencia y otro), para el periodo y los salones que la persona puede ver. Puede cambiar. Fuente: spec §2.1, §8.5, D-18, CA-18.
