@@ -37,7 +37,7 @@ No se repiten aquí. Las tareas de corregir, cancelar y administrar la disponibi
 
 ## Configurar
 
-Solo tú ves estas pantallas. Si un administrador o un vendedor abre la dirección de una de ellas, ve «No tienes permiso para ver esto» ([regla CFG-RN-01](../funciones/configuracion.md#reglas)).
+Solo tú ves estas pantallas. Si un administrador o un vendedor abre por dirección «Empresa», «Salones» o «Equipo», ve «No tienes permiso para ver esto»; si abre «Apariencia», ve una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)).
 
 ### Guardar los datos de la empresa
 
@@ -46,7 +46,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre la direcci�
 
 1. Entra a Inicio y toca «Empresa» en el menú.
 2. Llena «Nombre comercial», «Razón social», «Teléfono», «Correo» y «Dirección».
-3. Revisa la «Zona horaria». Escríbela como el nombre de la zona, por ejemplo America/Mexico_City. Debajo dice «Se fija al crear la primera reserva.».
+3. Revisa la «Zona horaria». Viene de fábrica en America/Tijuana. Si tu salón está en otra zona, cámbiala **antes de apartar o bloquear la primera fecha**; escríbela como el nombre de la zona, por ejemplo America/Mexico_City. Debajo dice «Se fija al crear la primera reserva.»: después de esa primera fecha ya no se puede cambiar.
 4. Toca «Guardar».
 
 **Al terminar ves:** «Guardado». El nombre comercial se ve en el menú y en los documentos.
@@ -81,7 +81,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre la direcci�
 5. En «Montaje (min antes)» y «Limpieza (min después)» escribe los minutos que el salón necesita antes y después del evento. Se suman a la ocupación: dos reservas no pueden traslaparse ni por esos minutos.
 6. Toca «Crear salón».
 
-**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Para que alguien lo use, asígnaselo en «Equipo»: tú ves todos los salones sin asignarte ninguno.
+**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos. Para el equipo, un salón nuevo solo se puede asignar a usuarios que des de alta después; hoy no se puede asignar a usuarios que ya existen (hallazgo H-16).
 **Si algo sale mal:** «El montaje no puede ser negativo.» y mensajes parecidos te dicen qué número corregir ([regla CFG-RN-05](../funciones/configuracion.md#reglas)). ⚠ La pantalla dice «Los turnos se configuran al editar el salón (V1).», pero no existe edición de salones ni la opción de turnos (hallazgo H-15). Un salón ya creado no se edita: si un dato quedó mal, archívalo y crea otro con otro nombre.
 
 ### Archivar un salón
@@ -169,7 +169,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre la direcci�
 - «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
 - «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
-- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Salones a tu alcance: ninguno todavía».
+- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Salones a tu alcance: ninguno todavía». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
 - ⚠ Una vez creado, **no se puede cambiar el rol ni los salones de un usuario, ni archivarlo** desde la pantalla (hallazgo H-16). Si te equivocas, crea otro usuario con otro correo. ⚠ Tampoco hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43).
 
 ### Ayudar a alguien que olvidó su contraseña

@@ -36,7 +36,7 @@ Lo que cambia para ti respecto al vendedor:
 - En «Armar el precio» ves también «Importe libre» y «Descuento», y no tienes tope de descuento. Se explican abajo en «Cotizar con importe libre o con descuento».
 - Al apartar, la casilla «Registrar abono ahora» también aparece en «Re-apartar» y en «Extender apartado».
 - En «Registrar un abono» ves el campo «Fecha efectiva».
-- No te aparece el aviso «Sin acciones de reserva en este estado.» en un apartado o un confirmado, porque tienes las acciones de las tareas siguientes.
+- No te aparece el aviso «Sin acciones de reserva en este estado.» en un apartado o un confirmado, porque tienes las acciones de las tareas siguientes. Sí lo ves en un evento Realizado o Cancelado, donde ya no queda ninguna acción.
 
 ## Corregir y cancelar
 
@@ -119,7 +119,7 @@ Lo que cambia para ti respecto al vendedor:
 3. Si vas a cobrar un cargo, escríbelo en «Cargo por cancelación (opcional)». Debajo ves el máximo permitido, que es lo contratado. Vacío significa sin cargo.
 4. Toca «Cancelar evento».
 
-**Al terminar ves:** la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver dinero de un abono». No hay penalizaciones automáticas.
+**Al terminar ves:** la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
 **Si algo sale mal:** «El cargo no puede exceder lo contratado (…)» significa que el cargo es mayor al total contratado ([regla CAL-RN-17](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cambiar el vendedor de una reserva
@@ -142,7 +142,7 @@ Lo que cambia para ti respecto al vendedor:
 
 1. Abre el evento y toca «Precio».
 2. En «Tipo de línea» elige «Importe libre» o «Descuento».
-3. Con «Importe libre», escribe la «Descripción», el «Importe unitario» y la «Cantidad».
+3. Con «Importe libre», escribe la «Cantidad», la «Descripción» y el «Importe unitario», en ese orden.
 4. Con «Descuento», escribe la «Descripción» (el motivo, es obligatoria) y el «Importe (negativo)», por ejemplo `-500.00`.
 5. Toca «Agregar línea».
 
@@ -172,9 +172,10 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. En «Registrar abono» llena «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», como en el [manual del vendedor](vendedor.md#registrar-un-abono).
-3. En «Fecha efectiva», elige el día en que se recibió el dinero. Si la dejas vacía, es hoy.
-4. Toca «Registrar abono».
+2. En «Registrar abono» escribe el «Importe» y elige el «Método», como en el [manual del vendedor](vendedor.md#registrar-un-abono).
+3. En «Fecha efectiva» (está entre «Método» y «Referencia (opcional)»), elige el día en que se recibió el dinero. Si la dejas vacía, es hoy.
+4. Si quieres, llena la «Referencia (opcional)» y la «Nota (opcional)».
+5. Toca «Registrar abono».
 
 **Al terminar ves:** el abono con la fecha que elegiste y, debajo, «Registrado el …» con el día en que lo capturaste.
 **Si algo sale mal:** «La fecha efectiva no puede ser futura» significa que elegiste un día posterior a hoy ([regla PAG-RN-08](../funciones/pagos-y-saldo.md#reglas)).
@@ -242,7 +243,7 @@ Lo que cambia para ti respecto al vendedor:
 2. Elige una de estas tres salidas:
    - Si el cliente va a continuar, usa «Extender apartado» (con «Registrar abono ahora» si deja otro abono). Ver «Extender un apartado».
    - Si decides asegurar la fecha, usa «Confirmar sin anticipo».
-   - Si el cliente ya no va a continuar, usa «Cancelar evento» y luego «Devolver dinero de un abono».
+   - Si el cliente ya no va a continuar, usa «Cancelar evento» y luego «Devolver de este abono» en cada abono que haya que regresar (ver «Devolver dinero de un abono»).
 
 **Al terminar ves:** el aviso desaparece cuando el evento deja de estar en ese caso.
 **Si algo sale mal:** si intentas registrar un abono suelto en un apartado vencido, ves «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas) y [regla CAL-RN-11](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ Este aviso solo se ve al abrir el evento: no hay lista de pendientes en Inicio ni aviso al vendedor (hallazgo H-23). Si todos los abonos se anulan o se devuelven, el apartado vuelve a vencer solo (hallazgo H-22).

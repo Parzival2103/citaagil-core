@@ -75,7 +75,7 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
 1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene eventos, toca «Nueva reserva» en la hoja del día.
-   También puedes hacerlo desde la ficha de un cliente que ya existe: en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón», y salta al paso 6.
+   Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
 3. Escribe el «Teléfono» (10 dígitos seguidos).
 4. Revisa la «Fecha de interés» y, si tienes más de un salón, elige el «Salón».
@@ -101,7 +101,7 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 4. Cambia de pestaña con «Datos», «Precio», «Pagos», «Documentos» e «Historial». La pestaña «Documentos» solo existe si ese módulo está encendido.
 
 **Al terminar ves:** la cabecera y la pestaña «Datos».
-**Si algo sale mal:** si te mandan la dirección de un evento de un salón que no tienes asignado, la página responde como si no existiera y no muestra nada del evento ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). Pídele al administrador que revise el salón del evento.
+**Si algo sale mal:** si te mandan la dirección de un evento de un salón que no tienes asignado, la página responde como si no existiera y no muestra nada del evento ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). Si necesitas ver ese evento, pide el cambio al propietario o a la persona responsable del sistema.
 
 ### Guardar asistentes y notas
 
@@ -129,9 +129,9 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 **Al terminar ves:** la línea con su importe y «Contratado:» con el total. La primera línea con importe mayor a cero pasa el evento de Borrador a Cotizado. Quitar una línea no la borra: queda anulada en el historial.
 **Si algo sale mal:**
 
-- «El catálogo aún no tiene precios.» significa que nadie ha cargado paquetes ni servicios todavía. Sin ellos no puedes cotizar; avisa al propietario ([regla EVT-RN-08](../funciones/eventos-y-cotizaciones.md#reglas), hallazgo H-12).
+- «El catálogo aún no tiene precios.» significa que nadie ha cargado paquetes ni servicios todavía. Sin ellos no puedes cotizar; avisa a la persona responsable del sistema, porque ni el propietario tiene hoy una pantalla para cargarlos ([regla EVT-RN-08](../funciones/eventos-y-cotizaciones.md#reglas), hallazgo H-12).
 - «El descuento excede el máximo permitido para tu rol» aparece si eliges «Descuento»: hoy tu rol no puede dar descuentos. Pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
-- Las opciones «Importe libre» no las ves: son del administrador.
+- Al agregar una línea no ves la opción «Importe libre»: esa opción es solo del administrador y del propietario.
 - «Solo un administrador puede quitar una línea de importe libre» y «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» significan que esa línea la quita un administrador ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Con el evento confirmado, solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «El evento ya no admite cambios de precio en este estado» significa que el evento está Realizado, Cancelado o Vencido ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
@@ -174,10 +174,11 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 3. Marca la casilla «Registrar abono ahora». Aparece el cuadro «Abono».
 4. Escribe el «Importe» (por ejemplo `4500`; puedes usar hasta dos decimales).
 5. Elige el «Método»: Efectivo, Transferencia u Otro.
-6. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)». La fecha del abono es la de hoy: la pantalla dice «Fecha efectiva: hoy.».
-7. Toca «Apartar y abonar».
+6. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
+7. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)».
+8. Toca «Apartar y abonar».
 
-**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado), con el abono en la pestaña «Pagos» y su recibo. Si el abono falla, tampoco queda apartada la fecha.
+**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado), con el abono en la pestaña «Pagos» y, si el módulo Documentos está encendido, su recibo. Si el abono falla, tampoco queda apartada la fecha.
 **Si algo sale mal:** los mensajes del importe son los mismos que en «Registrar un abono». Si el apartado falla por choque de fechas, ver «Apartar una fecha» ([regla CAL-RN-14](../funciones/calendario-y-disponibilidad.md#reglas) y [regla PAG-RN-03](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Volver a apartar un apartado vencido
@@ -201,11 +202,12 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 1. Abre el evento y toca la pestaña «Pagos».
 2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
 3. Elige el «Método»: Efectivo, Transferencia u Otro.
-4. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)». La pantalla dice «Fecha efectiva: hoy.».
-5. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.».
-6. Toca «Registrar abono».
+4. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
+5. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)».
+6. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.».
+7. Toca «Registrar abono».
 
-**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado.
+**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, si el módulo Documentos está encendido, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado.
 **Si algo sale mal:**
 
 - «Escribe el importe», «Importe inválido», «Máximo 2 decimales», «El importe no puede ser negativo» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
@@ -243,8 +245,10 @@ No ves los botones de estas acciones, porque las hace un administrador o el prop
 - archivar un cliente;
 - escribir una línea de «Importe libre» o quitar líneas cuando ya hay abonos.
 
-**Al terminar ves:** en la sección «Reserva» de un evento Apartado o Confirmado, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
-**Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pídele al propietario que te lo asigne ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
+Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Salones» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)).
+
+**Al terminar ves:** en la sección «Reserva» de un evento, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pasa en un evento Apartado o Confirmado y también en uno Realizado o Cancelado, donde ya no queda nada por hacer. Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
+**Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pide el cambio al propietario o a la persona responsable del sistema, porque hoy los salones de un usuario ya creado no se cambian desde ninguna pantalla (hallazgo H-16) ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
 
 ## Documentos
 
