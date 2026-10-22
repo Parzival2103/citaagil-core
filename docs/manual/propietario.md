@@ -1,12 +1,12 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V4); onboarding: Planeado (V8); citas y mensajes: Disponible (V5); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario y evento
+> Estado: Disponible (V0–V5); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
 
-Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia y el equipo. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
+Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
-Para llegar a Configuración, abre **Inicio**: ahí el menú trae «Empresa», «Apariencia», «Salones» y «Equipo». Desde Calendario, Clientes o un evento el menú no los muestra (⚠ hallazgo H-42).
+Para llegar a Configuración, abre **Inicio** (menú con «Empresa», «Apariencia», «Salones», «Equipo» y «Plantillas WhatsApp») o **Más → Configuración**. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42).
 
 ## Lo que haces igual que el administrador
 
@@ -34,6 +34,10 @@ No se repiten aquí. Las tareas de corregir, cancelar y administrar la disponibi
 | Emitir una nueva versión del contrato                  | [administrador.md](administrador.md#emitir-una-nueva-versión-del-contrato)                  |
 | Bloquear una fecha                                     | [administrador.md](administrador.md#bloquear-una-fecha)                                     |
 | Quitar un bloqueo                                      | [administrador.md](administrador.md#quitar-un-bloqueo)                                      |
+| Agendar una cita                                       | [administrador.md](administrador.md#agendar-una-cita)                                       |
+| Reprogramar, editar o cancelar una cita                | [administrador.md](administrador.md#reprogramar-editar-o-cancelar-una-cita)                 |
+| Cerrar una cita                                        | [administrador.md](administrador.md#cerrar-una-cita)                                        |
+| Ver y conciliar avisos de WhatsApp                     | [administrador.md](administrador.md#ver-y-conciliar-avisos-de-whatsapp)                     |
 
 ## Configurar
 
@@ -134,8 +138,8 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 2. Marca o desmarca «Comisiones», «Gastos», «Notificaciones» y «Documentos». Los cuatro vienen encendidos.
 3. Toca «Guardar».
 
-**Al terminar ves:** «Guardado». Con «Documentos» apagado, el evento oculta la pestaña «Documentos» y los recibos de «Pagos», y no se pueden descargar PDF (dice «Módulo apagado»); los recibos y contratos se siguen emitiendo y se guardan. Al volver a encenderlo, todo reaparece.
-**Si algo sale mal:** apagar «Comisiones», «Gastos» o «Notificaciones» no cambia nada visible hoy, porque esas pantallas aún no existen; el interruptor queda guardado ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
+**Al terminar ves:** «Guardado». Con «Documentos» apagado, el evento oculta la pestaña «Documentos» y los recibos de «Pagos», y no se pueden descargar PDF (dice «Módulo apagado»); los recibos y contratos se siguen emitiendo y se guardan. Al volver a encenderlo, todo reaparece. Con «Notificaciones» apagado, desaparecen «Mensajes» y «Plantillas WhatsApp», las citas nuevas no generan avisos y los avisos pendientes que despiertan se cancelan; la pantalla «Citas» sigue igual.
+**Si algo sale mal:** apagar «Comisiones» o «Gastos» no cambia nada visible hoy, porque esas pantallas aún no existen; el interruptor queda guardado ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
 
 ## Equipo
 
@@ -171,6 +175,32 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
 - Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Salones a tu alcance: ninguno todavía». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
 - ⚠ Una vez creado, **no se puede cambiar el rol ni los salones de un usuario, ni archivarlo** desde la pantalla (hallazgo H-16). Si te equivocas, crea otro usuario con otro correo. ⚠ Tampoco hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43).
+
+### Guardar el teléfono de un usuario
+
+**Para qué:** que el vendedor reciba los avisos de citas por WhatsApp.
+**Quién:** Propietario.
+
+1. En «Equipo», busca a la persona en la lista.
+2. En «Teléfono de …» escribe 10 dígitos seguidos (por ejemplo `5500000001`) o déjalo vacío para quitarlo.
+3. Toca «Guardar teléfono».
+
+**Al terminar ves:** el teléfono guardado. Si quedó vacío, debajo dice «Sin teléfono: no recibirá avisos de citas por WhatsApp.».
+**Si algo sale mal:** al agendar una cita para un vendedor sin teléfono, la pantalla de «Nueva cita» avisa «No recibirá avisos por WhatsApp: el vendedor no tiene teléfono registrado.» y la cita se crea igual ([regla MSG-RN-10](../funciones/mensajes-whatsapp.md#reglas) y [regla CIT-RN-18](../funciones/citas.md#reglas)).
+
+### Editar las plantillas de WhatsApp
+
+**Para qué:** cambiar el texto, los destinatarios o apagar un aviso de cita.
+**Quién:** Propietario. Hace falta tener «Notificaciones» encendido en Apariencia.
+
+1. En Inicio, toca «Plantillas WhatsApp» (o abre Más → Configuración y vuelve a Inicio si hace falta).
+2. En cada plantilla («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio», «Reprogramación») edita el «Texto de "…"».
+3. Elige «Destinatarios»: Vendedor, Cliente o Ambos.
+4. Marca o desmarca «Habilitada».
+5. Toca «Guardar».
+
+**Al terminar ves:** «Guardado» (o el estado del formulario). La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
+**Si algo sale mal:** con Notificaciones apagado ves «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
 
 ### Ayudar a alguien que olvidó su contraseña
 
@@ -214,8 +244,6 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas de toda la empresa, y editar el teléfono de cada usuario en «Equipo»: `Disponible (V5)` ([Citas](../funciones/citas.md), [Acceso y equipo](../funciones/acceso-y-equipo.md)).
-- Pantalla Mensajes, plantillas de WhatsApp que tú editas y avisos a clientes: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Gastos, caja, reporte diario y revisión de comprobantes: `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes, reportes y exportación a archivo CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).

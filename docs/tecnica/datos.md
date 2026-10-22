@@ -2,11 +2,11 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-21 contra `45a6282`.
+Revisado: 2026-10-22 contra `974add8` (tras merge de V5).
 
 ## Diagrama
 
-Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`) se declaran sueltas.
+Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`) se declaran sueltas.
 
 ```mermaid
 erDiagram
@@ -16,8 +16,13 @@ erDiagram
     Venue ||--o{ UserVenueAssignment : "asigna"
     Venue ||--o{ Occupancy : "ocupa"
     Venue ||--o{ Event : "en"
+    Venue ||--o{ Appointment : "opcional"
     Customer ||--o{ Event : "contrata"
+    Customer ||--o{ Appointment : "cita"
     User ||--o{ Event : "vendedor"
+    User ||--o{ Appointment : "vendedor"
+    User ||--o{ Appointment : "crea"
+    Appointment ||--o{ OutboundMessage : "avisos"
     Event ||--o| Occupancy : "ocupa, a lo mas una"
     Event ||--o{ EventLine : "desglose"
     Event ||--o{ Payment : "cobros"
@@ -44,6 +49,8 @@ erDiagram
     IdempotencyRecord
     AuditLog
     WorkerHeartbeat
+    MessageTemplate
+    FakeWhatsAppMessage
 ```
 
 ## Entidades
@@ -83,6 +90,13 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`DocumentTemplate`**: plantilla de contrato, recibo o estado de cuenta, con versión y versión de diseño. Una activa por tipo.
 - **`IssuedDocument`**: documento emitido. Congela una foto de datos (`dataSnapshot`), la plantilla y su versión y un folio único; solo cambia su estado técnico de generación del PDF (`PENDING`, `READY`, `FAILED`, `MISSING`). Una versión nueva de contrato apunta al anterior con `supersedesId`.
 
+### Citas y mensajes (V5)
+
+- **`Appointment`**: cita comercial (visita o llamada). Guarda cliente, vendedor, salón opcional, instante de inicio, duración, estado (`SCHEDULED`, `DONE`, `NO_SHOW`, `CANCELLED`), versión de agenda (`scheduleVersion`), zona horaria congelada y motivos de encimado o cancelación. No ocupa el salón: no hay fila en `occupancies`. Tabla `appointments`.
+- **`MessageTemplate`**: una de las cinco plantillas fijas de WhatsApp (`key` único: al registrar, 1 h antes, 30 min antes, al inicio, reprogramación), con texto, destinatarios (`STAFF`, `CUSTOMER`, `BOTH`) y si está habilitada. Tabla `message_templates`.
+- **`OutboundMessage`**: aviso de salida ligado a una cita y a una plantilla. Guarda destinatario (rol), hora programada, clave de deduplicación, estado del envío, clave de idempotencia del proveedor, teléfono y cuerpo renderizados, intentos y motivos de cancelación o error. Tabla `outbound_messages`.
+- **`FakeWhatsAppMessage`**: registro del proveedor simulado en desarrollo y pruebas (idempotencia, destinatario, cuerpo e id de proveedor). Tabla `fake_whatsapp_messages`. No se usa con Lebytek real.
+
 ### Transversales
 
 - **`IdempotencyRecord`**: claves de idempotencia con el hash de la petición y la respuesta guardada. Se conservan 30 días.
@@ -106,4 +120,4 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Fechas locales del evento (`eventDate`, `startLocal`, `endLocal`) son texto; los instantes (`paidAt`, `Occupancy.period`, `recordedAt`) se guardan en UTC. Ver [arquitectura](arquitectura.md#tiempo).
 - Una migración por tarea, solo hacia adelante; no se editan las ya aplicadas ([AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea)).
 - Los datos del módulo de trabajos viven en el esquema `pgboss` de la misma base, creado por pg-boss; no está en `schema.prisma`. Ver [trabajos](trabajos.md).
-- Entidades que el spec prevé y todavía no existen: citas, mensajes salientes y plantillas de mensaje (En construcción, V5), pagos de comisión, gastos y anulaciones de gastos (Planeado).
+- Entidades que el spec prevé y todavía no existen: pagos de comisión, gastos y anulaciones de gastos (Planeado). `Appointment`, `MessageTemplate`, `OutboundMessage` y `FakeWhatsAppMessage` están en el esquema desde la migración `20261021010147_v5_appointments_messages`.

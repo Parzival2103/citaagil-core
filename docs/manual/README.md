@@ -43,26 +43,29 @@ Hay tres roles: Propietario, Administrador y Vendedor. El rol decide **qué** pu
 
 En la computadora el menú está a la izquierda; en el celular, abajo. Cambia un poco según la pantalla donde estés:
 
-| Pantalla                                                               | Qué opciones trae el menú                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inicio y Configuración                                                 | Inicio, Calendario y Clientes para todos los roles. Solo el propietario ve además Empresa, Apariencia, Salones y Equipo. «Salir» está al final del menú. En el celular, arriba se ve el nombre de la empresa.                                                                                                                                                                                                                               |
-| Calendario, Clientes, la ficha de un cliente y el detalle de un evento | Inicio, Calendario y Clientes. Además, **Cobros (próximamente)** y **Más (próximamente)**, deshabilitados: en el celular se anuncian como «(pronto)». En el celular, arriba se ve el nombre de la empresa; en la computadora, el nombre de la empresa y tu nombre aparecen en la parte alta del menú lateral. En la barra de arriba, si tienes más de un salón, hay un selector «Salón» con la opción «Todos», y a la derecha está «Salir». |
+| Pantalla                                                                                       | Qué opciones trae el menú                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Inicio y Configuración                                                                         | Inicio, Calendario y Clientes para todos los roles. Solo el propietario ve además Empresa, Apariencia, Salones, Equipo y, con Notificaciones encendido, Plantillas WhatsApp. «Salir» está al final del menú. En el celular, arriba se ve el nombre de la empresa.                                                                                                                                                                                                                                                                          |
+| Calendario, Clientes, Citas, Mensajes, la ficha de un cliente y el detalle de un evento o cita | Inicio, Calendario, Clientes y **Más** (abre Citas; Mensajes si Notificaciones está encendido y tu rol lo permite; Configuración solo para el propietario). **Cobros (próximamente)** sigue deshabilitado: en el celular se anuncia como «(pronto)». En el celular, arriba se ve el nombre de la empresa; en la computadora, el nombre de la empresa y tu nombre aparecen en la parte alta del menú lateral. En la barra de arriba, si tienes más de un salón, hay un selector «Salón» con la opción «Todos», y a la derecha está «Salir». |
 
-⚠ Desde Calendario, Clientes o un evento el menú no trae los enlaces de Configuración: el propietario vuelve a **Inicio** para encontrarlos (hallazgo H-42).
+⚠ Desde Calendario, Clientes o un evento el menú lateral de Configuración (Empresa, Apariencia, …) no aparece: el propietario llega por **Inicio** o por **Más → Configuración** (hallazgo H-42; la parte de «Más apagado» ya no aplica).
 
-«Cobros» y «Más» se ven apagados porque esas pantallas llegan en entregas futuras (ver «Próximamente» en la página de tu rol). Tocarlos no hace nada.
+«Cobros» se ve apagado porque llega en una entrega futura (ver «Próximamente» en la página de tu rol).
 
 ### Qué puede hacer cada rol
 
-| Quiero…                                                                       | Vendedor | Administrador      | Propietario |
-| ----------------------------------------------------------------------------- | -------- | ------------------ | ----------- |
-| Buscar y dar de alta clientes, guardar reservas en borrador, cotizar, apartar | Sí       | Sí, en sus salones | Sí          |
-| Registrar un abono con la fecha de hoy                                        | Sí       | Sí, en sus salones | Sí          |
-| Registrar un abono con fecha anterior, anular abonos, devolver dinero         | No       | Sí, en sus salones | Sí          |
-| Extender, confirmar sin anticipo, reprogramar, cancelar, marcar realizado     | No       | Sí, en sus salones | Sí          |
-| Bloquear fechas en el calendario                                              | No       | Sí, en sus salones | Sí          |
-| Archivar un cliente                                                           | No       | Sí                 | Sí          |
-| Cambiar el vendedor de una reserva                                            | No       | Sí, en sus salones | Sí          |
-| Configurar la empresa, los salones, la apariencia y el equipo                 | No       | No                 | Sí          |
+| Quiero…                                                                       | Vendedor           | Administrador      | Propietario |
+| ----------------------------------------------------------------------------- | ------------------ | ------------------ | ----------- |
+| Buscar y dar de alta clientes, guardar reservas en borrador, cotizar, apartar | Sí                 | Sí, en sus salones | Sí          |
+| Registrar un abono con la fecha de hoy                                        | Sí                 | Sí, en sus salones | Sí          |
+| Registrar un abono con fecha anterior, anular abonos, devolver dinero         | No                 | Sí, en sus salones | Sí          |
+| Extender, confirmar sin anticipo, reprogramar, cancelar, marcar realizado     | No                 | Sí, en sus salones | Sí          |
+| Bloquear fechas en el calendario                                              | No                 | Sí, en sus salones | Sí          |
+| Archivar un cliente                                                           | No                 | Sí                 | Sí          |
+| Cambiar el vendedor de una reserva                                            | No                 | Sí, en sus salones | Sí          |
+| Agendar y cerrar citas (visita o llamada)                                     | Sí, solo las suyas | Sí, en sus salones | Sí          |
+| Ver Mensajes y reintentar o conciliar avisos de WhatsApp                      | No                 | Sí, en sus salones | Sí          |
+| Editar plantillas de WhatsApp y el teléfono de cada usuario                   | No                 | No                 | Sí          |
+| Configurar la empresa, los salones, la apariencia y el equipo                 | No                 | No                 | Sí          |
 
 Cuando algo no te toca, el botón simplemente no aparece o la pantalla te dice a quién pedírselo; cada página de rol explica esos avisos. La tabla completa, acción por acción, está en la [matriz de permisos](../qa/permisos.md).

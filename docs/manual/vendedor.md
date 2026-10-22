@@ -1,8 +1,8 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V4); citas y avisos: Disponible (V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
+> Estado: Disponible (V0–V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
 
-Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha y recibe sus abonos. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
+Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
 Los ejemplos usan datos inventados: el cliente «Ana Ejemplo», el teléfono `5500000000` y el «Salón Jardín Demo». Cambia esos datos por los reales.
 
@@ -145,6 +145,47 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 
 **Al terminar ves:** una lista ordenada con fecha, hecho (por ejemplo «Creado como borrador», «Línea agregada», «Abono registrado»), quién lo hizo y, si lo hubo, el «Motivo:».
 **Si algo sale mal:** «Sin hechos registrados.» significa que todavía no pasó nada que guardar ([regla EVT-RN-22](../funciones/eventos-y-cotizaciones.md#reglas)). ⚠ El diseño original reservaba la consulta de la auditoría al propietario; hoy el historial de cada evento lo ve quien puede abrir el evento (hallazgo H-39).
+
+## Citas
+
+### Agendar una cita
+
+**Para qué:** concertar una visita al salón o una llamada con un cliente, en tu agenda.
+**Quién:** Vendedor (solo como vendedor de la cita), Administrador y Propietario.
+
+1. En el menú, toca «Más» y luego «Citas», o en Inicio abre «Ver citas». También puedes partir de la ficha del cliente con «Nueva cita».
+2. Toca «Nueva cita».
+3. Elige o da de alta al «Cliente» (nombre y «Teléfono» a 10 dígitos).
+4. En «Tipo» elige Visita o Llamada. Llena «Fecha», «Hora» y «Duración (minutos)».
+5. Si quieres, elige «Salón» (o deja «Sin salón»), «Fecha de interés» y «Notas». Tú no eliges otro «Vendedor»: la cita queda a tu nombre.
+6. Toca «Agendar cita».
+
+**Al terminar ves:** el detalle de la cita Programada. En Inicio aparece bajo «Próximas citas» si está cerca. Si no tienes teléfono en Equipo, la pantalla avisa «No recibirá avisos por WhatsApp: el vendedor no tiene teléfono registrado.» y la cita se crea igual.
+**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» significa que se encima con otra cita tuya; cambia la hora (tú no puedes encimar con motivo). «Teléfono a 10 dígitos» pide corregir el número ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
+
+### Ver las citas de un cliente
+
+**Para qué:** ver las visitas y llamadas ya agendadas con esa persona.
+**Quién:** Vendedor (solo las suyas), Administrador y Propietario (según su alcance).
+
+1. Abre la ficha del cliente (ver «Buscar un cliente»).
+2. Baja a la sección «Citas».
+3. Toca una fila para abrir el detalle, o «Nueva cita» para agendar otra con ese cliente ya puesto.
+
+**Al terminar ves:** cada cita con fecha, hora, Visita o Llamada, salón o «Sin salón», y el estado (Programada, Realizada, No asistió, Cancelada). Si no hay ninguna: «Sin citas en tus salones.».
+**Si algo sale mal:** no ves citas de otros vendedores ni de salones fuera de tu alcance ([regla CIT-RN-15](../funciones/citas.md#reglas) y [regla CIT-RN-19](../funciones/citas.md#reglas)).
+
+### Reprogramar o cerrar una cita tuya
+
+**Para qué:** mover la hora, corregir datos, cancelar o cerrar una cita Programada que te toca a ti.
+**Quién:** Vendedor (solo las suyas).
+
+1. Abre la cita desde «Citas», desde Inicio o desde la ficha del cliente.
+2. «Reprogramar» → «Guardar nueva hora»; «Editar datos» → «Guardar datos»; «Cancelar cita» → «Sí, cancelar la cita» con motivo.
+3. Desde la hora de inicio: «Marcar realizada» o «No asistió».
+
+**Al terminar ves:** la cita actualizada. No ves «Cambiar vendedor» ni la pantalla «Mensajes» (eso lo hace un administrador).
+**Si algo sale mal:** si abres la dirección de una cita de otro vendedor, la página responde como si no existiera ([regla CIT-RN-15](../funciones/citas.md#reglas)).
 
 ## Apartar y cobrar
 
@@ -316,8 +357,8 @@ La pestaña «Documentos» del evento existe solo si el propietario dejó encend
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas con clientes (visita o llamada), con aviso si dos citas tuyas se encimen: `Disponible (V5)`. Hoy la sección «Citas» de la ficha del cliente dice «Disponible en una próxima entrega.» ([Citas](../funciones/citas.md)).
-- Avisos de WhatsApp antes de tus citas: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver tus propias comisiones: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Cobros y caja, y comprobante en transferencias y depósitos: `Planeado (V6)`. Hoy «Cobros» en el menú está apagado ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá esa pantalla está por definir (hallazgo H-36).
 - Un panel propio en Inicio con tus cifras: `Planeado (V7)`. ⚠ Qué cifras ve el vendedor está por definir (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).
+
+Los avisos de WhatsApp de tus citas salen solos si tienes teléfono en Equipo y Notificaciones está encendido; tú no ves la pantalla «Mensajes» (la revisa un administrador).

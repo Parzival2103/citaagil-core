@@ -1,8 +1,8 @@
 # Permisos por rol
 
-> Estado: Disponible (V0–V4) · Revisado: 2026-10-21 contra `deb0632` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones
+> Estado: Disponible (V0–V5) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, Plantillas WhatsApp y Equipo
 
-Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las que están En construcción o Planeadas aparecen al final, sin celdas.
+Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las Planeadas aparecen al final, sin celdas.
 
 La matriz sale de tres fuentes, en este orden: el rol de cada acción en `src/lib/authz.ts`; si la pantalla oculta el control; y la [matriz del spec §4.3](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#43-matriz-acción--estado--rol). Cuando el código y el spec dicen cosas distintas, la celda lleva ⚠ y cita el hallazgo. Las reglas completas de cada acción están en el [catálogo de funciones](../funciones/README.md); la columna «Regla» dice cuáles.
 
@@ -14,14 +14,14 @@ La matriz sale de tres fuentes, en este orden: el rol de cada acción en `src/li
 | Permitido en sus salones           | Funciona solo en los salones asignados a la persona. Con un salón que no tiene asignado, ve «Este salón está fuera de tu alcance».               |
 | Oculto                             | El control no aparece. Para el caso negativo basta con entrar con ese rol y comprobar que no está.                                               |
 | Bloqueado: «mensaje»               | El control aparece, pero el servidor rechaza la acción y la pantalla muestra ese mensaje. Cuando no hay mensaje propio, se describe la pantalla. |
-| Solo propias                       | Solo sobre lo que la persona creó. No hay ninguna acción así Disponible hoy: queda para las citas (V5).                                          |
+| Solo propias                       | Solo sobre las citas cuyo vendedor es la persona (acción `appointment.write` cuando la cita es suya).                                            |
 | ⚠ (junto a una celda o una acción) | El código y el spec §4.3 no coinciden. El número remite al archivo de [hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md).   |
 
 El Propietario ve todos los salones, incluidos los que se creen después. El Administrador y el Vendedor ven solo los suyos (ACC-RN-02, ACC-RN-03). Un Administrador o un Vendedor sin ningún salón asignado no ve actividad de ningún salón.
 
 ## Matriz de acciones
 
-La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md) y [Comisiones](../funciones/comisiones.md).
+La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md), [Comisiones](../funciones/comisiones.md), [Citas](../funciones/citas.md) y [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md).
 
 ### Acceso
 
@@ -33,30 +33,34 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 
 ### Configuración
 
-| Acción (en palabras de la interfaz)                                                                                                                                              | Propietario | Administrador                                | Vendedor                                     | Regla                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- |
-| Ver Empresa, Apariencia, Salones y Equipo en el menú de Inicio y Configuración (desde Calendario, Clientes o el detalle del evento no hay enlace; hay que volver a Inicio; H-42) | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-01, ACC-RN-06                                  |
-| Abrir `/configuracion/empresa`, `/configuracion/salones` o `/configuracion/equipo` por su dirección                                                                              | Permitido   | Bloqueado: «No tienes permiso para ver esto» | Bloqueado: «No tienes permiso para ver esto» | CFG-RN-01, ACC-RN-06                                  |
-| Abrir `/configuracion/apariencia` por su dirección                                                                                                                               | Permitido   | Bloqueado: página no encontrada (404)        | Bloqueado: página no encontrada (404)        | CFG-RN-01                                             |
-| Empresa: cambiar datos y zona horaria («Guardar»)                                                                                                                                | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-02, CFG-RN-04                                  |
-| Empresa: encender o apagar «Emitir el contrato automáticamente al confirmar»                                                                                                     | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-03                                             |
-| Salones: crear un salón («Crear salón»)                                                                                                                                          | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-05, CFG-RN-06                                  |
-| Salones: «Archivar» un salón                                                                                                                                                     | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-08                                             |
-| Apariencia: cambiar nombre, color, esquema y logo («Vista previa», «Guardar», «Restablecer»)                                                                                     | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-14, CFG-RN-15, CFG-RN-16, CFG-RN-17, CFG-RN-19 |
-| Apariencia: encender o apagar los módulos                                                                                                                                        | Permitido   | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
-| Equipo: ver la lista y dar de alta un usuario con sus salones («Crear usuario»)                                                                                                  | Permitido   | Oculto                                       | Oculto                                       | ACC-RN-06, ACC-RN-07                                  |
-| Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido   | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
+| Acción (en palabras de la interfaz)                                                                                                                                              | Propietario                                                                    | Administrador                                | Vendedor                                     | Regla                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- |
+| Ver Empresa, Apariencia, Salones y Equipo en el menú de Inicio y Configuración (desde Calendario, Clientes o el detalle del evento no hay enlace; hay que volver a Inicio; H-42) | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-01, ACC-RN-06                                  |
+| Abrir `/configuracion/empresa`, `/configuracion/salones` o `/configuracion/equipo` por su dirección                                                                              | Permitido                                                                      | Bloqueado: «No tienes permiso para ver esto» | Bloqueado: «No tienes permiso para ver esto» | CFG-RN-01, ACC-RN-06                                  |
+| Abrir `/configuracion/apariencia` por su dirección                                                                                                                               | Permitido                                                                      | Bloqueado: página no encontrada (404)        | Bloqueado: página no encontrada (404)        | CFG-RN-01                                             |
+| Empresa: cambiar datos y zona horaria («Guardar»)                                                                                                                                | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-02, CFG-RN-04                                  |
+| Empresa: encender o apagar «Emitir el contrato automáticamente al confirmar»                                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-03                                             |
+| Salones: crear un salón («Crear salón»)                                                                                                                                          | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-05, CFG-RN-06                                  |
+| Salones: «Archivar» un salón                                                                                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-08                                             |
+| Apariencia: cambiar nombre, color, esquema y logo («Vista previa», «Guardar», «Restablecer»)                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-14, CFG-RN-15, CFG-RN-16, CFG-RN-17, CFG-RN-19 |
+| Apariencia: encender o apagar los módulos                                                                                                                                        | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
+| Equipo: ver la lista y dar de alta un usuario con sus salones («Crear usuario»)                                                                                                  | Permitido                                                                      | Oculto                                       | Oculto                                       | ACC-RN-06, ACC-RN-07                                  |
+| Equipo: editar el teléfono de un usuario («Guardar teléfono»)                                                                                                                    | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-10                                             |
+| Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), con Notificaciones encendido                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
+| Abrir `/configuracion/plantillas-whatsapp` con Notificaciones apagado                                                                                                            | Bloqueado: «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
+| Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido                                                                      | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
 
 ### Clientes
 
-| Acción (en palabras de la interfaz)                  | Propietario | Administrador            | Vendedor                 | Regla                |
-| ---------------------------------------------------- | ----------- | ------------------------ | ------------------------ | -------------------- |
-| Buscar clientes y abrir una ficha                    | Permitido   | Permitido                | Permitido                | CLI-RN-02, CLI-RN-03 |
-| Dar de alta un cliente («Crear cliente»)             | Permitido   | Permitido                | Permitido                | CLI-RN-01, CLI-RN-04 |
-| Editar un cliente y su etapa («Guardar cambios»)     | Permitido   | Permitido                | Permitido                | CLI-RN-05, CLI-RN-06 |
-| «Archivar» un cliente                                | Permitido   | Permitido                | Oculto                   | CLI-RN-08            |
-| Crear una reserva desde la ficha («Nueva reserva»)   | Permitido   | Permitido en sus salones | Permitido en sus salones | CLI-RN-09            |
-| Ver los eventos y los abonos del cliente en su ficha | Permitido   | Permitido en sus salones | Permitido en sus salones | CLI-RN-10            |
+| Acción (en palabras de la interfaz)                  | Propietario | Administrador            | Vendedor                         | Regla                |
+| ---------------------------------------------------- | ----------- | ------------------------ | -------------------------------- | -------------------- |
+| Buscar clientes y abrir una ficha                    | Permitido   | Permitido                | Permitido                        | CLI-RN-02, CLI-RN-03 |
+| Dar de alta un cliente («Crear cliente»)             | Permitido   | Permitido                | Permitido                        | CLI-RN-01, CLI-RN-04 |
+| Editar un cliente y su etapa («Guardar cambios»)     | Permitido   | Permitido                | Permitido                        | CLI-RN-05, CLI-RN-06 |
+| «Archivar» un cliente                                | Permitido   | Permitido                | Oculto                           | CLI-RN-08            |
+| Crear una reserva desde la ficha («Nueva reserva»)   | Permitido   | Permitido en sus salones | Permitido en sus salones         | CLI-RN-09            |
+| Ver los eventos y los abonos del cliente en su ficha | Permitido   | Permitido en sus salones | Permitido en sus salones         | CLI-RN-10            |
+| Ver las citas del cliente en su ficha y «Nueva cita» | Permitido   | Permitido en sus salones | Solo propias (filtro de alcance) | CIT-RN-15, CIT-RN-19 |
 
 ### Calendario y reservas
 
@@ -118,6 +122,35 @@ La pestaña Documentos existe solo si el módulo Documentos está encendido; apa
 | «Generar estado de cuenta» (cualquier estado menos Borrador) ⚠ H-29          | Permitido   | Permitido en sus salones | Permitido en sus salones | DCM-RN-10            |
 | «Reintentar» un PDF que no se pudo generar                                   | Permitido   | Permitido en sus salones | Permitido en sus salones | DCM-RN-13, DCM-RN-14 |
 
+### Citas
+
+La lista vive en «Más» → «Citas» (`/citas`). Las citas no ocupan el salón ni aparecen en Calendario.
+
+| Acción (en palabras de la interfaz)                                                  | Propietario | Administrador            | Vendedor                                           | Regla                |
+| ------------------------------------------------------------------------------------ | ----------- | ------------------------ | -------------------------------------------------- | -------------------- |
+| Ver «Citas» (Día / Semana) y «Próximas citas» en Inicio                              | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-15, CIT-RN-21 |
+| «Nueva cita» → «Agendar cita» (o «Agendar de todos modos» con «Motivo para encimar») | Permitido   | Permitido en sus salones | Solo propias; sin «Motivo para encimar»            | CIT-RN-07, CIT-RN-08 |
+| Abrir una cita de otro vendedor                                                      | Permitido   | Permitido en sus salones | Bloqueado: página no encontrada / fuera de alcance | CIT-RN-15            |
+| «Reprogramar» → «Guardar nueva hora»                                                 | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-10            |
+| «Editar datos» → «Guardar datos»                                                     | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-11            |
+| «Cambiar vendedor» (con «Motivo del cambio»)                                         | Permitido   | Permitido en sus salones | Oculto                                             | CIT-RN-06            |
+| «Cancelar cita» → «Sí, cancelar la cita» (con motivo)                                | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-14            |
+| «Marcar realizada» / «No asistió» (desde la hora de inicio)                          | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-12            |
+| Filtrar la lista por «Vendedor» («Filtrar»)                                          | Permitido   | Permitido en sus salones | Oculto                                             | CIT-RN-21            |
+| Ver avisos de WhatsApp en el detalle de la cita                                      | Permitido   | Permitido en sus salones | Oculto                                             | MSG-RN-21            |
+
+### Mensajes de WhatsApp
+
+La pantalla Mensajes y las acciones de reintento existen solo si el módulo Notificaciones está encendido; apagado, nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
+
+| Acción (en palabras de la interfaz)                                                        | Propietario | Administrador            | Vendedor                              | Regla     |
+| ------------------------------------------------------------------------------------------ | ----------- | ------------------------ | ------------------------------------- | --------- |
+| Ver «Mensajes» (pestañas Pendientes, Aceptados, Enviados, Fallidos, Inciertos, Cancelados) | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-21 |
+| «Reintentar» → «Sí, reintentar» un aviso Fallido o «El proveedor no lo entregó»            | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-19 |
+| «Confirmar enviado» → «Sí, marcar enviado» (con «Cómo lo confirmaste»)                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
+| «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
+| Abrir `/mensajes` sin `message.manage` o con Notificaciones apagado                        | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
+
 ## Qué ve quien no puede cuando no hay un botón que ocultar
 
 Algunas pantallas no esconden un botón: lo reemplazan por un aviso. Para el caso negativo, el texto de abajo es el resultado esperado.
@@ -152,6 +185,8 @@ El worker actúa en todos los salones, con una lista cerrada de acciones. No pue
 | Vencer un apartado sin dinero cobrado                    | Cada minuto, o en cuanto alguien intenta apartar o reprogramar otro evento sobre esa fecha | El evento pasa a Vencido y el Historial dice «Apartado vencido» con el nombre del sistema como autor | CAL-RN-10, CAL-RN-11, CAL-RN-23 |
 | Pasar a Realizado un evento Confirmado ya terminado      | Cada hora, en punto                                                                        | El Historial dice «Marcado como realizado» con el nombre del sistema como autor                      | CAL-RN-18, CAL-RN-23            |
 | Generar el PDF de un recibo, contrato o estado de cuenta | Justo después de emitir el documento; hasta cuatro intentos                                | El documento dice «Generando…» y luego muestra «Descargar» y «Compartir», o «No se pudo generar»     | DCM-RN-12, DCM-RN-14, DCM-RN-23 |
+| Enviar un aviso de cita por WhatsApp                     | A la hora del aviso (cola `reminders.send`); hasta cinco intentos                          | En Mensajes el aviso pasa de Pendiente a Aceptado, Fallido o Incierto                                | MSG-RN-17, MSG-RN-18, CIT-RN-16 |
+| Consultar el estado de un aviso aceptado                 | Tras el envío (cola `reminders.status`); conciliación diaria a las 09:30 UTC               | El aviso pasa a Enviado o «El proveedor no lo entregó», o sigue Aceptado                             | MSG-RN-17                       |
 | Limpieza diaria de registros temporales                  | Cada día a las 09:15 UTC                                                                   | Nada visible                                                                                         | OPE-RN-14                       |
 | Dar señal de vida                                        | Cada minuto                                                                                | `/api/health` dice «ok»; sin worker, «degraded»                                                      | OPE-RN-12, OPE-RN-13            |
 
@@ -175,5 +210,6 @@ No tienen celda porque no se pueden probar. Cuando se construyan, esta matriz cr
 - Cambiar el importe unitario de una línea ya guardada: [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md) (H-25).
 - Fusionar clientes duplicados: [Clientes](../funciones/clientes.md).
 - Consultar la auditoría completa (`audit.read`, solo Propietario): no tiene pantalla.
-- En construcción (V5): [Citas](../funciones/citas.md) y [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md).
 - Planeado (V6 y V7): [Comisiones](../funciones/comisiones.md), [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
+
+Citas y Mensajes de WhatsApp están **Disponibles (V5)** y tienen celdas arriba.

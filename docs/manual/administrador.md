@@ -1,8 +1,8 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V4); citas y mensajes: Disponible (V5); comisiones, caja, panel y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
+> Estado: Disponible (V0–V5); comisiones, caja, panel y reportes: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
 
-Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, y decide qué fechas se pueden rentar. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
+Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
 Los ejemplos usan datos inventados: el cliente «Ana Ejemplo», el teléfono `5500000000` y el «Salón Jardín Demo».
 
@@ -30,6 +30,8 @@ Todo lo que hace el vendedor lo haces tú, sin las restricciones que a él le po
 | Reintentar un documento que no se generó | [vendedor.md](vendedor.md#reintentar-un-documento-que-no-se-generó) |
 | Emitir el contrato a mano                | [vendedor.md](vendedor.md#emitir-el-contrato-a-mano)                |
 | Generar un estado de cuenta              | [vendedor.md](vendedor.md#generar-un-estado-de-cuenta)              |
+| Agendar una cita propia                  | [vendedor.md](vendedor.md#agendar-una-cita)                         |
+| Ver las citas de un cliente              | [vendedor.md](vendedor.md#ver-las-citas-de-un-cliente)              |
 
 Lo que cambia para ti respecto al vendedor:
 
@@ -37,6 +39,63 @@ Lo que cambia para ti respecto al vendedor:
 - Al apartar, la casilla «Registrar abono ahora» también aparece en «Re-apartar» y en «Extender apartado».
 - En «Registrar un abono» ves el campo «Fecha efectiva».
 - No te aparece el aviso «Sin acciones de reserva en este estado.» en un apartado o un confirmado, porque tienes las acciones de las tareas siguientes. Sí lo ves en un evento Realizado o Cancelado, donde ya no queda ninguna acción.
+- En «Citas» ves las de tus salones (y las sin salón de vendedores con los que compartes salón), puedes filtrar por «Vendedor», cambiar el vendedor de una cita y agendar aunque se encima escribiendo «Motivo para encimar».
+- Con Notificaciones encendido ves «Mensajes» en Más y los avisos en el detalle de cada cita.
+
+## Citas y mensajes
+
+### Agendar una cita
+
+**Para qué:** concertar una visita o una llamada con un cliente, aunque no sea tuya.
+**Quién:** Administrador (en sus salones) y Propietario. El vendedor solo se agenda a sí mismo (ver [manual del vendedor](vendedor.md#agendar-una-cita)).
+
+1. En el menú, toca «Más» y luego «Citas», o abre la ficha del cliente y toca «Nueva cita».
+2. Toca «Nueva cita» si estás en la lista.
+3. Elige o da de alta al «Cliente» (nombre y teléfono a 10 dígitos).
+4. En «Tipo» elige Visita o Llamada. Llena «Fecha», «Hora» y «Duración (minutos)» (por defecto 60).
+5. Si quieres, elige «Salón» (o deja «Sin salón»), «Vendedor», «Fecha de interés» y «Notas».
+6. Toca «Agendar cita». Si el vendedor ya tiene otra cita en ese tramo, aparece el aviso de encimado: escribe el «Motivo para encimar» y toca «Agendar de todos modos».
+
+**Al terminar ves:** el detalle de la cita Programada. Si Notificaciones está encendido, nacen los avisos de WhatsApp.
+**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» es lo que ve el vendedor (él no puede encimar). «Ya existe un cliente con ese teléfono. Elígelo en la lista.» pide que uses el cliente existente ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
+
+### Reprogramar, editar o cancelar una cita
+
+**Para qué:** mover la hora, corregir datos, cambiar de vendedor o dar de baja una cita Programada.
+**Quién:** Administrador (en sus salones) y Propietario, sobre cualquier cita de su alcance. El vendedor solo sobre las suyas, sin «Cambiar vendedor».
+
+1. Abre la cita desde «Citas», desde Inicio («Próximas citas») o desde la ficha del cliente.
+2. Para moverla: toca «Reprogramar», cambia «Nueva fecha», «Nueva hora» o «Duración (minutos)» y toca «Guardar nueva hora» (o «No cambiar»).
+3. Para corregir tipo, salón, fecha de interés o notas: toca «Editar datos» y «Guardar datos».
+4. Para pasar la cita a otra persona: toca «Cambiar vendedor», elige el «Vendedor», escribe el «Motivo del cambio» y toca «Cambiar vendedor».
+5. Para darla de baja: toca «Cancelar cita», escribe el «Motivo de la cancelación» y confirma con «Sí, cancelar la cita» (o «No cancelar»).
+
+**Al terminar ves:** la cita actualizada. Al reprogramar o cancelar, los avisos pendientes se cancelan; al reprogramar se programan otros para la nueva hora.
+**Si algo sale mal:** antes de la hora de inicio no aparecen «Marcar realizada» ni «No asistió». Fuera de tu alcance ves página no encontrada o «Esta cita está fuera de tu alcance» ([regla CIT-RN-10](../funciones/citas.md#reglas) y [regla CIT-RN-15](../funciones/citas.md#reglas)).
+
+### Cerrar una cita
+
+**Para qué:** dejar constancia de que la visita o llamada ya ocurrió o de que el cliente no asistió.
+**Quién:** Administrador (en sus salones) y Propietario; el vendedor, en las suyas.
+
+1. Abre la cita Programada **después** de su hora de inicio.
+2. Toca «Marcar realizada» o «No asistió».
+
+**Al terminar ves:** el estado Realizada o No asistió. Los avisos pendientes se cancelan.
+**Si algo sale mal:** antes de la hora de inicio esos botones no aparecen ([regla CIT-RN-12](../funciones/citas.md#reglas)).
+
+### Ver y conciliar avisos de WhatsApp
+
+**Para qué:** revisar qué avisos salieron, reintentar los fallidos y resolver los inciertos.
+**Quién:** Administrador (en sus salones) y Propietario. El vendedor no ve esta pantalla. Hace falta Notificaciones encendido.
+
+1. En el menú, toca «Más» y luego «Mensajes».
+2. Elige una pestaña: Pendientes, Aceptados, Enviados, Fallidos, Inciertos o Cancelados.
+3. En un aviso Fallido (o «El proveedor no lo entregó»), toca «Reintentar» y confirma con «Sí, reintentar» (o «No reintentar»).
+4. En un aviso Incierto, toca «Confirmar enviado», escribe «Cómo lo confirmaste» y «Sí, marcar enviado»; o «Reenviar como nuevo» y «Sí, reenviar».
+
+**Al terminar ves:** el aviso en la pestaña que corresponde a su nuevo estado. También puedes ver los avisos de una cita abriéndola (sección de avisos del detalle).
+**Si algo sale mal:** sin permiso o con Notificaciones apagado, `/mensajes` responde como página no encontrada. «Este aviso no se puede reintentar.» significa que ya no admite reintento ([regla MSG-RN-19](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-20](../funciones/mensajes-whatsapp.md#reglas)).
 
 ## Corregir y cancelar
 
@@ -321,8 +380,6 @@ Lo que cambia para ti respecto al vendedor:
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas de tus salones, agendar una cita aunque se encime con otra (con motivo), cambiar el vendedor de una cita: `Disponible (V5)` ([Citas](../funciones/citas.md)).
-- Pantalla Mensajes: ver, reintentar y conciliar los avisos de WhatsApp de las citas: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver y ajustar las comisiones de tus salones, con motivo: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Gastos de evento y de salón, caja y revisión de comprobantes (aceptar, rechazar o saltar): `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes (por ejemplo, apartados vencidos con abono), reportes y exportación: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
