@@ -1,0 +1,399 @@
+# Casos de QA: configuración
+
+> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §2.1, §4.3, §7.1; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+
+Casos para los datos de la empresa, los salones, la apariencia y los módulos. Solo el Propietario configura la instalación. Prepara el entorno con [Preparación](../preparacion.md). El onboarding de 6 pasos es Planeado (V8) y no tiene casos.
+
+Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (horas de apartado, anticipo, descuento máximo del Vendedor y liquidación, H-06), editar un salón ya creado (H-15) y el catálogo de paquetes y servicios (H-12). De esas cosas se prueba solo lo que sí se ve, como que no existan los campos y que los valores iniciales se comporten como dice el catálogo.
+
+### QA-CFG-01 — El Propietario llega a Configuración desde Inicio
+
+| Campo        | Valor                                                |
+| ------------ | ---------------------------------------------------- |
+| Prioridad    | normal                                               |
+| Cubre        | [CFG-RN-01](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                          |
+| Dispositivo  | Ambos                                                |
+| Automatizado | no                                                   |
+
+**Precondición:** sesión del Propietario Prueba.
+
+**Pasos:**
+
+1. Abre Inicio y mira el menú.
+2. Toca «Calendario» y mira el menú.
+3. Toca «Clientes» y mira el menú.
+4. Toca «Inicio» para volver.
+
+**Resultado esperado:** En Inicio el menú trae «Inicio», «Calendario», «Clientes», «Empresa», «Apariencia», «Salones» y «Equipo», más «Salir». En «Calendario» y «Clientes» el menú trae «Inicio», «Calendario» y «Clientes», y «Cobros» y «Más» apagados con «(próximamente)» (en móvil, «(pronto)»); no trae enlaces de Configuración. Por eso el Propietario vuelve a Inicio para encontrarlos (H-42).
+
+**Negativos:**
+
+- Tocar «Cobros» o «Más» no hace nada.
+
+### QA-CFG-02 — Guardar los datos de la empresa
+
+| Campo        | Valor                                                              |
+| ------------ | ------------------------------------------------------------------ |
+| Prioridad    | alta                                                               |
+| Cubre        | [CFG-RN-02](../../funciones/configuracion.md#reglas)               |
+| Rol          | Propietario                                                        |
+| Dispositivo  | Ambos                                                              |
+| Automatizado | parcial: `tests/db/settings.test.ts` (el servicio, no la pantalla) |
+
+**Precondición:** sesión del Propietario Prueba, en Inicio.
+
+**Pasos:**
+
+1. Toca «Empresa» en el menú.
+2. Escribe «Nombre comercial» `Eventos Demo`, «Razón social» `Eventos Demo SA de CV`, «Teléfono» `5500000000`, «Correo» `contacto@ejemplo.test` y «Dirección» `Calle Ejemplo 123`.
+3. Toca el primer «Guardar» (el de arriba, debajo de «Zona horaria»).
+4. Recarga la página.
+5. Abre «Calendario» y mira el nombre de la empresa (arriba en móvil, en el menú lateral en escritorio).
+6. Entra como Vendedor Prueba en otra ventana y mira ese mismo lugar.
+
+**Resultado esperado:** Al guardar dice «Guardado». Tras recargar, los campos conservan lo escrito. El nombre «Eventos Demo» se ve en «Calendario» para el Propietario y también para el Vendedor. No hay campo para el RFC.
+
+**Negativos:**
+
+- Cambia «Nombre comercial» a `A` (un carácter) y toca «Guardar» → «El nombre debe tener al menos 2 caracteres.» y el nombre no cambia.
+- Escribe en «Correo» `ana@localhost` y toca «Guardar» → «El correo no es válido.». Si el navegador lo rechaza antes de enviar, ese aviso nativo también cuenta como correcto.
+- Escribe en «Teléfono» un número de 21 caracteres → «El teléfono no puede pasar de 20 caracteres.».
+
+### QA-CFG-03 — La zona horaria se fija con la primera reserva
+
+| Campo        | Valor                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                      |
+| Cubre        | [CFG-RN-04](../../funciones/configuracion.md#reglas) · [CAL-RN-25](../../funciones/calendario-y-disponibilidad.md#reglas) |
+| Rol          | Propietario                                                                                                               |
+| Dispositivo  | Escritorio                                                                                                                |
+| Automatizado | parcial: `tests/db/settings.test.ts`, `tests/db/hold-event.test.ts`                                                       |
+
+**Precondición:** requiere datos preparados: una instalación en la que todavía no se aparta ni se bloquea ninguna fecha (un borrador no cuenta). En una base local usada antes, restablécela con `pnpm db:reset` y repite Preparación.
+
+**Pasos:**
+
+1. En «Empresa», mira el campo «Zona horaria» y el texto debajo. Debe traer `America/Tijuana`.
+2. Cambia la «Zona horaria» a `America/Nada` y toca «Guardar».
+3. Cámbiala a `America/Mexico_City` y toca «Guardar». Recarga.
+4. Crea un borrador para «Ana Ejemplo» y vuelve a «Empresa».
+5. Abre el borrador y apártalo (pestaña «Datos», sección «Reserva», «Apartar»). Vuelve a «Empresa».
+
+**Resultado esperado:** En el paso 1, debajo del campo dice «Se fija al crear la primera reserva.». En el paso 2, «Zona horaria inválida». En el paso 3, «Guardado» y, al recargar, el campo conserva `America/Mexico_City`. En el paso 4 el campo sigue editable. En el paso 5 el campo aparece apagado, no se puede editar, y debajo dice «Fija desde la primera reserva.». Los demás campos de la empresa siguen editables.
+
+**Negativos:**
+
+- Con la zona fija, el campo está deshabilitado: el aviso «La zona horaria quedó fija al crear la primera reserva» no se alcanza desde la pantalla; lo cubren las pruebas automáticas.
+
+### QA-CFG-04 — Elegir si el contrato se emite solo
+
+| Campo        | Valor                                                                         |
+| ------------ | ----------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                        |
+| Cubre        | [CFG-RN-03](../../funciones/configuracion.md#reglas)                          |
+| Rol          | Propietario                                                                   |
+| Dispositivo  | Ambos                                                                         |
+| Automatizado | parcial: `tests/e2e/v4b-documentos.spec.ts`, `tests/db/auto-contract.test.ts` |
+
+**Precondición:** sesión del Propietario Prueba. El interruptor viene encendido.
+
+**Pasos:**
+
+1. Entra a «Empresa» y baja hasta la sección «Documentos».
+2. Mira la casilla «Emitir el contrato automáticamente al confirmar».
+3. Desmárcala y toca el «Guardar» de esa sección (el de abajo, distinto al de los datos de la empresa). Recarga.
+4. Vuelve a marcarla, toca ese «Guardar» y recarga.
+
+**Resultado esperado:** La casilla viene marcada y debajo dice «Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento confirmado.». Al guardar dice «Guardado». Tras recargar, la casilla conserva el último valor guardado. El efecto sobre el contrato de un evento confirmado se comprueba en los casos del área Documentos.
+
+### QA-CFG-05 — Crear los dos salones de prueba
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [CFG-RN-05](../../funciones/configuracion.md#reglas) · [CFG-RN-06](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                                                                                 |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/venues.test.ts`                                                                          |
+
+**Precondición:** sesión del Propietario Prueba. Si «Salón Jardín Demo» y «Salón Terraza Demo» ya existen, usa otros nombres, por ejemplo «Salón Jardín Demo 2».
+
+**Pasos:**
+
+1. Toca «Salones» en el menú.
+2. En «Nuevo salón» escribe «Nombre» `Salón Jardín Demo`, «Capacidad (personas)» `150`, «Cómo se renta» «Día completo», «Montaje (min antes)» `0` y «Limpieza (min después)» `0`. Toca «Crear salón».
+3. Repite con «Nombre» `Salón Terraza Demo`, «Capacidad (personas)» `80`, «Cómo se renta» «Por horario», «Montaje (min antes)» `60` y «Limpieza (min después)» `30`.
+
+**Resultado esperado:** Cada vez dice «Salón creado». En la lista aparecen «Salón Jardín Demo · Día completo · cap. 150» y «Salón Terraza Demo · Horario · cap. 80», cada uno con su botón «Archivar». Las opciones de «Cómo se renta» son solo «Día completo» y «Por horario»; no existe «Turnos». Al apartar, el Jardín no pide horario y la Terraza sí (ver QA-CAL-06 y QA-CAL-07).
+
+### QA-CFG-06 — Nuevo salón rechaza datos inválidos
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                      |
+| Cubre        | [CFG-RN-05](../../funciones/configuracion.md#reglas) · [CFG-RN-07](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                                                                                 |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/venues.test.ts`                                                                          |
+
+**Precondición:** sesión del Propietario Prueba, en «Salones».
+
+**Pasos:**
+
+1. En «Nuevo salón» escribe «Nombre» `A` y toca «Crear salón».
+2. Escribe «Nombre» `Salón de prueba`, «Montaje (min antes)» `1441` y toca «Crear salón».
+3. Cambia «Montaje (min antes)» a `0`, «Limpieza (min después)» a `1441` y toca «Crear salón».
+4. Cambia «Limpieza (min después)» a `0`, «Capacidad (personas)» a `100001` y toca «Crear salón».
+5. Escribe `-5` en «Montaje (min antes)» y toca «Crear salón».
+6. Lee la ayuda debajo de «Cómo se renta».
+
+**Resultado esperado:** Paso 1: «El nombre debe tener al menos 2 caracteres.». Paso 2: «El montaje no puede pasar de un día.». Paso 3: «La limpieza no puede pasar de un día.». Paso 4: «La capacidad no puede pasar de 100 000.». En ningún caso se crea el salón. Paso 5: el navegador no deja enviar un número negativo; el aviso del servidor «El montaje no puede ser negativo.» solo sale si no se aplica la validación del navegador. Paso 6: dice «Los turnos se configuran al editar el salón (V1).», pero ninguna pantalla edita un salón ya creado (H-15); es lo esperado hoy.
+
+### QA-CFG-07 — Archivar un salón sin reservas apartadas ni confirmadas
+
+| Campo        | Valor                                                |
+| ------------ | ---------------------------------------------------- |
+| Prioridad    | alta                                                 |
+| Cubre        | [CFG-RN-08](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                          |
+| Dispositivo  | Ambos                                                |
+| Automatizado | parcial: `tests/db/venue-reservations.test.ts`       |
+
+**Precondición:** crea «Salón Archivable Demo» (Día completo) en «Salones» y un borrador de «Ana Ejemplo» en ese salón.
+
+**Pasos:**
+
+1. En «Salones», toca «Archivar» junto a «Salón Archivable Demo».
+2. Abre «Calendario» y mira el selector «Salón». Abre la ficha de «Ana Ejemplo» y mira el formulario «Nueva reserva».
+3. Abre el borrador de ese salón desde la ficha de Ana Ejemplo.
+
+**Resultado esperado:** El salón sale de la lista de inmediato, sin pedir confirmación. Ya no aparece en el selector «Salón» ni en el de «Nueva reserva». El borrador no se borra: sigue en la ficha y abre normalmente.
+
+### QA-CFG-08 — No se archiva un salón con reservas apartadas o confirmadas
+
+| Campo        | Valor                                                |
+| ------------ | ---------------------------------------------------- |
+| Prioridad    | alta                                                 |
+| Cubre        | [CFG-RN-08](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                          |
+| Dispositivo  | Ambos                                                |
+| Automatizado | parcial: `tests/db/venue-reservations.test.ts`       |
+
+**Precondición:** crea «Salón Ocupado Demo» (Día completo). Aparta en él un evento de «Ana Ejemplo» (cotiza con «Importe libre» y toca «Apartar») y, en otra fecha, un segundo evento de otro cliente.
+
+**Pasos:**
+
+1. Con un solo evento apartado, toca «Archivar» junto a «Salón Ocupado Demo».
+2. Aparta también el segundo evento y toca «Archivar» otra vez.
+3. Cancela los dos eventos (pestaña «Datos» → «Cancelar evento» al final de la pantalla) y toca «Archivar».
+
+**Resultado esperado:** Paso 1: «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.». Paso 2: «No puedes archivar este salón: tiene 2 reservas apartadas o confirmadas. Reprográmalas a otro salón o cancélalas primero.». Mientras tanto el salón sigue en la lista. Paso 3: el salón se archiva y sale de la lista.
+
+### QA-CFG-09 — Cambiar nombre, color y esquema, ver la vista previa y guardar
+
+| Campo        | Valor                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                       |
+| Cubre        | [CFG-RN-14](../../funciones/configuracion.md#reglas) · [CFG-RN-16](../../funciones/configuracion.md#reglas) · [CFG-RN-18](../../funciones/configuracion.md#reglas) · CA-25 |
+| Rol          | Propietario                                                                                                                                                                |
+| Dispositivo  | Ambos                                                                                                                                                                      |
+| Automatizado | parcial: `tests/db/appearance.test.ts`, `tests/unit/theme-preview.test.ts`                                                                                                 |
+
+**Precondición:** sesión del Propietario Prueba y del Vendedor Prueba en dos ventanas.
+
+**Pasos:**
+
+1. Como Propietario, toca «Apariencia» en el menú de Inicio.
+2. Cambia el «Nombre» a `Eventos Demo 2`. En «Color principal» elige un azul oscuro (por ejemplo `#1d4ed8`). En «Esquema» elige «Oscuro».
+3. Toca «Vista previa».
+4. En la ventana del Vendedor, recarga Inicio.
+5. Vuelve a la ventana del Propietario y toca «Guardar». Recarga.
+6. Abre «Calendario», «Clientes» y un evento.
+7. En la ventana del Vendedor, recarga Inicio.
+8. Vuelve a «Apariencia» y elige «Claro»; toca «Guardar».
+
+**Resultado esperado:** Con «Vista previa», el color y el esquema elegidos se ven en la ventana del Propietario (si no cambian de inmediato, recarga; el nombre no entra en la vista previa), y la ventana del Vendedor no cambia (paso 4). Al guardar dice «Guardado»; al recargar, la primera pantalla ya sale con el color y el esquema guardados, sin que se vea un destello del anterior. El esquema «Oscuro» cambia los fondos y los textos de todas las pantallas, no solo el menú (H-19). Cada texto se sigue leyendo. El Vendedor ve el nombre «Eventos Demo 2» y los colores nuevos (paso 7). Con «Claro» vuelven los fondos claros.
+
+**Negativos:**
+
+- Un Administrador o un Vendedor no ve «Apariencia» en el menú (ver QA-CFG-14).
+
+### QA-CFG-10 — Un color ilegible se rechaza
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [CFG-RN-15](../../funciones/configuracion.md#reglas) · [CFG-RN-16](../../funciones/configuracion.md#reglas) · CA-26 |
+| Rol          | Propietario                                                                                                         |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | sí: `tests/db/appearance.test.ts` (rechaza `#F5F5F5`), `tests/unit/theme-contrast.test.ts`                          |
+
+**Precondición:** sesión del Propietario Prueba, en «Apariencia» con el esquema «Claro».
+
+**Pasos:**
+
+1. En «Color principal» elige `#F5F5F5` (casi igual al fondo claro). En el selector de color del navegador puedes escribir el valor hexadecimal.
+2. Toca «Vista previa».
+3. Toca «Guardar».
+4. Recarga la página.
+
+**Resultado esperado:** Pasos 2 y 3: «Ese color no se puede leer sobre el fondo». No se guarda nada: tras recargar, el color y el nombre son los de antes y no se aplicó ninguna vista previa.
+
+### QA-CFG-11 — Poner y cambiar el logo
+
+| Campo        | Valor                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                  |
+| Cubre        | [CFG-RN-19](../../funciones/configuracion.md#reglas)                                    |
+| Rol          | Propietario                                                                             |
+| Dispositivo  | Escritorio                                                                              |
+| Automatizado | parcial: `tests/db/appearance-logo-asset.test.ts`, `tests/unit/appearance-logo.test.ts` |
+
+**Precondición:** tres archivos de prueba que no sean de la empresa: un PNG pequeño, un PDF cualquiera y una imagen PNG o JPEG de más de 1 MB.
+
+**Pasos:**
+
+1. En «Apariencia», en «Logo», elige el PNG pequeño y toca «Guardar».
+2. Recarga y mira la imagen «Logo actual».
+3. Elige otro PNG pequeño distinto y toca «Guardar».
+4. Elige el PDF (en el selector de archivos, cambia el filtro a «Todos los archivos») y toca «Guardar».
+5. Elige la imagen de más de 1 MB y toca «Guardar».
+
+**Resultado esperado:** Paso 1: «Guardado». Paso 2: se ve el logo. Paso 3: el logo nuevo sustituye al anterior. Paso 4: «El logo debe ser PNG, JPEG o WebP». Paso 5: «El logo no puede pasar de 1 MB». En los pasos 4 y 5 el logo anterior se conserva. Debajo del campo, un texto recuerda usar PNG o JPEG para que el logo salga en los recibos y contratos.
+
+### QA-CFG-12 — Restablecer la apariencia
+
+| Campo        | Valor                                                        |
+| ------------ | ------------------------------------------------------------ |
+| Prioridad    | normal                                                       |
+| Cubre        | [CFG-RN-17](../../funciones/configuracion.md#reglas) · CA-25 |
+| Rol          | Propietario                                                  |
+| Dispositivo  | Ambos                                                        |
+| Automatizado | parcial: `tests/db/appearance.test.ts`                       |
+
+**Precondición:** en «Apariencia», un nombre distinto del original, un color azul guardado, el esquema «Oscuro», un logo subido y el módulo «Gastos» apagado, todo guardado.
+
+**Pasos:**
+
+1. En «Apariencia», lee el texto encima de «Restablecer».
+2. Toca «Restablecer». Recarga.
+
+**Resultado esperado:** El texto dice «Vuelve al color y al menú de producto. El nombre no cambia.». Tras restablecer, el color vuelve al verde del producto y el esquema a «Claro»; el nombre no cambia. Además se quita el logo y los cuatro módulos vuelven a quedar encendidos (H-20): eso es lo esperado hoy aunque el texto no lo diga.
+
+### QA-CFG-13 — Encender y apagar módulos
+
+| Campo        | Valor                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                                               |
+| Cubre        | [CFG-RN-14](../../funciones/configuracion.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                                                                                                                                        |
+| Dispositivo  | Ambos                                                                                                                                                              |
+| Automatizado | parcial: `tests/db/appearance.test.ts` (apagar y leer), `tests/db/document-access.test.ts` (descarga con el módulo apagado)                                        |
+
+**Precondición:** un evento Apartado de «Ana Ejemplo» con un abono registrado, con los cuatro módulos encendidos. Para crearlo, usa «Apartar y abonar» (ver QA-CAL-09).
+
+**Pasos:**
+
+1. Abre el evento y mira sus pestañas y, en «Pagos», el abono.
+2. En «Apariencia», baja a la sección «Módulos». Mira «Comisiones», «Gastos», «Notificaciones» y «Documentos».
+3. Desmarca «Documentos» y toca «Guardar».
+4. Vuelve a abrir el evento.
+5. En «Módulos», desmarca «Comisiones», «Gastos» y «Notificaciones», toca «Guardar» y recarga.
+6. Vuelve a marcar los cuatro, toca «Guardar» y abre el evento otra vez.
+
+**Resultado esperado:** Paso 2: los cuatro módulos vienen marcados. Paso 1: el evento trae las pestañas «Datos», «Precio», «Pagos», «Documentos» e «Historial», y el abono muestra su recibo. Paso 3: «Guardado». Paso 4: el evento ya no trae la pestaña «Documentos» y el abono ya no muestra el recibo. Paso 5: «Guardado»; al recargar las casillas conservan lo guardado y no cambia nada visible en las pantallas (esas pantallas aún no existen). Paso 6: la pestaña «Documentos» y los recibos vuelven.
+
+**Negativos:**
+
+- Un Administrador o un Vendedor no puede cambiar los módulos: no ve «Apariencia» (ver QA-CFG-14). Con «Documentos» apagado tampoco ve la pestaña «Documentos».
+
+### QA-CFG-14 — El Administrador y el Vendedor no configuran la instalación
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [CFG-RN-01](../../funciones/configuracion.md#reglas) · [CFG-RN-14](../../funciones/configuracion.md#reglas) |
+| Rol          | Administrador; repetir con Vendedor                                                                         |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/appearance.test.ts`, `tests/db/settings.test.ts`, `tests/db/venues.test.ts`              |
+
+**Precondición:** sesión del Administrador Prueba (y luego del Vendedor Prueba).
+
+**Pasos:**
+
+1. En Inicio, mira el menú.
+2. Abre `/configuracion/empresa`, `/configuracion/salones` y `/configuracion/equipo` escribiendo cada dirección.
+3. Abre `/configuracion/apariencia`.
+4. Mira el nombre y los colores de la aplicación.
+
+**Resultado esperado:** El menú trae solo «Inicio», «Calendario» y «Clientes», más «Salir». En el paso 2, cada dirección muestra «No tienes permiso para ver esto», sin formularios ni datos de la empresa. En el paso 3 ves una página no encontrada (404). El nombre de la empresa y su color se ven igual que para el Propietario.
+
+### QA-CFG-15 — Las políticas no tienen pantalla y traen sus valores iniciales
+
+| Campo        | Valor                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                                               |
+| Cubre        | [CFG-RN-10](../../funciones/configuracion.md#reglas) · [CFG-RN-11](../../funciones/configuracion.md#reglas) · [CFG-RN-13](../../funciones/configuracion.md#reglas) |
+| Rol          | Propietario                                                                                                                                                        |
+| Dispositivo  | Ambos                                                                                                                                                              |
+| Automatizado | parcial: `tests/unit/balance.test.ts`, `tests/db/settings.test.ts` (los valores iniciales)                                                                         |
+
+**Precondición:** «Ana Ejemplo» con un borrador en «Salón Jardín Demo» en una fecha a 30 días o más. El interruptor del contrato puede estar en cualquier valor.
+
+**Pasos:**
+
+1. Recorre «Empresa», «Apariencia», «Salones» y «Equipo» buscando campos de horas de apartado, anticipo, descuento máximo o días de liquidación.
+2. Abre el borrador, toca «Precio», elige «Importe libre», «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10000` y toca «Agregar línea».
+3. Toca «Datos» y, en «Reserva», toca «Apartar». Anota la hora a la que lo hiciste.
+4. Lee la cabecera.
+5. Toca «Pagos». En «Registrar abono» escribe «Importe» `2999.99` y mira la línea «Saldo después de este abono». Toca «Registrar abono».
+6. Escribe «Importe» `0.01`, mira la línea y toca «Registrar abono».
+
+**Resultado esperado:** Paso 1: no existe ningún campo de política; el único interruptor es el contrato automático. Paso 2: «Contratado: $10,000.00» y el evento pasa a Cotizado. Paso 4: «Apartado vence:» marca una hora 48 horas después de la que anotaste, y «Liquidar antes del …» marca la fecha 7 días antes del evento. Paso 5: dice «Saldo después de este abono: pendiente $7,000.01 · a favor $0.00», sin «Con este abono el evento queda confirmado.»; tras registrar, el evento sigue Apartado. Paso 6: ahora la línea dice «Con este abono el evento queda confirmado.» y, tras registrar, el evento queda Confirmado (30 % de $10,000.00 son $3,000.00, que ya se alcanzan).
+
+**Negativos:**
+
+- El tope de descuento del Vendedor (0 %, CFG-RN-12) se comprueba en QA-EVT-11.
+
+### QA-CFG-16 — El catálogo no tiene pantalla de edición
+
+| Campo        | Valor                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                               |
+| Cubre        | [CFG-RN-22](../../funciones/configuracion.md#reglas) · [EVT-RN-08](../../funciones/eventos-y-cotizaciones.md#reglas) |
+| Rol          | Propietario                                                                                                          |
+| Dispositivo  | Escritorio                                                                                                           |
+| Automatizado | parcial: `tests/db/catalog.test.ts` (el servicio)                                                                    |
+
+**Precondición:** requiere datos preparados: el catálogo vacío, que es el estado normal de una base nueva (H-12).
+
+**Pasos:**
+
+1. Como Propietario, recorre el menú de Inicio (Empresa, Apariencia, Salones, Equipo) buscando una sección de paquetes o servicios.
+2. Abre un borrador de «Ana Ejemplo», toca «Precio» y en «Tipo de línea» elige «Paquete del catálogo».
+
+**Resultado esperado:** No hay ninguna pantalla para crear, editar o archivar paquetes o servicios. En «Precio», con «Paquete del catálogo» elegido, la pantalla dice «El catálogo aún no tiene precios.» y el botón «Agregar línea» está apagado. Es lo esperado hoy (H-12). El Propietario cotiza con «Importe libre».
+
+### QA-CFG-17 — Pantallas de Configuración: carga, vacío, error y contenido extenso
+
+| Campo        | Valor                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                              |
+| Cubre        | [CFG-RN-02](../../funciones/configuracion.md#reglas) · [CFG-RN-05](../../funciones/configuracion.md#reglas) · [CFG-RN-14](../../funciones/configuracion.md#reglas) · D-25 · CA-25 |
+| Rol          | Propietario                                                                                                                                                                       |
+| Dispositivo  | Ambos                                                                                                                                                                             |
+| Automatizado | parcial: `tests/e2e/layout-mobile.spec.ts` (a 390 px, con datos cortos)                                                                                                           |
+
+**Precondición:** requiere datos preparados para el estado vacío: una instalación sin salones (base nueva, antes de QA-CFG-05). Para lo demás, Preparación completa.
+
+**Pasos:**
+
+1. Sin salones creados, abre «Salones».
+2. Crea un salón con «Nombre» `Salón Jardín Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla` (80 caracteres). Mira la lista.
+3. En «Empresa», escribe en «Nombre comercial» un texto de 80 caracteres sin espacios (por ejemplo, la letra `X` repetida 80 veces), guarda y abre «Calendario».
+4. Pon la red del navegador en «3G lenta» y abre «Empresa», «Apariencia» y «Salones». Quita la limitación.
+5. Pon la red en «Sin conexión», cambia el «Nombre comercial» y toca «Guardar». Restablece la red y recarga.
+6. Repite los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más).
+
+**Resultado esperado:** Paso 1: la lista dice «Aún no hay salones. Crea el primero.». Paso 2: el nombre largo se parte en líneas y no desborda; «Archivar» sigue visible y tocable. Paso 3: el nombre sin espacios no desplaza la página en horizontal. Paso 4: antes del contenido se ve «Cargando…» (en «Apariencia» la página no muestra aviso propio). Paso 5: la pantalla no dice «Guardado» sin conexión; muestra un aviso de error (anota su texto exacto, porque el comportamiento sin conexión de este formulario no está documentado) y, tras recargar, el nombre guardado es el anterior. Nada se corta en 390 px ni en 1280 px; las etiquetas se leen y los botones miden al menos 44 px de alto.

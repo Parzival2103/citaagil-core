@@ -10,3 +10,48 @@ Un caso tiene prioridad `alta` si cubre el recorrido principal, dinero, permisos
 | ----------------------------- | ----------------------------------------------------------------------------------- |
 | [Preparación](preparacion.md) | Levantar el entorno local, crear un usuario por rol y los datos mínimos de prueba   |
 | [Permisos](permisos.md)       | Qué puede hacer, ver o no ver cada rol, acción por acción, para los casos negativos |
+
+## Casos por área
+
+Cada archivo agrupa los casos de un área del [catálogo de funciones](../funciones/README.md). Los IDs son estables: `QA-<ÁREA>-NN`.
+
+| Archivo                                                             | Estado                  | Casos         |
+| ------------------------------------------------------------------- | ----------------------- | ------------- |
+| [Acceso y equipo](casos/acceso-y-equipo.md)                         | Disponible (V0)         | 17 (`QA-ACC`) |
+| [Configuración](casos/configuracion.md)                             | Disponible (V0, V0.5)   | 17 (`QA-CFG`) |
+| [Clientes](casos/clientes.md)                                       | Disponible (V1, V2)     | 15 (`QA-CLI`) |
+| [Eventos y cotizaciones](casos/eventos-y-cotizaciones.md)           | Disponible (V1, V2, V3) | 20 (`QA-EVT`) |
+| [Calendario y disponibilidad](casos/calendario-y-disponibilidad.md) | Disponible (V1, V2, V3) | 24 (`QA-CAL`) |
+
+## Cómo usar los casos
+
+Cada caso es un bloque con el mismo formato (el molde está en [la plantilla de casos](../plantillas/caso-qa.md)): título con su ID, una tabla de campos (prioridad, qué reglas y criterios cubre, rol, dispositivo y si ya lo cubre una prueba automática), la precondición, los pasos numerados con el texto exacto de los botones, el resultado esperado y los negativos.
+
+1. Prepara el entorno con [Preparación](preparacion.md): un usuario por rol, los dos salones y el cliente «Ana Ejemplo». Lee la precondición del caso, porque algunos piden datos que no se pueden crear desde la pantalla y llevan «requiere esperar o datos preparados» (apartados vencidos, catálogo con paquetes, salones por turnos). Si no los puedes preparar, salta el caso y anótalo.
+2. Entra con el rol del campo «Rol» y usa el dispositivo del campo «Dispositivo»: móvil es 390×844 y escritorio es 1280 o más. Si dice «Ambos», repite los pasos en los dos tamaños.
+3. Sigue los pasos tal cual. Todo lo que se espera ver está en pantalla; no hace falta leer la base de datos.
+4. Marca el caso como pasó solo si el resultado esperado y cada negativo ocurren con el texto exacto.
+
+**Prioridad.** `alta` cubre el recorrido principal, dinero, permisos o la pérdida de una fecha; `normal` es todo lo demás. Ante poco tiempo, ejecuta primero las `alta`.
+
+**Automatizado.** Dice si una prueba automática ya cubre el caso (`sí`, con el archivo), solo una parte (`parcial`, con el archivo) o ninguna (`no`). Es informativo: no exime de ejecutar el caso en pantalla.
+
+**Si un caso falla.** Escribe un reporte con los datos de [Cómo reportar un fallo](preparacion.md#6-cómo-reportar-un-fallo): el ID del caso, el rol, el dispositivo, el commit, los pasos, lo esperado frente a lo obtenido con el mensaje exacto, y una captura completa. Si el fallo se debe a que el caso está mal escrito, corrige el caso y dilo en el reporte.
+
+Un comportamiento que ya figura como hallazgo (`H-nn`) no es un fallo nuevo: el caso lo cita y dice qué esperar hoy.
+
+## Cubierto solo por pruebas automáticas
+
+Estas cosas no se pueden reproducir a mano con confianza, así que no tienen caso manual. Cada fila dice qué archivo las prueba hoy en `main`.
+
+| Qué                                                                    | Criterio | Archivos de prueba                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dos personas apartan al mismo tiempo la misma fecha: una gana          | CA-2     | `tests/db/hold-event.test.ts` (dos conexiones), `tests/db/occupancy-exclusion.test.ts`, `tests/db/admin-block.test.ts`                                                                                               |
+| Carreras de dinero: dos abonos o dos devoluciones simultáneas          | CA-16    | `tests/db/register-payment.test.ts`, `tests/db/register-refund.test.ts`, `tests/db/void-refund.test.ts`, `tests/db/hold-payments-expiry.test.ts`, `tests/db/auto-contract.test.ts`                                   |
+| Dos citas simultáneas del mismo vendedor que se encimen                | CA-15    | Sin archivo en `main`: las citas son V5 (En construcción) y su prueba llega con esa entrega                                                                                                                          |
+| Repetir la misma clave no duplica abonos, recibos ni líneas            | CA-4     | `tests/db/register-payment.test.ts`, `tests/db/receipt-issue.test.ts`, `tests/db/reverse-payment.test.ts`, `tests/db/line-idempotency.test.ts`, `tests/db/idempotency-replay.test.ts`, `tests/db/hold-event.test.ts` |
+| Redondeo y dinero: centavos, medio centavo; horas de cambio de horario | CA-9     | `tests/unit/money.test.ts`, `tests/unit/balance.test.ts`, `tests/unit/time.test.ts`, `tests/unit/scheduling-period.test.ts`                                                                                          |
+| Si falla una transacción, no queda ni la fila ni el trabajo en cola    | CA-21    | `tests/db/pgboss-tx.test.ts`, `tests/db/receipt-issue.test.ts`                                                                                                                                                       |
+| Aislamiento por salón al llamar al servicio sin pasar por la pantalla  | CA-1     | `tests/db/ca1-isolation.test.ts`, `tests/db/document-access.test.ts`, `tests/db/register-payment.test.ts`, `tests/db/idempotency-replay.test.ts`                                                                     |
+
+Para CA-1, el caso manual cubre solo la parte que se ve: el Vendedor o el Administrador abre por su dirección un evento de un salón que no tiene asignado y recibe una página no encontrada (ver el primer caso de [Acceso y equipo](casos/acceso-y-equipo.md)). Las pruebas listadas llaman a los servicios y a las consultas con un contexto armado; ninguna llama a una Server Action ni a la ruta de descarga de PDF, ni manda un salón falso en la solicitud (H-44).
