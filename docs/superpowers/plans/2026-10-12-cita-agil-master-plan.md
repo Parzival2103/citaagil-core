@@ -6,7 +6,7 @@
 
 **Architecture:** Monolito modular Next.js 16 App Router + worker pg-boss en el mismo repositorio e imagen; casos de uso en `src/usecases/` que abren una transacción Prisma, bloquean la fila `events`, aplican idempotencia y coordinan servicios de módulo; invariantes críticas en PostgreSQL (exclusión de rangos, FK compuesta, únicos).
 
-**Tech Stack:** TypeScript 5.9.3 · Next.js 16.4.0 · React 19.3.0 · Prisma 7.10.0 + `@prisma/adapter-pg` · PostgreSQL 16 + `btree_gist` · Better Auth 1.7.7 · pg-boss 12.37.1 · Zod 4.6.7 · React Hook Form 7.90.0 · Tailwind 4.3.3 + shadcn · `@react-pdf/renderer` 4.9.0 · `react-big-calendar` 1.20.0 · Vitest 5.0.4 · Playwright 1.64.0 · pnpm 12.11.2 · Docker Compose.
+**Tech Stack:** TypeScript 5.9.3 · Next.js 16.4.2 · React 19.3.0 · Prisma 7.10.0 + `@prisma/adapter-pg` · PostgreSQL 16 + `btree_gist` · Better Auth 1.7.7 · pg-boss 12.37.1 · Zod 4.6.7 · React Hook Form 7.90.0 · Tailwind 4.3.3 + shadcn · `@react-pdf/renderer` 4.9.0 · `react-big-calendar` 1.20.0 · Vitest 5.0.4 · Playwright 1.64.0 · pnpm 12.11.2 · Docker Compose.
 
 **Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4). Continuidad: `AGENTS.md`, `docs/status.md`, `docs/decisions.md`. El plan argumenta desde el spec; cada ejecutor lee ambos.
 

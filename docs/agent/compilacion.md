@@ -36,6 +36,6 @@ V0 a V5 y la entrega de documentación están en `main`. Falta empezar V5.5, que
 
 ## Siguiente paso
 
-1. **Subida de seguridad de Next 16.4.0 → 16.4.2.** `pnpm build` sale con exit 1 por avisos del registro npm (`SecurityFatalError`) y bloquea el webServer de Playwright. Plan en `docs/superpowers/plans/2026-10-22-next-security-upgrade.md`, rama `chore/next-16.4.2`. Hasta que se fusione, nadie ejecuta V5.5. Después hay que actualizar los textos que citan «Next 16.4.0» (`docs/status.md`, plan maestro, plan V0 y spec §6.2 con aprobación).
-2. **V5.5 — shell único y sistema de interfaz:** `docs/superpowers/plans/2026-10-21-v5.5-front-sistema-implementation.md`. Ya tuvo revisión y fue corregido; antes de ejecutarlo necesita el visto bueno del usuario. Se ejecuta en una sesión aparte y lleva una pausa de aprobación visual tras la Task 5.
+1. **Next 16.4.2 ya está en `main`** (`99557ba`, fast-forward desde `chore/next-16.4.2`). Textos «16.4.0» actualizados en status, plan maestro, plan V0 y spec §6.2 (el merge del usuario cierra la subida).
+2. **V5.5 — shell único y sistema de interfaz:** `docs/superpowers/plans/2026-10-21-v5.5-front-sistema-implementation.md`. Prerrequisito B1 (Next ≥ 16.4.2 + build verde) **cumplido**. Antes de ejecutarlo: visto bueno del usuario. Sesión aparte; pausa de aprobación visual tras Task 5.
 3. No existe plan V6; V6.5 se planea después de V6.

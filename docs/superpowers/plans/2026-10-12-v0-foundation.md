@@ -6,7 +6,8 @@
 
 **Architecture:** Next.js 16 App Router (`src/app`) como única aplicación web; librerías transversales en `src/lib`; módulos de dominio en `src/modules`; casos de uso en `src/usecases`; worker pg-boss y CLI en `src/jobs` y `src/cli` ejecutados con `tsx` desde el mismo código e imagen. Las invariantes críticas se declaran en SQL versionado por Prisma Migrate. Las pruebas de base de datos corren contra un PostgreSQL de Docker Compose, el mismo que usa CI.
 
-**Tech Stack:** Node 24 · pnpm 12.11.2 · TypeScript 5.9.3 · Next.js 16.4.0 · React 19.3.0 · Prisma 7.10.0 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`) · pg 8.23.1 · PostgreSQL 16 + btree_gist · Better Auth 1.7.7 + `@better-auth/prisma-adapter` 1.7.7 · pg-boss 12.37.1 · Zod 4.6.7 · date-fns 4.4.0 + @date-fns/tz 1.5.0 · Tailwind 4.3.3 + shadcn 4.21.4 · Vitest 5.0.4 · tsx.
+**Tech Stack:** Node 24 · pnpm 12.11.2 · TypeScript 5.9.3 · Next.js 16.4.2 · React 19.3.0 · Prisma 7.10.0 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`) · pg 8.23.1 · PostgreSQL 16 + btree_gist · Better Auth 1.7.7 + `@better-auth/prisma-adapter` 1.7.7 · pg-boss 12.37.1 · Zod 4.6.7 · date-fns 4.4.0 + @date-fns/tz 1.5.0 · Tailwind 4.3.3 + shadcn 4.21.4 · Vitest 5.0.4 · tsx.  
+(Nota: V0 se andamió con `create-next-app@16.4.0`; el pin actual tras la subida de seguridad 2026-10-22 es **16.4.2**.)
 
 **Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4). Secciones que gobiernan V0: §4, §5.2–5.6, §6, §8.3, §10. `AGENTS.md` y el protocolo de continuidad **ya existen**; Task 21 no los recrea. La entrega visual es V0.5 (no esta).
 
