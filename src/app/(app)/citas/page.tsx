@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Page } from '@/components/layout/page'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate, mondayOffset } from '@/lib/calendar-format'
 import {
@@ -39,7 +40,11 @@ export default async function CitasPage({
   const salon = venueList.some((v) => v.id === one(q.salon)) ? one(q.salon) : ''
   const manage = appointmentsQueries.canManage(ctx)
   if (sinSalones(ctx, manage)) {
-    return <SinSalones />
+    return (
+      <Page>
+        <SinSalones />
+      </Page>
+    )
   }
   const vendedor = manage ? one(q.vendedor) : ''
   const [rows, sellers] = await Promise.all([
@@ -64,7 +69,7 @@ export default async function CitasPage({
   }
 
   return (
-    <>
+    <Page>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Citas</h1>
         <Link href="/citas/nueva" className={primaryButton}>
@@ -166,6 +171,6 @@ export default async function CitasPage({
           )
         })
       )}
-    </>
+    </Page>
   )
 }

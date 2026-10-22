@@ -12,6 +12,7 @@ import {
   weekdayOf,
 } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
+import { Page } from '@/components/layout/page'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
@@ -123,7 +124,7 @@ export default async function CalendarioPage({
     .filter((v) => v.occupancyMode !== 'SHIFTS')
     .map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))
 
-  const frame = (children: ReactNode) => children
+  const frame = (children: ReactNode) => <Page>{children}</Page>
 
   const panel =
     showBlockForm && dia ? (

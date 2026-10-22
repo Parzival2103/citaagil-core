@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Page } from '@/components/layout/page'
 import { requireCtx } from '@/lib/authz/server'
 import { customersQueries } from '@/modules/customers/queries'
 import { CustomerForm } from './customer-form'
@@ -16,7 +17,7 @@ export default async function ClientesPage({
   const customers = await customersQueries.search(ctx, term)
 
   return (
-    <>
+    <Page>
       <h1 className="mb-4 text-xl font-semibold">Clientes</h1>
       <form action="/clientes" method="get" className="mb-4 flex gap-2">
         <input
@@ -45,6 +46,6 @@ export default async function ClientesPage({
         </ul>
       )}
       <CustomerForm />
-    </>
+    </Page>
   )
 }

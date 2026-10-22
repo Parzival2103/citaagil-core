@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Page } from '@/components/layout/page'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -18,7 +19,7 @@ export default async function MasPage() {
       : []),
   ]
   return (
-    <>
+    <Page>
       <h1 className="mb-4 text-xl font-semibold">Más</h1>
       <ul>
         {links.map((l) => (
@@ -30,6 +31,6 @@ export default async function MasPage() {
           </li>
         ))}
       </ul>
-    </>
+    </Page>
   )
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { Page } from '@/components/layout/page'
 import type { Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -11,9 +12,11 @@ import { venuesQueries } from '@/modules/venues/queries'
 export default async function InicioPage() {
   const ctx = await requireCtx()
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <Home ctx={ctx} />
-    </Suspense>
+    <Page>
+      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+        <Home ctx={ctx} />
+      </Suspense>
+    </Page>
   )
 }
 

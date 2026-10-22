@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
+import { Page } from '@/components/layout/page'
 import { authorize } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -12,11 +13,13 @@ export default async function ConfiguracionLayout({ children }: { children: Reac
   authorize(ctx, 'settings.manage')
   const modules = await appearanceQueries.getModules(ctx)
   return (
-    <div className="grid gap-4">
-      <Suspense fallback={<ConfigNavFallback templates={modules.notifications} />}>
-        <ConfigNav templates={modules.notifications} />
-      </Suspense>
-      {children}
-    </div>
+    <Page>
+      <div className="grid gap-4">
+        <Suspense fallback={<ConfigNavFallback templates={modules.notifications} />}>
+          <ConfigNav templates={modules.notifications} />
+        </Suspense>
+        {children}
+      </div>
+    </Page>
   )
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Page } from '@/components/layout/page'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -45,7 +46,7 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
   const summary = `la cita de ${appt.customer.name} del ${formatLongDate(local.date)} a las ${local.time}`
 
   return (
-    <>
+    <Page>
       <Link
         href="/citas"
         className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
@@ -129,6 +130,6 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
           )}
         </section>
       ) : null}
-    </>
+    </Page>
   )
 }

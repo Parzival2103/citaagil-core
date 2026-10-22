@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Page } from '@/components/layout/page'
 import { can } from '@/lib/authz'
 import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
@@ -46,7 +47,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   ])
 
   return (
-    <>
+    <Page>
       <Link
         href="/clientes"
         className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
@@ -172,6 +173,6 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
           })}
         </ul>
       )}
-    </>
+    </Page>
   )
 }

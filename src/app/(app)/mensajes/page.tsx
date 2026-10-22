@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Page } from '@/components/layout/page'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -41,7 +42,7 @@ export default async function MensajesPage({
   const now = new Date()
 
   return (
-    <>
+    <Page>
       <h1 className="mb-4 text-xl font-semibold">Mensajes</h1>
       <nav aria-label="Estado de los avisos" className="mb-4 flex flex-wrap gap-2">
         {MESSAGE_TABS.map((t) => (
@@ -72,6 +73,6 @@ export default async function MensajesPage({
           ))}
         </ul>
       )}
-    </>
+    </Page>
   )
 }

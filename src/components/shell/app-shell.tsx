@@ -23,10 +23,10 @@ export function AppShell({
 }) {
   const mark = initials(companyName)
   return (
-    <div className="flex h-dvh flex-col bg-background md:flex-row">
+    <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
       <nav
         aria-label="Principal"
-        className="hidden w-56 shrink-0 flex-col border-r border-border bg-background p-3 md:flex"
+        className="hidden shrink-0 flex-col border-r border-border bg-background p-3 md:flex md:w-56"
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
           <span
@@ -67,11 +67,14 @@ export function AppShell({
         <main
           id="contenido"
           tabIndex={-1}
-          className="flex-1 overflow-auto px-4 py-4 focus:outline-none md:px-8 md:py-6"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-4 focus:outline-none"
         >
           {children}
         </main>
-        <nav aria-label="Principal" className="flex shrink-0 border-t border-border bg-background md:hidden">
+        <nav
+          aria-label="Principal"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
           <Suspense fallback={<NavLinksFallback placement="bottom" />}>
             <NavLinks placement="bottom" venueCount={venues.length} />
           </Suspense>

@@ -81,3 +81,49 @@ test('el selector de salón conserva los filtros y solo aparece donde filtra (M-
     await withPgClient((c) => c.query('UPDATE venues SET archived_at = NOW() WHERE id = $1', [id]))
   }
 })
+
+const VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 900 },
+] as const
+
+const RESPONSIVE_PATHS = [
+  '/inicio',
+  '/calendario',
+  '/clientes',
+  '/citas',
+  '/mensajes',
+  '/mas',
+  '/configuracion/empresa',
+]
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`a ${viewport.width} px`, () => {
+    test.use({ viewport, isMobile: viewport.width < 768, hasTouch: viewport.width < 768 })
+
+    test('sin scroll horizontal en documento ni en main', async ({ page }) => {
+      await login(page)
+      for (const path of RESPONSIVE_PATHS) {
+        await page.goto(path)
+        await expect(page.getByRole('main')).toBeVisible()
+        const overflow = await page.evaluate(() => {
+          const main = document.querySelector('main')
+          return {
+            doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            main: main ? main.scrollWidth - main.clientWidth : 0,
+          }
+        })
+        expect(overflow.doc, `${path} documento`).toBeLessThanOrEqual(0)
+        expect(overflow.main, `${path} main`).toBeLessThanOrEqual(0)
+      }
+    })
+
+    test('el contenido en px horizontal lo pone Page, no main', async ({ page }) => {
+      await login(page)
+      await page.goto('/clientes')
+      const pad = await page.evaluate(() => getComputedStyle(document.querySelector('main')!).paddingLeft)
+      expect(pad).toBe('0px')
+    })
+  })
+}

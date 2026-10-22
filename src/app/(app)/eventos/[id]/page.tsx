@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { Page } from '@/components/layout/page'
 import { requireCtx } from '@/lib/authz/server'
 import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -102,6 +103,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const tz = company.timeZone
 
   return (
+    <Page>
     <EventDetailView
         event={{
           id: event.id,
@@ -238,5 +240,6 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
       />
+    </Page>
   )
 }

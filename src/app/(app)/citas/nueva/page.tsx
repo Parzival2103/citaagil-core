@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Page } from '@/components/layout/page'
 import { requireCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
@@ -35,13 +36,17 @@ export default async function NuevaCitaPage({
       : Promise.resolve(null),
   ])
   if (noVenues) {
-    return <SinSalones />
+    return (
+      <Page>
+        <SinSalones />
+      </Page>
+    )
   }
   const customer = found
     ? { id: found.customer.id, name: found.customer.name, phone: found.customer.phone }
     : null
   return (
-    <>
+    <Page>
       <Link
         href="/citas"
         className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
@@ -58,6 +63,6 @@ export default async function NuevaCitaPage({
         defaultDate={instantToLocal(new Date(), company.timeZone).date}
         defaultDurationMin={settings.appointmentDefaultDurationMin}
       />
-    </>
+    </Page>
   )
 }
