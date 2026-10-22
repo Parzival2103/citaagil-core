@@ -24,15 +24,15 @@ OPERATOR=tu-nombre pnpm cli create-owner --email <correo de prueba> --name "Prop
 
 Detalle del comando y de sus mensajes en [comandos del CLI](../tecnica/trabajos.md#comandos-del-cli). Si ya existe un propietario, el comando lo dice y no crea otro.
 
-**Administrador y Vendedor.** Los crea el Propietario desde la aplicación. Para poder asignarles salones, primero crea los salones (apartado 3). Entra como Propietario en `/login` («Entrar»), abre **Equipo** en el menú y llena el formulario **Nuevo usuario**:
+**Administrador y Vendedor.** Los crea el Propietario desde la aplicación. Para poder asignarles salones, primero crea los salones (apartado 3). Entra como Propietario en `/login` («Entrar»), desde **Inicio** abre **Equipo** en el menú y llena el formulario **Nuevo usuario**:
 
-| Campo                           | Administrador                                 | Vendedor                          |
-| ------------------------------- | --------------------------------------------- | --------------------------------- |
-| Nombre                          | Administrador Prueba                          | Vendedor Prueba                   |
-| Correo                          | un correo de prueba, distinto en cada usuario | un correo de prueba               |
-| Contraseña temporal (mínimo 10) | elige una contraseña de prueba                | elige una contraseña de prueba    |
-| Rol                             | Administrador                                 | Vendedor (es la opción de inicio) |
-| Salones asignados               | Salón Jardín Demo y Salón Terraza Demo        | **solo** Salón Jardín Demo        |
+| Campo                                       | Administrador                                 | Vendedor                          |
+| ------------------------------------------- | --------------------------------------------- | --------------------------------- |
+| Nombre                                      | Administrador Prueba                          | Vendedor Prueba                   |
+| Correo                                      | un correo de prueba, distinto en cada usuario | un correo de prueba               |
+| Contraseña temporal (mínimo 10)             | elige una contraseña de prueba                | elige una contraseña de prueba    |
+| Rol                                         | Administrador                                 | Vendedor (es la opción de inicio) |
+| Salones asignados (no aplica a propietario) | Salón Jardín Demo y Salón Terraza Demo        | **solo** Salón Jardín Demo        |
 
 Pulsa **Crear usuario**; debe decir «Usuario creado». Si el correo ya existe, dice «Ese correo ya está registrado» (ACC-RN-07). El Vendedor con un solo salón es lo que permite los casos negativos de alcance: abrir por dirección un evento de «Salón Terraza Demo» (EVT-RN-05, ACC-RN-04). Si algún caso necesita un Administrador sin «Salón Terraza Demo», crea un segundo administrador con solo el Jardín.
 
@@ -69,10 +69,10 @@ Un apartado vence 48 horas después de apartarse y esas horas no se pueden cambi
 Dos caminos, en orden de preferencia:
 
 1. **Esperar.** Aparta la fecha, deja corriendo `pnpm worker` y vuelve pasadas las 48 horas. El worker lo vence en un par de minutos (CAL-RN-10).
-2. **Datos preparados, solo en tu base local.** Apártalo desde la aplicación y, con un evento en estado Apartado y sin abonos, cambia su vencimiento a un momento ya pasado. Copia el identificador de la dirección `/eventos/<identificador>` y, abre una consola de la base local de desarrollo (`docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev`, los valores del `docker-compose.yml` del repositorio) y ejecuta:
+2. **Datos preparados, solo en tu base local.** Aparta la fecha desde la aplicación (sin abonos). Copia el identificador de la dirección `/eventos/<identificador>`, abre una consola de la base local de desarrollo (`docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev`, los valores del `docker-compose.yml` del repositorio) y ejecuta, para poner su vencimiento en un momento ya pasado:
 
    ```sql
-   UPDATE events SET hold_expires_at = now() - interval '1 minute'
+   UPDATE events SET hold_expires_at = now() AT TIME ZONE 'UTC' - interval '1 minute'
    WHERE id = '<identificador del evento>' AND status = 'HOLD';
    ```
 
