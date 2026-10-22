@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { fieldClass, primaryButton } from '../eventos/[id]/form-styles'
-import { FormError, useSubmit } from '../eventos/[id]/scheduling-actions'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../use-submit'
 import { reconcileMessageAction, retryMessageAction } from './actions'
 
 const secondary = 'inline-flex min-h-11 w-fit items-center border border-border px-3.5'

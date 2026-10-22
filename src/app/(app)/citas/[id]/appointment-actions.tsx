@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { fieldClass, primaryButton } from '../../eventos/[id]/form-styles'
-import { FormError, useSubmit } from '../../eventos/[id]/scheduling-actions'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../../use-submit'
 import {
   cancelAppointmentAction,
   changeAppointmentSellerAction,

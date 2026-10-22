@@ -8,7 +8,9 @@ import type { RenderStatusName } from '@/modules/documents/domain/labels'
 import { issueContractAction, issueStatementAction, reissueContractAction } from './actions'
 import { DocumentActions } from './document-actions'
 import type { DocumentsView } from './receipt-chip'
-import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-actions'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../../use-submit'
+import { fieldClass, primaryButton } from './form-styles'
 import { useRefreshWhile } from './use-refresh-while'
 
 export type DocumentView = {

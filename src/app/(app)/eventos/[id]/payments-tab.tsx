@@ -14,7 +14,9 @@ import {
 } from './actions'
 import { PaymentFields } from './payment-fields'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
-import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-actions'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../../use-submit'
+import { fieldClass, primaryButton } from './form-styles'
 import { useRefreshWhile } from './use-refresh-while'
 
 export type { DocumentsView, ReceiptView }

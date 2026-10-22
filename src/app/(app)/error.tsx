@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { FORBIDDEN_DIGEST } from '@/lib/errors'
+import { cn } from 'cn'
 
 export default function AppError({
   error,
@@ -18,18 +20,11 @@ export default function AppError({
       </h2>
       <div className="flex flex-wrap gap-2">
         {forbidden ? null : (
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="inline-flex min-h-11 items-center border border-border-control px-3.5 font-semibold"
-          >
+          <Button type="button" variant="outline" onClick={() => retry()}>
             Reintentar
-          </button>
+          </Button>
         )}
-        <Link
-          href="/inicio"
-          className="inline-flex min-h-11 items-center px-3.5 font-semibold text-primary-on-page"
-        >
+        <Link href="/inicio" className={cn(buttonVariants({ variant: 'link' }), 'min-h-11 px-3.5')}>
           Ir a Inicio
         </Link>
       </div>
