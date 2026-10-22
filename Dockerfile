@@ -16,6 +16,7 @@ WORKDIR /app
 
 FROM base AS build
 COPY package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
+COPY patches ./patches
 RUN CI=true pnpm install --frozen-lockfile
 COPY . .
 ARG APP_VERSION=dev
