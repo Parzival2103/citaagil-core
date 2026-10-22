@@ -1,0 +1,319 @@
+# Manual del vendedor
+
+> Estado: Disponible (V0–V4); citas y avisos: En construcción (V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
+
+Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha y recibe sus abonos. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
+
+Los ejemplos usan datos inventados: el cliente «Ana Ejemplo», el teléfono `5500000000` y el «Salón Jardín Demo». Cambia esos datos por los reales.
+
+Lo que no ves en tu pantalla no es para tu rol: lo hace un administrador. Al final de «Apartar y cobrar» está la lista de avisos que verás cuando algo le toque a él.
+
+## Atender a un interesado
+
+### Buscar un cliente
+
+**Para qué:** encontrar a alguien que ya registraste, antes de crear un duplicado.
+**Quién:** Vendedor, Administrador y Propietario ([permisos](../qa/permisos.md)). Los clientes son de toda la empresa, no de un salón.
+
+1. En el menú, toca «Clientes».
+2. En la caja «Buscar por nombre o teléfono», escribe una parte del nombre o del teléfono.
+3. Toca «Buscar».
+4. Toca el nombre del cliente para abrir su ficha.
+
+**Al terminar ves:** hasta 50 clientes, ordenados por nombre, cada uno con su teléfono. En la ficha ves su nombre, teléfono, etapa, sus eventos y sus abonos, pero solo los de tus salones.
+**Si algo sale mal:** «Sin clientes que coincidan.» significa que nadie tiene ese nombre o teléfono; revisa cómo lo escribiste o dalo de alta ([regla CLI-RN-03](../funciones/clientes.md#reglas)). En la ficha, «Sin eventos en tus salones.» y «Sin abonos en tus salones.» significan que no hay nada en los salones que tienes asignados ([regla CLI-RN-10](../funciones/clientes.md#reglas)).
+
+### Dar de alta un cliente
+
+**Para qué:** registrar a un interesado nuevo.
+**Quién:** Vendedor, Administrador y Propietario.
+
+1. En el menú, toca «Clientes».
+2. En el formulario «Nuevo cliente», escribe el «Nombre».
+3. Escribe el «Teléfono»: 10 dígitos seguidos, sin espacios ni guiones, por ejemplo `5500000000`.
+4. Si quieres, escribe el «Origen» (cómo llegó, por ejemplo una recomendación).
+5. Toca «Crear cliente».
+
+**Al terminar ves:** «Cliente creado.» y el formulario se vacía. La etapa inicial del cliente es Contactado.
+**Si algo sale mal:**
+
+- «Teléfono a 10 dígitos» significa que el teléfono no tiene exactamente 10 dígitos seguidos. Quita espacios y guiones ([regla CLI-RN-01](../funciones/clientes.md#reglas)).
+- «Ya existe un cliente con este teléfono:» aparece apenas completas los 10 dígitos, con el nombre de quien ya lo tiene. Toca «Ver cliente existente» para abrirlo y no duplicarlo. Si de verdad es otra persona, toca «Crear uno nuevo de todos modos» y luego «Crear cliente» otra vez ([regla CLI-RN-04](../funciones/clientes.md#reglas)).
+
+### Editar un cliente y su etapa
+
+**Para qué:** corregir sus datos o anotar en qué punto va la venta.
+**Quién:** Vendedor, Administrador y Propietario.
+
+1. Abre la ficha del cliente (ver «Buscar un cliente»).
+2. En el formulario «Editar cliente» cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
+3. En «Etapa» elige Contactado, Cotizado, Seguimiento, Ganado o Perdido.
+4. Toca «Guardar cambios».
+
+**Al terminar ves:** «Cliente actualizado.».
+**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
+
+### Ver el calendario
+
+**Para qué:** saber qué fechas están libres, cuáles solo interesan a un cliente y cuáles están ocupadas.
+**Quién:** Vendedor, Administrador y Propietario; tú ves solo tus salones.
+
+Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Para ver el calendario:
+
+1. En el menú, toca «Calendario». Abre en la vista «Mes» del mes actual.
+2. Si tienes más de un salón, elige uno en el selector «Salón», o deja «Todos».
+3. Mira los puntos de color de cada día. La leyenda dice qué significan: Interés (borradores y cotizaciones), Apartado, Confirmado, Realizado y Bloqueo. Un día sin puntos está libre.
+4. Para ver la lista de lo que viene, toca «Agenda»: muestra los próximos 60 días. Toca «Mes» para volver.
+5. Toca un día con eventos para abrir su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
+
+**Al terminar ves:** el mes con los puntos y, si tocaste un día, su lista.
+**Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ La pantalla solo muestra el mes actual: no tiene botones para pasar al mes siguiente (hallazgo H-24).
+
+### Guardar una reserva como borrador
+
+**Para qué:** anotar rápido a quién le interesa qué fecha, sin apartarla todavía.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene eventos, toca «Nueva reserva» en la hoja del día.
+   También puedes hacerlo desde la ficha de un cliente que ya existe: en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón», y salta al paso 6.
+2. Escribe el «Nombre».
+3. Escribe el «Teléfono» (10 dígitos seguidos).
+4. Revisa la «Fecha de interés» y, si tienes más de un salón, elige el «Salón».
+5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
+6. Toca «Guardar borrador».
+
+**Al terminar ves:** «Guardado como borrador» y «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Interés».
+**Si algo sale mal:**
+
+- «Teléfono a 10 dígitos» significa que falta o sobra algún dígito.
+- «Fecha inválida» significa que la fecha no existe en el calendario, por ejemplo el 31 de febrero.
+- «Este salón está fuera de tu alcance» significa que ese salón no es de los que tienes asignados.
+- En la ficha, «No tienes salones asignados para crear una reserva.» significa que el propietario todavía no te asignó ninguno ([regla EVT-RN-03](../funciones/eventos-y-cotizaciones.md#reglas) y [regla CLI-RN-09](../funciones/clientes.md#reglas)).
+
+### Abrir un evento
+
+**Para qué:** ver una reserva completa: quién es el cliente, en qué estado está y cuánto se debe.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Llega al evento desde la hoja de un día, desde la «Agenda» o desde la sección «Eventos» de la ficha de un cliente.
+2. Arriba ves la fecha, el cliente, el salón, el vendedor y una insignia de estado: Borrador, Cotizado, Apartado, Confirmado, Realizado, Cancelado o Vencido.
+3. Debajo ves cuatro cifras: «Contratado», «Cobrado», «Pendiente» y «Saldo a favor».
+4. Cambia de pestaña con «Datos», «Precio», «Pagos», «Documentos» e «Historial». La pestaña «Documentos» solo existe si ese módulo está encendido.
+
+**Al terminar ves:** la cabecera y la pestaña «Datos».
+**Si algo sale mal:** si te mandan la dirección de un evento de un salón que no tienes asignado, la página responde como si no existiera y no muestra nada del evento ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). Pídele al administrador que revise el salón del evento.
+
+### Guardar asistentes y notas
+
+**Para qué:** completar los datos de la reserva.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento y toca la pestaña «Datos».
+2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés». Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
+3. Toca «Guardar datos».
+
+**Al terminar ves:** los datos guardados, sin mensaje aparte.
+**Si algo sale mal:** con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
+
+### Armar el precio
+
+**Para qué:** cotizar la reserva con los paquetes y servicios del catálogo.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones. Tú cotizas solo con el catálogo.
+
+1. Abre el evento y toca la pestaña «Precio».
+2. En «Tipo de línea» elige «Paquete del catálogo» o «Servicio del catálogo».
+3. Elige el «Paquete» o el «Servicio» (cada uno trae su precio) y escribe la «Cantidad».
+4. Toca «Agregar línea». Repite para cada renglón.
+5. Para quitar un renglón, toca «Quitar» junto a él.
+
+**Al terminar ves:** la línea con su importe y «Contratado:» con el total. La primera línea con importe mayor a cero pasa el evento de Borrador a Cotizado. Quitar una línea no la borra: queda anulada en el historial.
+**Si algo sale mal:**
+
+- «El catálogo aún no tiene precios.» significa que nadie ha cargado paquetes ni servicios todavía. Sin ellos no puedes cotizar; avisa al propietario ([regla EVT-RN-08](../funciones/eventos-y-cotizaciones.md#reglas), hallazgo H-12).
+- «El descuento excede el máximo permitido para tu rol» aparece si eliges «Descuento»: hoy tu rol no puede dar descuentos. Pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
+- Las opciones «Importe libre» no las ves: son del administrador.
+- «Solo un administrador puede quitar una línea de importe libre» y «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» significan que esa línea la quita un administrador ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
+- Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Con el evento confirmado, solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).
+- «El evento ya no admite cambios de precio en este estado» significa que el evento está Realizado, Cancelado o Vencido ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
+
+### Ver el historial de un evento
+
+**Para qué:** saber quién hizo qué y cuándo en una reserva.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento y toca la pestaña «Historial».
+
+**Al terminar ves:** una lista ordenada con fecha, hecho (por ejemplo «Creado como borrador», «Línea agregada», «Abono registrado»), quién lo hizo y, si lo hubo, el «Motivo:».
+**Si algo sale mal:** «Sin hechos registrados.» significa que todavía no pasó nada que guardar ([regla EVT-RN-22](../funciones/eventos-y-cotizaciones.md#reglas)). ⚠ El diseño original reservaba la consulta de la auditoría al propietario; hoy el historial de cada evento lo ve quien puede abrir el evento (hallazgo H-39).
+
+## Apartar y cobrar
+
+### Apartar una fecha
+
+**Para qué:** reservar la fecha para un cliente por un plazo, de modo que nadie más la tome mientras decide.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento (un Borrador o un Cotizado) y toca la pestaña «Datos». Baja a la sección «Reserva» y busca «Apartar la fecha».
+2. Si el salón se renta por día, ves «Se aparta el día completo.» y no tienes que escribir nada. Si se renta por horario, escribe la «Hora de inicio» y la «Hora de fin». Si el evento pasa de la medianoche, marca «Termina al día siguiente (cruza la medianoche)».
+3. Toca «Apartar».
+
+**Al terminar ves:** la insignia cambia a Apartado y la cabecera muestra «Apartado vence:» con la fecha y la hora límite, y «Ocupa el salón:» con el tramo que ocupa. El plazo normal es de 48 horas; si en ese plazo no entra un abono, la fecha se libera sola.
+**Si algo sale mal:**
+
+- «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario, incluyendo el montaje y la limpieza. Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «Indica la hora de inicio y la hora de fin», «El fin debe ser posterior al inicio (mínimo 15 min)» y «La ocupación no puede exceder 7 días» te dicen qué corregir del horario ([regla CAL-RN-07](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «Este salón todavía no admite apartados desde la app.» significa que ese salón se renta por turnos, que aún no se pueden apartar desde la aplicación ([regla CAL-RN-24](../funciones/calendario-y-disponibilidad.md#reglas), hallazgo H-15).
+
+### Apartar y abonar
+
+**Para qué:** apartar la fecha y recibir el abono del cliente en un solo paso. Si el abono llega al anticipo mínimo, la reserva queda Confirmada de una vez.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento, toca «Datos» y baja a la sección «Reserva», en «Apartar la fecha».
+2. Llena el horario si hace falta (ver «Apartar una fecha»).
+3. Marca la casilla «Registrar abono ahora». Aparece el cuadro «Abono».
+4. Escribe el «Importe» (por ejemplo `4500`; puedes usar hasta dos decimales).
+5. Elige el «Método»: Efectivo, Transferencia u Otro.
+6. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)». La fecha del abono es la de hoy: la pantalla dice «Fecha efectiva: hoy.».
+7. Toca «Apartar y abonar».
+
+**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado), con el abono en la pestaña «Pagos» y su recibo. Si el abono falla, tampoco queda apartada la fecha.
+**Si algo sale mal:** los mensajes del importe son los mismos que en «Registrar un abono». Si el apartado falla por choque de fechas, ver «Apartar una fecha» ([regla CAL-RN-14](../funciones/calendario-y-disponibilidad.md#reglas) y [regla PAG-RN-03](../funciones/pagos-y-saldo.md#reglas)).
+
+### Volver a apartar un apartado vencido
+
+**Para qué:** recuperar una reserva cuyo plazo se cumplió sin abonos, si la fecha sigue libre.
+**Quién:** Vendedor, Administrador y Propietario. Tú lo haces **sin abono**.
+
+1. Abre el evento con la insignia Vencido y toca «Datos». En la sección «Reserva» busca «Re-apartar la fecha».
+2. Llena el horario si hace falta.
+3. Toca «Re-apartar».
+4. Si el cliente quiere dejar abono, regístralo después con «Registrar un abono».
+
+**Al terminar ves:** el evento otra vez Apartado, con un vencimiento nuevo.
+**Si algo sale mal:** si la fecha ya la tomó otra reserva, ves el mismo aviso de «ya está ocupado» de «Apartar una fecha». No ves la casilla «Registrar abono ahora» al re-apartar: re-apartar con abono lo hace un administrador ([regla CAL-RN-19](../funciones/calendario-y-disponibilidad.md#reglas)).
+
+### Registrar un abono
+
+**Para qué:** anotar el dinero que entrega el cliente.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones. Tú registras abonos con la fecha de hoy.
+
+1. Abre el evento y toca la pestaña «Pagos».
+2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
+3. Elige el «Método»: Efectivo, Transferencia u Otro.
+4. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)». La pantalla dice «Fecha efectiva: hoy.».
+5. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.».
+6. Toca «Registrar abono».
+
+**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado.
+**Si algo sale mal:**
+
+- «Escribe el importe», «Importe inválido», «Máximo 2 decimales», «El importe no puede ser negativo» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
+- «Elige un método» aparece si falta el método ([regla PAG-RN-05](../funciones/pagos-y-saldo.md#reglas)).
+- «Aparta la fecha y registra el abono en el mismo paso.» significa que el evento es Borrador, Cotizado o Vencido: primero hay que apartar la fecha, con «Apartar y abonar» ([regla PAG-RN-01](../funciones/pagos-y-saldo.md#reglas)).
+- «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» significa que el plazo se cumplió pero hay dinero cobrado; lo resuelve un administrador ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas)).
+- «Solo un administrador cobra el cargo de un evento cancelado.» significa que la reserva está Cancelada con un cargo pendiente ([regla PAG-RN-02](../funciones/pagos-y-saldo.md#reglas)).
+- «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión. Vuelve a tocar el botón: no se duplica el abono ([regla PAG-RN-11](../funciones/pagos-y-saldo.md#reglas)).
+- Los abonos no se editan ni se borran. Si capturaste mal, pídele a un administrador que lo anule.
+
+### Ver lo cobrado y lo que falta
+
+**Para qué:** decirle al cliente cuánto lleva pagado y cuánto debe.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento. En la cabecera lee «Contratado» (la suma de las líneas de precio), «Cobrado» (abonos vigentes menos devoluciones), «Pendiente» (lo que falta) y «Saldo a favor» (lo que sobra si el cliente pagó de más).
+2. Toca «Pagos» para ver cada abono, ordenado del más antiguo al más reciente.
+3. Si el evento está Apartado o Confirmado y falta dinero, la cabecera dice «Liquidar antes del …» (7 días antes del evento) o «Liquidación vencida: era antes del …».
+
+**Al terminar ves:** las cifras al día. Son solo un aviso: no bloquean abonos.
+**Si algo sale mal:** «Todavía no hay abonos.» significa que no se ha registrado ninguno. «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y «Apartado vencido con abono: decide un administrador.» son avisos para el administrador: avísale ([regla PAG-RN-14](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-16](../funciones/pagos-y-saldo.md#reglas)).
+
+### Cuando una acción le toca a un administrador
+
+**Para qué:** entender por qué no ves ciertos botones y a quién pedirlos.
+**Quién:** Vendedor.
+
+No ves los botones de estas acciones, porque las hace un administrador o el propietario:
+
+- extender un apartado, confirmar sin anticipo, reprogramar, marcar realizado y cancelar el evento;
+- bloquear o desbloquear fechas;
+- cambiar el vendedor de una reserva;
+- anular un abono, devolver dinero y anular una devolución;
+- registrar un abono con fecha anterior a hoy;
+- archivar un cliente;
+- escribir una línea de «Importe libre» o quitar líneas cuando ya hay abonos.
+
+**Al terminar ves:** en la sección «Reserva» de un evento Apartado o Confirmado, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
+**Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pídele al propietario que te lo asigne ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
+
+## Documentos
+
+La pestaña «Documentos» del evento existe solo si el propietario dejó encendido el módulo de documentos. Con el módulo apagado nadie la ve.
+
+### Ver, descargar y compartir un documento
+
+**Para qué:** darle al cliente su recibo, su contrato o su estado de cuenta.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento. El recibo de cada abono aparece debajo del abono, en la pestaña «Pagos». Todos los documentos (contrato, estados de cuenta y recibos) aparecen en la pestaña «Documentos».
+2. Espera a que el documento deje de decir «Generando…»: se actualiza solo.
+3. Toca «Descargar» para abrir el PDF en otra pestaña, o «Compartir» para mandarlo desde tu celular.
+4. Si tu celular no permite compartir archivos, el sistema descarga el PDF y abre WhatsApp con un texto breve y el chat del cliente; adjunta tú el archivo descargado.
+
+**Al terminar ves:** el PDF, o la hoja de compartir de tu celular con el PDF adjunto.
+**Si algo sale mal:**
+
+- «El recibo tarda más de lo normal.» o «Un documento tarda más de lo normal.» significa que pasó más de un minuto; toca «Actualizar» ([regla DCM-RN-12](../funciones/documentos.md#reglas)).
+- «No se pudo compartir. Usa Descargar.» significa que falló la hoja de compartir; descarga el PDF y envíalo tú ([regla DCM-RN-18](../funciones/documentos.md#reglas)).
+- «Sin recibo» aparece en abonos muy anteriores, de antes de que existieran los recibos; no se pueden generar después ([regla DCM-RN-05](../funciones/documentos.md#reglas)).
+- Si el abono se anuló, su recibo sigue disponible y dice «Recibo de pago anulado el … · R-…» ([regla DCM-RN-04](../funciones/documentos.md#reglas)).
+- ⚠ «Compartir» abre la hoja de compartir del teléfono; el sistema no manda el PDF por su propia conexión de WhatsApp (hallazgo H-29).
+
+### Reintentar un documento que no se generó
+
+**Para qué:** pedir otra vez un PDF que falló.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el documento en «Documentos» (o el recibo en «Pagos»).
+2. Si dice «No se pudo generar», toca «Reintentar».
+
+**Al terminar ves:** «Generando…» y luego «Descargar» y «Compartir».
+**Si algo sale mal:** «No se pudo reintentar. Revisa tu conexión.» significa que se cortó la conexión. Si sigue diciendo «No se pudo generar», avisa al responsable del sistema ([regla DCM-RN-14](../funciones/documentos.md#reglas)). «Se está regenerando» significa que el archivo se perdió y el sistema lo vuelve a crear con el mismo folio; no necesitas hacer nada ([regla DCM-RN-15](../funciones/documentos.md#reglas)).
+
+### Emitir el contrato a mano
+
+**Para qué:** sacar el contrato de una reserva confirmada cuando no salió solo. Normalmente se emite solo al confirmar.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento Confirmado o Realizado, y toca «Documentos».
+2. En la sección «Contrato», toca «Emitir contrato».
+
+**Al terminar ves:** el contrato con su folio («Contrato C-… · versión 1») y el estado «Generando…», y luego «Descargar» y «Compartir».
+**Si algo sale mal:**
+
+- «Aún no hay documentos. El contrato se emite al confirmar el evento.» significa que el contrato sale solo al confirmar; espera a que se confirme.
+- «El contrato se emite cuando el evento está confirmado o realizado» significa que el evento aún no está en esos estados.
+- «Este evento ya tiene contrato. Para cambiarlo, emite una nueva versión.» significa que ya hay uno; la nueva versión la emite un administrador ([regla DCM-RN-06](../funciones/documentos.md#reglas) y [regla DCM-RN-07](../funciones/documentos.md#reglas)).
+- ⚠ Para el contrato manual, el diseño original no limitaba los estados (hallazgo H-29).
+
+### Generar un estado de cuenta
+
+**Para qué:** darle al cliente un resumen de lo contratado, lo pagado y lo que falta.
+**Quién:** Vendedor, Administrador y Propietario, en sus salones.
+
+1. Abre el evento (cualquier estado menos Borrador) y toca «Documentos».
+2. En la sección «Estados de cuenta», toca «Generar estado de cuenta».
+3. Cuando termine de generarse, usa «Descargar» o «Compartir».
+
+**Al terminar ves:** un estado de cuenta nuevo con folio propio (E-…), con las líneas de precio, los movimientos y los totales. Cada vez que lo generas sale uno nuevo con la información de ese momento.
+**Si algo sale mal:** «Agrega el precio del evento antes de emitir el estado de cuenta» significa que la reserva todavía no tiene líneas de precio ([regla DCM-RN-10](../funciones/documentos.md#reglas)).
+
+## Próximamente
+
+Esto aún no está disponible. Puede cambiar antes de entregarse.
+
+- Citas con clientes (visita o llamada), con aviso si dos citas tuyas se encimen: `En construcción (V5)`. Hoy la sección «Citas» de la ficha del cliente dice «Disponible en una próxima entrega.» ([Citas](../funciones/citas.md)).
+- Avisos de WhatsApp antes de tus citas: `En construcción (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
+- Ver tus propias comisiones: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
+- Cobros y caja, y comprobante en transferencias y depósitos: `Planeado (V6)`. Hoy «Cobros» en el menú está apagado ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá esa pantalla está por definir (hallazgo H-36).
+- Un panel propio en Inicio con tus cifras: `Planeado (V7)`. ⚠ Qué cifras ve el vendedor está por definir (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).
