@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { can } from '@/lib/authz'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
@@ -103,19 +102,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   const tz = company.timeZone
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="calendario"
-      venueSelectAction="/calendario"
-    >
-      <EventDetailView
+    <EventDetailView
         event={{
           id: event.id,
           status: event.status,
@@ -251,6 +238,5 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
       />
-    </AppShell>
   )
 }

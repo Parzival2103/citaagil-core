@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate, mondayOffset } from '@/lib/calendar-format'
 import {
   addLocalDays,
@@ -40,19 +39,7 @@ export default async function CitasPage({
   const salon = venueList.some((v) => v.id === one(q.salon)) ? one(q.salon) : ''
   const manage = appointmentsQueries.canManage(ctx)
   if (sinSalones(ctx, manage)) {
-    return (
-      <AppShell
-        venueCount={venueList.length}
-        venues={[{ id: 'todos', name: 'Todos' }]}
-        venue="todos"
-        companyName={company.name}
-        userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-        current="mas"
-        venueSelectAction="/citas"
-      >
-        <SinSalones />
-      </AppShell>
-    )
+    return <SinSalones />
   }
   const vendedor = manage ? one(q.vendedor) : ''
   const [rows, sellers] = await Promise.all([
@@ -77,18 +64,7 @@ export default async function CitasPage({
   }
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue={salon || 'todos'}
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="mas"
-      venueSelectAction="/citas"
-    >
+    <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Citas</h1>
         <Link href="/citas/nueva" className={primaryButton}>
@@ -190,6 +166,6 @@ export default async function CitasPage({
           )
         })
       )}
-    </AppShell>
+    </>
   )
 }

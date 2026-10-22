@@ -32,5 +32,9 @@ test('una ficha de cliente inexistente responde 404, no 500', async ({ page }) =
   const response = await page.goto('/clientes/no-existe')
   expect(response?.status()).not.toBe(500)
   await expect(page.getByRole('heading', { name: '404' })).toBeVisible()
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+  // Con `not-found` dentro del shell, Next puede emitir más de un `robots` en el head.
+  await expect(page.locator('head meta[name="robots"]').first()).toHaveAttribute(
+    'content',
+    'noindex',
+  )
 })

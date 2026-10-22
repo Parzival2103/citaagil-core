@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { addFreeLine, createDraftAndOpen, login, test } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
 
 test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anular un abono', async ({
   page,
@@ -14,7 +14,7 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
-  await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await expect(page.getByText('Todavía no hay abonos.')).toBeVisible()
@@ -26,12 +26,12 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   await page.getByRole('button', { name: 'Registrar abono' }).click()
   await expect(page.getByText('Efectivo · E2E')).toBeVisible()
   await expect(page.getByText('Registrado el')).toHaveCount(0)
-  await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
   await page.getByLabel('Importe').fill('3500.00')
   await expect(page.getByText('Con este abono el evento queda confirmado.')).toBeVisible()
   await page.getByRole('button', { name: 'Registrar abono' }).click()
-  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await page.getByRole('button', { name: 'Anular abono de $1,000.00' }).click()
   await page.getByLabel('Motivo de la anulación').fill('Se capturó por error')
@@ -69,7 +69,7 @@ test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado 
   await page.getByLabel('Método').selectOption('TRANSFER')
   await page.getByLabel('Referencia (opcional)').fill('SPEI 778')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
-  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Confirmado')).toBeVisible()
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await expect(page.getByText('Transferencia · E2E · SPEI 778')).toBeVisible()
 

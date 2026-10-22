@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { TEMPLATE_LABEL, type TemplateKey } from '@/modules/notifications/domain/templates'
 import {
@@ -10,8 +9,6 @@ import {
   notificationsQueries,
   type MessageTab,
 } from '@/modules/notifications/queries'
-import { settingsQueries } from '@/modules/settings/queries'
-import { venuesQueries } from '@/modules/venues/queries'
 import { messageActionState } from '@/modules/notifications/domain/actions'
 import { MessageActions } from './message-actions'
 import { MessageLine } from './message-line'
@@ -34,11 +31,7 @@ export default async function MensajesPage({
 }) {
   const q = await searchParams
   const ctx = await requireCtx()
-  const [company, venueList, modules] = await Promise.all([
-    settingsQueries.getCompany(),
-    venuesQueries.listForCtx(ctx),
-    appearanceQueries.getModules(ctx),
-  ])
+  const modules = await appearanceQueries.getModules(ctx)
   // D-24 y §4.3: sin módulo o sin permiso, la pantalla no existe.
   if (!modules.notifications || !can(ctx, 'message.manage')) notFound()
   const tab = (MESSAGE_TABS as readonly string[]).includes(String(q.estado))
@@ -48,18 +41,7 @@ export default async function MensajesPage({
   const now = new Date()
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="mas"
-      venueSelectAction="/mensajes"
-    >
+    <>
       <h1 className="mb-4 text-xl font-semibold">Mensajes</h1>
       <nav aria-label="Estado de los avisos" className="mb-4 flex flex-wrap gap-2">
         {MESSAGE_TABS.map((t) => (
@@ -90,6 +72,6 @@ export default async function MensajesPage({
           ))}
         </ul>
       )}
-    </AppShell>
+    </>
   )
 }

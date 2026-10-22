@@ -1,9 +1,6 @@
 import Link from 'next/link'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { customersQueries } from '@/modules/customers/queries'
-import { settingsQueries } from '@/modules/settings/queries'
-import { venuesQueries } from '@/modules/venues/queries'
 import { CustomerForm } from './customer-form'
 
 export const instant = false
@@ -16,25 +13,10 @@ export default async function ClientesPage({
   const query = await searchParams
   const term = typeof query.q === 'string' ? query.q : ''
   const ctx = await requireCtx()
-  const [company, venueList, customers] = await Promise.all([
-    settingsQueries.getCompany(),
-    venuesQueries.listForCtx(ctx),
-    customersQueries.search(ctx, term),
-  ])
+  const customers = await customersQueries.search(ctx, term)
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="clientes"
-      venueSelectAction="/clientes"
-    >
+    <>
       <h1 className="mb-4 text-xl font-semibold">Clientes</h1>
       <form action="/clientes" method="get" className="mb-4 flex gap-2">
         <input
@@ -63,6 +45,6 @@ export default async function ClientesPage({
         </ul>
       )}
       <CustomerForm />
-    </AppShell>
+    </>
   )
 }

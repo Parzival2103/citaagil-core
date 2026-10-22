@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { can } from '@/lib/authz'
 import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate, formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
@@ -47,18 +46,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   ])
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="clientes"
-      venueSelectAction="/clientes"
-    >
+    <>
       <Link
         href="/clientes"
         className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
@@ -184,6 +172,6 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
           })}
         </ul>
       )}
-    </AppShell>
+    </>
   )
 }

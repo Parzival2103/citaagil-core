@@ -1,43 +1,38 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { showsVenueSelect, venueHref } from './nav'
 
-export function VenueSelect({
-  venues,
-  venue,
-  action,
-  preserve,
-}: {
-  venues: { id: string; name: string }[]
-  venue: string
-  action: string
-  preserve: Record<string, string>
-}) {
+export function VenueSelect({ venues }: { venues: { id: string; name: string }[] }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const search = searchParams.toString()
+  const current = searchParams.get('salon')
 
-  function go(next: string) {
-    const params = new URLSearchParams()
-    for (const [name, value] of Object.entries(preserve)) params.set(name, value)
-    if (next !== 'todos') params.set('salon', next)
-    const query = params.toString()
-    router.push(query ? `${action}?${query}` : action)
-  }
+  if (!showsVenueSelect(pathname) || venues.length < 2) return null
+
+  const value = current && venues.some((v) => v.id === current) ? current : 'todos'
+  const preserve = Array.from(searchParams.entries()).filter(([name]) => name !== 'salon')
 
   return (
-    <form action={action} method="get">
-      {Object.entries(preserve).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+    <form action={pathname} method="get">
+      {preserve.map(([name, val]) => (
+        <input key={`${name}:${val}`} type="hidden" name={name} value={val} />
       ))}
       <label>
         <span className="sr-only">Salón</span>
         <select
           name="salon"
           aria-label="Salón"
-          key={venue}
-          defaultValue={venue}
-          onChange={(event) => go(event.target.value)}
-          className="min-h-11 max-w-44 border border-border bg-card px-2 text-base"
+          key={value}
+          defaultValue={value}
+          onChange={(event) => {
+            router.push(venueHref(pathname, search, event.target.value))
+          }}
+          className="min-h-11 max-w-44 border border-border-control bg-card px-2 text-base"
         >
+          <option value="todos">Todos</option>
           {venues.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}

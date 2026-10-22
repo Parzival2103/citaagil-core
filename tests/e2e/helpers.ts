@@ -61,6 +61,14 @@ export async function createDraftAndOpen(
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
 
+/**
+ * Chip de estado del detalle del evento. Con el shell en el layout, la leyenda
+ * del calendario puede quedar oculta en el DOM tras soft-nav; no usar getByText suelto.
+ */
+export function eventStatus(page: Page, label: 'Apartado' | 'Confirmado' | 'Cotizado' | 'Borrador') {
+  return page.getByRole('main').locator('span').filter({ hasText: new RegExp(`^${label}$`) })
+}
+
 /** Agrega una línea de importe libre desde la pestaña Precio (solo P/A). */
 export async function addFreeLine(page: Page, description: string, amount: string): Promise<void> {
   await page.getByRole('tab', { name: 'Precio' }).click()

@@ -12,7 +12,6 @@ import {
   weekdayOf,
 } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
-import { AppShell } from '@/components/shell/app-shell'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
@@ -75,12 +74,9 @@ export default async function CalendarioPage({
     venuesQueries.listForCtx(ctx),
   ])
   const venueCount = venueList.length
-  const venues = [
-    { id: 'todos', name: 'Todos' },
-    ...venueList.map((v) => ({ id: v.id, name: v.name })),
-  ]
   const salon = first(query.salon)
-  const venue = venueCount > 1 && salon && venues.some((v) => v.id === salon) ? salon : 'todos'
+  const venue =
+    venueCount > 1 && salon && venueList.some((v) => v.id === salon) ? salon : 'todos'
   const vista = first(query.vista) === 'agenda' ? 'agenda' : 'mes'
   const diaParam = first(query.dia)
   const dia = isIsoDate(diaParam) ? diaParam : undefined
@@ -127,19 +123,7 @@ export default async function CalendarioPage({
     .filter((v) => v.occupancyMode !== 'SHIFTS')
     .map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))
 
-  const frame = (children: ReactNode) => (
-    <AppShell
-      venueCount={venueCount}
-      venues={venues}
-      venue={venue}
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="calendario"
-      venueSelectAction={PATH}
-    >
-      {children}
-    </AppShell>
-  )
+  const frame = (children: ReactNode) => children
 
   const panel =
     showBlockForm && dia ? (

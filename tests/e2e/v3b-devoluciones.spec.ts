@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { addFreeLine, createDraftAndOpen, login, test } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
 
 test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
   page,
@@ -16,7 +16,7 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
-  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await page.getByRole('button', { name: 'Devolver de este abono' }).click()
@@ -54,7 +54,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
-  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await expect(page.getByLabel('Fecha de interés')).toHaveCount(0)
   await page.getByLabel('Asistentes').fill('180')
@@ -80,7 +80,7 @@ test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('2000.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
-  await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
   const customerId = await withPgClient(async (c) => {
     const r = await c.query<{ id: string }>(`SELECT id FROM customers WHERE phone = '6645550403'`)

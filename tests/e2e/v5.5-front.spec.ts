@@ -1,0 +1,83 @@
+import { randomUUID } from 'node:crypto'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { withPgClient } from '../helpers/db'
+import { login, test } from './helpers'
+
+const venueSelect = (page: Page) =>
+  page.getByRole('banner').getByRole('combobox', { name: 'Salón' })
+
+/** Cobros se pinta como hoy: deshabilitado, sin enlace, 44 px (decisión del usuario n.º 1). */
+async function expectCobrosDisabled(nav: Locator, text: RegExp) {
+  const cobros = nav.locator('[aria-disabled="true"]')
+  await expect(cobros).toHaveCount(1)
+  await expect(cobros).toBeVisible()
+  await expect(cobros).toHaveText(text)
+  await expect(nav.getByRole('link', { name: /Cobros/ })).toHaveCount(0)
+  const box = await cobros.boundingBox()
+  expect(box!.height).toBeGreaterThanOrEqual(44)
+}
+
+test('el shell persiste y la navegación marca la sección', async ({ page }) => {
+  await login(page)
+  await page.goto('/inicio')
+  const nav = page.getByRole('navigation', { name: 'Principal' })
+  await expect(nav).toBeVisible()
+  await nav.getByRole('link', { name: 'Calendario' }).click()
+  await expect(page).toHaveURL(/\/calendario/)
+  await expect(nav.getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
+  await nav.getByRole('link', { name: 'Más' }).click()
+  await expect(page).toHaveURL(/\/mas$/)
+  await expect(nav.getByRole('link', { name: 'Más' })).toHaveAttribute('aria-current', 'page')
+  await expectCobrosDisabled(nav, /^Cobros\s*\(pronto\)$/)
+  await expect(page.getByRole('main').getByRole('link', { name: /Configuración/ })).toBeVisible()
+  await page.goto('/configuracion/salones')
+  const sub = page.getByRole('navigation', { name: 'Configuración' })
+  await expect(sub.getByRole('link', { name: 'Salones' })).toHaveAttribute('aria-current', 'page')
+  await expect(sub.getByRole('link', { name: 'Equipo' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Más' })).toHaveAttribute('aria-current', 'page')
+})
+
+test.describe('barra lateral a 1280 px', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('Cobros se ve deshabilitado en la barra lateral', async ({ page }) => {
+    await login(page)
+    await page.goto('/inicio')
+    const nav = page.getByRole('navigation', { name: 'Principal' })
+    await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    await expectCobrosDisabled(nav, /^Cobros\s*\(próximamente\)$/)
+  })
+})
+
+test('el selector de salón conserva los filtros y solo aparece donde filtra (M-6)', async ({
+  page,
+}) => {
+  await login(page)
+  const id = randomUUID()
+  await withPgClient((c) =>
+    c.query('INSERT INTO venues (id, name, updated_at) VALUES ($1, $2, NOW())', [id, 'Salón E2E B']),
+  )
+  try {
+    await page.goto('/citas?vista=dia&fecha=2026-11-02')
+    await venueSelect(page).selectOption({ label: 'Salón E2E B' })
+    await expect(page).toHaveURL(new RegExp(`salon=${id}`))
+    const citas = new URL(page.url())
+    expect(citas.pathname).toBe('/citas')
+    expect(citas.searchParams.get('vista')).toBe('dia')
+    expect(citas.searchParams.get('fecha')).toBe('2026-11-02')
+
+    await page.goto('/calendario?vista=agenda')
+    await venueSelect(page).selectOption({ label: 'Salón E2E B' })
+    await expect(page).toHaveURL(new RegExp(`salon=${id}`))
+    expect(new URL(page.url()).searchParams.get('vista')).toBe('agenda')
+
+    for (const path of ['/clientes', '/mensajes', '/citas/nueva', '/mas', '/configuracion/empresa']) {
+      await page.goto(path)
+      await expect(page.getByRole('banner')).toBeVisible()
+      await expect(page.getByRole('main')).toBeVisible()
+      await expect(venueSelect(page), path).toHaveCount(0)
+    }
+  } finally {
+    await withPgClient((c) => c.query('UPDATE venues SET archived_at = NOW() WHERE id = $1', [id]))
+  }
+})

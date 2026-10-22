@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { navHref } from '@/components/shell/app-shell'
+import { navHref } from '@/components/shell/nav'
 
 describe('navHref', () => {
   it('con un solo salón no agrega parámetro de salón', () => {
