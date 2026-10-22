@@ -143,12 +143,12 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 1. En «Nuevo salón» escribe «Nombre» `A` y toca «Crear salón».
 2. Escribe «Nombre» `Salón de prueba`, «Montaje (min antes)» `1441` y toca «Crear salón».
-3. Cambia «Montaje (min antes)» a `0`, «Limpieza (min después)» a `1441` y toca «Crear salón».
-4. Cambia «Limpieza (min después)» a `0`, «Capacidad (personas)» a `100001` y toca «Crear salón».
-5. Escribe `-5` en «Montaje (min antes)» y toca «Crear salón».
+3. El formulario se vació al enviar: vuelve a escribir todos los campos. «Nombre» `Salón de prueba`, «Montaje (min antes)» `0`, «Limpieza (min después)» `1441`. Toca «Crear salón».
+4. Vuelve a escribir todos los campos: «Nombre» `Salón de prueba`, «Limpieza (min después)» `0`, «Capacidad (personas)» `100001`. Toca «Crear salón».
+5. Vuelve a escribir todos los campos: «Nombre» `Salón de prueba` (así el nombre vacío no frena el envío antes) y `-5` en «Montaje (min antes)». Toca «Crear salón».
 6. Lee la ayuda debajo de «Cómo se renta».
 
-**Resultado esperado:** Paso 1: «El nombre debe tener al menos 2 caracteres.». Paso 2: «El montaje no puede pasar de un día.». Paso 3: «La limpieza no puede pasar de un día.». Paso 4: «La capacidad no puede pasar de 100 000.». En ningún caso se crea el salón. Paso 5: el navegador no deja enviar un número negativo; el aviso del servidor «El montaje no puede ser negativo.» solo sale si no se aplica la validación del navegador. Paso 6: dice «Los turnos se configuran al editar el salón (V1).», pero ninguna pantalla edita un salón ya creado (H-15); es lo esperado hoy.
+**Resultado esperado:** Paso 1: «El nombre debe tener al menos 2 caracteres.». Paso 2: «El montaje no puede pasar de un día.». Paso 3: «La limpieza no puede pasar de un día.». Paso 4: «La capacidad no puede pasar de 100 000.». En ningún caso se crea el salón. Paso 5: frena el campo numérico, no el nombre: el navegador no deja enviar un número negativo; el aviso del servidor «El montaje no puede ser negativo.» solo sale si no se aplica la validación del navegador. Paso 6: dice «Los turnos se configuran al editar el salón (V1).», pero ninguna pantalla edita un salón ya creado (H-15); es lo esperado hoy.
 
 ### QA-CFG-07 — Archivar un salón sin reservas apartadas ni confirmadas
 
@@ -233,7 +233,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 **Pasos:**
 
-1. En «Color principal» elige `#F5F5F5` (casi igual al fondo claro). En el selector de color del navegador puedes escribir el valor hexadecimal.
+1. En «Color principal» elige `#F5F5F5` (casi igual al fondo claro). En Chrome, abre el selector de color y escribe el valor en su campo hexadecimal (cambia el formato con la flecha hasta ver HEX); si tu navegador no deja escribirlo, elige el gris más claro, casi blanco.
 2. Toca «Vista previa».
 3. Toca «Guardar».
 4. Recarga la página.
@@ -250,17 +250,18 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 | Dispositivo  | Escritorio                                                                              |
 | Automatizado | parcial: `tests/db/appearance-logo-asset.test.ts`, `tests/unit/appearance-logo.test.ts` |
 
-**Precondición:** tres archivos de prueba que no sean de la empresa: un PNG pequeño, un PDF cualquiera y una imagen PNG o JPEG de más de 1 MB.
+**Precondición:** archivos de prueba que no sean de la empresa: un PNG pequeño, un PDF cualquiera, un archivo `.png` de entre 1 000 001 y 1 040 000 bytes (por ejemplo `head -c 1020000 /dev/zero > logo-grande.png`; si la app lo rechaza por otro motivo, usa una imagen real de ese tamaño) y otro `.png` de 2 MB o más. El límite de la app es 1 000 000 bytes; arriba de aproximadamente 1 MB falla antes el tope de las Server Actions de Next (H-47).
 
 **Pasos:**
 
 1. En «Apariencia», en «Logo», elige el PNG pequeño y toca «Guardar».
 2. Recarga y mira la imagen «Logo actual».
 3. Elige otro PNG pequeño distinto y toca «Guardar».
-4. Elige el PDF (en el selector de archivos, cambia el filtro a «Todos los archivos») y toca «Guardar».
-5. Elige la imagen de más de 1 MB y toca «Guardar».
+4. Elige el PDF (si el selector de archivos del navegador no deja elegir el PDF, cambia su filtro a todos los archivos; el texto depende del navegador y del sistema) y toca «Guardar».
+5. Elige el `.png` de entre 1 000 001 y 1 040 000 bytes y toca «Guardar».
+6. Elige el `.png` de 2 MB o más y toca «Guardar».
 
-**Resultado esperado:** Paso 1: «Guardado». Paso 2: se ve el logo. Paso 3: el logo nuevo sustituye al anterior. Paso 4: «El logo debe ser PNG, JPEG o WebP». Paso 5: «El logo no puede pasar de 1 MB». En los pasos 4 y 5 el logo anterior se conserva. Debajo del campo, un texto recuerda usar PNG o JPEG para que el logo salga en los recibos y contratos.
+**Resultado esperado:** Paso 1: «Guardado». Paso 2: se ve el logo. Paso 3: el logo nuevo sustituye al anterior. Paso 4: «El logo debe ser PNG, JPEG o WebP». Paso 5: «El logo no puede pasar de 1 MB». Paso 6: no sale el mensaje de la app sino un error genérico del framework (anota su texto exacto; es el hallazgo H-47). En los pasos 4 a 6 el logo anterior se conserva. Debajo del campo, un texto recuerda usar PNG o JPEG para que el logo salga en los recibos y contratos.
 
 ### QA-CFG-12 — Restablecer la apariencia
 
@@ -390,10 +391,11 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 **Pasos:**
 
 1. Sin salones creados, abre «Salones».
-2. Crea un salón con «Nombre» `Salón Jardín Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla` (80 caracteres). Mira la lista.
+2. Crea un salón con «Nombre» `Salon Jardin Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla` (80 caracteres). Mira la lista.
 3. En «Empresa», escribe en «Nombre comercial» un texto de 80 caracteres sin espacios (por ejemplo, la letra `X` repetida 80 veces), guarda y abre «Calendario».
 4. Pon la red del navegador en «3G lenta» y abre «Empresa», «Apariencia» y «Salones». Quita la limitación.
 5. Pon la red en «Sin conexión», cambia el «Nombre comercial» y toca «Guardar». Restablece la red y recarga.
-6. Repite los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más).
+6. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga «Empresa», «Salones» y «Apariencia», y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
+7. Repite los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más).
 
-**Resultado esperado:** Paso 1: la lista dice «Aún no hay salones. Crea el primero.». Paso 2: el nombre largo se parte en líneas y no desborda; «Archivar» sigue visible y tocable. Paso 3: el nombre sin espacios no desplaza la página en horizontal. Paso 4: antes del contenido se ve «Cargando…» (en «Apariencia» la página no muestra aviso propio). Paso 5: la pantalla no dice «Guardado» sin conexión; muestra un aviso de error (anota su texto exacto, porque el comportamiento sin conexión de este formulario no está documentado) y, tras recargar, el nombre guardado es el anterior. Nada se corta en 390 px ni en 1280 px; las etiquetas se leen y los botones miden al menos 44 px de alto.
+**Resultado esperado:** Paso 1: la lista dice «Aún no hay salones. Crea el primero.». Paso 2: el nombre largo se parte en líneas y no desborda; «Archivar» sigue visible y tocable. Paso 3: el nombre sin espacios no desplaza la página en horizontal. Paso 4: antes del contenido se ve «Cargando…» (en «Apariencia» la página no muestra aviso propio). Paso 5: la pantalla no dice «Guardado» sin conexión; muestra un aviso de error (anota su texto exacto, porque el comportamiento sin conexión de este formulario no está documentado) y, tras recargar, el nombre guardado es el anterior. Paso 6: con la base detenida no se ve ningún formulario ni dato a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next, porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48); anota lo que ves. Al levantarla y recargar vuelve todo. Nada se corta en 390 px ni en 1280 px; las etiquetas se leen y los botones miden al menos 44 px de alto.

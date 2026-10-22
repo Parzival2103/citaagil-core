@@ -32,6 +32,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 
 - Sin sesión, abre `/inicio` → te lleva a `/login`. Lo mismo con `/calendario` y `/clientes`.
 - Después de «Salir», toca «Atrás» en el navegador y recarga → sigue sin dejarte ver Inicio.
+- Con la red en «3G lenta» y sin sesión, abre `/login`: antes del formulario puede verse «Cargando…». Quita la limitación al terminar.
 
 ### QA-ACC-02 — Correo o contraseña incorrectos no dicen cuál falló
 
@@ -207,8 +208,9 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 2. En una ventana privada, entra como «Vendedor Sin Salón».
 3. Mira Inicio y abre «Calendario» en el mes del borrador.
 4. Abre «Clientes», busca «Ana Ejemplo» y abre su ficha.
+5. Abre «Calendario», toca un día libre, escribe «Nombre» `Carla Ejemplo` y «Teléfono» `5500000004` en «Nueva reserva» y toca «Guardar borrador».
 
-**Resultado esperado:** Inicio dice «Salones a tu alcance: ninguno todavía». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos en tus salones.», «Sin abonos en tus salones.» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.».
+**Resultado esperado:** Inicio dice «Salones a tu alcance: ninguno todavía». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos en tus salones.», «Sin abonos en tus salones.» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.». Paso 5: dice «Elige un salón» y no se crea ningún borrador ni cliente.
 
 ### QA-ACC-10 — Vendedor abre por URL directa un evento de un salón no asignado (CA-1)
 
@@ -220,14 +222,14 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 | Dispositivo  | Ambos                                                                                                                                                                    |
 | Automatizado | parcial: `tests/db/ca1-isolation.test.ts` (la consulta, no la pantalla); ver [Cubierto solo por pruebas automáticas](../README.md#cubierto-solo-por-pruebas-automáticas) |
 
-**Precondición:** un borrador de «Ana Ejemplo» en «Salón Terraza Demo», creado por el Propietario. Copia su dirección `/eventos/…` de la barra del navegador. Si quieres probar con el Administrador, crea un segundo administrador con solo el Jardín (Preparación, apartado 2).
+**Precondición:** un borrador de «Ana Ejemplo» en «Salón Terraza Demo», creado por el Propietario. Copia su dirección `/eventos/…` de la barra del navegador. Para el paso 6 hace falta un segundo administrador asignado solo al Jardín (Preparación, apartado 2).
 
 **Pasos:**
 
 1. Entra como Vendedor Prueba (solo Jardín).
 2. Pega la dirección del evento de «Salón Terraza Demo» en la barra y ábrela.
 3. Abre `/eventos/no-existe`.
-4. Abre «Calendario» en el mes de ese borrador, con el selector en «Todos».
+4. Abre «Calendario» en el mes de ese borrador (con un solo salón no hay selector de salón).
 5. Abre «Clientes», la ficha de «Ana Ejemplo» y mira «Eventos».
 6. Repite del paso 1 al 5 con el Administrador asignado solo al Jardín.
 7. Entra como Propietario y abre la misma dirección.
@@ -347,19 +349,19 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 
 ### QA-ACC-16 — Inicio y Equipo con nombres largos y con la red lenta
 
-| Campo        | Valor                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | normal                                                                                                                         |
-| Cubre        | [ACC-RN-03](../../funciones/acceso-y-equipo.md#reglas) · [ACC-RN-06](../../funciones/acceso-y-equipo.md#reglas) · D-25 · CA-25 |
-| Rol          | Propietario                                                                                                                    |
-| Dispositivo  | Ambos                                                                                                                          |
-| Automatizado | parcial: `tests/e2e/layout-mobile.spec.ts` (sin desbordes a 390 px con datos cortos)                                           |
+| Campo        | Valor                                                                                |
+| ------------ | ------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                               |
+| Cubre        | D-25 · CA-25                                                                         |
+| Rol          | Propietario                                                                          |
+| Dispositivo  | Ambos                                                                                |
+| Automatizado | parcial: `tests/e2e/layout-mobile.spec.ts` (sin desbordes a 390 px con datos cortos) |
 
 **Precondición:** Preparación completa.
 
 **Pasos:**
 
-1. Como Propietario, en «Equipo» crea un usuario con el «Nombre» `Vendedor Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla Hoy` (80 caracteres), rol «Vendedor» y asignado a «Salón Jardín Demo». En «Salones» crea un salón con el «Nombre» `Salón Jardín Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla` (80 caracteres).
+1. Como Propietario, en «Equipo» crea un usuario con el «Nombre» `Vendedor Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla Hoy` (80 caracteres), rol «Vendedor» y asignado a «Salón Jardín Demo». En «Salones» crea un salón con el «Nombre» `Salon Jardin Con Un Nombre Largo Para Revisar Que Todo Se Acomode En La Pantalla` (80 caracteres).
 2. En el navegador, activa la limitación de red («3G lenta» en las herramientas del navegador) y abre «Equipo». Quita la limitación.
 3. En móvil (390×844) y en escritorio (1280 o más), revisa Inicio y «Equipo». Haz lo mismo entrando como el usuario de nombre largo.
 

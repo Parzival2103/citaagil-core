@@ -8,24 +8,24 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 ### QA-CLI-01 — Dar de alta un cliente
 
-| Campo        | Valor                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                              |
-| Cubre        | [CLI-RN-01](../../funciones/clientes.md#reglas) · [CLI-RN-02](../../funciones/clientes.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                      |
-| Dispositivo  | Ambos                                                                                             |
-| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts`, `tests/db/customers.test.ts`                          |
+| Campo        | Valor                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                     |
+| Cubre        | [CLI-RN-01](../../funciones/clientes.md#reglas)                          |
+| Rol          | Vendedor (Salón Jardín Demo)                                             |
+| Dispositivo  | Ambos                                                                    |
+| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts`, `tests/db/customers.test.ts` |
 
-**Precondición:** sesión del Vendedor Prueba, que no tiene salones fuera del Jardín. No existe ningún cliente con el teléfono `5500000000`.
+**Precondición:** sesión del Vendedor Prueba, que no tiene salones fuera del Jardín. «Ana Ejemplo» ya existe desde Preparación, así que este caso usa otro cliente: no existe nadie con el teléfono `5500000010`.
 
 **Pasos:**
 
 1. En el menú, toca «Clientes».
-2. En «Nuevo cliente», escribe «Nombre» `Ana Ejemplo` y «Teléfono» `5500000000`. Deja «Origen» vacío.
+2. En «Nuevo cliente», escribe «Nombre» `Carlos Ejemplo` y «Teléfono» `5500000010`. Deja «Origen» vacío.
 3. Toca «Crear cliente».
-4. En «Buscar por nombre o teléfono» escribe `Ana` y toca «Buscar». Toca el nombre.
+4. En «Buscar por nombre o teléfono» escribe `Carlos` y toca «Buscar». Toca el nombre.
 
-**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después dice «Cliente creado.» y el formulario se vacía. En la lista aparece «Ana Ejemplo» con su teléfono. La ficha trae «Etapa: Contactado».
+**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después dice «Cliente creado.» y el formulario se vacía. En la lista aparece «Carlos Ejemplo» con su teléfono. La ficha trae «Etapa: Contactado».
 
 **Negativos:**
 
@@ -61,7 +61,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | Dispositivo  | Ambos                                                                    |
 | Automatizado | parcial: `tests/db/customers.test.ts`, `tests/e2e/quick-capture.spec.ts` |
 
-**Precondición:** «Ana Ejemplo» con el teléfono `5500000000` ya creada.
+**Precondición:** «Ana Ejemplo» con el teléfono `5500000000` ya creada y ningún otro cliente con ese teléfono. Este caso crea un duplicado; el negativo lo archiva para dejar el entorno como estaba.
 
 **Pasos:**
 
@@ -74,7 +74,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 **Negativos:**
 
-- Archiva (Propietario o Administrador) al segundo cliente y vuelve a escribir `5500000000` en «Nuevo cliente»: el aviso solo menciona a «Ana Ejemplo»; un cliente archivado no cuenta.
+- Archiva (Propietario o Administrador) al segundo cliente, `Otra Persona`, y vuelve a escribir `5500000000` en «Nuevo cliente»: el aviso solo menciona a «Ana Ejemplo»; un cliente archivado no cuenta.
 
 ### QA-CLI-04 — Buscar clientes
 
@@ -113,7 +113,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | Dispositivo  | Ambos                                                                                             |
 | Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano)                          |
 
-**Precondición:** «Ana Ejemplo» creada.
+**Precondición:** «Ana Ejemplo» creada y ningún otro cliente comparte su teléfono (si dejaste duplicados en otros casos, archívalos). Si no, al guardar aparece el aviso de QA-CLI-06.
 
 **Pasos:**
 
@@ -140,7 +140,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | Dispositivo  | Ambos                                                                        |
 | Automatizado | parcial: `tests/db/customers.test.ts` (editar el teléfono a uno ajeno avisa) |
 
-**Precondición:** «Ana Ejemplo» (`5500000000`) y «Beto Ejemplo» (`5500000001`) creados.
+**Precondición:** «Ana Ejemplo» (`5500000000`) y «Beto Ejemplo» (`5500000001`) creados, sin otros clientes con esos teléfonos.
 
 **Pasos:**
 
@@ -149,8 +149,10 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Recarga la ficha.
 4. Repite el paso 2. Toca «Guardar de todos modos» y luego «Guardar cambios».
 5. Abre la ficha de «Ana Ejemplo», cambia solo «Notas» y toca «Guardar cambios».
+6. Devuelve el «Teléfono» de «Beto Ejemplo» a `5500000001` y toca «Guardar cambios».
+7. Abre otra vez la ficha de «Ana Ejemplo», cambia solo «Notas» y toca «Guardar cambios».
 
-**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: dice «Cliente actualizado.» y el teléfono cambia. Paso 5: dice «Cliente actualizado.» sin ningún aviso, aunque otro cliente comparta su teléfono (guardar sin cambiar el teléfono no avisa).
+**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: dice «Cliente actualizado.» y el teléfono cambia. Paso 5: aunque Ana no cambió su teléfono, aparece «Ese teléfono ya pertenece a otro cliente:» con «Beto Ejemplo · 5500000000», porque otro cliente lo comparte; hoy el aviso salta aunque el teléfono no cambie (es lo esperado hoy). Paso 6: dice «Cliente actualizado.» sin aviso. Paso 7: dice «Cliente actualizado.» sin ningún aviso: guardar sin cambiar el teléfono nunca avisa contra el propio cliente.
 
 ### QA-CLI-07 — La etapa comercial no mueve ninguna reserva
 
@@ -340,5 +342,6 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 2. Con la red en «3G lenta», abre «Clientes» y una ficha. Quita la limitación.
 3. En «Nuevo cliente» llena el nombre y un teléfono nuevo, pon la red en «Sin conexión» y toca «Crear cliente». Restablece la red y recarga la lista.
 4. En una instalación sin clientes, abre «Clientes».
+5. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga «Clientes» y una ficha, y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
 
-**Resultado esperado:** Paso 1: una página no encontrada (404), nunca un error 500. Paso 2: la página aparece al terminar de cargar; no queda a medias ni con datos de otra persona. Paso 3: nunca dice «Cliente creado.» sin conexión; muestra un aviso de error (anota su texto exacto, porque este formulario no documenta el comportamiento sin conexión) y, al recargar, el cliente no está. Paso 4: dice «Sin clientes que coincidan.» y debajo está el formulario «Nuevo cliente».
+**Resultado esperado:** Paso 1: una página no encontrada (404), nunca un error 500. Paso 2: la página aparece al terminar de cargar; no queda a medias ni con datos de otra persona. Paso 3: nunca dice «Cliente creado.» sin conexión; muestra un aviso de error (anota su texto exacto, porque este formulario no documenta el comportamiento sin conexión) y, al recargar, el cliente no está. Paso 4: dice «Sin clientes que coincidan.» y debajo está el formulario «Nuevo cliente». Paso 5: con la base detenida no se ve la lista ni la ficha a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next (en desarrollo, su superposición de error), porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48). Anota lo que ves. Al levantar la base y recargar vuelve todo.

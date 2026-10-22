@@ -22,7 +22,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Pasos:**
 
-1. En el menú, toca «Calendario».
+1. En el menú, toca «Calendario». El calendario no tiene botones para cambiar de mes (H-24): si el día libre a 30 días o más cae en otro mes, abre `/calendario?mes=AAAA-MM-01` con el primer día de ese mes.
 2. Toca un día libre, a 30 días o más. Se abre la hoja «Nueva reserva».
 3. Escribe «Nombre» `Carla Ejemplo` y «Teléfono» `5500000004`. Revisa que la «Fecha de interés» sea el día que tocaste.
 4. Lee el texto debajo de los campos.
@@ -55,9 +55,10 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 3. Abre «Clientes» y busca `5500000000`.
 4. Repite el paso 1 con «Nombre» `Persona Distinta` y esta vez toca «Guardar borrador».
 5. Cambia el «Teléfono» a `5500000099`.
-6. Repite los pasos 4 y 5, y ahora toca «Crear uno nuevo de todos modos» y «Guardar borrador».
+6. Repite el paso 4 con el teléfono `5500000000`, toca «Crear uno nuevo de todos modos» y «Guardar borrador».
+7. Como Propietario o Administrador, archiva a «Persona Distinta» en su ficha, para que el teléfono `5500000000` vuelva a tener un solo cliente.
 
-**Resultado esperado:** Paso 1: sin pulsar nada aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el botón «Usar este cliente». Paso 2: dice «Guardado como borrador» y el evento queda a nombre de Ana Ejemplo. Paso 3: sigue habiendo un solo cliente con ese teléfono. Paso 4: el servidor no guarda y vuelve el aviso, con el botón «Crear uno nuevo de todos modos». Paso 5: el aviso desaparece, porque ya es otro teléfono. Paso 6: se crea el borrador con un cliente nuevo «Persona Distinta».
+**Resultado esperado:** Paso 1: sin pulsar nada aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el botón «Usar este cliente». Paso 2: dice «Guardado como borrador» y el evento queda a nombre de Ana Ejemplo. Paso 3: sigue habiendo un solo cliente con ese teléfono. Paso 4: el servidor no guarda y vuelve el aviso, con el botón «Crear uno nuevo de todos modos». Paso 5: el aviso desaparece, porque ya es otro teléfono. Paso 6: se crea el borrador con un cliente nuevo «Persona Distinta», aunque comparte el teléfono con Ana Ejemplo.
 
 ### QA-EVT-03 — La captura rápida rechaza datos inválidos
 
@@ -82,7 +83,8 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Negativos:**
 
-- «Elige un salón» y «Fecha inválida» no se alcanzan desde la pantalla: el salón viene preseleccionado y el selector de fecha no deja escribir un día que no existe. Los cubren las pruebas automáticas.
+- «Elige un salón» se alcanza con un Vendedor sin salones asignados: ver QA-ACC-09, paso 5.
+- «Fecha inválida» no se alcanza desde la pantalla, porque el selector de fecha no deja escribir un día que no existe. Lo cubren las pruebas automáticas.
 
 ### QA-EVT-04 — Abrir un evento: cabecera y pestañas
 
@@ -446,5 +448,6 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 2. Con la red en «3G lenta», abre el borrador desde «Calendario». Quita la limitación.
 3. En «Precio», prepara una línea de «Importe libre» (`Prueba`, `100`), pon la red en «Sin conexión» y toca «Agregar línea».
 4. Restablece la red y toca «Agregar línea» otra vez. Mira «Contratado».
+5. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga el evento y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
 
-**Resultado esperado:** Paso 1: una página no encontrada (404), sin datos de ningún evento. Paso 2: la página aparece completa al terminar de cargar, sin datos a medias. Paso 3: dice «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.», el botón vuelve a poder tocarse y la línea no se agrega. Paso 4: la línea se agrega una sola vez y «Contratado» sube solo `$100.00`.
+**Resultado esperado:** Paso 1: una página no encontrada (404), sin datos de ningún evento. Paso 2: la página aparece completa al terminar de cargar, sin datos a medias. Paso 3: dice «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.», el botón vuelve a poder tocarse y la línea no se agrega. Paso 4: la línea se agrega una sola vez y «Contratado» sube solo `$100.00`. Paso 5: con la base detenida no se ve el evento a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next, porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48); anota lo que ves. Al levantar la base y recargar vuelve el evento.

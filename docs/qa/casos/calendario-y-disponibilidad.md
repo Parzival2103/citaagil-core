@@ -171,7 +171,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                          |
 | Automatizado | parcial: `tests/db/hold-event.test.ts` (CA-2, incluso con dos conexiones), `tests/db/occupancy-exclusion.test.ts`                              |
 
-**Precondición:** el Administrador Prueba con los dos salones. Dos eventos de clientes distintos en el Jardín, para la misma fecha. Tres eventos de clientes distintos en la Terraza, para otra misma fecha.
+**Precondición:** el Administrador Prueba con los dos salones. Dos eventos de clientes distintos en el Jardín, para la misma fecha. Tres eventos de clientes distintos en la Terraza, para otra misma fecha. Un tercer evento del Jardín, de otro cliente, con esa misma fecha de la Terraza (para el paso 6).
 
 **Pasos:**
 
@@ -258,13 +258,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-12 — Apartado vencido con abono: lo decide un administrador
 
-| Campo        | Valor                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                    |
-| Cubre        | [CAL-RN-11](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-12](../../funciones/calendario-y-disponibilidad.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo) y Administrador                                                                                            |
-| Dispositivo  | Ambos                                                                                                                                   |
-| Automatizado | parcial: `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts` (indicador de apartado vencido con abono)                |
+| Campo        | Valor                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                     |
+| Cubre        | [CAL-RN-11](../../funciones/calendario-y-disponibilidad.md#reglas)                                                       |
+| Rol          | Vendedor (Salón Jardín Demo) y Administrador                                                                             |
+| Dispositivo  | Ambos                                                                                                                    |
+| Automatizado | parcial: `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts` (indicador de apartado vencido con abono) |
 
 **Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado con un abono de `1000` (con «Apartar y abonar») cuyo vencimiento se forzó en la base local; `pnpm worker` corriendo. Más un segundo evento del Jardín para la misma fecha.
 
@@ -382,13 +382,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-17 — Cancelar un evento
 
-| Campo        | Valor                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                       |
-| Cubre        | [CAL-RN-17](../../funciones/calendario-y-disponibilidad.md#reglas)                                                         |
-| Rol          | Administrador                                                                                                              |
-| Dispositivo  | Ambos                                                                                                                      |
-| Automatizado | sí: `tests/e2e/v2-correcciones.spec.ts` (C-9, cancelar con error conserva motivo y cargo), `tests/db/cancel-event.test.ts` |
+| Campo        | Valor                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                     |
+| Cubre        | [CAL-RN-17](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                       |
+| Rol          | Administrador                                                                                                                            |
+| Dispositivo  | Ambos                                                                                                                                    |
+| Automatizado | parcial: `tests/e2e/v2-correcciones.spec.ts` (C-9, solo el error del cargo que conserva motivo y cargo), `tests/db/cancel-event.test.ts` |
 
 **Precondición:** dos eventos Apartados del Jardín con `10000`, en fechas distintas, más otro evento del Jardín para la fecha del primero.
 
@@ -404,22 +404,22 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-18 — Bloquear una fecha
 
-| Campo        | Valor                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                                                                     |
-| Cubre        | [CAL-RN-20](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-08](../../funciones/calendario-y-disponibilidad.md#reglas) · CA-2                           |
-| Rol          | Administrador                                                                                                                                                            |
-| Dispositivo  | Ambos                                                                                                                                                                    |
-| Automatizado | sí: `tests/e2e/quick-capture.spec.ts` (bloquear y quitar bloqueo), `tests/e2e/v2-correcciones.spec.ts` (C-9, bloquear una fecha ocupada), `tests/db/admin-block.test.ts` |
+| Campo        | Valor                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                     |
+| Cubre        | [CAL-RN-20](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-08](../../funciones/calendario-y-disponibilidad.md#reglas) · CA-2                                                           |
+| Rol          | Administrador                                                                                                                                                                                            |
+| Dispositivo  | Ambos                                                                                                                                                                                                    |
+| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts` (bloquear un día completo), `tests/e2e/v2-correcciones.spec.ts` (C-9, bloquear una fecha ocupada), `tests/db/admin-block.test.ts` (los horarios y el montaje) |
 
-**Precondición:** el Administrador Prueba con los dos salones. Un día libre del Jardín, un evento Apartado del Jardín en otra fecha y dos eventos Cotizados de la Terraza.
+**Precondición:** el Administrador Prueba con los dos salones. Un día libre del Jardín (sin ningún evento ese día, ni de interés), un evento Apartado del Jardín en otra fecha y dos eventos Cotizados de la Terraza. Para el paso 4, crea antes desde la ficha de «Ana Ejemplo» un evento del Jardín con esa fecha de interés y cotízalo con «Importe libre» `10000`, pero hazlo después del paso 1 (con un evento ese día la hoja ya no se abre en «Nueva reserva»).
 
 **Pasos:**
 
 1. En «Calendario», toca un día libre. En la hoja «Nueva reserva», toca «Bloquear esta fecha».
 2. Elige «Salón Jardín Demo», escribe «Motivo» `Fumigación` y toca «Bloquear fecha».
 3. Toca «Cerrar» y mira el día.
-4. Intenta apartar un evento del Jardín en esa fecha.
+4. Abre el evento del Jardín que creaste para esa fecha y toca «Apartar».
 5. Toca la fecha del evento Apartado, «Bloquear esta fecha», escribe «Motivo» `Mantenimiento` y toca «Bloquear fecha».
 6. En la Terraza, bloquea otra fecha de `09:00` a `12:00` con «Motivo» `Pintura`.
 7. Aparta un evento de la Terraza ese día de `12:30` a `14:00`, y otro de `13:00` a `14:00`.
@@ -428,15 +428,15 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-19 — Quitar un bloqueo
 
-| Campo        | Valor                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                              |
-| Cubre        | [CAL-RN-21](../../funciones/calendario-y-disponibilidad.md#reglas)                                |
-| Rol          | Administrador                                                                                     |
-| Dispositivo  | Ambos                                                                                             |
-| Automatizado | sí: `tests/e2e/quick-capture.spec.ts` (bloquear y quitar bloqueo), `tests/db/admin-block.test.ts` |
+| Campo        | Valor                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                              |
+| Cubre        | [CAL-RN-21](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                                |
+| Rol          | Administrador                                                                                                                                     |
+| Dispositivo  | Ambos                                                                                                                                             |
+| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts` (el aviso, «No, conservar» y «Sí, quitar bloqueo»; no la falla de red), `tests/db/admin-block.test.ts` |
 
-**Precondición:** un bloqueo `Fumigación` en el Jardín (QA-CAL-18), con un evento Apartado del Jardín en otra fecha y un evento Cotizado del Jardín cuya fecha de interés es la del bloqueo.
+**Precondición:** un bloqueo `Fumigación` en el Jardín (QA-CAL-18), con un evento Apartado del Jardín en otra fecha y el evento Cotizado del Jardín cuya fecha de interés es la del bloqueo (el que no pudo apartarse en QA-CAL-18, paso 4).
 
 **Pasos:**
 
@@ -445,9 +445,9 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Toca «No, conservar».
 4. Toca otra vez «Quitar bloqueo». Pon la red en «Sin conexión» y toca «Sí, quitar bloqueo».
 5. Restablece la red y toca «Sí, quitar bloqueo».
-6. Intenta apartar un evento del Jardín en esa fecha.
+6. Abre el evento Cotizado de esa fecha y toca «Apartar».
 
-**Resultado esperado:** Paso 2: aparece «¿Quitar este bloqueo?» con un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra el aviso y el bloqueo sigue. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el día queda libre y se abre «Nueva reserva». El evento Apartado no se toca. Paso 6: se aparta sin choque.
+**Resultado esperado:** Paso 2: aparece «¿Quitar este bloqueo?» con un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra el aviso y el bloqueo sigue. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el bloqueo desaparece de la hoja del día, que sigue abierta con el evento Cotizado («Interés · Salón Jardín Demo»), porque ese día ya no está bloqueado pero tampoco está libre (si no hubiera ningún evento ese día, se abriría «Nueva reserva»). El evento Apartado no se toca. Paso 6: el Cotizado se aparta sin choque.
 
 ### QA-CAL-20 — Un bloqueo no libera un apartado vencido que el worker no ha liberado
 
@@ -516,7 +516,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Campo        | Valor                                                                                |
 | ------------ | ------------------------------------------------------------------------------------ |
 | Prioridad    | normal                                                                               |
-| Cubre        | [CAL-RN-08](../../funciones/calendario-y-disponibilidad.md#reglas) · D-25            |
+| Cubre        | [CAL-RN-05](../../funciones/calendario-y-disponibilidad.md#reglas) · D-25            |
 | Rol          | Vendedor (Salón Jardín Demo)                                                         |
 | Dispositivo  | Móvil 390×844                                                                        |
 | Automatizado | sí: `tests/e2e/v2-correcciones.spec.ts` (C-8, el reintento reutiliza la misma clave) |
@@ -542,7 +542,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                                       |
 | Automatizado | parcial: `tests/e2e/layout-mobile.spec.ts` (a 390 px, con pocos datos)                                                                                                                                                      |
 
-**Precondición:** un cliente con el nombre `Cliente Con Un Nombre Largo Para Revisar Que Todo Se Acomode Bien En La Pantalla` (80 caracteres) y 10 borradores suyos el mismo día en el Jardín (los borradores no ocupan, así que caben); además, 30 eventos repartidos en los próximos 60 días.
+**Precondición:** un cliente con el nombre `Cliente Con Un Nombre Largo Para Revisar Que Todo Se Acomode Bien En La Pantalla` (80 caracteres) y 10 borradores suyos el mismo día en el Jardín (los borradores no ocupan, así que caben); además, 30 eventos repartidos en los próximos 60 días. Crear 40 eventos a mano es lento: calcula un buen rato, o reparte el trabajo entre varias personas.
 
 **Pasos:**
 
@@ -551,5 +551,6 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Toca «Agenda» y baja por toda la lista.
 4. Repite en móvil (390×844) y en escritorio (1280 o más).
 5. En un mes sin ningún evento, abre `/calendario?mes=` y ese mes.
+6. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga «Calendario» y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
 
-**Resultado esperado:** Paso 1: la página aparece completa al terminar de cargar. Paso 2: en móvil, la hoja se desplaza dentro de su espacio y no tapa el menú de abajo; los 10 nombres largos se parten en líneas y cada fila se puede tocar. En escritorio, la hoja queda a la derecha del mes. Paso 3: la lista completa se desplaza; los nombres largos se parten y la fecha no se corta. En ninguno de los dos tamaños hay desplazamiento horizontal de la página. Paso 5: todos los días se ven libres, sin puntos.
+**Resultado esperado:** Paso 1: la página aparece completa al terminar de cargar. Paso 2: en móvil, la hoja se desplaza dentro de su espacio y no tapa el menú de abajo; los 10 nombres largos se parten en líneas y cada fila se puede tocar. En escritorio, la hoja queda a la derecha del mes. Paso 3: la lista completa se desplaza; los nombres largos se parten y la fecha no se corta. En ninguno de los dos tamaños hay desplazamiento horizontal de la página. Paso 5: todos los días se ven libres, sin puntos. Paso 6: con la base detenida no se ve el calendario a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next, porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48); anota lo que ves. Al levantar la base y recargar vuelve el calendario.
