@@ -42,7 +42,10 @@ flowchart LR
     V3 --> V4[V4 Documentos PDF]
     V4 --> Recorrido{{Recorrido completo}}
     Recorrido --> V5[V5 Citas y WhatsApp]
-    Recorrido --> V6[V6 Comisiones, gastos, caja]
+    V5 --> V55[V5.5 Shell y sistema de interfaz]
+    V55 --> V6[V6 Comisiones, gastos, caja]
+    Recorrido --> V6
+    V6 --> V65[V6.5 Pantallas pendientes]
     V5 --> V7[V7 Panel y reportes]
     V6 --> V7
     V7 --> V8[V8 Onboarding y movil]
@@ -58,8 +61,10 @@ flowchart LR
 | **V3 Pagos y saldo** | ejecutado en `v3a-pagos` y `v3b-devoluciones` | `payments`: `registerPayment`, `reversePayment`, `registerRefund`/`voidRefund`, saldo, "Apartar y abonar", "Extender y abonar". Corrección posterior: con cobrado > 0 el vendedor agrega paquete o servicio del catálogo sin motivo, y no quita líneas (D-26) | CA-3 (con pagos), CA-4, CA-16, CA-17, CA-12 (asientos) |
 | **V4 Documentos** | pendiente | `documents`: plantillas, recibo por pago, folios, PDF. El recibo muestra Pendiente, Aceptado o Rechazado. En esta entrega todos salen Pendiente; V6 vuelve a emitirlos al aceptar o rechazar (D-27). Decide O-02 y O-04 | CA-6, CA-20 |
 | **Recorrido completo** | — | Playwright móvil: onboarding mínimo → cliente → captura → apartar → abono → confirmación → contrato | CA-11 (parcial) |
-| **V5 Citas y WhatsApp** | alcance: `2026-10-20-v5-citas-whatsapp-scope.md` y plan `2026-10-20-v5-citas-whatsapp-implementation.md` | Igual; `enabledModules.notifications=false` oculta Mensajes y no encola (D-24). Misma imagen; demo no se semilla aquí | CA-7, CA-15, CA-19 |
+| **V5 Citas y WhatsApp** | ejecutado y en `main` (`f4fd894`). Alcance: `2026-10-20-v5-citas-whatsapp-scope.md` y plan `2026-10-20-v5-citas-whatsapp-implementation.md` | Igual; `enabledModules.notifications=false` oculta Mensajes y no encola (D-24). Misma imagen; demo no se semilla aquí | CA-7, CA-15, CA-19 |
+| **V5.5 Shell y sistema de interfaz** | `2026-10-21-v5.5-front-sistema-implementation.md` (escrito; corregido tras revisión, pendiente de aprobación para ejecutar). Predecesor: V5 en `main` y Next sin avisos de seguridad (`pnpm build` en exit 0) | Un solo shell en `(app)/layout.tsx`, navegación por modelo (`nav.ts`), primitivas `src/components/ui/`, tokens de control y foco, retícula responsive; migra Inicio, Calendario, Detalle, Clientes, Configuración, Citas, Mensajes y Más; Inicio con contrato `HomeKpi`/`HomePending` para V6/V7. Sin backend, migración ni dependencias nuevas; absorbe los menores de la revisión renderizada de V5. **Pausa de aprobación visual del usuario tras la Task 5** (rehace pantallas que V0.5 aprobó) | CA-25, CA-11 (parcial), CA-1 (alcance sin cambios) |
 | **V6 Comisiones, gastos y caja** | pendiente | Caja y Cobros. Comprobante de transferencia o depósito (imagen o PDF, tipo, peso, compactación, aviso si la subida no termina). Cola Aceptar / Rechazar / Saltar. Hasta aceptar, ese abono no cuenta ni confirma. El efectivo cuenta al momento (D-27). Comisiones y gastos como ya estaba | CA-12 (completo), CA-13, CA-18 |
+| **V6.5 Pantallas pendientes** | pendiente (backlog en la sección «V6.5» del plan V5.5) | Piezas que necesitan consultas, acciones o decisiones que hoy no existen: políticas, catálogo editable, edición de salón, roles/asignaciones/archivo de equipo, enlace de recuperación del propietario, perfil, y las tarjetas de Inicio que dependen de V6 (cobros del periodo, pendiente 7/30, pendientes de P/A). Se planea después de V6 | H-06, H-12, H-15, H-16, H-17 (documentación), CA-8 (parcial) |
 | **V7 Panel y reportes** | pendiente | `reports` (lectura autorizada con `scopeFilter`), KPIs con fórmula, `GET /api/exports/{report}` CSV, Inicio con pendientes de P/A | CA-8 |
 | **V8 Onboarding y móvil** | pendiente | Onboarding 6 pasos (paso Empresa reutiliza apariencia V0.5), bloqueo de zona, pulido móvil. No rediseña tokens | CA-11 (completo) |
 | **V9 Operación completa** | pendiente | Scripts de operación; instalación demo **misma imagen** (`seed-demo`/`reset-demo`, `APP_MODE=rehearsal`); ensayo de restauración | CA-10, CA-24 |
