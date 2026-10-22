@@ -1,0 +1,250 @@
+# Manual del propietario
+
+> Estado: Disponible (V0–V5); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
+
+Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
+
+Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
+
+Para llegar a Configuración, abre **Inicio** (menú con «Empresa», «Apariencia», «Salones», «Equipo» y «Plantillas WhatsApp») o **Más → Configuración**. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42).
+
+## Lo que haces igual que el administrador
+
+No se repiten aquí. Las tareas de corregir, cancelar y administrar la disponibilidad están en el [manual del administrador](administrador.md), y esas a su vez enlazan las del [manual del vendedor](vendedor.md) (ver la tabla [«Lo que haces igual que el vendedor»](administrador.md#lo-que-haces-igual-que-el-vendedor)). Tú las haces sin límite de salón.
+
+| Tarea                                                  | Dónde está                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Extender un apartado                                   | [administrador.md](administrador.md#extender-un-apartado)                                   |
+| Re-apartar con abono                                   | [administrador.md](administrador.md#re-apartar-con-abono)                                   |
+| Confirmar sin anticipo                                 | [administrador.md](administrador.md#confirmar-sin-anticipo)                                 |
+| Reprogramar                                            | [administrador.md](administrador.md#reprogramar)                                            |
+| Marcar un evento como realizado                        | [administrador.md](administrador.md#marcar-un-evento-como-realizado)                        |
+| Cancelar un evento                                     | [administrador.md](administrador.md#cancelar-un-evento)                                     |
+| Cambiar el vendedor de una reserva                     | [administrador.md](administrador.md#cambiar-el-vendedor-de-una-reserva)                     |
+| Cotizar con importe libre o con descuento              | [administrador.md](administrador.md#cotizar-con-importe-libre-o-con-descuento)              |
+| Cambiar el precio de un evento con abonos o confirmado | [administrador.md](administrador.md#cambiar-el-precio-de-un-evento-con-abonos-o-confirmado) |
+| Registrar un abono con fecha anterior                  | [administrador.md](administrador.md#registrar-un-abono-con-fecha-anterior)                  |
+| Cobrar el cargo de un evento cancelado                 | [administrador.md](administrador.md#cobrar-el-cargo-de-un-evento-cancelado)                 |
+| Anular un abono                                        | [administrador.md](administrador.md#anular-un-abono)                                        |
+| Devolver dinero de un abono                            | [administrador.md](administrador.md#devolver-dinero-de-un-abono)                            |
+| Anular una devolución                                  | [administrador.md](administrador.md#anular-una-devolución)                                  |
+| Decidir un apartado vencido con abono                  | [administrador.md](administrador.md#decidir-un-apartado-vencido-con-abono)                  |
+| Entender el aviso de comisión                          | [administrador.md](administrador.md#entender-el-aviso-de-comisión)                          |
+| Archivar un cliente                                    | [administrador.md](administrador.md#archivar-un-cliente)                                    |
+| Emitir una nueva versión del contrato                  | [administrador.md](administrador.md#emitir-una-nueva-versión-del-contrato)                  |
+| Bloquear una fecha                                     | [administrador.md](administrador.md#bloquear-una-fecha)                                     |
+| Quitar un bloqueo                                      | [administrador.md](administrador.md#quitar-un-bloqueo)                                      |
+| Agendar una cita                                       | [administrador.md](administrador.md#agendar-una-cita)                                       |
+| Reprogramar, editar o cancelar una cita                | [administrador.md](administrador.md#reprogramar-editar-o-cancelar-una-cita)                 |
+| Cerrar una cita                                        | [administrador.md](administrador.md#cerrar-una-cita)                                        |
+| Ver y conciliar avisos de WhatsApp                     | [administrador.md](administrador.md#ver-y-conciliar-avisos-de-whatsapp)                     |
+
+## Configurar
+
+Solo tú ves estas pantallas. Si un administrador o un vendedor abre por dirección «Empresa», «Salones» o «Equipo», ve «No tienes permiso para ver esto»; si abre «Apariencia», ve una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)).
+
+### Guardar los datos de la empresa
+
+**Para qué:** dejar el nombre, el teléfono y la dirección que salen en los recibos, contratos y estados de cuenta.
+**Quién:** Propietario ([permisos](../qa/permisos.md)).
+
+1. Entra a Inicio y toca «Empresa» en el menú.
+2. Llena «Nombre comercial», «Razón social», «Teléfono», «Correo» y «Dirección».
+3. Revisa la «Zona horaria». Viene de fábrica en America/Tijuana. Si tu salón está en otra zona, cámbiala **antes de apartar o bloquear la primera fecha**; escríbela como el nombre de la zona, por ejemplo America/Mexico_City. Debajo dice «Se fija al crear la primera reserva.»: después de esa primera fecha ya no se puede cambiar.
+4. Toca «Guardar».
+
+**Al terminar ves:** «Guardado». El nombre comercial se ve en el menú y en los documentos.
+**Si algo sale mal:**
+
+- «El nombre debe tener al menos 2 caracteres.» y «El correo no es válido.» te dicen qué campo corregir ([regla CFG-RN-02](../funciones/configuracion.md#reglas)).
+- «Zona horaria inválida» significa que el nombre de zona no existe ([regla CFG-RN-04](../funciones/configuracion.md#reglas)).
+- Desde que alguien aparta o bloquea una fecha por primera vez, la zona horaria queda fija: el campo aparece apagado con «Fija desde la primera reserva.». Cualquier cambio dice «La zona horaria quedó fija al crear la primera reserva». Elígela bien antes de la primera reserva; el resto de los datos se sigue pudiendo editar.
+- No hay campo para el RFC de la empresa.
+
+### Elegir si el contrato se emite solo
+
+**Para qué:** decidir si el contrato se genera automáticamente cuando una reserva queda confirmada.
+**Quién:** Propietario.
+
+1. En «Empresa», baja a la sección «Documentos».
+2. Marca o desmarca «Emitir el contrato automáticamente al confirmar». Viene marcada.
+3. Toca el «Guardar» de esa sección (es un botón distinto al de los datos de la empresa).
+
+**Al terminar ves:** «Guardado». Con la casilla apagada, el contrato se emite a mano desde la pestaña «Documentos» de cada evento confirmado ([emitir el contrato a mano](vendedor.md#emitir-el-contrato-a-mano)).
+**Si algo sale mal:** el cambio solo vale para las confirmaciones que vengan después ([regla CFG-RN-03](../funciones/configuracion.md#reglas)).
+
+### Crear un salón
+
+**Para qué:** dar de alta un espacio que rentas, para poder reservarlo.
+**Quién:** Propietario.
+
+1. Entra a Inicio y toca «Salones» en el menú.
+2. En el formulario «Nuevo salón», escribe el «Nombre» (por ejemplo, Salón Jardín Demo).
+3. Escribe la «Capacidad (personas)».
+4. En «Cómo se renta» elige «Día completo» (ocupa toda la fecha) o «Por horario» (pide hora de inicio y de fin al apartar).
+5. En «Montaje (min antes)» y «Limpieza (min después)» escribe los minutos que el salón necesita antes y después del evento. Se suman a la ocupación: dos reservas no pueden traslaparse ni por esos minutos.
+6. Toca «Crear salón».
+
+**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos. Para el equipo, un salón nuevo solo se puede asignar a usuarios que des de alta después; hoy no se puede asignar a usuarios que ya existen (hallazgo H-16).
+**Si algo sale mal:** «El montaje no puede ser negativo.» y mensajes parecidos te dicen qué número corregir ([regla CFG-RN-05](../funciones/configuracion.md#reglas)). ⚠ La pantalla dice «Los turnos se configuran al editar el salón (V1).», pero no existe edición de salones ni la opción de turnos (hallazgo H-15). Un salón ya creado no se edita: si un dato quedó mal, archívalo y crea otro con otro nombre.
+
+### Archivar un salón
+
+**Para qué:** dar de baja un salón que ya no se renta.
+**Quién:** Propietario.
+
+1. En «Salones», busca el salón en la lista.
+2. Toca «Archivar» junto a su nombre. No pide confirmación.
+
+**Al terminar ves:** el salón sale de la lista y de los selectores, y ya no recibe borradores nuevos. Sus eventos no se borran ni se mueven.
+**Si algo sale mal:** «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.» (o «…tiene 3 reservas…» en plural) significa que antes debes reprogramar o cancelar esas reservas ([regla CFG-RN-08](../funciones/configuracion.md#reglas); ver [Reprogramar](administrador.md#reprogramar) y [Cancelar un evento](administrador.md#cancelar-un-evento)).
+
+### Cambiar el nombre, el color, el esquema y el logo
+
+**Para qué:** que la aplicación se vea como tu empresa.
+**Quién:** Propietario.
+
+1. Entra a Inicio y toca «Apariencia» en el menú.
+2. Cambia el «Nombre».
+3. Elige el «Color principal».
+4. En «Esquema» elige «Claro» u «Oscuro». ⚠ Cambia los fondos y textos de toda la aplicación, no solo el menú (hallazgo H-19).
+5. Para poner un logo, en «Logo» elige un archivo PNG, JPEG o WebP de hasta 1 MB. Un logo nuevo sustituye al anterior.
+6. Si quieres ver cómo queda antes de guardar, toca «Vista previa».
+7. Toca «Guardar».
+
+**Al terminar ves:** «Guardado». Con «Vista previa» ves el color y el esquema solo en tu navegador, durante 30 minutos, sin guardar nada ni cambiar lo que ve el resto del equipo.
+**Si algo sale mal:**
+
+- «Ese color no se puede leer sobre el fondo» significa que el texto no se leería con ese color; elige uno más claro u oscuro ([regla CFG-RN-15](../funciones/configuracion.md#reglas)).
+- «El logo debe ser PNG, JPEG o WebP» y «El logo no puede pasar de 1 MB» te dicen qué archivo usar ([regla CFG-RN-19](../funciones/configuracion.md#reglas)).
+- Para que el logo salga en los recibos y contratos usa PNG o JPEG; un logo WebP solo se ve en la aplicación. Los documentos ya emitidos conservan el logo con el que se emitieron.
+
+### Restablecer la apariencia
+
+**Para qué:** volver al aspecto original del producto.
+**Quién:** Propietario.
+
+1. En «Apariencia», toca «Restablecer».
+
+**Al terminar ves:** el color verde y el esquema claro del producto. El nombre no cambia.
+**Si algo sale mal:** ⚠ La pantalla dice «Vuelve al color y al menú de producto. El nombre no cambia.», pero «Restablecer» también quita el logo y vuelve a encender los cuatro módulos. Úsalo solo si quieres todo eso (hallazgo H-20, [regla CFG-RN-17](../funciones/configuracion.md#reglas)).
+
+### Encender o apagar módulos
+
+**Para qué:** mostrar solo las funciones que usa tu negocio.
+**Quién:** Propietario.
+
+1. En «Apariencia», baja a la sección «Módulos».
+2. Marca o desmarca «Comisiones», «Gastos», «Notificaciones» y «Documentos». Los cuatro vienen encendidos.
+3. Toca «Guardar».
+
+**Al terminar ves:** «Guardado». Con «Documentos» apagado, el evento oculta la pestaña «Documentos» y los recibos de «Pagos», y no se pueden descargar PDF (dice «Módulo apagado»); los recibos y contratos se siguen emitiendo y se guardan. Al volver a encenderlo, todo reaparece. Con «Notificaciones» apagado, desaparecen «Mensajes» y «Plantillas WhatsApp», las citas nuevas no generan avisos y los avisos pendientes que despiertan se cancelan; la pantalla «Citas» sigue igual.
+**Si algo sale mal:** apagar «Comisiones» o «Gastos» no cambia nada visible hoy, porque esas pantallas aún no existen; el interruptor queda guardado ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
+
+## Equipo
+
+### Ver al equipo
+
+**Para qué:** saber quién tiene acceso y a qué salones.
+**Quién:** Propietario.
+
+1. Entra a Inicio y toca «Equipo» en el menú.
+
+**Al terminar ves:** la lista de usuarios activos, cada uno con su nombre y rol (Propietario, Administrador o Vendedor) y sus salones, o «Todos los salones» si es propietario, o «Sin salones asignados».
+**Si algo sale mal:** nada que corregir aquí. La lista no incluye a usuarios archivados ([regla ACC-RN-06](../funciones/acceso-y-equipo.md#reglas)).
+
+### Dar de alta a un usuario
+
+**Para qué:** darle acceso a una persona de tu equipo.
+**Quién:** Propietario. Nadie más puede crear usuarios.
+
+1. Antes, crea los salones donde va a trabajar (ver «Crear un salón»).
+2. En «Equipo», baja al formulario «Nuevo usuario».
+3. Escribe el «Nombre» y el «Correo».
+4. Escribe la «Contraseña temporal (mínimo 10)». Se ve mientras la escribes. Elige una contraseña de prueba, distinta en cada persona, que no uses en ningún otro lugar.
+5. En «Rol» elige Vendedor, Administrador o Propietario. Vendedor es la opción inicial.
+6. En «Salones asignados (no aplica a propietario)» marca los salones de esa persona. Un propietario ve todos sin marcar ninguno.
+7. Toca «Crear usuario».
+8. Entrega la contraseña temporal a la persona por un medio privado.
+
+**Al terminar ves:** «Usuario creado». La persona ya puede entrar en la pantalla «Cita Ágil» con su correo y esa contraseña.
+**Si algo sale mal:**
+
+- «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
+- «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
+- «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
+- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Salones a tu alcance: ninguno todavía». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
+- ⚠ Una vez creado, **no se puede cambiar el rol ni los salones de un usuario, ni archivarlo** desde la pantalla (hallazgo H-16). Si te equivocas, crea otro usuario con otro correo. ⚠ Tampoco hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43).
+
+### Guardar el teléfono de un usuario
+
+**Para qué:** que el vendedor reciba los avisos de citas por WhatsApp.
+**Quién:** Propietario.
+
+1. En «Equipo», busca a la persona en la lista.
+2. En «Teléfono de …» escribe 10 dígitos seguidos (por ejemplo `5500000001`) o déjalo vacío para quitarlo.
+3. Toca «Guardar teléfono».
+
+**Al terminar ves:** el teléfono guardado. Si quedó vacío, debajo dice «Sin teléfono: no recibirá avisos de citas por WhatsApp.».
+**Si algo sale mal:** al agendar una cita para un vendedor sin teléfono, la pantalla de «Nueva cita» avisa «No recibirá avisos por WhatsApp: el vendedor no tiene teléfono registrado.» y la cita se crea igual ([regla MSG-RN-10](../funciones/mensajes-whatsapp.md#reglas) y [regla CIT-RN-18](../funciones/citas.md#reglas)).
+
+### Editar las plantillas de WhatsApp
+
+**Para qué:** cambiar el texto, los destinatarios o apagar un aviso de cita.
+**Quién:** Propietario. Hace falta tener «Notificaciones» encendido en Apariencia.
+
+1. En Inicio, toca «Plantillas WhatsApp» (o abre Más → Configuración y vuelve a Inicio si hace falta).
+2. En cada plantilla («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio», «Reprogramación») edita el «Texto de "…"».
+3. Elige «Destinatarios»: Vendedor, Cliente o Ambos.
+4. Marca o desmarca «Habilitada».
+5. Toca «Guardar».
+
+**Al terminar ves:** «Guardado» (o el estado del formulario). La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
+**Si algo sale mal:** con Notificaciones apagado ves «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
+
+### Ayudar a alguien que olvidó su contraseña
+
+**Para qué:** devolverle el acceso a una persona de tu equipo.
+**Quién:** Propietario, con ayuda de la persona responsable del sistema.
+
+1. Pide a la persona responsable del sistema un enlace de recuperación para ese usuario, dándole su correo. Tú no puedes generarlo desde la pantalla (⚠ hallazgo H-17), aunque la pantalla de acceso diga «Pide a tu propietario un enlace de recuperación.».
+2. Entrega el enlace a la persona por un medio privado. Vale una sola vez y caduca a los 30 minutos.
+3. La persona lo abre, escribe su contraseña nueva en «Nueva contraseña (mínimo 10)» y toca «Guardar» (ver [Si olvidaste tu contraseña](README.md#si-olvidaste-tu-contraseña)).
+
+**Al terminar ves:** la persona entra con su contraseña nueva. Al guardarla se cerraron todas sus sesiones anteriores.
+**Si algo sale mal:** si la persona ve «El enlace no es válido o ya caducó», pide otro enlace ([regla ACC-RN-11](../funciones/acceso-y-equipo.md#reglas) y [regla ACC-RN-12](../funciones/acceso-y-equipo.md#reglas)).
+
+## Lo demás
+
+### Ver todos los salones y abrir cualquier evento
+
+**Para qué:** supervisar todo el negocio sin que te asignen salones.
+**Quién:** Propietario.
+
+1. En Inicio ves «Salones a tu alcance:» con todos los salones, incluidos los que se creen después.
+2. En «Calendario», el selector «Salón» trae «Todos» y cada salón.
+3. Abre cualquier evento o cliente: tú no ves páginas «no encontradas» por falta de alcance.
+
+**Al terminar ves:** el calendario y las fichas de toda la empresa.
+**Si algo sale mal:** si entras con la sesión de un administrador o vendedor ves solo sus salones; es normal ([regla ACC-RN-02](../funciones/acceso-y-equipo.md#reglas) y [regla EVT-RN-05](../funciones/eventos-y-cotizaciones.md#reglas)).
+
+## Lo que todavía no se puede hacer desde la pantalla
+
+Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantalla. Están registradas como hallazgos para decidir en qué entrega llegan.
+
+- Cambiar las políticas: las horas de vigencia del apartado (hoy 48), el anticipo mínimo (hoy 30 %), el descuento máximo del vendedor (hoy 0 %) y los días de liquidación (hoy 7) son valores fijos (hallazgo H-06).
+- Editar un salón ya creado, por ejemplo el montaje, la limpieza o los turnos (hallazgo H-15).
+- Crear, editar o archivar paquetes y servicios del catálogo. Mientras esté vacío, los vendedores no pueden cotizar y tú y los administradores solo cotizan con «Importe libre» (hallazgo H-12).
+- Cambiar el rol o los salones de un usuario, y archivarlo (hallazgo H-16).
+- Fusionar clientes duplicados: la pantalla solo avisa del duplicado ([Clientes](../funciones/clientes.md)).
+- Consultar la auditoría completa: no tiene pantalla. Cada evento muestra su historial en la pestaña «Historial».
+- Definir el porcentaje de comisión por defecto de cada usuario (hallazgo H-34).
+
+## Próximamente
+
+Esto aún no está disponible. Puede cambiar antes de entregarse.
+
+- Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
+- Gastos, caja, reporte diario y revisión de comprobantes: `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
+- Inicio con cifras y pendientes, reportes y exportación a archivo CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
+- Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md)).

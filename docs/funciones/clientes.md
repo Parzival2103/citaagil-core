@@ -1,0 +1,73 @@
+# Clientes
+
+> Estado: Disponible (V1, V2) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §2.1, §3.3, §4.2, §4.3, §7.2 (Clientes), D-02, D-13, D-20
+
+## Qué resuelve
+
+Cada persona que quiere rentar un salón se guarda una sola vez, aunque haga varias reservas, y todo el equipo la encuentra por nombre o por teléfono. Si alguien intenta dar de alta a un cliente con un teléfono que ya existe, el sistema avisa antes de crear un duplicado. Desde la ficha del cliente se ven sus eventos y sus abonos, y se arranca una reserva nueva.
+
+## Quién puede hacerlo
+
+| Acción                                             | Propietario | Administrador               | Vendedor                    |
+| -------------------------------------------------- | ----------- | --------------------------- | --------------------------- |
+| Buscar clientes y abrir su ficha                   | Sí          | Sí                          | Sí                          |
+| Dar de alta y editar un cliente, incluida la etapa | Sí          | Sí                          | Sí                          |
+| Archivar un cliente                                | Sí          | Sí                          | No                          |
+| Crear una reserva (borrador) desde la ficha        | Sí          | Sí, en sus salones          | Sí, en sus salones          |
+| Ver los eventos y abonos del cliente en la ficha   | Sí, todos   | Sí, solo los de sus salones | Sí, solo los de sus salones |
+
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
+
+## Estados y cambios de estado
+
+La etapa comercial es el seguimiento de ventas del cliente. Es independiente del estado de sus reservas y de lo que debe: cambiar una no mueve a las otras.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Contactado
+    Contactado --> Cotizado
+    Cotizado --> Seguimiento
+    Seguimiento --> Ganado
+    Seguimiento --> Perdido
+```
+
+El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etapa.
+
+| Desde           | Hacia          | Quién   | Qué lo dispara                                                                                                       |
+| --------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| (alta)          | Contactado     | P, A, V | Se da de alta al cliente.                                                                                            |
+| Cualquier etapa | Cualquier otra | P, A, V | La persona la elige a mano en «Etapa» de la ficha y pulsa «Guardar cambios».                                         |
+| Contactado      | Cotizado       | Sistema | La primera línea de precio de una reserva en borrador del cliente (ver CLI-RN-07). Una etapa más avanzada no cambia. |
+
+## Reglas
+
+- **CLI-RN-01** Cualquier usuario activo (Propietario, Administrador o Vendedor) da de alta a un cliente con nombre y teléfono; el origen es opcional. El nombre pide de 2 a 120 caracteres. El teléfono son 10 dígitos seguidos, con lada y sin espacios ni guiones, por ejemplo `5500000000`; si no, dice «Teléfono a 10 dígitos». Al terminar dice «Cliente creado.». La etapa inicial es Contactado. Fuente: spec §2.1, §4.3, D-13.
+- **CLI-RN-02** Un cliente no pertenece a un salón: es compartido, y todo usuario activo lo busca y abre su ficha, aunque no tenga salones asignados. Lo que se filtra por salón es su historial (CLI-RN-10). Fuente: spec §4.2, D-02, D-20.
+- **CLI-RN-03** La búsqueda de Clientes acepta una parte del nombre o del teléfono, sin distinguir mayúsculas de minúsculas, y muestra hasta 50 clientes ordenados por nombre. Sin texto muestra los primeros 50. Si nadie coincide, dice «Sin clientes que coincidan.». Los clientes archivados no aparecen. Fuente: spec §7.2.
+- **CLI-RN-04** Si el teléfono que se escribe ya pertenece a otro cliente, el sistema avisa antes de crear un duplicado. Al completar los 10 dígitos, y sin pulsar nada, aparece «Ya existe un cliente con este teléfono:» con el nombre y el teléfono de cada coincidencia y el enlace «Ver cliente existente». Si la persona guarda con el teléfono repetido, el servidor no crea el cliente y vuelve a mostrar el aviso con el botón «Crear uno nuevo de todos modos»; el cliente se crea hasta que la persona pulsa ese botón y vuelve a pulsar «Crear cliente». El aviso no bloquea y no cuenta a los clientes archivados. La captura rápida de una reserva, en el calendario, muestra la misma sugerencia con «Usar este cliente», que enlaza la reserva al cliente que ya existe sin crear otro. Fuente: spec §2.1, §7.2; alcance V1 y V2.
+- **CLI-RN-05** Al editar a un cliente, si el teléfono del formulario (aunque no lo haya cambiado) coincide con el de otro cliente activo, el servidor avisa con «Ese teléfono ya pertenece a otro cliente:» y el botón «Guardar de todos modos»; no guarda hasta que la persona pulsa ese botón y vuelve a pulsar «Guardar cambios». El aviso nunca cuenta al propio cliente: guardar sin que nadie más comparta ese teléfono no avisa. Al terminar dice «Cliente actualizado.». Fuente: spec §2.1; alcance V2.
+- **CLI-RN-06** La etapa comercial es Contactado, Cotizado, Seguimiento, Ganado o Perdido. Se elige a mano en «Etapa», en la ficha, y se puede pasar de cualquier etapa a cualquier otra. No cambia el estado de ninguna reserva, ni la disponibilidad del calendario, ni lo que el cliente debe. Fuente: spec §3.3, D-13.
+- **CLI-RN-07** ⚠ difiere del spec. Cuando una reserva del cliente pasa de borrador a cotizada al agregar su primera línea de precio, y el cliente sigue en Contactado, el sistema lo pasa solo a Cotizado, sin preguntar. Si ya estaba en una etapa más avanzada, no la toca. Confirmar una reserva no mueve la etapa a Ganado. El spec pide que el sistema sugiera esos dos avances sin forzarlos. Ver H-18. Fuente: spec §3.3.
+- **CLI-RN-08** Archivar un cliente es cosa del Propietario y del Administrador: el Vendedor no ve el botón «Archivar» y el servidor también se lo rechaza. El botón no pide confirmación ni motivo. Al archivar, el cliente sale de la lista, de las búsquedas y de los avisos de teléfono repetido; su ficha responde como no encontrada y no se puede editar ni usar para una reserva nueva. Sus eventos, abonos e historial se conservan. No hay botón para desarchivar. Fuente: spec §4.3, §5.2.
+- **CLI-RN-09** Desde la ficha, el formulario «Nueva reserva» pide la fecha de interés y, si la persona tiene más de un salón, el salón. Crea un borrador del mismo cliente, con quien lo crea como vendedor, y dice «Guardado como borrador» y «La fecha no está apartada.» con el botón «Completar». Quien no tiene salones asignados ve «No tienes salones asignados para crear una reserva.». Fuente: spec §7.2 (captura rápida), §3.2; alcance V2.
+- **CLI-RN-10** En la ficha, los eventos y los abonos del cliente se limitan a los salones de la persona que mira: el Propietario ve todos; el Administrador y el Vendedor solo los de sus salones, sin conteos ni pistas de los demás. Cada evento muestra su fecha, el salón y su estado; cada abono, su fecha y su importe, el evento al que pertenece y las marcas «Anulado» o «Devuelto». Sin eventos dice «Sin eventos en tus salones.»; sin abonos, «Sin abonos en tus salones.». Fuente: spec §4.2, D-20, CA-1.
+- **CLI-RN-11** Disponible (V5): la sección «Citas» de la ficha lista las citas del cliente en el alcance de la persona y ofrece «Nueva cita». Contrastar con el código en QA. Fuente: spec §7.2; alcance de V5.
+
+## Límites actuales
+
+- **Fusionar clientes duplicados**: sin pantalla. El spec lo prevé para el Propietario y el Administrador; el alcance de V1 lo difirió porque reasigna eventos, citas y abonos. Mientras tanto, solo se avisa del duplicado.
+- Las fichas no tienen pestañas: Eventos, Citas y Pagos van en secciones, una debajo de otra.
+- **Correo y notas**: el alta pide nombre, teléfono y origen; el correo no tiene campo en ninguna pantalla y las notas se capturan solo al editar.
+- **Citas de la ficha**: Disponible (V5); contrastar con el código.
+
+## Dónde se ve
+
+- Lista y búsqueda: `/clientes`, con la caja «Buscar por nombre o teléfono» y el formulario «Nuevo cliente». Menú inferior (móvil) o lateral (escritorio): Clientes.
+- Ficha: `/clientes/[id]`. Datos y etapa («Editar cliente»), «Archivar» (Propietario y Administrador), «Nueva reserva», y las secciones Eventos, Citas y Pagos.
+- Captura rápida con sugerencia de cliente existente: Calendario, «Nueva reserva» (`/calendario`).
+
+## Referencias
+
+- Spec del producto §2.1, §3.2, §3.3, §4.2, §4.3, §7.2; decisiones D-02, D-13 y D-20; criterio CA-1.
+- Alcance de las entregas: [V1 clientes y calendario](../superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md), [V2 ocupación y apartados](../superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md) y [V5 citas y WhatsApp](../superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md).
+- Pruebas: `tests/db/customers.test.ts`, `tests/db/quick-capture.test.ts`, `tests/db/payments-queries.test.ts`, `tests/db/quote-event-line.test.ts`, `tests/e2e/quick-capture.spec.ts`.

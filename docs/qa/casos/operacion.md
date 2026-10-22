@@ -1,0 +1,232 @@
+# Casos de QA: operación
+
+> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
+
+Casos para lo que el operador hace desde una terminal y no tiene pantalla: consultar la salud del sistema, instalar una empresa nueva, respaldar, restaurar y verificar. Solo se prueba lo Disponible (V0); la actualización con ventana de mantenimiento, la supervisión con alertas, la instalación de demostración y el ensayo mensual son Planeados (V9) y no tienen caso. Ningún rol de la aplicación interviene: el rol de estos casos es «Operador (terminal)», con acceso a una terminal en el repositorio.
+
+Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../preparacion.md) (`pnpm dev` y `pnpm worker`, la aplicación en `http://localhost:3000`). Los casos 04, 05 y 07 a 10 piden Docker y una instalación limpia: marca «Escritorio» y prioridad normal, y no los corras en una instalación con datos reales. Esta página no trae direcciones de servidores, contraseñas ni claves; las contraseñas de prueba las eliges tú, de 10 o más caracteres, y no se anotan en ningún caso. Los puertos `3110` y `3111` son ejemplos: usa cualquiera que esté libre.
+
+### QA-OPE-01 — La salud del sistema, con todo en marcha
+
+| Campo        | Valor                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                |
+| Cubre        | [OPE-RN-12](../../funciones/operacion.md#reglas) · [OPE-RN-13](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                                                                                 |
+| Dispositivo  | Escritorio                                                                                          |
+| Automatizado | parcial: `tests/db/health.test.ts`, `tests/db/worker-schedules.test.ts`                             |
+
+**Precondición:** la base local arriba (`pnpm db:up`), la aplicación (`pnpm dev`) y el worker (`pnpm worker`) corriendo desde hace al menos un minuto.
+
+**Pasos:**
+
+1. En una terminal ejecuta `curl -i http://localhost:3000/api/health`.
+2. Repite el comando cada 20 segundos, tres veces.
+3. En el navegador, sin iniciar sesión, abre `http://localhost:3000/api/health`.
+
+**Resultado esperado:** Paso 1: la respuesta es `200` y un JSON con `"status":"ok"`, `"db":"ok"`, `"migration"` con el nombre de la última migración, `"version":"dev"` (con `pnpm dev` siempre dice `dev`, H-41), `"workerHeartbeatAgeSec"` con un número pequeño y `"holdsExpireAgeSec"`. Paso 2: `workerHeartbeatAgeSec` sube y vuelve a bajar a cero cada minuto (el worker da señal de vida cada minuto); nunca pasa de unos 60 a 75 segundos. Paso 3: el navegador muestra el mismo JSON sin pedir inicio de sesión.
+
+### QA-OPE-02 — Sin worker el sistema se degrada, y se recupera al volver
+
+| Campo        | Valor                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                |
+| Cubre        | [OPE-RN-12](../../funciones/operacion.md#reglas) · [OPE-RN-13](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                                                                                 |
+| Dispositivo  | Escritorio                                                                                          |
+| Automatizado | parcial: `tests/db/health.test.ts` (degradado), `tests/db/worker-healthcheck.test.ts`               |
+
+**Precondición:** el estado de QA-OPE-01. Tardarás unos 8 minutos.
+
+**Pasos:**
+
+1. Cierra el proceso del worker.
+2. A los 3 minutos ejecuta `curl -i http://localhost:3000/api/health`.
+3. A los 6 minutos ejecuta el mismo comando.
+4. Arranca otra vez el worker (`pnpm worker`) y repite el comando cada 30 segundos hasta que cambie.
+
+**Resultado esperado:** Paso 2: sigue `200`, `"status":"ok"` y `workerHeartbeatAgeSec` ronda 180; el límite es 300 segundos. Paso 3: `503`, `"status":"degraded"`, `workerHeartbeatAgeSec` mayor a 300, y `holdsExpireAgeSec` también creció. Paso 4: en uno o dos minutos vuelve `200`, `"status":"ok"` y las dos antigüedades bajan a unos pocos segundos: las tareas con horario que se perdieron corren una sola vez al volver, no una por cada ejecución perdida.
+
+**Negativos:**
+
+- Con la base de datos nueva y el worker que nunca corrió, `workerHeartbeatAgeSec` es `null` y el estado es `degraded`.
+
+### QA-OPE-03 — Sin base de datos el sistema está caído
+
+| Campo        | Valor                                            |
+| ------------ | ------------------------------------------------ |
+| Prioridad    | normal                                           |
+| Cubre        | [OPE-RN-12](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                              |
+| Dispositivo  | Escritorio                                       |
+| Automatizado | no                                               |
+
+**Precondición:** el estado de QA-OPE-01, solo en tu base local de desarrollo (nunca en staging ni con datos reales).
+
+**Pasos:**
+
+1. Ejecuta `docker compose --profile dev stop postgres`.
+2. Ejecuta `curl -i http://localhost:3000/api/health`.
+3. Ejecuta `docker compose --profile dev start postgres`, espera unos segundos y repite el comando. Si el worker se cayó, arráncalo otra vez.
+
+**Resultado esperado:** Paso 2: `503` y un JSON con `"status":"down"`, `"version":"dev"` y `"db":"error"`, sin migración ni antigüedades. Paso 3: la respuesta vuelve a `200` con `"status":"ok"`, o a `503` con `"status":"degraded"` mientras el worker no dé señal de vida.
+
+### QA-OPE-04 — Instalar una empresa nueva
+
+| Campo        | Valor                                                                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                                                                                                                                                       |
+| Cubre        | [OPE-RN-01](../../funciones/operacion.md#reglas) · [OPE-RN-02](../../funciones/operacion.md#reglas) · [OPE-RN-03](../../funciones/operacion.md#reglas) · [OPE-RN-05](../../funciones/operacion.md#reglas) · [OPE-RN-13](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                                                                                                                                                                                                                                          |
+| Dispositivo  | Escritorio                                                                                                                                                                                                                                                   |
+| Automatizado | parcial: `scripts/ops/ci-smoke.sh` (el trabajo `ops-smoke` de CI instala, respalda, restaura y verifica)                                                                                                                                                     |
+
+**Precondición:** requiere Docker y una instalación limpia. Una carpeta de trabajo vacía (por ejemplo `~/instalaciones`) y un puerto libre. No uses un nombre que empiece con `citaagil` (ver QA-OPE-05).
+
+**Pasos:**
+
+1. En la raíz del repositorio ejecuta `docker build -t citaagil:prueba --build-arg APP_VERSION=prueba .`.
+2. Ejecuta `scripts/ops/install.sh ~/instalaciones/prueba-a citaagil:prueba http://127.0.0.1:3110 rehearsal` y espera hasta 60 segundos.
+3. Ejecuta `ls -l ~/instalaciones/prueba-a`.
+4. Entra a esa carpeta y ejecuta `docker compose --profile prod ps`. Espera un minuto y vuelve a ejecutarlo.
+5. Ejecuta `curl -i http://127.0.0.1:3110/api/health`.
+6. Abre `http://127.0.0.1:3110/login`. Busca un registro de usuarios nuevos. Escribe cualquier correo y contraseña y toca «Entrar».
+7. Ejecuta `docker compose --profile prod run --rm --no-deps -e OPERATOR=tu-nombre web pnpm cli create-owner --email propietario@ejemplo.test --name "Propietario Ensayo" --password '<elige una contraseña de prueba>'`.
+8. Entra con ese propietario y abre «Clientes» y «Salones».
+9. Anota `shasum .env`, ejecuta de nuevo el comando del paso 2 y vuelve a ejecutar `shasum .env`.
+
+**Resultado esperado:** Paso 2: termina con «instalación lista en» y la carpeta. Paso 3: la carpeta tiene su propio `docker-compose.yml` y un `.env` con permisos `-rw-------` (solo el dueño puede leerlo y escribirlo; `chmod 600`). Paso 4: hay tres servicios, `db`, `web` y `worker`; `web` publica solo en `127.0.0.1:3110`, `db` no publica ningún puerto, y `worker` pasa a «healthy» después de aproximadamente un minuto. Paso 5: `"version":"prueba"`; durante el primer minuto puede decir `degraded` hasta que el worker dé su primera señal, y después `200` y `"status":"ok"`. Paso 6: no hay forma de registrarse; «Correo o contraseña incorrectos». Paso 7: «Propietario creado:» con un identificador. Paso 8: entra; «Clientes» no tiene ninguno y «Salones» dice «Aún no hay salones. Crea el primero.»: ninguna instalación trae datos de ejemplo. Paso 9: el `.env` conserva exactamente el mismo contenido y el instalador vuelve a decir «instalación lista en».
+
+**Limpieza:** `docker compose --profile prod down -v` en la carpeta de la instalación, y borrar la carpeta. Sin esto, la instalación de prueba sigue ocupando el puerto.
+
+### QA-OPE-05 — El instalador se niega en una carpeta que se llama como la base de desarrollo
+
+| Campo        | Valor                                            |
+| ------------ | ------------------------------------------------ |
+| Prioridad    | normal                                           |
+| Cubre        | [OPE-RN-04](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                              |
+| Dispositivo  | Escritorio                                       |
+| Automatizado | no                                               |
+
+**Precondición:** requiere Docker y una instalación limpia: la imagen de QA-OPE-04, `citaagil:prueba`.
+
+**Pasos:**
+
+1. Ejecuta `scripts/ops/install.sh ~/instalaciones/citaagil-prueba citaagil:prueba http://127.0.0.1:3112 rehearsal`.
+2. Ejecuta `echo $?` justo después.
+3. Entra a esa carpeta y ejecuta `docker compose --profile prod ps -a`.
+
+**Resultado esperado:** Paso 1: el instalador dice «BLOCKED: el proyecto Compose es citaagil; no se toca el Postgres de desarrollo» y no deja la aplicación levantada. Paso 2: el código de salida es `1`. Paso 3: la base de esa carpeta aparece detenida y no hay `web` ni `worker`.
+
+**Limpieza:** `docker compose --profile prod down -v` en esa carpeta y borrarla.
+
+### QA-OPE-06 — Con la configuración inválida el proceso no arranca
+
+| Campo        | Valor                                                                  |
+| ------------ | ---------------------------------------------------------------------- |
+| Prioridad    | normal                                                                 |
+| Cubre        | [OPE-RN-06](../../funciones/operacion.md#reglas)                       |
+| Rol          | Operador (terminal)                                                    |
+| Dispositivo  | Escritorio                                                             |
+| Automatizado | parcial: `tests/unit/config.test.ts` (la configuración, no el comando) |
+
+**Precondición:** tu entorno local de Preparación con el `.env` copiado de `.env.example` (`APP_MODE=dev`). La base local arriba para el paso 3.
+
+**Pasos:**
+
+1. En la raíz del repositorio ejecuta `APP_MODE=invalido pnpm cli verify-restore`.
+2. Ejecuta `WHATSAPP_PROVIDER=lebytek pnpm cli verify-restore`.
+3. Ejecuta `APP_MODE=rehearsal WHATSAPP_PROVIDER=lebytek pnpm cli verify-restore`.
+
+**Resultado esperado:** Paso 1: el comando termina con un error que empieza con «Configuración inválida:» y nombra `APP_MODE`. Paso 2: el error dice «Configuración inválida: WHATSAPP_PROVIDER=lebytek requiere LEBYTEK_API_URL, LEBYTEK_API_TOKEN y LEBYTEK_INSTANCE_ID». Paso 3: no hay error de configuración: con el modo `rehearsal` se fuerza el proveedor simulado de WhatsApp y el comando imprime el resultado de la verificación.
+
+### QA-OPE-07 — Respaldar una instalación
+
+| Campo        | Valor                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                                                 |
+| Cubre        | [OPE-RN-07](../../funciones/operacion.md#reglas) · [OPE-RN-08](../../funciones/operacion.md#reglas) · [OPE-RN-15](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                                                                                                                                    |
+| Dispositivo  | Escritorio                                                                                                                                             |
+| Automatizado | parcial: `scripts/ops/ci-smoke.sh` (el trabajo `ops-smoke` de CI respalda y restaura)                                                                  |
+
+**Precondición:** requiere Docker y una instalación limpia: la de QA-OPE-04, `~/instalaciones/prueba-a`, con el propietario creado, un cliente «Ana Ejemplo», un evento Apartado con la línea de `15000` y un abono de `1000` cuyo recibo ya está en «Descargar» (el worker de esa instalación genera los PDF). Una carpeta de destino vacía, por ejemplo `~/respaldos-prueba`.
+
+**Pasos:**
+
+1. Ejecuta `scripts/ops/backup.sh ~/instalaciones/prueba-a ~/respaldos-prueba`.
+2. Ejecuta `ls -l ~/respaldos-prueba` y `cat ~/respaldos-prueba/LATEST`.
+3. En la aplicación de esa instalación, entra como propietario y busca en «Empresa», «Apariencia», «Salones» y «Equipo» una opción para respaldar o programar respaldos.
+4. Detén la base (`docker compose --profile prod stop db`, desde la carpeta de la instalación) y repite el paso 1. Vuelve a levantarla con `docker compose --profile prod start db`.
+
+**Resultado esperado:** Paso 1: «respaldo» con una marca de tiempo (por ejemplo `20261021T153000Z`) «en» la carpeta de destino. Paso 2: hay un archivo `db-<marca>.dump`, uno `files-<marca>.tgz` y un `LATEST` cuyo contenido es esa marca. Paso 3: no hay ninguna opción: la aplicación no agenda respaldos, no borra los viejos, no los copia a otro lugar y no avisa si pasan días sin respaldar; el operador lo programa en el servidor. Paso 4: el comando falla y no imprime la línea «respaldo … en …»; el respaldo necesita la base encendida.
+
+### QA-OPE-08 — Restaurar un respaldo en una instalación nueva
+
+| Campo        | Valor                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                              |
+| Cubre        | [OPE-RN-09](../../funciones/operacion.md#reglas) · [OPE-RN-10](../../funciones/operacion.md#reglas) · [OPE-RN-11](../../funciones/operacion.md#reglas) · [OPE-RN-15](../../funciones/operacion.md#reglas) · CA-10 |
+| Rol          | Operador (terminal)                                                                                                                                                                                               |
+| Dispositivo  | Escritorio                                                                                                                                                                                                        |
+| Automatizado | parcial: `scripts/ops/ci-smoke.sh` (el trabajo `ops-smoke` de CI), `tests/db/cli.test.ts`                                                                                                                         |
+
+**Precondición:** requiere Docker y una instalación limpia: el respaldo de QA-OPE-07 y una segunda instalación recién creada y sin uso: `scripts/ops/install.sh ~/instalaciones/prueba-b citaagil:prueba http://127.0.0.1:3111 rehearsal` (mismo modo `rehearsal`, que impide mandar mensajes o correos reales). No restaures sobre una instalación con datos: el script no lo comprueba y los perdería (H-38).
+
+**Pasos:**
+
+1. Ejecuta `scripts/ops/restore.sh ~/instalaciones/prueba-b ~/respaldos-prueba`.
+2. Lee lo que imprime el comando al terminar.
+3. Abre `http://127.0.0.1:3111/login` y entra con el correo y la contraseña del propietario de `prueba-a`.
+4. Abre el evento de Ana Ejemplo, «Pagos», y toca «Descargar» en el recibo.
+5. Registra un abono de `100` y mira el folio de su recibo.
+6. Ejecuta `curl -i http://127.0.0.1:3111/api/health`.
+
+**Resultado esperado:** Paso 1: el comando detiene `web` y `worker`, restaura, aplica migraciones, los vuelve a levantar y corre la verificación. Paso 2: imprime un JSON con `"ok": true`, la última migración y el conteo de filas, y termina con «restauración» y la marca «verificada en» la carpeta. Paso 3: entra; las cuentas de acceso vinieron en el respaldo. Paso 4: el evento, el abono y el recibo están, y el PDF se abre: los archivos se restauraron junto con la base. Paso 5: el folio es el siguiente al último recibo (por ejemplo `R-000002` si el primero fue `R-000001`): los consecutivos de folios también se respaldaron. Paso 6: `200` o, durante el primer minuto, `503` con `degraded`.
+
+**Limpieza:** `docker compose --profile prod down -v` en las dos carpetas de instalación y borrar las carpetas y `~/respaldos-prueba`.
+
+### QA-OPE-09 — La verificación de una base restaurada detecta problemas
+
+| Campo        | Valor                                                                  |
+| ------------ | ---------------------------------------------------------------------- |
+| Prioridad    | normal                                                                 |
+| Cubre        | [OPE-RN-11](../../funciones/operacion.md#reglas)                       |
+| Rol          | Operador (terminal)                                                    |
+| Dispositivo  | Escritorio                                                             |
+| Automatizado | parcial: `tests/db/cli.test.ts` (la verificación con la base en orden) |
+
+**Precondición:** requiere Docker y una instalación limpia: una instalación recién creada con `install.sh` (como en QA-OPE-04, pasos 1 y 2, en `~/instalaciones/prueba-c` con el puerto `3113`) y sin `create-owner`.
+
+**Pasos:**
+
+1. En la carpeta de esa instalación ejecuta `docker compose --profile prod run --rm --no-deps web pnpm cli verify-restore`.
+2. Ejecuta `echo $?` justo después.
+3. Ejecuta `create-owner` como en QA-OPE-04, paso 7, y repite el paso 1.
+4. Ejecuta `echo $?`.
+
+**Resultado esperado:** Paso 1: un JSON con `"ok": false` y, en `"problems"`, «No hay usuarios» (y, si a la instalación nueva todavía le falta su fila de empresa y configuración, «Faltan filas de empresa/configuración»). Paso 2: el código de salida es `2`. Paso 3 y 4: `"ok": true`, `"problems"` vacío y código `0`.
+
+**Limpieza:** `docker compose --profile prod down -v` en la carpeta y borrarla.
+
+### QA-OPE-10 — Los registros del sistema salen en JSON y sin contraseñas
+
+| Campo        | Valor                                            |
+| ------------ | ------------------------------------------------ |
+| Prioridad    | normal                                           |
+| Cubre        | [OPE-RN-16](../../funciones/operacion.md#reglas) |
+| Rol          | Operador (terminal)                              |
+| Dispositivo  | Escritorio                                       |
+| Automatizado | parcial: `tests/unit/logger.test.ts`             |
+
+**Precondición:** requiere Docker y una instalación limpia: la instalación de QA-OPE-04 con su propietario.
+
+**Pasos:**
+
+1. En la pantalla de acceso de esa instalación, escribe el correo del propietario y una contraseña equivocada que inventes ahora y anotas aparte, y toca «Entrar». Después entra con la contraseña correcta.
+2. En la carpeta de la instalación ejecuta `docker compose --profile prod logs --tail=50 web`.
+3. Ejecuta `docker compose --profile prod logs web | grep -c '<la contraseña equivocada que anotaste>'`.
+4. Intenta entrar con un correo genérico de administrador (por ejemplo `admin@ejemplo.test`) y escribe tres contraseñas inventadas de 10 caracteres o más; toca «Entrar» con cada una.
+
+**Resultado esperado:** Paso 2: cada línea es un JSON (con nivel, hora y mensaje). Paso 3: el conteo es `0`: la contraseña no aparece en los registros; los campos de credenciales (contraseñas, tokens, secretos, cabeceras de sesión) salen ocultos como «[redactado]» cuando llegan a registrarse. Paso 4: «Correo o contraseña incorrectos» en los tres intentos: la instalación no trae cuentas ni contraseñas por defecto.

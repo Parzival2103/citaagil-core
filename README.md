@@ -23,5 +23,6 @@ La aplicación queda en http://localhost:3000. En otro proceso: `pnpm worker`.
 
 ## Documentación
 
+- Toda la documentación, por audiencia: [docs/README.md](docs/README.md)
 - Protocolo de trabajo: [AGENTS.md](AGENTS.md)
 - Especificación: [docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md](docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md)

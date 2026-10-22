@@ -1,0 +1,61 @@
+# Panel y reportes
+
+> Estado: Disponible en parte (V0: Inicio con saludo y salones) · Planeado (V7: cifras, pendientes, reportes y CSV; V8: lista de arranque) · Revisado: 2026-10-21 contra `42d108d` · Fuente: spec §2.1 (fila Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, D-14, D-20, CA-8
+
+## Qué resuelve
+
+Quien administra el salón quiere abrir la aplicación y saber, de un vistazo, cómo va el mes y qué necesita su atención hoy, y poder sacar reportes que no se contradigan entre sí. Inicio reúne las cifras del mes y los pendientes; Reportes responde preguntas como cuánto se cobró en octubre, cuánto se vendió para noviembre o cuánto falta por cobrar en los próximos 30 días, y se pueden descargar en un archivo CSV.
+
+Una parte de esta función ya está disponible y otra aún no. Hoy Inicio solo saluda y lista los salones de la persona; no muestra cifras, ni pendientes, ni reportes. Lo marcado como Planeado aún no está disponible, describe lo aprobado y puede cambiar.
+
+## Quién puede hacerlo
+
+| Acción                                                          | Propietario           | Administrador      | Vendedor                            |
+| --------------------------------------------------------------- | --------------------- | ------------------ | ----------------------------------- |
+| Ver Inicio con el saludo y la lista de salones (Disponible, V0) | Sí, todos los salones | Sí, en sus salones | Sí, en sus salones                  |
+| Ver las tarjetas de cifras de Inicio (Planeado, V7)             | Sí                    | Sí, en sus salones | Un panel propio (por definir, H-37) |
+| Ver ventas por vendedor y flujo neto en Inicio (Planeado, V7)   | Sí                    | Sí, en sus salones | No                                  |
+| Ver los pendientes de Inicio (Planeado, V7)                     | Sí                    | Sí, en sus salones | No                                  |
+| Abrir Reportes y exportar CSV (Planeado, V7)                    | Sí                    | Sí, en sus salones | No                                  |
+
+El permiso para ver reportes (`report.read`) ya existe en el código para el Propietario y el Administrador, sin pantalla. Para el panel propio del Vendedor no hay permiso definido.
+
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
+
+## Reglas
+
+- **REP-RN-01** Disponible (V0). Inicio es la pantalla a la que se llega al entrar (la raíz del sitio redirige a ella). Dice «Hola, » seguido del nombre de la persona y debajo «Salones a tu alcance: » con los nombres de sus salones separados por comas, o «ninguno todavía» si no tiene ninguno. Mientras carga dice «Cargando…». El Propietario ve todos los salones; el Administrador y el Vendedor, solo los asignados. Hoy no muestra ninguna cifra ni pendiente. Fuente: spec §4.2, §7.2 (Inicio). Ver ACC-RN-03.
+- **REP-RN-02** Planeado (V7). Inicio mostrará tarjetas, cada una con una etiqueta de texto y un número: eventos del mes, próximas 5 citas, próximos 5 eventos, cobros del periodo y pendiente a 7 y a 30 días. El Propietario y el Administrador verán además ventas por vendedor y flujo neto. No habrá gráficas en la primera versión. Puede cambiar. Fuente: spec §2.1, §2.2, §7.2 (Inicio).
+- **REP-RN-03** Planeado (V7). Cada cifra y cada reporte tendrá una fórmula explícita y una definición de una línea, para que dos pantallas no den números distintos del mismo dato. Las cifras se calculan al abrir la pantalla con los movimientos ya registrados; no se guardan. Puede cambiar. Fuente: spec §2.1, §5.2 (I-04), §7.2 (Reportes).
+- **REP-RN-04** Planeado (V7). Los pendientes de Inicio son solo del Propietario y el Administrador: apartados vencidos con abono, confirmados con anticipo insuficiente, eventos con comisión sobre la base, mensajes inciertos y PDF fallidos. Hoy esos avisos aparecen únicamente en la cabecera de cada evento o en su pestaña Documentos, y no existe una lista de pendientes en Inicio (H-23). Puede cambiar. Fuente: spec §7.2 (Inicio), D-14, CA-3. Ver CAL-RN-11, PAG-RN-14, COM-RN-09 y DCM-RN-14.
+- **REP-RN-05** Planeado (V7). Los reportes distinguen la fecha del evento de la fecha del cobro. El flujo del periodo se cuenta por la fecha efectiva de cada movimiento de dinero (ver CAJ-RN-02), y la venta contratada, por la fecha del evento, solo con eventos Confirmados o Realizados. Un evento de noviembre con abonos en octubre aparece en el flujo de octubre y en la venta contratada de noviembre. Puede cambiar. Fuente: spec §8.5, CA-8.
+- **REP-RN-06** Planeado (V7). El flujo del periodo se presenta en total y separado por método (efectivo, transferencia y otro). El flujo neto del periodo es lo que entró menos lo que salió en ese periodo, con los mismos movimientos de la caja. Anular hoy un abono de octubre no cambia octubre; la corrección se ve en el periodo actual (CAJ-RN-03). Puede cambiar. Fuente: spec §8.5, CA-8, CA-18.
+- **REP-RN-07** Planeado (V7). El pendiente a 7 y a 30 días suma lo que falta cobrar (lo exigible menos lo cobrado) de los eventos activos cuya fecha cae en esa ventana. Puede cambiar. Fuente: spec §8.5, CA-8. Ver PAG-RN-16.
+- **REP-RN-08** Planeado (V7). El resultado operativo de un evento es lo cobrado menos los gastos del evento menos la comisión generada. No incluye los gastos generales y nunca se llama «utilidad». Puede cambiar. Fuente: spec §8.5.
+- **REP-RN-09** Planeado (V7). La ocupación es los días o turnos vendidos entre los días o turnos vendibles; los vendibles son los días por los turnos del salón menos los bloqueos administrativos. Puede cambiar. Fuente: spec §8.5. Ver CAL-RN-20.
+- **REP-RN-10** Planeado (V7). Cada reporte tiene un botón «Exportar CSV». Solo lo usan el Propietario y el Administrador, y el archivo contiene únicamente los salones que la persona puede ver; lo de otros salones no se revela. El archivo usa UTF-8 con marca de orden de bytes, fechas locales en formato ISO e importes en pesos con dos decimales. Los movimientos registrados con fecha pasada se distinguen por su fecha de captura. Puede cambiar. Fuente: spec §4.3, §7.2 (Reportes), §8.4, §8.5, D-20.
+- **REP-RN-11** Planeado (V8). Mientras el onboarding no esté completo, Inicio mostrará una lista de pasos pendientes para el Propietario. Puede cambiar. Fuente: spec §7.2 (Onboarding).
+
+## Límites actuales
+
+- **Inicio sin cifras**: la pantalla real solo saluda y lista salones. Las cifras, los pendientes y los reportes son de V7 (plan maestro).
+- **La propuesta visual `/prototipo/inicio` no es la pantalla de producto**: la ve solo el Propietario, únicamente en instalaciones en modo `dev` o `rehearsal`, y usa datos de ejemplo. Muestra cifras como «Gastos del mes», «Comisiones pendientes» y «Depósitos por regresar» que el spec no define de esa forma (H-37).
+- **Sin lista de pendientes**: los avisos existen solo dentro de cada evento (H-23).
+- **Sin selector de salón en Inicio**: el selector existe en Calendario y Clientes. El spec prevé «Todos» o un salón para las cifras (V7).
+- **Sin reportes ni CSV**: el menú «Más», que agruparía Reportes, está deshabilitado y dice «(próximamente)».
+- **Sin gráficas** en la primera versión (spec §2.2).
+- **Panel del Vendedor sin definir**: el spec solo dice «Panel propio» (H-37).
+
+## Dónde se ve
+
+- Inicio (`/inicio`): hoy, saludo y salones. Planeado (V7): tarjetas y pendientes.
+- Menú «Más» → Reportes: Planeado (V7). Hoy «Más» está deshabilitado en Calendario y Clientes.
+- Exportación: `GET /api/exports/{report}` con rango de fechas y salón. Planeado (V7); no existe.
+- Propuesta visual (no producto): `/prototipo/inicio`, solo Propietario y solo en `dev` o `rehearsal`.
+
+## Referencias
+
+- Spec del producto §2.1, §2.2, §4.2, §4.3, §5.2, §7.2, §8.4, §8.5; decisiones D-14, D-20 (en [docs/decisions.md](../decisions.md)); criterios CA-3, CA-8, CA-18.
+- Plan maestro: [V7 Panel y reportes](../superpowers/plans/2026-10-12-cita-agil-master-plan.md). V7 todavía no tiene alcance propio.
+- Páginas relacionadas: [Caja, gastos y cobros](caja-gastos-cobros.md), [Pagos y saldo](pagos-y-saldo.md), [Calendario y disponibilidad](calendario-y-disponibilidad.md), [Acceso y equipo](acceso-y-equipo.md).
+- Pruebas: Inicio no tiene prueba propia; `tests/e2e/layout-mobile.spec.ts` recorre `/inicio` en móvil para revisar el diseño. Las cifras de la propuesta visual se prueban en `tests/unit/prototype-kpis.test.ts`. Lo Planeado no tiene prueba porque no existe.

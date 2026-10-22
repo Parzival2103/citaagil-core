@@ -1,0 +1,117 @@
+# Pagos y saldo
+
+> Estado: Disponible (V3) · Revisado: 2026-10-21 contra `e031659` · Fuente: spec §3.4, §3.6, §4.3, §7.2, D-11, D-12, D-14, D-15, D-27, CA-4, CA-16, CA-17
+
+## Qué resuelve
+
+Cada reserva lleva su propia cuenta: cuánto se contrató, cuánto se ha cobrado y cuánto falta. El equipo registra los abonos del cliente, corrige un abono mal capturado y devuelve dinero cuando hace falta, siempre con la fecha, el método y la persona que lo hizo. El sistema calcula el saldo con esos movimientos y, cuando el abono llega al anticipo mínimo, confirma la reserva solo. Nada se edita ni se borra: un error se corrige con un movimiento nuevo que queda a la vista.
+
+## Quién puede hacerlo
+
+| Acción                                                                     | Propietario | Administrador      | Vendedor                             |
+| -------------------------------------------------------------------------- | ----------- | ------------------ | ------------------------------------ |
+| Ver los abonos de un evento, su saldo y los abonos del cliente en su ficha | Sí          | Sí, en sus salones | Sí, en sus salones                   |
+| Registrar un abono (Apartado vigente, Confirmado o Realizado)              | Sí          | Sí, en sus salones | Sí, en sus salones, con fecha de hoy |
+| Registrar un abono con fecha anterior a hoy                                | Sí          | Sí, en sus salones | No                                   |
+| «Apartar y abonar» (desde Borrador o Cotizado)                             | Sí          | Sí, en sus salones | Sí, en sus salones                   |
+| «Re-apartar y abonar» (desde Vencido, con motivo)                          | Sí          | Sí, en sus salones | No                                   |
+| «Extender y abonar» (Apartado, también si ya venció, con motivo)           | Sí          | Sí, en sus salones | No                                   |
+| Cobrar el cargo de un evento Cancelado                                     | Sí          | Sí, en sus salones | No                                   |
+| Anular un abono                                                            | Sí          | Sí, en sus salones | No                                   |
+| Devolver dinero de un abono                                                | Sí          | Sí, en sus salones | No                                   |
+| Anular una devolución                                                      | Sí          | Sí, en sus salones | No                                   |
+
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
+
+## Estados y cambios de estado
+
+Pagos no cambia el estado de la reserva, salvo en un caso: un abono que llega al anticipo mínimo confirma un Apartado vigente (ver PAG-RN-12). Anular o devolver dinero nunca mueve el estado (PAG-RN-14). Lo que sí tiene ciclo propio son los abonos y las devoluciones.
+
+```mermaid
+stateDiagram-v2
+    [*] --> AbonoVigente : Registrar abono
+    AbonoVigente --> AbonoAnulado : Anular abono
+    AbonoVigente --> AbonoVigente : Devolver parte o todo
+    [*] --> DevolucionVigente : Devolver de un abono
+    DevolucionVigente --> DevolucionAnulada : Anular devolucion
+```
+
+| Desde              | Hacia              | Quién                                                          | Qué lo dispara                                                                                                                              |
+| ------------------ | ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| (alta)             | Abono vigente      | P, A, V (V solo con fecha de hoy y donde PAG-RN-02 lo permite) | «Registrar abono», o la casilla «Registrar abono ahora» al apartar, extender o re-apartar.                                                  |
+| Abono vigente      | Abono anulado      | P, A                                                           | «Anular abono de $…» con «Motivo de la anulación» y «Confirmar anulación». No se puede si el abono tiene devoluciones vigentes (PAG-RN-22). |
+| (alta)             | Devolución vigente | P, A                                                           | «Devolver de este abono» y «Confirmar devolución». Baja el disponible del abono; el abono sigue vigente.                                    |
+| Devolución vigente | Devolución anulada | P, A                                                           | «Anular devolución de $…» con «Motivo para anular la devolución» y «Confirmar anulación de la devolución».                                  |
+
+## Reglas
+
+- **PAG-RN-01** Si el evento es Borrador, Cotizado o Vencido, la pestaña Pagos no muestra el formulario «Registrar abono» y explica «Aparta la fecha y registra el abono en el mismo paso.». El dinero solo entra a una reserva que ya ocupa el salón: para un Borrador o una Cotización se usa «Apartar y abonar». Fuente: spec §3.4, D-15.
+- **PAG-RN-02** ⚠ difiere del spec. Se puede registrar un abono en Apartado vigente, Confirmado y Realizado. En un Cancelado solo lo registran el Propietario y el Administrador, y solo hasta el cargo por cancelación que falta cobrar: más allá dice «El abono no puede pasar del cargo pendiente ($…)»; el Vendedor ve «Solo un administrador cobra el cargo de un evento cancelado.». Un abono en un Cancelado no confirma nada. El spec no lista el Cancelado entre los estados que admiten abono. Ver H-27. Fuente: spec §3.4, D-15, D-16.
+- **PAG-RN-03** «Apartar y abonar» aparta la fecha y registra el abono en un solo paso, desde la pestaña Datos del detalle: la casilla «Registrar abono ahora» cambia el botón a «Apartar y abonar». Si el abono falla, tampoco queda apartada la fecha. «Re-apartar y abonar» (desde Vencido) y «Extender y abonar» (sobre un Apartado) son del Propietario y del Administrador y piden motivo. Hoy esta combinación solo se ofrece en el detalle del evento, no en la hoja de captura rápida (ver EVT-RN-02 y H-07). Fuente: spec §3.2, §3.4, §7.2, D-15, CA-3. Ver CAL-RN-14.
+- **PAG-RN-04** Si el apartado ya venció y el dinero entra, el Vendedor no puede abonar y ve «El apartado venció. Pide a un administrador que lo extienda junto con el abono.». El Propietario y el Administrador ven «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».». Abonar a un Vencido se hace con «Re-apartar y abonar» (PAG-RN-03). Fuente: spec §3.4, D-15, CA-3.
+- **PAG-RN-05** Un abono lleva importe, método (Efectivo, Transferencia u Otro), fecha efectiva (PAG-RN-08), referencia opcional (hasta 120 caracteres) y nota opcional (hasta 500). Sin método dice «Elige un método». La lista muestra, por ejemplo, «Transferencia · Nombre de quien lo registró · SPEI 778». Fuente: spec §5.1, §7.2.
+- **PAG-RN-06** Planeado (V6). Las transferencias y los depósitos llevarán comprobante (imagen o PDF) y nacerán Pendientes: no contarán como cobrado ni confirmarán la reserva hasta que un administrador los acepte. El efectivo seguirá contando al momento. Hoy ningún método pide comprobante y todo abono cuenta de inmediato. Puede cambiar. Fuente: spec §7.2, D-27.
+- **PAG-RN-07** El importe se escribe como texto decimal, por ejemplo `4500`, `4,500.50` o `$4500.5`, con un máximo de 2 decimales. Si está vacío dice «Escribe el importe»; si no es un número, «Importe inválido»; con más de 2 decimales, «Máximo 2 decimales»; negativo, «El importe no puede ser negativo»; cero, «El importe debe ser mayor que cero»; arriba de $100,000,000,000.00, «Importe fuera de límite». Fuente: spec §5.6, D-11, CA-9.
+- **PAG-RN-08** La fecha efectiva es el día en que se recibió el dinero, en la zona horaria del evento. Si se deja vacía es hoy. El Propietario y el Administrador pueden poner un día pasado (el sistema lo toma a las 12:00 de ese día); el Vendedor no ve el campo y la pantalla dice «Fecha efectiva: hoy.». Nadie puede poner un día futuro: «La fecha efectiva no puede ser futura». Si el Vendedor lo intentara por otra vía, dice «Solo un administrador registra abonos con fecha anterior». Cuando el abono se capturó otro día que el efectivo, la lista agrega «Registrado el …». Ver H-28. Fuente: spec §7.2, CA-18.
+- **PAG-RN-09** Antes de confirmar, el formulario muestra el saldo que quedaría: «Saldo después de este abono: pendiente $… · a favor $…». Si ese abono alcanza el anticipo mínimo de un Apartado, agrega «Con este abono el evento queda confirmado.». Fuente: spec §7.2.
+- **PAG-RN-10** Mientras el servidor responde, el botón queda bloqueado («Registrando…», «Anulando…», «Devolviendo…») y no se puede enviar dos veces. El abono aparece en la lista y el formulario se vacía solo cuando el servidor confirma; si falla, se conserva lo escrito y se ve el motivo. Si se cae la red, dice «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.». Fuente: spec §7.2, D-25.
+- **PAG-RN-11** Repetir el mismo envío no duplica el movimiento. Si la red falla y la persona vuelve a pulsar el botón, se registra un solo abono, una sola anulación o una sola devolución, y la respuesta es la misma. Si con el mismo intento de formulario se cambian los datos (por ejemplo otro importe), dice «La misma clave ya se usó con datos distintos» y no pasa nada. Tras un envío con éxito, o al recargar la página, el siguiente envío es un intento nuevo. Fuente: spec §5.5, D-12, CA-4.
+- **PAG-RN-12** Si un Apartado vigente llega al anticipo mínimo con el abono, la misma operación lo deja Confirmado, quita el vencimiento y, si el interruptor está encendido, solicita el contrato (DCM-RN-06). El anticipo se compara contra todo lo cobrado, no solo contra este abono: dos abonos de $3,000.00 con un anticipo de $5,000.00 confirman con el segundo. Confirma una sola vez aunque dos personas abonen a la vez (PAG-RN-24). Fuente: spec §3.2, §3.4, D-04, CA-16.
+- **PAG-RN-13** El anticipo mínimo es un porcentaje de lo contratado (hoy 30 %) o un importe fijo si el salón lo define; la regla del salón gana sobre la general. Un importe fijo nunca pasa de lo contratado. Si lo contratado es cero no hay anticipo y ningún abono confirma solo: hay que cotizar o que el Propietario o el Administrador usen «Confirmar sin anticipo». El anticipo siempre se calcula con el contratado vigente. Hoy esos valores no tienen pantalla (ver H-06, H-15 y H-28). Fuente: spec §2.1, §3.2, D-04.
+- **PAG-RN-14** El dinero nunca libera ni regresa el estado de una reserva. Anular un abono o devolver dinero no cambia el estado, pero deja avisos para que el Propietario o el Administrador decidan: en un Confirmado que queda por debajo del anticipo, la cabecera dice «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.»; en un Apartado vencido con dinero cobrado, «Apartado vencido con abono: decide un administrador.» (ver CAL-RN-11 y H-22). Fuente: spec §3.2, §3.4, D-14.
+- **PAG-RN-15** Si lo cobrado pasa de lo exigible, el abono se acepta y la diferencia queda como saldo a favor. Por ejemplo, contratado $15,000.00 y abonos de $4,500.00 y $11,000.00 dejan cobrado $15,500.00, pendiente $0.00 y saldo a favor $500.00. Un saldo a favor no se devuelve solo: el Propietario o el Administrador lo devuelven con «Devolver de este abono». Fuente: spec §3.4.
+- **PAG-RN-16** La cabecera del evento muestra cuatro cifras. Contratado es la suma de las líneas de precio que siguen vigentes. Cobrado es lo que el cliente ha pagado en abonos vigentes menos lo que se le ha devuelto. Pendiente es lo que todavía falta para cubrir lo exigible, y Saldo a favor es lo que sobra cuando se cobró de más. Ejemplo: contratado $15,000.00, abonos vigentes de $4,500.00 y una devolución de $500.00 dan cobrado $4,000.00, pendiente $11,000.00 y saldo a favor $0.00. El cobrado nunca baja de cero. Las cifras se calculan con los movimientos cada vez que se abre el evento; no se guardan. Fuente: spec §3.4, I-04, D-11. Fórmulas completas en el spec §3.4.
+- **PAG-RN-17** En un Cancelado, lo exigible deja de ser lo contratado y pasa a ser el cargo por cancelación que se fijó al cancelar (cero si se dejó vacío). El pendiente es lo que falta de ese cargo; si ya se cobró más, la diferencia es saldo a favor y se devuelve aparte. Fuente: spec §3.4, D-16. Ver CAL-RN-17.
+- **PAG-RN-18** Mientras el evento está Apartado o Confirmado y todavía falta dinero, la cabecera dice «Liquidar antes del …» (7 días antes del evento). Pasada esa fecha dice «Liquidación vencida: era antes del …». Es solo un aviso: no bloquea abonos ni cambia el estado. Los 7 días son fijos hoy (H-06). Fuente: spec §2.1, §3.4.
+- **PAG-RN-19** Anular un abono y devolver dinero son cosas distintas. Anular corrige un registro equivocado (se capturó de más, en el evento equivocado o no llegó): el abono se queda en la lista, tachado, y el cobrado baja. Devolver es dinero real que sale hacia el cliente: se asigna a un abono concreto y el abono sigue vigente. Fuente: spec §3.4, D-12.
+- **PAG-RN-20** Anular un abono es del Propietario y del Administrador, en cualquier estado del evento. La pantalla pide un «Motivo de la anulación» (de 3 a 500 caracteres) y resume el efecto: «El abono queda en la lista como anulado y el cobrado baja $…. El estado del evento no cambia.». Después, la lista muestra «Anulado el … · Motivo: …». Anular un abono ya anulado dice «Este abono ya está anulado». Fuente: spec §3.4, D-12, D-14, CA-4.
+- **PAG-RN-21** Devolver dinero es del Propietario y del Administrador, con el evento Apartado, Confirmado, Realizado, Cancelado o Vencido (en otros estados dice «Este evento no tiene abonos que devolver en su estado actual»). El formulario «Devolver dinero de este abono» muestra «Disponible para devolver: $…» y pide importe, método, fecha efectiva (vacía es hoy) y «Motivo de la devolución». No se puede devolver más que el disponible del abono: «La devolución no puede pasar del disponible del abono ($…)». Un abono anulado no se devuelve: «No se puede devolver un abono anulado». La lista muestra «Devuelto … · $… · motivo» debajo del abono. Fuente: spec §3.4, CA-17.
+- **PAG-RN-22** No se puede anular un abono que tiene devoluciones vigentes: «Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono». Primero se anula la devolución y después el abono. Fuente: spec §3.4, §5.5, CA-17.
+- **PAG-RN-23** Anular una devolución es del Propietario y del Administrador y pide «Motivo para anular la devolución». Sirve cuando el dinero no salió: el cobrado vuelve a subir y la lista muestra «Devolución anulada el … · Motivo: …» con la devolución tachada. Anularla otra vez dice «Esta devolución ya está anulada». Fuente: spec §3.4, CA-17.
+- **PAG-RN-24** Si dos personas mueven dinero del mismo evento al mismo tiempo, el sistema las atiende una tras otra y cada una ve lo que dejó la anterior. Dos abonos que juntos alcanzan el anticipo confirman una sola vez; dos devoluciones que juntas pasan del disponible hacen que la segunda reciba «La devolución no puede pasar del disponible del abono ($…)»; si un apartado está por vencer justo cuando entra un abono, ocurre una cosa o la otra, nunca las dos. Fuente: spec §5.4, CA-16.
+- **PAG-RN-25** La pestaña Pagos lista los abonos del más antiguo al más reciente, con fecha, importe, método, quién lo registró, referencia, nota y, si fue anulado, la fecha y el motivo. Si no hay abonos dice «Todavía no hay abonos.». Cada abono muestra su recibo (DCM-RN-01). En la ficha del cliente, la sección Pagos lista sus abonos con enlace al evento y solo de los salones de quien mira (CLI-RN-10). Fuente: spec §7.2.
+- **PAG-RN-26** Cada abono genera su recibo con folio en la misma operación; la explicación del recibo está en [Documentos](documentos.md). Si el módulo de documentos está apagado, el recibo se emite igual pero no se muestra (CFG-RN-21). Fuente: spec §3.6, §8.2, CA-4.
+- **PAG-RN-27** Cada abono, anulación y devolución deja además, cuando corresponde, su asiento de comisión para el vendedor, aunque el módulo de comisiones esté apagado, para que la comisión pueda calcularse después sin rehacer nada. Las pantallas de comisiones son Planeado (V6); hoy solo se ve el aviso «Comisión sobre la base: el contratado bajó de lo ya comisionado…» en el evento. Ver [Comisiones](comisiones.md) y EVT-RN-21. Fuente: spec §5.6, D-19, CA-12.
+- **PAG-RN-28** Un evento de un salón fuera del alcance de la persona responde como no encontrado, y también sus abonos. El sistema por sí solo (el worker o la consola) no puede registrar ni anular abonos: solo personas. Quien repite un envío desde otro salón no recibe la respuesta guardada. Fuente: spec §4.1, §4.2, §4.4, D-20, CA-1, CA-23. Ver EVT-RN-05.
+- **PAG-RN-29** Cambiar el precio de un evento con dinero cobrado sigue sus reglas aparte, con motivo y por rol. Los abonos no se tocan: si el contratado baja por debajo de lo cobrado, la diferencia pasa a ser saldo a favor. Ver EVT-RN-13 y EVT-RN-14. Fuente: spec §4.3, D-26.
+
+## Límites actuales
+
+- **Comprobante y revisión de transferencias y depósitos**: Planeado (V6, D-27). Hoy todo abono cuenta al registrarse.
+- **Cobros y caja**: la opción «Cobros» del menú está deshabilitada hasta V6; no hay reporte de caja por método ni por periodo.
+- **Pendientes del Propietario y el Administrador en Inicio** (apartados vencidos con abono, confirmados con anticipo insuficiente): Planeado (V7). Hoy solo se ven en la cabecera de cada evento (H-23).
+- **Abonar desde la captura rápida**: no se ofrece (H-07).
+- **Editar un abono**: no existe. Para corregir se anula y se registra otro.
+- **Pagos en línea**: fuera del alcance del producto (spec §2.3).
+- **Políticas sin pantalla**: el anticipo mínimo (30 %), la regla de anticipo por salón y los 7 días de liquidación son valores fijos hoy (H-06, H-15, H-28).
+- **Comisiones**: los asientos se escriben, pero sin pantalla (V6; ver [Comisiones](comisiones.md)).
+- **Recibo de una devolución**: no existe; solo hay recibo por abono.
+
+## Dónde se ve
+
+- Detalle del evento (`/eventos/[id]`): la cabecera con Contratado, Cobrado, Pendiente y Saldo a favor y sus avisos; la pestaña Pagos con «Registrar abono», «Anular abono», «Devolver de este abono» y «Anular devolución»; la pestaña Datos con «Registrar abono ahora» en «Apartar», «Re-apartar» y «Extender apartado».
+- Ficha del cliente (`/clientes/[id]`): sección Pagos.
+- Menú: «Cobros» aparece deshabilitado hasta V6.
+
+## Referencias
+
+- Spec del producto §2.3, §3.2, §3.4, §3.6, §4.1, §4.3, §5.4, §5.5, §5.6, §7.2; decisiones D-11, D-12, D-14, D-15, D-16, D-19, D-20, D-26 y D-27 (en [docs/decisions.md](../decisions.md)); criterios CA-1, CA-4, CA-9, CA-12, CA-16, CA-17, CA-18 y CA-23.
+- Alcance de la entrega: [V3 pagos y saldo](../superpowers/plans/2026-10-16-v3-pagos-saldo-scope.md). Planes: [V3a pagos](../superpowers/plans/2026-10-16-v3a-pagos-implementation.md) y [V3b devoluciones](../superpowers/plans/2026-10-16-v3b-devoluciones-lineas-implementation.md).
+- Pruebas por regla:
+  - PAG-RN-01, PAG-RN-02, PAG-RN-04 y PAG-RN-17: `tests/db/register-payment.test.ts`, `tests/unit/movements.test.ts`, `tests/db/hold-payments-expiry.test.ts`.
+  - PAG-RN-03: `tests/db/hold-and-pay.test.ts`, `tests/e2e/v3a-pagos.spec.ts`.
+  - PAG-RN-05 y PAG-RN-25: `tests/e2e/v3a-pagos.spec.ts`, `tests/db/payments-queries.test.ts`.
+  - PAG-RN-07: `tests/unit/money.test.ts`, `tests/db/register-payment.test.ts`.
+  - PAG-RN-08: `tests/unit/movements.test.ts`, `tests/db/register-payment.test.ts`.
+  - PAG-RN-09: `tests/e2e/v3a-pagos.spec.ts`.
+  - PAG-RN-11: `tests/db/register-payment.test.ts`, `tests/db/reverse-payment.test.ts`, `tests/db/register-refund.test.ts`, `tests/db/void-refund.test.ts`, `tests/db/idempotency.test.ts`, `tests/db/idempotency-replay.test.ts`.
+  - PAG-RN-12 y PAG-RN-13: `tests/db/register-payment.test.ts`, `tests/unit/balance.test.ts`.
+  - PAG-RN-14: `tests/db/reverse-payment.test.ts`, `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts`, `tests/e2e/v3a-pagos.spec.ts`.
+  - PAG-RN-15, PAG-RN-16 y PAG-RN-18: `tests/unit/balance.test.ts`.
+  - PAG-RN-19 a PAG-RN-23: `tests/db/reverse-payment.test.ts`, `tests/db/register-refund.test.ts`, `tests/db/void-refund.test.ts`, `tests/e2e/v3a-pagos.spec.ts`, `tests/e2e/v3b-devoluciones.spec.ts`.
+  - PAG-RN-24: `tests/db/register-payment.test.ts` (CA-16 a), `tests/db/register-refund.test.ts` (CA-16 b), `tests/db/void-refund.test.ts` (CA-16 e), `tests/db/hold-payments-expiry.test.ts` (CA-16 d).
+  - PAG-RN-26: `tests/db/receipt-issue.test.ts`.
+  - PAG-RN-27: `tests/db/ca12-commissions.test.ts`.
+  - PAG-RN-28: `tests/db/register-payment.test.ts` (CA-1, CA-23), `tests/db/reverse-payment.test.ts`, `tests/db/register-refund.test.ts`, `tests/e2e/v3b-devoluciones.spec.ts` (ficha del cliente).
+  - PAG-RN-29: `tests/db/line-changes.test.ts`.
+  - PAG-RN-06 (Planeado) y PAG-RN-10: sin prueba automática propia; QA las cubrirá.

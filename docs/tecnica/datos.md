@@ -1,0 +1,123 @@
+# Datos
+
+El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
+
+Revisado: 2026-10-22 contra `974add8` (tras merge de V5).
+
+## Diagrama
+
+Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`) se declaran sueltas.
+
+```mermaid
+erDiagram
+    User ||--o{ Session : "inicia"
+    User ||--o{ Account : "credenciales"
+    User ||--o{ UserVenueAssignment : "alcance"
+    Venue ||--o{ UserVenueAssignment : "asigna"
+    Venue ||--o{ Occupancy : "ocupa"
+    Venue ||--o{ Event : "en"
+    Venue ||--o{ Appointment : "opcional"
+    Customer ||--o{ Event : "contrata"
+    Customer ||--o{ Appointment : "cita"
+    User ||--o{ Event : "vendedor"
+    User ||--o{ Appointment : "vendedor"
+    User ||--o{ Appointment : "crea"
+    Appointment ||--o{ OutboundMessage : "avisos"
+    Event ||--o| Occupancy : "ocupa, a lo mas una"
+    Event ||--o{ EventLine : "desglose"
+    Event ||--o{ Payment : "cobros"
+    User ||--o{ Payment : "registra"
+    Payment ||--o| PaymentReversal : "anulacion"
+    User ||--o{ PaymentReversal : "anula"
+    Payment ||--o{ Refund : "devoluciones"
+    Event ||--o{ Refund : "devuelve"
+    User ||--o{ Refund : "emite"
+    Refund ||--o| RefundVoid : "anulacion"
+    User ||--o{ RefundVoid : "anula"
+    Event ||--o{ CommissionEntry : "comision"
+    User ||--o{ CommissionEntry : "beneficiario"
+    DocumentTemplate ||--o{ IssuedDocument : "version"
+    Event ||--o{ IssuedDocument : "documentos"
+    Payment |o--o{ IssuedDocument : "recibo"
+    User ||--o{ IssuedDocument : "emite"
+    IssuedDocument |o--o| IssuedDocument : "sustituye"
+    Company
+    Settings
+    Package
+    Service
+    Verification
+    IdempotencyRecord
+    AuditLog
+    WorkerHeartbeat
+    MessageTemplate
+    FakeWhatsAppMessage
+```
+
+## Entidades
+
+Todas son tablas de la única base de la instalación; ninguna lleva identificador de empresa.
+
+### Acceso
+
+- **`User`**: persona con acceso. Better Auth lo define y la aplicación le agrega rol (`OWNER`, `ADMIN`, `SELLER`), teléfono, comisión por defecto (en puntos base) y `archivedAt`. Tabla `user`.
+- **`Session`, `Account`, `Verification`**: sesiones, credenciales y enlaces de recuperación de Better Auth. Se administran con la librería, no con código propio.
+- **`UserVenueAssignment`**: qué salones ve cada administrador o vendedor. El propietario ve todos sin necesitar filas.
+
+### Empresa y configuración
+
+- **`Company`**: la empresa de la instalación (una sola fila, `id = 1`): datos fiscales y de contacto, logo, color, esquema de menú, zona horaria y moneda.
+- **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático y módulos activos (`enabledModules`).
+- **`Venue`**: un salón, con capacidad, modo de ocupación, montaje y limpieza, y regla de anticipo propia opcional. Se archiva, no se borra.
+
+### Clientes, catálogo y eventos
+
+- **`Customer`**: cliente compartido entre salones, con su etapa comercial (`PipelineStage`).
+- **`Package`, `Service`**: catálogo mínimo (nombre y precio). Lo cotizado copia el precio, así que cambiar el catálogo no cambia eventos existentes.
+- **`Event`**: la reserva. Guarda cliente, salón, vendedor, tasa de comisión congelada, estado, fecha y horas locales, zona horaria congelada y los sellos de vencimiento, cancelación y realización.
+- **`EventLine`**: renglones de precio del evento (`BASE`, `PACKAGE`, `SERVICE`, `DISCOUNT`) con importe propio; se marcan como quitados (`removedAt`), no se borran.
+- **`Occupancy`**: el tramo de tiempo ocupado en un salón (rango de instantes). Es de tipo `EVENT` (una por evento vivo) o `ADMIN_BLOCK`. Una restricción de exclusión de PostgreSQL impide dos ocupaciones traslapadas en el mismo salón.
+
+### Dinero
+
+- **`Payment`**: un abono (importe, método, fecha efectiva, quién lo registró, estado `POSTED` o `REVERSED`). Importe, fecha y método no cambian después.
+- **`PaymentReversal`**: la anulación de un abono, con motivo y quién la hizo. Una por abono.
+- **`Refund`**: devolución de dinero asignada a un abono, con estado `POSTED` o `VOIDED`.
+- **`RefundVoid`**: la anulación de una devolución, con motivo. Una por devolución.
+- **`CommissionEntry`**: asiento de comisión con signo (acumulación, reversa, ajuste por devolución, ajuste manual o pago), con beneficiario, tasa y base propios. Un asiento por fuente y tipo.
+
+### Documentos
+
+- **`DocumentTemplate`**: plantilla de contrato, recibo o estado de cuenta, con versión y versión de diseño. Una activa por tipo.
+- **`IssuedDocument`**: documento emitido. Congela una foto de datos (`dataSnapshot`), la plantilla y su versión y un folio único; solo cambia su estado técnico de generación del PDF (`PENDING`, `READY`, `FAILED`, `MISSING`). Una versión nueva de contrato apunta al anterior con `supersedesId`.
+
+### Citas y mensajes (V5)
+
+- **`Appointment`**: cita comercial (visita o llamada). Guarda cliente, vendedor, salón opcional, instante de inicio, duración, estado (`SCHEDULED`, `DONE`, `NO_SHOW`, `CANCELLED`), versión de agenda (`scheduleVersion`), zona horaria congelada y motivos de encimado o cancelación. No ocupa el salón: no hay fila en `occupancies`. Tabla `appointments`.
+- **`MessageTemplate`**: una de las cinco plantillas fijas de WhatsApp (`key` único: al registrar, 1 h antes, 30 min antes, al inicio, reprogramación), con texto, destinatarios (`STAFF`, `CUSTOMER`, `BOTH`) y si está habilitada. Tabla `message_templates`.
+- **`OutboundMessage`**: aviso de salida ligado a una cita y a una plantilla. Guarda destinatario (rol), hora programada, clave de deduplicación, estado del envío, clave de idempotencia del proveedor, teléfono y cuerpo renderizados, intentos y motivos de cancelación o error. Tabla `outbound_messages`.
+- **`FakeWhatsAppMessage`**: registro del proveedor simulado en desarrollo y pruebas (idempotencia, destinatario, cuerpo e id de proveedor). Tabla `fake_whatsapp_messages`. No se usa con Lebytek real.
+
+### Transversales
+
+- **`IdempotencyRecord`**: claves de idempotencia con el hash de la petición y la respuesta guardada. Se conservan 30 días.
+- **`AuditLog`**: auditoría de cambios críticos (quién, qué, antes y después, motivo). No se borra.
+- **`WorkerHeartbeat`**: último latido de cada tarea del worker; lo lee `/api/health`.
+
+## Lo que el esquema de Prisma no muestra
+
+Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
+
+- Extensión `btree_gist` y la exclusión de ocupaciones por salón y rango; revisiones del rango (no vacío, finito, inicio incluido y fin excluido) y de que `kind = 'EVENT'` si y solo si hay `event_id`.
+- Una clave foránea compuesta `(event_id, venue_id)` de `occupancies` hacia `events`: el salón de la ocupación es el del evento.
+- Restricciones de fila única en `company` y `settings` (`id = 1`).
+- Importes positivos en `payments` y `refunds`, y disparadores (`triggers`) que impiden actualizar los campos inmutables o borrar pagos, anulaciones, devoluciones, asientos de comisión, plantillas y documentos emitidos.
+- Tres secuencias de folio (contrato, recibo y estado de cuenta) que usa `documentsService.insertIssued`.
+
+## Convenciones
+
+- Los identificadores de las tablas de negocio son UUID versión 7; los nombres de tabla y columna van en minúsculas con guiones bajos (`@@map`, `@map`).
+- Dinero: `BIGINT` en centavos. Porcentajes: entero en puntos base. Ver [arquitectura](arquitectura.md#dinero).
+- Fechas locales del evento (`eventDate`, `startLocal`, `endLocal`) son texto; los instantes (`paidAt`, `Occupancy.period`, `recordedAt`) se guardan en UTC. Ver [arquitectura](arquitectura.md#tiempo).
+- Una migración por tarea, solo hacia adelante; no se editan las ya aplicadas ([AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea)).
+- Los datos del módulo de trabajos viven en el esquema `pgboss` de la misma base, creado por pg-boss; no está en `schema.prisma`. Ver [trabajos](trabajos.md).
+- Entidades que el spec prevé y todavía no existen: pagos de comisión, gastos y anulaciones de gastos (Planeado). `Appointment`, `MessageTemplate`, `OutboundMessage` y `FakeWhatsAppMessage` están en el esquema desde la migración `20261021010147_v5_appointments_messages`.
