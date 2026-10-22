@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V4); citas y avisos: En construcción (V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
+> Estado: Disponible (V0–V4); citas y avisos: Disponible (V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha y recibe sus abonos. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -316,8 +316,8 @@ La pestaña «Documentos» del evento existe solo si el propietario dejó encend
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas con clientes (visita o llamada), con aviso si dos citas tuyas se encimen: `En construcción (V5)`. Hoy la sección «Citas» de la ficha del cliente dice «Disponible en una próxima entrega.» ([Citas](../funciones/citas.md)).
-- Avisos de WhatsApp antes de tus citas: `En construcción (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
+- Citas con clientes (visita o llamada), con aviso si dos citas tuyas se encimen: `Disponible (V5)`. Hoy la sección «Citas» de la ficha del cliente dice «Disponible en una próxima entrega.» ([Citas](../funciones/citas.md)).
+- Avisos de WhatsApp antes de tus citas: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver tus propias comisiones: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Cobros y caja, y comprobante en transferencias y depósitos: `Planeado (V6)`. Hoy «Cobros» en el menú está apagado ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá esa pantalla está por definir (hallazgo H-36).
 - Un panel propio en Inicio con tus cifras: `Planeado (V7)`. ⚠ Qué cifras ve el vendedor está por definir (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).

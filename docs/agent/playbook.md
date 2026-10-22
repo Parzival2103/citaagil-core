@@ -29,6 +29,19 @@ Desde la raíz del repo, con `pnpm` en el `PATH` (`$HOME/.local/node/bin`):
 
 Una pantalla de negocio no se declara verificada sin recorrerla en móvil (390×844) y escritorio (≥1280): carga, error, vacío y contenido largo.
 
+## Documentar una entrega
+
+Al cerrar cada Vn (antes del merge), actualiza la documentación del área:
+
+1. Cambia las etiquetas de estado (`Disponible` / `En construcción` / `Planeado`) según `docs/status.md` y Git.
+2. Catálogo (`docs/funciones/`): reglas nuevas, cambiadas o retiradas (`retirada en Vn`, sin reutilizar el ID).
+3. Manual: tareas nuevas por rol.
+4. QA: casos nuevos y matriz de permisos.
+5. Técnica: módulos, datos y trabajos si cambiaron.
+6. Producto: solo si cambia lo que el producto hace para el cliente, con aprobación del usuario.
+7. Glosario.
+8. `pnpm docs:check` en verde.
+
 ## Compactar
 
 Hazlo cuando el chat pese, antes de que se resuma solo, o cuando el usuario diga «compila» o «cierra la sesión».

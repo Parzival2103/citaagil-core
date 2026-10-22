@@ -95,7 +95,7 @@ Detalle: [Documentos](../funciones/documentos.md).
 
 ## Citas
 
-**Etiqueta:** Próximamente
+**Etiqueta:** Disponible
 
 - Agendas visitas o llamadas comerciales con un vendedor, sin ocupar el salón.
 - El sistema avisa si el mismo vendedor queda en dos citas a la vez.
@@ -106,7 +106,7 @@ Detalle: [Citas](../funciones/citas.md).
 
 ## Mensajes de WhatsApp
 
-**Etiqueta:** Próximamente
+**Etiqueta:** Disponible
 
 - Cuatro avisos de cita (al registrar, una hora antes, media hora antes y al inicio) más el de reprogramación.
 - Plantillas que edita el Propietario.

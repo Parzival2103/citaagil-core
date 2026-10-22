@@ -28,8 +28,8 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Panel y reportes](casos/panel-y-reportes.md)                       | Disponible (V0)         | 6 (`QA-REP`)  |
 | [Operación](casos/operacion.md)                                     | Disponible (V0)         | 10 (`QA-OPE`) |
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)         | 2 (`QA-REC`)  |
-| [Citas](casos/citas.md)                                             | En construcción (V5)    | 18 (`QA-CIT`) |
-| [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | En construcción (V5)    | 21 (`QA-MSG`) |
+| [Citas](casos/citas.md)                                             | Disponible (V5)         | 18 (`QA-CIT`) |
+| [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5)         | 21 (`QA-MSG`) |
 
 ## Cómo usar los casos
 
@@ -56,7 +56,7 @@ Estas cosas no se pueden reproducir a mano con confianza, así que no tienen cas
 | ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dos personas apartan al mismo tiempo la misma fecha: una gana          | CA-2     | `tests/db/hold-event.test.ts` (dos conexiones), `tests/db/occupancy-exclusion.test.ts`, `tests/db/admin-block.test.ts`                                                                                               |
 | Carreras de dinero: dos abonos o dos devoluciones simultáneas          | CA-16    | `tests/db/register-payment.test.ts`, `tests/db/register-refund.test.ts`, `tests/db/void-refund.test.ts`, `tests/db/hold-payments-expiry.test.ts`, `tests/db/auto-contract.test.ts`                                   |
-| Dos citas simultáneas del mismo vendedor que se encimen                | CA-15    | Sin archivo en `main`: las citas son V5 (En construcción) y su prueba llega con esa entrega                                                                                                                          |
+| Dos citas simultáneas del mismo vendedor que se encimen                | CA-15    | Sin archivo en `main`: las citas están en `main` (V5): `tests/db/schedule-appointment.test.ts` y afines                                                                                                              |
 | Repetir la misma clave no duplica abonos, recibos ni líneas            | CA-4     | `tests/db/register-payment.test.ts`, `tests/db/receipt-issue.test.ts`, `tests/db/reverse-payment.test.ts`, `tests/db/line-idempotency.test.ts`, `tests/db/idempotency-replay.test.ts`, `tests/db/hold-event.test.ts` |
 | Redondeo y dinero: centavos, medio centavo; horas de cambio de horario | CA-9     | `tests/unit/money.test.ts`, `tests/unit/balance.test.ts`, `tests/unit/time.test.ts`, `tests/unit/scheduling-period.test.ts`                                                                                          |
 | Si falla una transacción, no queda ni la fila ni el trabajo en cola    | CA-21    | `tests/db/pgboss-tx.test.ts`, `tests/db/receipt-issue.test.ts`                                                                                                                                                       |

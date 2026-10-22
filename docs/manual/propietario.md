@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V4); onboarding: Planeado (V8); citas y mensajes: En construcción (V5); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario y evento
+> Estado: Disponible (V0–V4); onboarding: Planeado (V8); citas y mensajes: Disponible (V5); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia y el equipo. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -214,8 +214,8 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas de toda la empresa, y editar el teléfono de cada usuario en «Equipo»: `En construcción (V5)` ([Citas](../funciones/citas.md), [Acceso y equipo](../funciones/acceso-y-equipo.md)).
-- Pantalla Mensajes, plantillas de WhatsApp que tú editas y avisos a clientes: `En construcción (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
+- Citas de toda la empresa, y editar el teléfono de cada usuario en «Equipo»: `Disponible (V5)` ([Citas](../funciones/citas.md), [Acceso y equipo](../funciones/acceso-y-equipo.md)).
+- Pantalla Mensajes, plantillas de WhatsApp que tú editas y avisos a clientes: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Gastos, caja, reporte diario y revisión de comprobantes: `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes, reportes y exportación a archivo CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).

@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V4); citas y mensajes: En construcción (V5); comisiones, caja, panel y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
+> Estado: Disponible (V0–V4); citas y mensajes: Disponible (V5); comisiones, caja, panel y reportes: Planeado (V6, V7) · Revisado: 2026-10-21 contra `1efc175` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, y decide qué fechas se pueden rentar. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -321,8 +321,8 @@ Lo que cambia para ti respecto al vendedor:
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Citas de tus salones, agendar una cita aunque se encime con otra (con motivo), cambiar el vendedor de una cita: `En construcción (V5)` ([Citas](../funciones/citas.md)).
-- Pantalla Mensajes: ver, reintentar y conciliar los avisos de WhatsApp de las citas: `En construcción (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
+- Citas de tus salones, agendar una cita aunque se encime con otra (con motivo), cambiar el vendedor de una cita: `Disponible (V5)` ([Citas](../funciones/citas.md)).
+- Pantalla Mensajes: ver, reintentar y conciliar los avisos de WhatsApp de las citas: `Disponible (V5)` ([Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md)).
 - Ver y ajustar las comisiones de tus salones, con motivo: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
 - Gastos de evento y de salón, caja y revisión de comprobantes (aceptar, rechazar o saltar): `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes (por ejemplo, apartados vencidos con abono), reportes y exportación: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).

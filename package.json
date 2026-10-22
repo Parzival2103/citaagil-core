@@ -11,6 +11,7 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "check:versions": "node scripts/check-versions.mjs",
+    "docs:check": "node scripts/docs/check.mjs",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:all": "vitest run",

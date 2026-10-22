@@ -51,14 +51,14 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 - **CLI-RN-08** Archivar un cliente es cosa del Propietario y del Administrador: el Vendedor no ve el botón «Archivar» y el servidor también se lo rechaza. El botón no pide confirmación ni motivo. Al archivar, el cliente sale de la lista, de las búsquedas y de los avisos de teléfono repetido; su ficha responde como no encontrada y no se puede editar ni usar para una reserva nueva. Sus eventos, abonos e historial se conservan. No hay botón para desarchivar. Fuente: spec §4.3, §5.2.
 - **CLI-RN-09** Desde la ficha, el formulario «Nueva reserva» pide la fecha de interés y, si la persona tiene más de un salón, el salón. Crea un borrador del mismo cliente, con quien lo crea como vendedor, y dice «Guardado como borrador» y «La fecha no está apartada.» con el botón «Completar». Quien no tiene salones asignados ve «No tienes salones asignados para crear una reserva.». Fuente: spec §7.2 (captura rápida), §3.2; alcance V2.
 - **CLI-RN-10** En la ficha, los eventos y los abonos del cliente se limitan a los salones de la persona que mira: el Propietario ve todos; el Administrador y el Vendedor solo los de sus salones, sin conteos ni pistas de los demás. Cada evento muestra su fecha, el salón y su estado; cada abono, su fecha y su importe, el evento al que pertenece y las marcas «Anulado» o «Devuelto». Sin eventos dice «Sin eventos en tus salones.»; sin abonos, «Sin abonos en tus salones.». Fuente: spec §4.2, D-20, CA-1.
-- **CLI-RN-11** En construcción (V5): la sección «Citas» de la ficha hoy dice «Disponible en una próxima entrega.». Según el alcance aprobado de V5, listará las citas comerciales del cliente que estén en el alcance de la persona y traerá «Nueva cita». Puede cambiar. Fuente: spec §7.2; alcance de V5.
+- **CLI-RN-11** Disponible (V5): la sección «Citas» de la ficha lista las citas del cliente en el alcance de la persona y ofrece «Nueva cita». Contrastar con el código en QA. Fuente: spec §7.2; alcance de V5.
 
 ## Límites actuales
 
 - **Fusionar clientes duplicados**: sin pantalla. El spec lo prevé para el Propietario y el Administrador; el alcance de V1 lo difirió porque reasigna eventos, citas y abonos. Mientras tanto, solo se avisa del duplicado.
 - Las fichas no tienen pestañas: Eventos, Citas y Pagos van en secciones, una debajo de otra.
 - **Correo y notas**: el alta pide nombre, teléfono y origen; el correo no tiene campo en ninguna pantalla y las notas se capturan solo al editar.
-- **Citas de la ficha**: En construcción (V5).
+- **Citas de la ficha**: Disponible (V5); contrastar con el código.
 
 ## Dónde se ve
 

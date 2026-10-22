@@ -20,8 +20,16 @@ Documento normativo único para agentes. `.cursor/rules/` solo remite aquí. No 
 | `docs/status.md` | Estado, bloqueantes, siguiente tarea, registro de cierres | Coordinador |
 | `docs/agent/compilacion.md` | Mochila de la sesión: dónde vamos y qué no reabrir. Se reescribe al compactar | Coordinador |
 | `docs/agent/playbook.md` | Procesos repetidos (empezar, SDD, verificar, compactar) | Coordinador |
+| `docs/README.md` | Entrada por audiencia a toda la documentación | Ejecutor de la entrega que cambia el área; coordinador revisa |
+| `docs/funciones/` | Catálogo: fuente legible de reglas del producto | Ejecutor de la entrega que cambia el área; coordinador revisa |
+| `docs/producto/` | Guía de producto (marketing) | Ejecutor de la entrega que cambia el área; coordinador revisa; el usuario aprueba |
+| `docs/manual/` | Manual de uso por rol | Ejecutor de la entrega que cambia el área; coordinador revisa |
+| `docs/qa/` | Preparación, permisos, casos y ejecuciones | Ejecutor de la entrega que cambia el área; coordinador revisa |
+| `docs/tecnica/` | Arquitectura, módulos, datos, trabajos, operación | Ejecutor de la entrega que cambia el área; coordinador revisa |
 
 El spec y los planes conservan sus rutas. Un hallazgo se corrige en el spec o en el plan afectado; no se crea un tercer documento con la misma regla.
+
+`docs/funciones/` es el único lugar donde una regla del producto se explica en lenguaje llano; cita el spec y no copia fórmulas ni invariantes. Las demás carpetas de `docs/` enlazan a esas reglas; si discrepan con el spec, gana el spec.
 
 ## Coordinador y subagentes
 
@@ -53,6 +61,7 @@ El coordinador actualiza `docs/status.md` tras revisar el resultado.
 - Pruebas **ejecutadas** (comando + resultado). No listar pruebas “que deberían pasar”.
 - Distinción **implementado** (código en el árbol) vs **verificado** (prueba o revisión renderizada corrida en esta sesión).
 - Pendientes y desviaciones respecto al spec.
+- Documentación del área actualizada según `docs/agent/playbook.md` → «Documentar una entrega», y `pnpm docs:check` en verde.
 
 Una pantalla de negocio no se declara verificada sin revisión renderizada en móvil y escritorio (carga, error, vacío, contenido extenso). Ver D-25 y CA-25.
 
@@ -60,7 +69,7 @@ Una pantalla de negocio no se declara verificada sin revisión renderizada en m�
 
 Alineados a `package.json` al cierre de V0. Ningún script de esta lista cambió de nombre.
 
-- `pnpm typecheck` · `pnpm lint` · `pnpm build` · `pnpm check:versions`
+- `pnpm typecheck` · `pnpm lint` · `pnpm build` · `pnpm check:versions` · `pnpm docs:check`
 - `pnpm test` (unitarias, sin BD) · `pnpm test:db` (PostgreSQL real) · `pnpm test:all`
 - `pnpm db:up` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:reset`
 - `pnpm dev` · `pnpm worker` · `pnpm cli <comando>`

@@ -1,6 +1,6 @@
 # Casos de QA: citas
 
-> Estado: En construcción (V5) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §2.1, §3.5, §4.2, §4.3, §5.4, §7.2, D-07, D-24; catálogo de [citas](../../funciones/citas.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1, §3.5, §4.2, §4.3, §5.4, §7.2, D-07, D-24; catálogo de [citas](../../funciones/citas.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 No ejecutar hasta que V5 esté en `main`.
 
