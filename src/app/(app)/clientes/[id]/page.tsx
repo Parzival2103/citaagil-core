@@ -6,6 +6,8 @@ import { requireCtx } from '@/lib/authz/server'
 import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate, formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
+import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
+import { appointmentsQueries } from '@/modules/appointments/queries'
 import { customersQueries } from '@/modules/customers/queries'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { settingsQueries } from '@/modules/settings/queries'
@@ -39,7 +41,10 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   ])
   if (!found) notFound()
   const { customer, events } = found
-  const payments = await paymentsQueries.listForCustomer(ctx, customer.id)
+  const [payments, appointments] = await Promise.all([
+    paymentsQueries.listForCustomer(ctx, customer.id),
+    appointmentsQueries.forCustomer(ctx, customer.id),
+  ])
 
   return (
     <AppShell
@@ -112,8 +117,36 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
         </ul>
       )}
 
-      <h2 className="mt-6 text-sm font-semibold">Citas</h2>
-      <p className="text-muted-foreground">Disponible en una próxima entrega.</p>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Citas</h2>
+        <Link
+          href={`/citas/nueva?cliente=${customer.id}`}
+          className="inline-flex min-h-11 items-center border border-border px-3.5"
+        >
+          Nueva cita
+        </Link>
+      </div>
+      {appointments.length === 0 ? (
+        <p className="text-muted-foreground">Sin citas en tus salones.</p>
+      ) : (
+        <ul>
+          {appointments.map((a) => {
+            const at = instantToLocal(a.startsAt, a.timeZone)
+            return (
+              <li key={a.id} className="border-t border-border">
+                <Link href={`/citas/${a.id}`} className="block min-h-11 py-3">
+                  <span className="block font-semibold">
+                    {formatLongDate(at.date as LocalDate)} · {at.time}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {KIND_LABEL[a.kind]} · {a.venue?.name ?? 'Sin salón'} · {STATUS_LABEL[a.status]}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       <h2 className="mt-6 text-sm font-semibold">Pagos</h2>
       {payments.length === 0 ? (
@@ -125,14 +158,22 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
             const reversed = p.status === 'REVERSED'
             return (
               <li key={p.id} className="border-t border-border">
-                <Link href={`/eventos/${p.eventId}`} className="flex min-h-11 flex-col justify-center py-2">
+                <Link
+                  href={`/eventos/${p.eventId}`}
+                  className="flex min-h-11 flex-col justify-center py-2"
+                >
                   <span className="flex items-baseline justify-between gap-3">
                     <span>{formatShortDate(paidOn as LocalDate)}</span>
-                    <span className={`whitespace-nowrap tabular-nums ${reversed ? 'line-through' : ''}`}>
+                    <span
+                      className={`whitespace-nowrap tabular-nums ${reversed ? 'line-through' : ''}`}
+                    >
                       {formatMoney(p.amount)}
                     </span>
                   </span>
-                  <span className="text-sm text-muted-foreground" style={{ overflowWrap: 'anywhere' }}>
+                  <span
+                    className="text-sm text-muted-foreground"
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
                     Evento del {formatShortDate(p.eventDate as LocalDate)} · {p.venueName}
                     {reversed ? ' · Anulado' : ''}
                     {p.refunded > 0n ? ` · Devuelto ${formatMoney(p.refunded)}` : ''}

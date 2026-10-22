@@ -5,14 +5,13 @@ import { cn } from 'cn'
 import { SignOutButton } from '@/app/(app)/(v0)/sign-out-button'
 import { VenueSelect } from './venue-select'
 
-// Cobros llega en V3; Inicio con cifras, en V7. Cobros no tiene ruta propia hasta V3: deshabilitado.
-// "Más" queda deshabilitado en V1 (agruparía Citas/Reportes/Mensajes, todos de entregas futuras).
+// Cobros llega en V6: deshabilitado. "Más" (V5) agrupa Citas, Mensajes y Configuración.
 const NAV = [
   { id: 'inicio', href: '/inicio', label: 'Inicio', icon: House, disabled: false },
   { id: 'calendario', href: '/calendario', label: 'Calendario', icon: CalendarDays, disabled: false },
   { id: 'clientes', href: '/clientes', label: 'Clientes', icon: Users, disabled: false },
   { id: 'cobros', href: '/cobros', label: 'Cobros', icon: Receipt, disabled: true },
-  { id: 'mas', href: '/mas', label: 'Más', icon: Menu, disabled: true },
+  { id: 'mas', href: '/mas', label: 'Más', icon: Menu, disabled: false },
 ] as const
 
 export type AppNavId = (typeof NAV)[number]['id']

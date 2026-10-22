@@ -19,3 +19,15 @@ export const setAssignmentsSchema = z.object({
   userId: z.string().min(1),
   venueIds: z.array(z.string().min(1)),
 })
+
+/** Decisión 12 de V5: el teléfono del personal recibe los avisos; vacío lo borra. */
+export const setPhoneSchema = z.object({
+  userId: z.string().min(1),
+  phone: z.union([
+    z.literal(''),
+    z
+      .string()
+      .trim()
+      .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+  ]),
+})

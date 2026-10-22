@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { appearanceQueries } from '@/modules/appearance/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { SignOutButton } from './sign-out-button'
 
@@ -13,16 +14,18 @@ const NAV = [
   { href: '/configuracion/apariencia', label: 'Apariencia' },
   { href: '/configuracion/salones', label: 'Salones' },
   { href: '/configuracion/equipo', label: 'Equipo' },
+  { href: '/configuracion/plantillas-whatsapp', label: 'Plantillas WhatsApp' },
 ]
 
 export default async function V0AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireCtx()
+  const modules = await appearanceQueries.getModules(ctx)
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <Suspense fallback={null}>
         <CompanyHeader />
       </Suspense>
-      <AppNav ctx={ctx} />
+      <AppNav ctx={ctx} notifications={modules.notifications} />
       <main className="flex-1 p-4 md:p-8">{children}</main>
     </div>
   )
@@ -37,12 +40,13 @@ async function CompanyHeader() {
   )
 }
 
-function AppNav({ ctx }: { ctx: Ctx }) {
+function AppNav({ ctx, notifications }: { ctx: Ctx; notifications: boolean }) {
   const isOwner = ctx.actor.kind === 'user' && ctx.actor.role === 'OWNER'
   const items = NAV.filter((item) => {
     if (item.href === '/inicio' || item.href === '/calendario' || item.href === '/clientes') {
       return true
     }
+    if (item.href === '/configuracion/plantillas-whatsapp') return isOwner && notifications
     return isOwner
   })
   return (

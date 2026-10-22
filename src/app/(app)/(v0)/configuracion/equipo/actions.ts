@@ -28,3 +28,20 @@ export async function createUserAction(
     return formError(e)
   }
 }
+
+export async function updateUserPhoneAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await authAccess.setPhone(ctx, {
+      userId: String(fd.get('userId') ?? ''),
+      phone: String(fd.get('phone') ?? '').replace(/\D/g, ''),
+    })
+    revalidatePath('/configuracion/equipo')
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
