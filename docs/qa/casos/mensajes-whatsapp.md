@@ -2,9 +2,9 @@
 
 > Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
-No ejecutar hasta que V5 esté en `main`.
+V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
-Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5, que todavía no está fusionado. Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Cuando V5 llegue a `main`, ejecuta cada caso, corrige lo que la pantalla real diga distinto, pasa «Automatizado» de `no` a la prueba que la cubra y cambia la cabecera a Disponible. Ningún caso tiene prueba automática hoy: no existen en `main`.
+Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
 Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», el Vendedor Prueba asignado solo al Jardín, el cliente «Ana Ejemplo» y el módulo Notificaciones encendido. El Propietario escribe el teléfono `5500000040` del Vendedor Prueba en «Equipo». Estos casos usan el proveedor simulado (`WHATSAPP_PROVIDER=fake`): nada sale a WhatsApp. Para ver los avisos «Pendiente» antes de que salgan, deja el worker detenido; para verlos salir, arráncalo (`pnpm worker`). Las citas se agendan como en [Citas](citas.md). El envío real con el proveedor Lebytek lo prueba el responsable del proyecto en staging, no se reproduce aquí.
 

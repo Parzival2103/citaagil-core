@@ -117,4 +117,4 @@ stateDiagram-v2
 - Spec del producto §2.1, §3.7, §4.3, §7.2, §8.1, §8.3; decisiones D-06, D-21, D-24 (en [docs/decisions.md](../decisions.md)); criterios CA-1, CA-7, CA-19, CA-23.
 - Alcance de la entrega: [V5 citas y WhatsApp](../superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md) (decisiones 2 a 15 y reglas de dominio). Plan: [V5 implementación](../superpowers/plans/2026-10-20-v5-citas-whatsapp-implementation.md).
 - Páginas relacionadas: [Citas](citas.md), [Configuración](configuracion.md), [Acceso y equipo](acceso-y-equipo.md).
-- Pruebas: aún no existen en este árbol. El alcance de V5 prevé pruebas de base de datos para CA-7, CA-19, CA-1 y CA-23, pruebas unitarias de las horas de los avisos, del teléfono y de las plantillas, y un recorrido en móvil. QA las cubrirá cuando V5 se fusione.
+- Pruebas: `tests/db/{reminders-send,reminders-stale,message-templates}.test.ts`, `tests/unit/{notifications-domain,message-action-state}.test.ts` y `tests/e2e/v5-citas.spec.ts`. QA contrasta las reglas con la pantalla real.

@@ -294,13 +294,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | Dispositivo  | Ambos                                           |
 | Automatizado | no                                              |
 
-**Precondición:** «Ana Ejemplo» creada. Las citas son V5 (En construcción): no ejecutes los casos de citas hasta que V5 esté en `main`.
+**Precondición:** «Ana Ejemplo» creada. Las citas son V5 y ya están en `main`; contrasta lo que ves con [citas](../../funciones/citas.md).
 
 **Pasos:**
 
 1. Abre la ficha de «Ana Ejemplo» y baja hasta la sección «Citas».
 
-**Resultado esperado:** Entre «Eventos» y «Pagos» está «Citas» y dice «Disponible en una próxima entrega.». No hay botón «Nueva cita».
+**Resultado esperado:** Entre «Eventos» y «Pagos» está «Citas» con el botón «Nueva cita» (lleva al cliente ya puesto). Sin citas dice «Sin citas en tus salones.»; con citas lista cada una con fecha y hora, tipo, salón o «Sin salón» y estado.
 
 ### QA-CLI-14 — Lista y ficha con un nombre de 80 caracteres
 

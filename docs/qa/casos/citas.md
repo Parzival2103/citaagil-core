@@ -2,9 +2,9 @@
 
 > Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1, §3.5, §4.2, §4.3, §5.4, §7.2, D-07, D-24; catálogo de [citas](../../funciones/citas.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
-No ejecutar hasta que V5 esté en `main`.
+V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
-Estos casos están escritos antes del código: salen de la página de [citas](../../funciones/citas.md) y del plan de implementación de V5, que todavía no está fusionado. Todo lo que describen como resultado puede cambiar. Los textos que la página de funciones fija van entre comillas; los que solo trae el plan de implementación llevan «el plan prevé». Cuando V5 llegue a `main`, ejecuta cada caso, corrige lo que la pantalla real diga distinto, pasa «Automatizado» de `no` a la prueba que la cubra y cambia la cabecera a Disponible. Ningún caso tiene prueba automática hoy: no existen en `main`.
+Estos casos están escritos antes del código: salen de la página de [citas](../../funciones/citas.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Todo lo que describen como resultado puede cambiar. Los textos que la página de funciones fija van entre comillas; los que solo trae el plan de implementación llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
 Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», el Vendedor Prueba asignado solo al Jardín, el cliente «Ana Ejemplo» y el worker corriendo. Los avisos de WhatsApp de estas citas se prueban en [Mensajes de WhatsApp](mensajes-whatsapp.md). Una cita no aparta ni ocupa el salón, así que usa fechas cualesquiera, siempre en el futuro. Dos cosas no se reproducen a mano: dos altas del mismo vendedor que llegan a la vez (CA-15) y que el sistema por sí solo nunca crea una cita; las cubrirán las pruebas de base de datos que prevé V5.
 
