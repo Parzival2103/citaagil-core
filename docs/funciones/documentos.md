@@ -20,7 +20,7 @@ Cada abono recibe su recibo, cada reserva confirmada puede tener su contrato y, 
 
 El contrato automático y el recibo no los emite una persona al azar: salen de registrar el abono o de confirmar la reserva (ver DCM-RN-01 y DCM-RN-06). El worker solo genera el PDF; no emite documentos (DCM-RN-23).
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 

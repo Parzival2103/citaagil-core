@@ -21,7 +21,7 @@ Hoy ninguna persona hace nada con las comisiones: los asientos los escribe el si
 | Pagar comisiones al vendedor, por saldo (Planeado, V6)                                | Sí                              | No                              | No                              |
 | Definir el porcentaje de comisión por defecto de cada usuario (Planeado, sin entrega) | Sí                              | No                              | No                              |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 

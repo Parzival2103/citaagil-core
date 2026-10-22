@@ -6,4 +6,7 @@ Un caso tiene prioridad `alta` si cubre el recorrido principal, dinero, permisos
 
 ## Páginas
 
-Por escribir en las tareas siguientes de la entrega de documentación.
+| Página                        | Para qué sirve                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| [Preparación](preparacion.md) | Levantar el entorno local, crear un usuario por rol y los datos mínimos de prueba   |
+| [Permisos](permisos.md)       | Qué puede hacer, ver o no ver cada rol, acción por acción, para los casos negativos |

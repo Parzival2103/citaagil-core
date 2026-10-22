@@ -22,7 +22,7 @@ En este árbol no hay código de avisos ni de plantillas: V5 está en ejecución
 | Editar el teléfono de un usuario en Equipo                                | Sí          | No                 | No       |
 | Encender o apagar el módulo Notificaciones                                | Sí          | No                 | No       |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 Las acciones usan `message.manage` (Administrador y superiores), `template.manage` y `user.manage` (solo Propietario). El worker actúa con permisos de sistema `system.sendMessage` y `system.pollMessage`: puede enviar y consultar mensajes, nada más (CA-23).
 

@@ -16,7 +16,7 @@ Cada persona que quiere rentar un salón se guarda una sola vez, aunque haga var
 | Crear una reserva (borrador) desde la ficha        | Sí          | Sí, en sus salones          | Sí, en sus salones          |
 | Ver los eventos y abonos del cliente en la ficha   | Sí, todos   | Sí, solo los de sus salones | Sí, solo los de sus salones |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 

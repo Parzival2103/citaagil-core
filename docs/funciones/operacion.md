@@ -22,7 +22,7 @@ Ninguna de estas acciones tiene pantalla: las hace el operador desde una termina
 | Generar un enlace de recuperación de acceso por consola | Sí                                                                      | No          | No            | No       |
 | Actualizar la versión con ventana de mantenimiento (V9) | Sí (Planeado)                                                           | No          | No            | No       |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3. El operador actúa en el sistema con un actor propio que queda en la auditoría con su nombre (spec §4.4).
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3. El operador actúa en el sistema con un actor propio que queda en la auditoría con su nombre (spec §4.4).
 
 ## Estados y cambios de estado
 

@@ -20,7 +20,7 @@ Una parte de esta función ya está disponible y otra aún no. Hoy Inicio solo s
 
 El permiso para ver reportes (`report.read`) ya existe en el código para el Propietario y el Administrador, sin pantalla. Para el panel propio del Vendedor no hay permiso definido.
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Reglas
 

@@ -21,7 +21,7 @@ Una reserva empieza con tres datos: quién es el cliente, en qué salón y qué 
 | Cambiar el vendedor del evento                                             | Sí                               | Sí, en sus salones | No                                                                                                  |
 | Editar el catálogo de paquetes y servicios                                 | Sí (sin pantalla, ver EVT-RN-08) | No                 | No                                                                                                  |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 

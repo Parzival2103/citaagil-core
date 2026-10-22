@@ -21,7 +21,7 @@ Cada instalación atiende a una sola empresa, así que esta configuración es de
 | Usar el catálogo al cotizar                                        | Sí                        | Sí            | Sí       |
 | Ver el nombre y la marca de la empresa                             | Sí                        | Sí            | Sí       |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Reglas
 

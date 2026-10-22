@@ -21,7 +21,7 @@ En este árbol no hay código de citas: la ficha del cliente dice hoy «Disponib
 | Agendar de todos modos una cita que se encima, con motivo     | Sí          | Sí, en su alcance      | No                 |
 | Ver los avisos de WhatsApp de una cita                        | Sí          | Sí, en su alcance      | No                 |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 Los permisos se llaman `appointment.write` (Vendedor y superiores: citas propias) y `appointment.manage` (Administrador y superiores: citas de otros, cambiar vendedor y encimar con motivo).
 

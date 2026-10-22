@@ -22,7 +22,7 @@ El calendario muestra qué fechas de cada salón están libres, cuáles solo int
 
 Vencer apartados y completar eventos al terminar lo hace el sistema (el worker), no una persona (CAL-RN-23).
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 

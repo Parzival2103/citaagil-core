@@ -20,7 +20,7 @@ Hay tres roles: Propietario, Administrador y Vendedor. El rol define qué accion
 | Generar el enlace de recuperación de otro usuario        | Hoy no tiene pantalla: lo genera el operador por consola (⚠ H-17) | No                 | No                 |
 | Crear al primer propietario de la instalación            | No: lo crea el operador por consola                               | No                 | No                 |
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Reglas
 

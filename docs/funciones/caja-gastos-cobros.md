@@ -25,7 +25,7 @@ Todo lo de esta tabla es Planeado (V6) y puede cambiar.
 
 En el código ya existen los permisos `expense.venue` (Administrador y Propietario) y `expense.general` (solo Propietario), pero ninguna pantalla los usa.
 
-Detalle por estado: matriz de permisos de QA (`docs/qa/permisos.md`, se publica con la entrega de QA) · spec §4.3.
+Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 
