@@ -80,7 +80,7 @@ Terminado de una tarea de código = prueba del riesgo presente y verde + `typech
 ## Arquitectura que no se negocia en una tarea
 
 - Una instalación = una empresa. Mismo repo e imagen. Demo = otra instalación con el mismo código (`APP_MODE=rehearsal`, perfil `demo`). Sin `isDemo`, sin `tenant_id`, sin plataforma de suscripciones ni feature flags comerciales. Los módulos de producto se habilitan por instalación (D-24).
-- Patrón: Server Action = `parse(Zod) → requireCtx() → usecase(ctx, input)` → `Result<T>`. Lecturas: Server Component → `requireCtx()` → `queries.ts`.
+- Patrón: Server Action = `requireCtx()` → caso de uso (o el `service.ts` del módulo si la mutación toca un solo módulo) → `Result<T>`; la validación con Zod vive dentro del caso de uso o del servicio. Lecturas: Server Component → `requireCtx()` → `queries.ts`.
 - `src/modules/<m>` no importa `service.ts` de otro módulo ni escribe tablas ajenas. Solo `src/usecases/*` coordinan varios servicios con la misma `tx`. `reports` puede leer cualquier tabla con `scopeFilter(ctx)`.
 - `ctx` solo desde sesión en servidor. `authorize(ctx, action, venueId?)` en cada vía. Nunca confiar en `venueIds` del cliente.
 - Dinero: `bigint` centavos; JSON como cadena; `parseMoney` / `applyBps`. Prohibido `number` para importes salvo formateo con `assertSafeInteger`.

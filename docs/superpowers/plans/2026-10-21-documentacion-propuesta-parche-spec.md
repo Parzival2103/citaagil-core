@@ -2,7 +2,7 @@
 
 Origen: hallazgos de la entrega de documentación (`2026-10-21-documentacion-hallazgos.md`), grupos A, B (solo H-07, H-24 y H-25), C y D (solo H-08 y H-19).
 
-**Estado: propuesta. El spec NO se ha editado.** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` solo cambia con aprobación explícita del usuario. Cada punto dice dónde entra, qué dice hoy el spec y qué texto se propone. Todo lo que aquí se propone ya es el comportamiento del código en `main` o una decisión marcada `[spec]` en los alcances de V3, V4 y V5.
+**Estado: aprobada por el usuario y aplicada el 2026-10-22 como r6 del spec** (`docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md`), con el ajuste de `AGENTS.md` (patrón de Server Action). Las precisiones de V3 quedaron en §3.4.1 y las de V4 en §8.2.1; las de V5 ya estaban en §8.1.1 (r5) y se completaron con teléfono del usuario, variables con respaldo y scopes. El texto de abajo es lo que se propuso. Cada punto dice dónde entra, qué dice hoy el spec y qué texto se propone. Todo lo que aquí se propone ya es el comportamiento del código en `main` o una decisión marcada `[spec]` en los alcances de V3, V4 y V5.
 
 Cómo decidir: aprobar todo el parche, aprobar por grupo, o devolver puntos concretos. Los puntos rechazados se quedan como hallazgo abierto con la decisión que se tome (cambiar el código o dejar la diferencia anotada).
 
