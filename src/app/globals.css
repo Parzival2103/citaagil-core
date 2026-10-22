@@ -26,6 +26,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-border-control: var(--border-control);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-info: var(--info);
@@ -86,7 +87,11 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary-on-page);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;
