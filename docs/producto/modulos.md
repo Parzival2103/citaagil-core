@@ -24,13 +24,13 @@ Detalle: [Acceso y equipo](../funciones/acceso-y-equipo.md).
 
 ## Configuración
 
-**Etiqueta:** Disponible en parte · onboarding En el plan
+**Etiqueta:** Disponible en parte · recorrido guiado de arranque En el plan
 
 - Defines los datos de la empresa que salen en los documentos.
 - Creas y archivas salones, y eliges cómo se ocupan.
 - Personalizas nombre, logo, color y menú claro u oscuro.
 - Enciendes o apagas módulos opcionales (por ejemplo Documentos).
-- El recorrido guiado de arranque (onboarding) está En el plan.
+- El recorrido guiado de arranque está En el plan.
 
 Detalle: [Configuración](../funciones/configuracion.md).
 

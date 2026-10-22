@@ -45,7 +45,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - Equipo solo lista a los usuarios activos y da de alta a uno nuevo. No se puede cambiar el rol, reasignar salones ni archivar desde la pantalla (H-16).
 - El formulario de alta no pide teléfono ni porcentaje de comisión por defecto: el usuario nace con comisión 0 y sin teléfono. Editar el teléfono de cada usuario en Equipo: En construcción (V5).
 - El Propietario no genera enlaces de recuperación y no hay recuperación por correo; todo pasa por el operador (H-17).
-- No hay pantalla para que cada persona cambie su propia contraseña ni vea su perfil; el menú «Más» con Perfil es de una entrega posterior.
+- No hay pantalla para que cada persona cambie su propia contraseña ni vea su perfil; el menú «Más» con Perfil es de una entrega posterior (H-43).
 - La consulta de la auditoría por pantalla no existe en Equipo; hoy se ve el historial de cada evento en su pestaña Historial.
 
 ## Dónde se ve

@@ -1,6 +1,6 @@
 # Configuración
 
-> Estado: Disponible en parte (V0, V0.5); onboarding Planeado (V8) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §2.1 (fila Configuración), §7.1, §4.3, D-20, D-23, D-24, D-25
+> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §2.1 (fila Configuración), §7.1, §4.3, D-20, D-23, D-24, D-25
 
 ## Qué resuelve
 
@@ -32,7 +32,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 **Empresa y documentos**
 
 - **CFG-RN-02** El Propietario guarda en Empresa el nombre comercial, la razón social, el teléfono, el correo y la dirección. Esos datos salen en los recibos y contratos. Al guardar, la pantalla dice «Guardado». El nombre comercial pide al menos 2 caracteres («El nombre debe tener al menos 2 caracteres.») y el correo debe ser válido («El correo no es válido.»). La moneda es el peso mexicano y no se cambia. Fuente: spec §2.1, §5.1.
-- **CFG-RN-03** Debajo de los datos de la empresa, el interruptor «Emitir el contrato automáticamente al confirmar» decide si el contrato se genera solo cuando una reserva queda confirmada. Viene encendido. Con el interruptor apagado, el contrato se emite desde la pestaña Documentos de cada evento confirmado. Solo el Propietario lo cambia. Fuente: spec §2.1, §8.2, alcance V4 (O-02).
+- **CFG-RN-03** ⚠ difiere del spec. Debajo de los datos de la empresa, el interruptor «Emitir el contrato automáticamente al confirmar» decide si el contrato se genera solo cuando una reserva queda confirmada. En el código viene encendido (`autoIssueContract` por defecto `true`; el alcance de V4 lo fijó así). El spec (O-02) propone el valor por defecto en emisión manual (apagado). Con el interruptor apagado, el contrato se emite desde la pestaña Documentos de cada evento confirmado. Solo el Propietario lo cambia. Ver H-29. Fuente: spec §2.1, §8.2, §11.2 (O-02); alcance V4 (decisión 3).
 - **CFG-RN-04** La zona horaria se escribe como nombre de zona (por ejemplo, `America/Tijuana`, que es el valor inicial) y un nombre que no existe dice «Zona horaria inválida». Queda fija al crearse la primera ocupación de fechas, es decir, al apartar por primera vez o al bloquear una fecha; guardar un borrador no la fija. Desde ese momento el campo aparece deshabilitado con «Fija desde la primera reserva.» y cualquier cambio se rechaza con «La zona horaria quedó fija al crear la primera reserva». El resto de los datos de la empresa se sigue pudiendo editar. Antes de fijarse, la pantalla dice «Se fija al crear la primera reserva.». Fuente: spec §5.3, D-23.
 
 **Salones**
@@ -45,7 +45,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Políticas**
 
-- **CFG-RN-10** ⚠ difiere del spec. Un apartado vence 48 horas después de apartarse, y otras 48 horas más cada vez que un administrador lo extiende. El spec deja que el Propietario cambie esas horas en Configuración; en `main` no existe esa pantalla y las horas son fijas hasta que se construya. Ver H-06. Fuente: spec §2.1, §3.2, §4.3.
+- **CFG-RN-10** ⚠ difiere del spec. Un apartado vence 48 horas después de apartarse (`holdHours`). Al extenderlo, el Propietario o el Administrador fija un vencimiento nuevo de `ahora + holdHours` (no suma otras 48 horas sobre el vencimiento anterior; también sirve sobre un apartado ya vencido). El Vendedor no puede extender. El spec deja que el Propietario cambie esas horas en Configuración; en `main` no existe esa pantalla y las horas son fijas hasta que se construya. Ver H-06. Fuente: spec §2.1, §3.2, §4.3.
 - **CFG-RN-11** ⚠ difiere del spec. Para confirmar un apartado hay que cobrar al menos el 30 % de lo contratado. Un salón puede tener su propia regla de anticipo, como porcentaje o como importe fijo (el importe fijo nunca pasa de lo contratado, y un porcentaje no puede pasar de 100 %: «El porcentaje no puede exceder 100 %»); la del salón gana sobre la general. Ninguna de las dos reglas se cambia desde la pantalla. Ver H-06 y H-15. Fuente: spec §2.1, §3.4, D-14.
 - **CFG-RN-12** ⚠ difiere del spec. El descuento máximo que puede aplicar un Vendedor es 0 %: no puede dar descuentos. Si lo intenta, ve «El descuento excede el máximo permitido para tu rol». El Propietario y el Administrador no tienen tope. El tope no se cambia desde la pantalla. Ver H-06. Fuente: spec §4.3, D-20.
 - **CFG-RN-13** ⚠ difiere del spec. La liquidación se espera 7 días antes del evento; esa fecha sale en los documentos y en los indicadores de saldo. El valor no se cambia desde la pantalla. Ver H-06. Fuente: spec §2.1, §3.4.
@@ -53,7 +53,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 **Apariencia**
 
 - **CFG-RN-14** En Apariencia, el Propietario cambia el nombre, el color principal, el esquema y el logo, y activa o apaga módulos. «Guardar» confirma la marca y los módulos juntos: si algo falla, no se guarda nada a medias, y la pantalla dice «Guardado» cuando el servidor confirma. Tras recargar, la primera pintura ya usa la marca guardada, sin parpadeo. Fuente: spec §7.1, D-25, CA-25.
-- **CFG-RN-15** Un color principal solo se acepta si el texto sobre él se puede leer con contraste suficiente (4.5 a 1). El sistema elige texto blanco o negro, el que cumpla. Si ninguno cumple, o si el color es casi igual al fondo de la página, se rechaza con «Ese color no se puede leer sobre el fondo» y no se guarda. En el esquema oscuro, un color demasiado oscuro se aclara solo al pintar; se guarda el color que eligió la persona. Fuente: spec §7.1, D-25, CA-26.
+- **CFG-RN-15** Un color principal solo se acepta si el texto sobre él se puede leer con contraste suficiente (4.5 a 1). El sistema elige texto blanco o negro, el que cumpla. Si ninguno cumple, se rechaza con «Ese color no se puede leer sobre el fondo» y no se guarda. El rechazo por color «casi igual al fondo» (poco contraste con la página y poco color) solo aplica al esquema claro. En el esquema oscuro, un color demasiado oscuro se aclara solo al pintar; se guarda el color que eligió la persona. Fuente: spec §7.1, D-25, CA-26.
 - **CFG-RN-16** «Vista previa» pinta el color y el esquema elegidos solo en el navegador de quien la pide, durante 30 minutos, sin guardar nada ni cambiar lo que ve el resto del equipo. Un color ilegible se rechaza igual que al guardar. Guardar o restablecer la quita. Fuente: spec §7.1, D-25, CA-25.
 - **CFG-RN-17** ⚠ difiere del spec. «Restablecer» regresa al color verde y al esquema claro del producto y no cambia el nombre, pero también quita el logo y vuelve a encender los cuatro módulos. El texto de la pantalla solo menciona el color y el menú: «Vuelve al color y al menú de producto. El nombre no cambia.». Ver H-20. Fuente: spec §7.1, D-25.
 - **CFG-RN-18** ⚠ difiere del spec. El esquema «Claro» u «Oscuro» cambia los fondos y los textos de toda la interfaz, no solo el menú. El spec lo llama «menú claro/oscuro». Ver H-19. Fuente: spec §7.1, D-25.
@@ -75,8 +75,8 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - **Catálogo mínimo e incompleto** (H-12): solo nombre y precio; sin categorías, variantes ni imágenes; sin pantalla de edición.
 - **Módulos**: solo Documentos cambia el comportamiento hoy.
 - **El RFC de la empresa no tiene campo** en la pantalla de Empresa.
-- **Desde Calendario y Clientes no hay enlace a Configuración**: se entra desde Inicio.
-- **Planeado (V8):** onboarding de 6 pasos con barra de progreso (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo, primera operación). Puede cambiar. En esta versión se configura cada pantalla por separado.
+- **Desde Calendario y Clientes no hay enlace a Configuración**: se entra desde Inicio (H-42).
+- **Planeado (V8):** recorrido guiado de arranque de 6 pasos con barra de progreso (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo, primera operación). Puede cambiar. En esta versión se configura cada pantalla por separado.
 - Plantillas de documentos y de WhatsApp, canales de contacto, % de comisión por defecto y consulta de la auditoría: Planeado, sin pantalla en esta versión.
 
 ## Dónde se ve

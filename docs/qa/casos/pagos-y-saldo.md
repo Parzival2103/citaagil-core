@@ -55,7 +55,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Toca «Registrar abono».
 5. Mira la cabecera y abre «Historial».
 
-**Resultado esperado:** Paso 2: «Saldo después de este abono: pendiente $10,500.01 · a favor $0.00», sin la frase de confirmación (lo cobrado sumaría `$4,499.99`, un centavo menos que el anticipo). Paso 3: «Saldo después de este abono: pendiente $10,500.00 · a favor $0.00» y, en negritas, «Con este abono el evento queda confirmado.»; el anticipo se compara contra todo lo cobrado (`$1,000.00` más `$3,500.00`), no solo contra este abono. Paso 4: la insignia pasa a «Confirmado» y desaparece «Apartado vence:». Paso 5: «Cobrado» `$4,500.00`, «Pendiente» `$10,500.00`. «Historial» trae «Abono registrado» dos veces y «Confirmado por anticipo». El contrato se emite solo si el interruptor de Empresa está encendido (ver [Documentos](documentos.md)).
+**Resultado esperado:** Paso 2: «Saldo después de este abono: pendiente $10,500.01 · a favor $0.00», sin la frase de confirmación (lo cobrado sumaría `$4,499.99`, un centavo menos que el anticipo). Paso 3: «Saldo después de este abono: pendiente $10,500.00 · a favor $0.00» y, en negritas, «Con este abono el evento queda confirmado.»; el anticipo se compara contra todo lo cobrado (`$1,000.00` más `$3,500.00`), no solo contra este abono. Paso 4: la insignia pasa a «Confirmado» y desaparece «Apartado vence:». Paso 5: «Cobrado» `$4,500.00`, «Pendiente» `$10,500.00`. «Historial» trae, de arriba abajo, «Abono registrado» → «Confirmado por anticipo» → «Abono registrado» (el segundo abono confirma antes de quedar registrado en el historial). El contrato se emite solo si el interruptor de Empresa está encendido (ver [Documentos](documentos.md)).
 
 **Negativos:**
 

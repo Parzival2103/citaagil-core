@@ -12,6 +12,7 @@ Para que nadie prometa lo que el producto no incluye. Las exclusiones vienen del
 - Sin inteligencia artificial integrada.
 - Una sola empresa por instalación (otra empresa usa otra instalación del mismo programa).
 - Sin marketplace, sin panel central de muchas instalaciones y sin planes comerciales que cobren módulos: los módulos opcionales los enciende o apaga el Propietario en su propia instalación.
+- Sin automatizador genérico ni inventario avanzado.
 
 ## Para más adelante
 
@@ -27,7 +28,7 @@ Una línea por entrega posterior del spec (no forman parte del lanzamiento actua
 - Portales de clientes y de proveedores.
 - Crédito a favor transferible entre eventos.
 - Penalizaciones automáticas por cancelación (hoy el cargo se fija a mano).
-- Fidelidad HTML arbitraria en el PDF.
+- Que el PDF copie al detalle cualquier página web que se quiera.
 - Cierre de caja con apertura, arqueo y bloqueo de periodos.
 - Cambio asistido de zona horaria con recálculo de ocupaciones.
 - Edición de la tasa de comisión por evento.
