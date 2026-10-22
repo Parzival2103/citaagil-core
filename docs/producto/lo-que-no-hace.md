@@ -22,7 +22,7 @@ Una línea por entrega posterior del spec (no forman parte del lanzamiento actua
 - Inventario básico.
 - Importación desde Excel o CSV.
 - Sincronización unidireccional hacia Google Calendar.
-- Recordatorios de cobro y avisos de evento por WhatsApp al cliente.
+- Recordatorios de cobro y avisos de evento por WhatsApp al cliente (En el plan; distinto de los avisos de cita, que están Próximamente).
 - Envío del PDF por la integración de WhatsApp (hoy se descarga o se adjunta a mano).
 - Gráficas.
 - Portales de clientes y de proveedores.

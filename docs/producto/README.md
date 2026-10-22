@@ -6,7 +6,7 @@ Cada beneficio se apoya en una función del [catálogo](../funciones/README.md) 
 
 ## Qué es Cita Ágil
 
-Cita Ágil organiza las reservas, los clientes y los pagos de tu salón, jardín o espacio de eventos en un solo lugar. Sustituye libretas, hojas de cálculo y conversaciones de WhatsApp sueltas. Prioriza la captura rápida, un saldo claro y una disponibilidad en la que puedas confiar.
+Cita Ágil organiza las reservas, los clientes y los pagos de tu salón, jardín o espacio de eventos en un solo lugar. Sustituye libretas, hojas de cálculo y conversaciones de WhatsApp sueltas. Prioriza la captura rápida, un saldo claro y una disponibilidad en la que puedas confiar. Los avisos de cita por WhatsApp están **Próximamente** (se están construyendo): hoy todavía no se mandan.
 
 Sirve a salones, jardines y espacios de eventos: una sola empresa por instalación, con uno o varios salones. Lo usan el dueño (Propietario), los encargados (Administrador) y los vendedores. Está pensado para el celular y para personas con poca experiencia tecnológica.
 

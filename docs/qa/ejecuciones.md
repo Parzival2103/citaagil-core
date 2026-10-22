@@ -14,4 +14,25 @@ Entorno de esta sesión: worktree `docs-mantenimiento`, base `citaagil_docs`, `h
 
 ## Pruebas de lectura
 
-(Se completan en Task 13.)
+Fecha: 2026-10-22 · Commit de la guía al preguntar: `b76c0b2` (producto) → corrección WhatsApp en el commit de esta tarea.
+
+### Marketing (`docs/producto/*` + `docs/glosario.md`)
+
+| #   | Pregunta                                   | Esperado                          | Obtenido (1.ª pasada) | Obtenido (tras corrección) |
+| --- | ------------------------------------------ | --------------------------------- | --------------------- | -------------------------- |
+| 1   | ¿Sirve para un negocio con varios salones? | Sí                                | Sí                    | —                          |
+| 2   | ¿Se puede cobrar en línea con tarjeta?     | No                                | No                    | —                          |
+| 3   | ¿Manda recordatorios por WhatsApp hoy?     | Próximamente (En construcción V5) | No                    | Próximamente               |
+| 4   | ¿Emite facturas CFDI?                      | No                                | No                    | —                          |
+| 5   | ¿Hay que instalar una app en el celular?   | No; funciona en el navegador      | No                    | —                          |
+
+Corrección: `docs/producto/README.md` y `lo-que-no-hace.md` dejan claro que los avisos de cita por WhatsApp están **Próximamente** (hoy no) y que los recordatorios de cobro al cliente son En el plan.
+
+### Vendedor (`docs/manual/vendedor.md` + `docs/glosario.md`)
+
+| #   | Pregunta                                                        | Esperado                                          | Obtenido |
+| --- | --------------------------------------------------------------- | ------------------------------------------------- | -------- |
+| 1   | Pasos para apartar una fecha y cobrar el anticipo               | Pasos de la tarea del manual («Apartar y abonar») | Coincide |
+| 2   | Si el cliente no paga nada en el plazo del apartado             | Se libera (Vencido)                               | Coincide |
+| 3   | Si pagó una parte, no el anticipo completo, y se acaba el plazo | No se libera; decide el administrador (D-14)      | Coincide |
+| 4   | ¿Puedes cobrar sobre un borrador?                               | No; hay que apartar (D-15)                        | Coincide |
