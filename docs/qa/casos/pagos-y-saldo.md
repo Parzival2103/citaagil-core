@@ -10,13 +10,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-PAG-01 — Registrar un abono menor al anticipo: el evento sigue Apartado
 
-| Campo        | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Cubre        | [PAG-RN-02](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-05](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-06](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-09](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-10](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-16](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-18](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-25](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-26](../../funciones/pagos-y-saldo.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Dispositivo  | Ambos                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Automatizado | sí: `tests/e2e/v3a-pagos.spec.ts` (abonos desde la pestaña Pagos)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Campo        | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Cubre        | [PAG-RN-02](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-05](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-09](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-10](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-16](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-18](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-25](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-26](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Dispositivo  | Ambos                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Automatizado | sí: `tests/e2e/v3a-pagos.spec.ts` (abonos desde la pestaña Pagos)                                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Precondición:** un evento Apartado (todavía vigente) de «Ana Ejemplo» con la línea de `15000`, sin abonos. El módulo Documentos está encendido y el worker corre.
 
@@ -285,13 +285,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-PAG-12 — Cobrar el cargo de un evento cancelado
 
-| Campo        | Valor                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                                                               |
-| Cubre        | [PAG-RN-02](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-17](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-14](../../funciones/pagos-y-saldo.md#reglas) |
-| Rol          | Administrador; repetir con Propietario                                                                                                                             |
-| Dispositivo  | Ambos                                                                                                                                                              |
-| Automatizado | parcial: `tests/db/register-payment.test.ts`, `tests/unit/movements.test.ts` (el cargo de un cancelado)                                                            |
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [PAG-RN-02](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-17](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Administrador; repetir con Propietario                                                                      |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/register-payment.test.ts`, `tests/unit/movements.test.ts` (el cargo de un cancelado)     |
 
 **Precondición:** un evento Apartado vigente de «Ana Ejemplo» con la línea de `15000` y un abono de `1000` (hecho con «Apartar y abonar»; no confirma).
 
@@ -512,3 +512,44 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Negativos:**
 
 - Hoy no hay forma de ver ni ajustar la comisión desde la pantalla; el aviso no tiene botón.
+
+### QA-PAG-22 — Registrar un abono en un evento Realizado
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                      |
+| Cubre        | [PAG-RN-02](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-16](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo); repetir con Administrador                                                     |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/register-payment.test.ts`, `tests/unit/movements.test.ts`                                |
+
+**Precondición:** requiere esperar o datos preparados: un evento Realizado de «Ana Ejemplo» con la línea de `15000` y un abono previo de `4500` (Preparación, apartado 4: fecha pasada, anticipo y «Marcar realizado»). Queda pendiente `$10,500.00`.
+
+**Pasos:**
+
+1. Como Vendedor Prueba, abre el evento Realizado y toca «Pagos».
+2. Escribe «Importe» `1000`, «Método» «Efectivo» y toca «Registrar abono».
+3. Mira la cabecera y el estado.
+
+**Resultado esperado:** Paso 1: el formulario «Registrar abono» está disponible (un Realizado admite abonos). Paso 2: el abono aparece con su recibo. Paso 3: «Cobrado» `$5,500.00`, «Pendiente» `$9,500.00`; el evento sigue «Realizado»: el abono no cambia el estado.
+
+### QA-PAG-23 — Devolver dinero en Cancelado y en Realizado
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                      |
+| Cubre        | [PAG-RN-21](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-14](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Administrador                                                                                               |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/register-refund.test.ts`, `tests/unit/movements.test.ts`                                 |
+
+**Precondición:** dos eventos de «Ana Ejemplo» con la línea de `15000` y un abono vigente de `4500` cada uno, sin devoluciones: uno Cancelado con «Cancelar evento» dejando vacío el «Cargo por cancelación (opcional)» (el cobrado queda a favor) y uno Realizado (Preparación, apartado 4).
+
+**Pasos:**
+
+1. Como Administrador Prueba, abre «Pagos» del Cancelado. Debajo del abono, toca «Devolver de este abono», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Cliente pidió reembolso` y toca «Confirmar devolución».
+2. Mira el estado del evento.
+3. Abre «Pagos» del Realizado. Debajo del abono, toca «Devolver de este abono», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Ajuste posterior` y toca «Confirmar devolución».
+4. Mira el estado del evento.
+
+**Resultado esperado:** Paso 1: debajo del abono aparece «Devuelto» con `$500.00` y el motivo; «Cobrado» baja `$500.00`. Paso 2: el evento sigue «Cancelado». Paso 3: igual, con la devolución listada. Paso 4: el evento sigue «Realizado». Devolver no cambia el estado.

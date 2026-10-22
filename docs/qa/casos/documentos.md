@@ -130,13 +130,13 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 | Dispositivo  | Ambos                                                                                                 |
 | Automatizado | parcial: `tests/e2e/v4b-documentos.spec.ts` (con el interruptor apagado)                              |
 
-**Precondición:** el Propietario apagó el interruptor de contrato automático de «Empresa» (QA-CFG-04) para los pasos 3 y 4. Cuatro eventos de «Ana Ejemplo» con la línea de `15000`, sin abonos: uno Cotizado, uno Apartado, uno Confirmado con «Confirmar sin anticipo» y uno Cancelado con «Cancelar evento».
+**Precondición:** el interruptor de contrato automático de «Empresa» está apagado (QA-CFG-04). Cuatro eventos de «Ana Ejemplo» con la línea de `15000`, sin abonos: uno Cotizado, uno Apartado, uno Confirmado con «Confirmar sin anticipo» (créalo con el interruptor apagado, para que no salga contrato) y uno Cancelado con «Cancelar evento».
 
 **Pasos:**
 
-1. Con el interruptor encendido, abre «Documentos» del evento Apartado.
+1. Enciende el interruptor. Abre «Documentos» del evento Apartado.
 2. Con el interruptor encendido, abre «Documentos» del Cancelado.
-3. Con el interruptor apagado, abre «Documentos» del Cotizado y del Apartado.
+3. Apaga el interruptor. Abre «Documentos» del Cotizado y del Apartado.
 4. Con el interruptor apagado, abre «Documentos» del Confirmado.
 5. Vuelve a encender el interruptor.
 
@@ -281,12 +281,12 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 
 1. Como Vendedor Prueba, abre «Pagos» y registra un abono de `1000`.
 2. Mira el recibo y espera un minuto sin recargar.
-3. Abre «Documentos».
-4. Arranca el worker (`pnpm worker`) y espera unos segundos.
+3. Abre «Documentos» y espera un minuto sin tocar «Actualizar» (esta pestaña arranca su propio temporizador al abrirla).
+4. Arranca el worker (`pnpm worker`), espera unos segundos y toca «Actualizar».
 5. Detén otra vez el worker y registra un abono de `200`.
 6. En una terminal, en el repositorio, ejecuta `pnpm cli render-pending`.
 
-**Resultado esperado:** Paso 1: el abono se registra y la lista trae «Recibo R-…» con «Generando…»; la operación no esperó al PDF y ningún documento lo emitió el worker, solo lo genera. Paso 2: la pantalla se actualiza sola cada 3 segundos y, pasado un minuto, dice «El recibo tarda más de lo normal.» con el botón «Actualizar». Paso 3: «Un documento tarda más de lo normal.» con «Actualizar». Paso 4: el recibo pasa a «Descargar» y «Compartir». Paso 5: el recibo nuevo queda en «Generando…». Paso 6: el comando imprime «Documentos listos: 1 · fallidos: 0» y, al recargar, el recibo muestra «Descargar» aunque el worker siga detenido.
+**Resultado esperado:** Paso 1: el abono se registra y la lista trae «Recibo R-…» con «Generando…»; la operación no esperó al PDF y ningún documento lo emitió el worker, solo lo genera. Paso 2: la pantalla se actualiza sola cada 3 segundos y, pasado un minuto, dice «El recibo tarda más de lo normal.» con el botón «Actualizar»; el auto-refresco se detiene. Paso 3: pasado un minuto desde que abriste «Documentos», dice «Un documento tarda más de lo normal.» con «Actualizar»; el auto-refresco de esa pestaña también se detiene. Paso 4: tras tocar «Actualizar», el recibo pasa a «Descargar» y «Compartir». Paso 5: el recibo nuevo queda en «Generando…». Paso 6: el comando imprime «Documentos listos: 1 · fallidos: 0» y, al recargar, el recibo muestra «Descargar» aunque el worker siga detenido.
 
 ### QA-DCM-13 — Reintentar un PDF que no se pudo generar
 
@@ -424,3 +424,22 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 6. Revisa «Configuración» en busca de algo para editar los textos del recibo, el contrato o el estado de cuenta.
 
 **Resultado esperado:** Paso 2: el PDF trae el logo junto al nombre de la empresa. Paso 3: bajo el campo, «Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.». Paso 4: el PDF nuevo muestra solo el nombre de la empresa, sin imagen. Paso 5: el primero conserva el logo que tenía al emitirse. Paso 6: no hay nada para editar plantillas; los textos son fijos y son los mismos en todas las instalaciones.
+
+### QA-DCM-19 — Compartir un estado de cuenta
+
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                |
+| Cubre        | [DCM-RN-13](../../funciones/documentos.md#reglas) · [DCM-RN-18](../../funciones/documentos.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                          |
+| Dispositivo  | Ambos                                                                                                 |
+| Automatizado | parcial: `tests/unit/documents-domain.test.ts` (el texto de WhatsApp); el navegador no tiene prueba   |
+
+**Precondición:** un evento Confirmado de «Ana Ejemplo» (teléfono `5500000000`) con un estado de cuenta en «Descargar» (QA-DCM-10). Para la hoja de compartir real: requiere un celular real con WhatsApp.
+
+**Pasos:**
+
+1. Como Vendedor Prueba, abre «Documentos», sección «Estados de cuenta», y toca «Compartir» en el estado de cuenta.
+2. En un celular real, cierra la hoja de compartir sin enviar nada.
+
+**Resultado esperado:** Paso 1: el botón dice «Preparando…» un momento. Si el navegador permite compartir archivos, se abre la hoja de compartir con el PDF «Estado de cuenta E-….pdf» y el texto «Estado de cuenta E-… de» el nombre de la empresa, sin importe. Si no, se descarga el PDF y se abre WhatsApp con el chat del cliente (`52` y los diez dígitos) y ese texto. Paso 2: al cerrar la hoja no aparece error. Nada se envía por la integración de WhatsApp de la aplicación.

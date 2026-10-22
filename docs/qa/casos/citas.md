@@ -220,15 +220,15 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 ### QA-CIT-11 — Cerrar una cita solo desde su hora de inicio
 
-| Campo        | Valor                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | normal                                                                                                                                     |
-| Cubre        | [CIT-RN-12](../../funciones/citas.md#reglas) · [CIT-RN-13](../../funciones/citas.md#reglas) · [CIT-RN-10](../../funciones/citas.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                                                               |
-| Dispositivo  | Ambos                                                                                                                                      |
-| Automatizado | no                                                                                                                                         |
+| Campo        | Valor                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                      |
+| Cubre        | [CIT-RN-12](../../funciones/citas.md#reglas) · [CIT-RN-10](../../funciones/citas.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                |
+| Dispositivo  | Ambos                                                                                       |
+| Automatizado | no                                                                                          |
 
-**Precondición:** requiere esperar o datos preparados: dos citas del Vendedor Prueba que empiezan en 10 minutos. Espera a que empiece la primera.
+**Precondición:** requiere esperar o datos preparados: dos citas del Vendedor Prueba que empiezan en 10 minutos. Espera a que empiece la primera. Los avisos pendientes al cerrar la cita se prueban en [QA-MSG-06](mensajes-whatsapp.md) (CIT-RN-13).
 
 **Pasos:**
 

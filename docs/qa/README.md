@@ -22,8 +22,8 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Clientes](casos/clientes.md)                                       | Disponible (V1, V2)     | 15 (`QA-CLI`) |
 | [Eventos y cotizaciones](casos/eventos-y-cotizaciones.md)           | Disponible (V1, V2, V3) | 20 (`QA-EVT`) |
 | [Calendario y disponibilidad](casos/calendario-y-disponibilidad.md) | Disponible (V1, V2, V3) | 24 (`QA-CAL`) |
-| [Pagos y saldo](casos/pagos-y-saldo.md)                             | Disponible (V3)         | 21 (`QA-PAG`) |
-| [Documentos](casos/documentos.md)                                   | Disponible (V4)         | 18 (`QA-DCM`) |
+| [Pagos y saldo](casos/pagos-y-saldo.md)                             | Disponible (V3)         | 23 (`QA-PAG`) |
+| [Documentos](casos/documentos.md)                                   | Disponible (V4)         | 19 (`QA-DCM`) |
 | [Panel y reportes](casos/panel-y-reportes.md)                       | Disponible (V0)         | 6 (`QA-REP`)  |
 | [Operación](casos/operacion.md)                                     | Disponible (V0)         | 10 (`QA-OPE`) |
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)         | 2 (`QA-REC`)  |
