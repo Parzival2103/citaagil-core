@@ -28,13 +28,14 @@ Las acciones usan `message.manage` (Administrador y superiores), `template.manag
 
 ## Estados y cambios de estado
 
-Un aviso nace Pendiente y termina en uno de los estados finales. Los nombres que siguen son los que el plan de implementación prevé mostrar en pantalla; pueden cambiar.
+Un aviso nace Pendiente y termina en uno de los estados finales. Los nombres que siguen son los que el plan de implementación prevé mostrar en pantalla; pueden cambiar. En cada aviso, «Aceptado» aparece como «Aceptado por el proveedor».
 
 ```mermaid
 stateDiagram-v2
     [*] --> Pendiente : Se agenda o reprograma la cita
     Pendiente --> Enviando : El worker lo toma
-    Pendiente --> Cancelado : Cita reprogramada, cancelada o cerrada, o ya era tarde
+    Pendiente --> Cancelado : Cita reprogramada, cancelada o cerrada, ya era tarde, plantilla deshabilitada o mismo teléfono
+    Pendiente --> Fallo : Teléfono inválido
     Enviando --> Aceptado : El proveedor lo acepta
     Enviando --> Fallo : Error definitivo o intentos agotados
     Enviando --> Incierto : Sin respuesta tras agotar intentos
@@ -54,7 +55,8 @@ stateDiagram-v2
 | Pendiente           | Enviando               | El worker  | Llega la hora del aviso.                                                                      |
 | Enviando            | Aceptado               | El worker  | El proveedor acepta el mensaje.                                                               |
 | Aceptado            | Enviado / No entregado | El worker  | Consulta del estado al proveedor (MSG-RN-17).                                                 |
-| Enviando            | Falló                  | El worker  | Rechazo definitivo, teléfono inválido o intentos agotados (MSG-RN-18).                        |
+| Pendiente           | Falló                  | El worker  | Teléfono inválido, antes de intentar el envío (MSG-RN-11).                                    |
+| Enviando            | Falló                  | El worker  | Rechazo definitivo del proveedor o intentos agotados (MSG-RN-18).                             |
 | Enviando            | Incierto               | El worker  | Sin respuesta concluyente tras agotar intentos o 24 horas (MSG-RN-18).                        |
 | Falló, No entregado | Pendiente              | P, A       | «Reintentar» (MSG-RN-19).                                                                     |
 | Incierto            | Enviado / Pendiente    | P, A       | «Confirmar enviado» o «Reenviar como nuevo» (MSG-RN-20).                                      |
@@ -71,7 +73,7 @@ stateDiagram-v2
 - **MSG-RN-08** En construcción (V5). Lo que ya salió no se retira. Un aviso Enviando, Aceptado o Enviado cuya cita se reprogramó o canceló conserva su estado y muestra la marca «La cita cambió después del envío». Un aviso que se estaba enviando cuando la cita cambió termina Aceptado con esa marca. Fuente: spec §8.1, §3.7, CA-19.
 - **MSG-RN-09** En construcción (V5). Si se cambia el vendedor de la cita antes de que salga un aviso al personal, el aviso se envía al teléfono del vendedor nuevo, sin crear otro aviso: el teléfono se resuelve en el momento de enviar. Fuente: spec §8.1, CA-19; alcance de V5 (casos de uso).
 - **MSG-RN-10** En construcción (V5). El teléfono del personal sale de su ficha de usuario y el del cliente, de su ficha de cliente. Un usuario sin teléfono no recibe avisos: sus avisos fallan por teléfono inválido y al agendar se advierte «No recibirá avisos por WhatsApp». El Propietario podrá escribir el teléfono de cada usuario en Equipo. Fuente: alcance de V5 (decisión 12, pantalla Nueva cita); ver ACC-RN-15 y CIT-RN-18; H-32.
-- **MSG-RN-11** En construcción (V5). El número de destino se normaliza a `52` seguido de 10 dígitos: se quitan espacios, guiones, paréntesis y el signo `+`; un número de 10 dígitos recibe el `52` al inicio (por ejemplo, `5500000000` sale como `525500000000`); uno de 12 o 13 dígitos que ya empieza con `52` se deja igual; cualquier otro valor es inválido, el aviso queda Falló y no se reintenta. Fuente: alcance de V5 (decisión 4); spec §8.1.
+- **MSG-RN-11** En construcción (V5). El número de destino se normaliza a `52` seguido de 10 dígitos: se quitan espacios, guiones, paréntesis y el signo `+`; un número de 10 dígitos recibe el `52` al inicio (por ejemplo, `5500000000` sale como `525500000000`); uno de 12 o 13 dígitos que ya empieza con `52` se deja igual; cualquier otro valor es inválido, el aviso queda Falló y no se reintenta solo. Fuente: alcance de V5 (decisión 4); spec §8.1.
 - **MSG-RN-12** En construcción (V5). Si el vendedor y el cliente tienen el mismo teléfono para un mismo aviso, solo se envía el del vendedor y el del cliente queda Cancelado («Mismo teléfono que el vendedor»). Fuente: spec §8.1.
 - **MSG-RN-13** En construcción (V5). Hay cinco plantillas fijas: «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación». Solo el Propietario las edita, en Configuración → Plantillas de WhatsApp, y solo con el módulo encendido. Puede cambiar el texto, los destinatarios y si la plantilla está habilitada, y ve una vista previa con datos de ejemplo. Las variables disponibles son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`; una variable desconocida se rechaza al guardar. Fuente: spec §8.1, §4.3, D-06, D-21; alcance de V5 (decisión 13).
 - **MSG-RN-14** En construcción (V5). Las variables siempre producen texto: sin salón dicen «sin salón»; sin fecha de interés, «sin fecha»; el tipo dice «Visita» o «Llamada»; la fecha es larga con el día de la semana; la hora va como `HH:mm`. Fuente: alcance de V5 (decisión 13).

@@ -71,7 +71,7 @@ stateDiagram-v2
 - **PAG-RN-24** Si dos personas mueven dinero del mismo evento al mismo tiempo, el sistema las atiende una tras otra y cada una ve lo que dejó la anterior. Dos abonos que juntos alcanzan el anticipo confirman una sola vez; dos devoluciones que juntas pasan del disponible hacen que la segunda reciba «La devolución no puede pasar del disponible del abono ($…)»; si un apartado está por vencer justo cuando entra un abono, ocurre una cosa o la otra, nunca las dos. Fuente: spec §5.4, CA-16.
 - **PAG-RN-25** La pestaña Pagos lista los abonos del más antiguo al más reciente, con fecha, importe, método, quién lo registró, referencia, nota y, si fue anulado, la fecha y el motivo. Si no hay abonos dice «Todavía no hay abonos.». Cada abono muestra su recibo (DCM-RN-01). En la ficha del cliente, la sección Pagos lista sus abonos con enlace al evento y solo de los salones de quien mira (CLI-RN-10). Fuente: spec §7.2.
 - **PAG-RN-26** Cada abono genera su recibo con folio en la misma operación; la explicación del recibo está en [Documentos](documentos.md). Si el módulo de documentos está apagado, el recibo se emite igual pero no se muestra (CFG-RN-21). Fuente: spec §3.6, §8.2, CA-4.
-- **PAG-RN-27** Cada abono, anulación y devolución deja además, cuando corresponde, su asiento de comisión para el vendedor, aunque el módulo de comisiones esté apagado, para que la comisión pueda calcularse después sin rehacer nada. Las pantallas de comisiones son Planeado (V6); hoy solo se ve el aviso «Comisión sobre la base: el contratado bajó de lo ya comisionado…» en el evento. Ver H-04 y EVT-RN-21. Fuente: spec §5.6, D-19, CA-12.
+- **PAG-RN-27** Cada abono, anulación y devolución deja además, cuando corresponde, su asiento de comisión para el vendedor, aunque el módulo de comisiones esté apagado, para que la comisión pueda calcularse después sin rehacer nada. Las pantallas de comisiones son Planeado (V6); hoy solo se ve el aviso «Comisión sobre la base: el contratado bajó de lo ya comisionado…» en el evento. Ver [Comisiones](comisiones.md) y EVT-RN-21. Fuente: spec §5.6, D-19, CA-12.
 - **PAG-RN-28** Un evento de un salón fuera del alcance de la persona responde como no encontrado, y también sus abonos. El sistema por sí solo (el worker o la consola) no puede registrar ni anular abonos: solo personas. Quien repite un envío desde otro salón no recibe la respuesta guardada. Fuente: spec §4.1, §4.2, §4.4, D-20, CA-1, CA-23. Ver EVT-RN-05.
 - **PAG-RN-29** Cambiar el precio de un evento con dinero cobrado sigue sus reglas aparte, con motivo y por rol. Los abonos no se tocan: si el contratado baja por debajo de lo cobrado, la diferencia pasa a ser saldo a favor. Ver EVT-RN-13 y EVT-RN-14. Fuente: spec §4.3, D-26.
 
@@ -84,7 +84,7 @@ stateDiagram-v2
 - **Editar un abono**: no existe. Para corregir se anula y se registra otro.
 - **Pagos en línea**: fuera del alcance del producto (spec §2.3).
 - **Políticas sin pantalla**: el anticipo mínimo (30 %), la regla de anticipo por salón y los 7 días de liquidación son valores fijos hoy (H-06, H-15, H-28).
-- **Comisiones**: los asientos se escriben, pero sin pantalla (V6; H-04).
+- **Comisiones**: los asientos se escriben, pero sin pantalla (V6; ver [Comisiones](comisiones.md)).
 - **Recibo de una devolución**: no existe; solo hay recibo por abono.
 
 ## Dónde se ve

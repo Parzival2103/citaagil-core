@@ -1,6 +1,6 @@
 # Comisiones
 
-> Estado: Disponible (V3: asientos internos) · Planeado (V6: pantallas, ajustes y pagos) · Revisado: 2026-10-21 contra `4a47d56` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, CA-12
+> Estado: Disponible en parte (V3: asientos internos) · Planeado (V6: pantallas, ajustes y pagos) · Revisado: 2026-10-21 contra `4a47d56` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, CA-12
 
 ## Qué resuelve
 
@@ -43,7 +43,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 - **COM-RN-03** Disponible (V3). La base de un devengo se limita a lo contratado: es el menor entre el importe del abono y lo que todavía le queda por comisionar al contratado vigente. Lo que se cobra de más sobre lo contratado no genera comisión. El importe del asiento es la base por la tasa, redondeado por movimiento hacia arriba desde el medio centavo. Fuente: spec §5.6, §5.2 (I-07c), D-19, CA-12.
 - **COM-RN-04** Disponible (V3). El beneficiario del devengo es el vendedor del evento en el momento del abono. Si el evento cambia de vendedor, los asientos anteriores conservan a su beneficiario y los abonos siguientes comisionan para el vendedor nuevo con su tasa. Fuente: spec §5.6, §5.2 (I-07), CA-12.
 - **COM-RN-05** Disponible (V3). Anular un abono deja un asiento contrario exacto del devengo de ese abono, con el mismo beneficiario, la misma tasa y la misma base, aunque el evento ya tenga otro vendedor. La base que liberaba vuelve a estar disponible para los siguientes abonos. Fuente: spec §3.6, §5.6, CA-12.
-- **COM-RN-06** Disponible (V3). Devolver dinero de un abono deja un ajuste que resta comisión con la tasa y el beneficiario del devengo original. Las devoluciones de un abono liberan primero la base que ese abono había comisionado y al final el exceso que no tenía base; devolver ese exceso, cuando la base del abono ya está liberada, no deja ningún asiento. Fuente: spec §5.6, CA-12, CA-17.
+- **COM-RN-06** Disponible (V3). Devolver dinero de un abono deja un ajuste que resta comisión con la tasa y el beneficiario del devengo original. Las devoluciones de un abono liberan primero la base que ese abono había comisionado; lo que supere esa base (el exceso cobrado, que nunca comisionó) no deja ningún asiento. Fuente: spec §5.6, CA-12, CA-17.
 - **COM-RN-07** Disponible (V3). Anular una devolución deja el contrario exacto del ajuste que esa devolución había producido (mismo tipo, beneficiario y tasa). Si la devolución no había dejado ajuste, no deja nada. Fuente: spec §3.6, §5.6.
 - **COM-RN-08** Disponible (V3). Un asiento no se edita ni se borra; la base de datos lo rechaza. Cada hecho produce a lo más un asiento por tipo, y repetir la misma operación no duplica asientos. Una corrección es siempre un asiento nuevo. Fuente: spec §5.2 (I-03, I-07b).
 - **COM-RN-09** Disponible (V3). Si el precio del evento baja por debajo de lo ya comisionado, no se toca ningún asiento. El Propietario y el Administrador de ese salón ven en la cabecera del evento: «Comisión sobre la base: el contratado bajó de lo ya comisionado. Se ajusta con un asiento manual (comisiones, V6).». El Vendedor no ve el aviso. Si el contratado vuelve a subir, los abonos siguientes recuperan base disponible. Fuente: spec §5.6, §4.3, CA-12.
@@ -52,7 +52,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 - **COM-RN-12** Planeado (V6). El saldo por pagar de cada vendedor será la suma de todos sus asientos, de todos sus salones. Un saldo negativo, por ejemplo por anular un abono después de haber pagado, quedará visible y se compensará con asientos futuros o con un ajuste manual. Puede cambiar. Fuente: spec §5.6, §4.2, CA-12.
 - **COM-RN-13** Planeado (V6). Solo el Propietario podrá pagar comisiones, por el saldo del vendedor, y no podrá pagar más que ese saldo. Repetir el mismo pago con la misma clave devolverá la respuesta original sin duplicarlo, y un pago con saldo en cero se rechazará. Anular después un abono ya pagado no borrará el pago: dejará el saldo en negativo. Puede cambiar. Fuente: spec §4.2, §4.3, §5.6, CA-12.
 - **COM-RN-14** Planeado (V6). Cada persona podrá ver sus propias comisiones, y el Propietario y el Administrador las de los salones que administran. Hoy no existe pantalla de comisiones. Puede cambiar. Fuente: spec §4.3, §4.2.
-- **COM-RN-15** Planeado, sin entrega asignada en el plan maestro. El Propietario definirá el porcentaje de comisión por defecto de cada usuario. Hoy ninguna pantalla lo fija: todo usuario nace con 0 % y los eventos nuevos heredan 0 %. Ver H-34. Puede cambiar. Fuente: spec §4.3, §2.1 (fila Configuración y onboarding), D-19.
+- **COM-RN-15** Planeado (entrega por decidir; ver H-34). El Propietario definirá el porcentaje de comisión por defecto de cada usuario. Hoy ninguna pantalla lo fija: todo usuario nace con 0 % y los eventos nuevos heredan 0 %. Ver H-34. Puede cambiar. Fuente: spec §4.3, §2.1 (fila Configuración y onboarding), D-19.
 
 ## Límites actuales
 
