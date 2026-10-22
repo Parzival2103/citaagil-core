@@ -1,0 +1,48 @@
+# Lo que no hace
+
+Para que nadie prometa lo que el producto no incluye. Las exclusiones vienen del spec del producto; los límites de hoy, del [catálogo](../funciones/README.md).
+
+## No incluido
+
+- Sin facturación electrónica (CFDI).
+- Sin pagos en línea: el abono se registra cuando el cliente ya pagó fuera del sistema.
+- Sin aplicación nativa: funciona en el navegador del celular y de la computadora.
+- Sin contabilidad fiscal.
+- Sin firma electrónica avanzada.
+- Sin inteligencia artificial integrada.
+- Una sola empresa por instalación (otra empresa usa otra instalación del mismo programa).
+- Sin marketplace, sin panel central de muchas instalaciones y sin planes comerciales que cobren módulos: los módulos opcionales los enciende o apaga el Propietario en su propia instalación.
+
+## Para más adelante
+
+Una línea por entrega posterior del spec (no forman parte del lanzamiento actual):
+
+- Proveedores como entidad.
+- Inventario básico.
+- Importación desde Excel o CSV.
+- Sincronización unidireccional hacia Google Calendar.
+- Recordatorios de cobro y avisos de evento por WhatsApp al cliente.
+- Envío del PDF por la integración de WhatsApp (hoy se descarga o se adjunta a mano).
+- Gráficas.
+- Portales de clientes y de proveedores.
+- Crédito a favor transferible entre eventos.
+- Penalizaciones automáticas por cancelación (hoy el cargo se fija a mano).
+- Fidelidad HTML arbitraria en el PDF.
+- Cierre de caja con apertura, arqueo y bloqueo de periodos.
+- Cambio asistido de zona horaria con recálculo de ocupaciones.
+- Edición de la tasa de comisión por evento.
+
+## Hoy es básico
+
+Áreas ya Disponibles (o Disponibles en parte) con límites conocidos. Lee el detalle en el catálogo; aquí solo el enlace:
+
+- [Acceso y equipo — Límites actuales](../funciones/acceso-y-equipo.md#límites-actuales)
+- [Configuración — Límites actuales](../funciones/configuracion.md#límites-actuales)
+- [Clientes — Límites actuales](../funciones/clientes.md#límites-actuales)
+- [Eventos y cotizaciones — Límites actuales](../funciones/eventos-y-cotizaciones.md#límites-actuales)
+- [Calendario y disponibilidad — Límites actuales](../funciones/calendario-y-disponibilidad.md#límites-actuales)
+- [Pagos y saldo — Límites actuales](../funciones/pagos-y-saldo.md#límites-actuales)
+- [Documentos — Límites actuales](../funciones/documentos.md#límites-actuales)
+- [Comisiones — Límites actuales](../funciones/comisiones.md#límites-actuales)
+- [Panel y reportes — Límites actuales](../funciones/panel-y-reportes.md#límites-actuales)
+- [Operación — Límites actuales](../funciones/operacion.md#límites-actuales)
