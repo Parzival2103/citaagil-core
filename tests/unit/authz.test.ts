@@ -17,6 +17,15 @@ describe('authz', () => {
     expect(can(seller, 'venue.block')).toBe(false)
     expect(can(seller, 'customer.write')).toBe(true)
   })
+  it('citas: V las propias, A+ las de otros; solo P edita plantillas (V5)', () => {
+    expect(can(seller, 'appointment.write')).toBe(true)
+    expect(can(seller, 'appointment.manage')).toBe(false)
+    expect(can(admin, 'appointment.manage')).toBe(true)
+    expect(can(seller, 'message.manage')).toBe(false)
+    expect(can(admin, 'template.manage')).toBe(false)
+    expect(can(owner, 'template.manage')).toBe(true)
+    expect(can(systemCtx('worker:reminders'), 'appointment.write')).toBe(false)
+  })
   it('alcance define salones', () => {
     expect(inScope(owner, 'v9')).toBe(true)
     expect(inScope(admin, 'v1')).toBe(true)

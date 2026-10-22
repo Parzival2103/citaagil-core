@@ -11,6 +11,7 @@ Ubicación del proyecto nuevo: `/Users/ingbrandonmtz/Documents/citaagil-single/`
 | r1 | 2026-10-12 | Versión aprobada en brainstorming (secciones 1–12). |
 | r2 | 2026-10-12 | Revisión de consistencia: reprogramación por actualización en sitio; ocupaciones de eventos vs. bloqueos; política de concurrencia por bloqueo de fila; idempotencia completa; devoluciones asignadas a pagos; caja como vista de hechos fechados; comisiones por asientos con beneficiario/tasa de origen; representación monetaria; capa de casos de uso; PDF en dos fases; estados de mensajes; verificación pg-boss `fromPrisma` y ventana de idempotencia Lebytek; tiempo congelado; demo, recuperación de acceso, ventana de mantenimiento; versiones verificadas; nuevos CA-14…CA-24; matriz de hallazgos (§13). Decisiones de negocio abiertas marcadas B-xx. |
 | r4 | 2026-10-12 | Continuidad (`AGENTS.md`, `docs/decisions.md`, `docs/status.md`); D-24 módulos por instalación sin forks ni suscripciones; D-25 sistema visual temprano y personalización de marca; CA-25, CA-26, R-16; entrega V0.5 antes de pantallas de negocio; DoD de pantalla con revisión renderizada. |
+| r5 | 2026-10-22 | Cierre de V5 (citas y WhatsApp): precisiones aprobadas por el usuario volcadas en §8.1.1 (citas núcleo, `CANCELLED(TEMPLATE_DISABLED)`, `APPOINTMENT_CLOSED`, `MODULE_DISABLED`, reintento manual sin tolerancia, plantillas en sitio, simulado sin panel, acciones `appointment.write`/`appointment.manage`, scopes de idempotencia nuevos, regla del 429 de Lebytek y ventana de 24 h). No cambia D-xx ni CA-xx. |
 | r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
 | r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
 
@@ -166,7 +167,7 @@ saldoAFavor = max(cobrado − exigible, 0)
 
 ### 3.5 Citas `Appointment.status`
 
-`SCHEDULED → DONE | NO_SHOW | CANCELLED`. Reprogramar incrementa `scheduleVersion` y recalcula mensajes cancelables. No ocupa calendario de salón.
+`SCHEDULED → DONE | NO_SHOW | CANCELLED`. Reprogramar incrementa `scheduleVersion` y recalcula mensajes cancelables. No ocupa calendario de salón. Marcar `DONE`/`NO_SHOW` solo desde `startsAt` (§8.1.1).
 
 ### 3.6 Pago, anulación y devolución (caso de uso `registerPayment`, §6.4)
 
@@ -349,7 +350,7 @@ erDiagram
 
 ### 5.5 Idempotencia (P-07)
 
-`IdempotencyRecord(scope, key, requestHash, actorId, responseJson, createdAt)` con `UNIQUE(scope, key)`. `scope` = nombre del caso de uso (`payment.register`, `payment.reverse`, `refund.register`, `refund.void`, `expense.register`, `expense.void`, `commission.pay`, `document.issue`, `event.hold`, `event.reschedule`, `event.cancel`). La clave la genera el cliente al abrir el formulario (UUID) y el worker/CLI la deriva determinísticamente (`doc:<issuedDocumentId>`, `hold-expire:<eventId>:<holdExpiresAt>`).
+`IdempotencyRecord(scope, key, requestHash, actorId, responseJson, createdAt)` con `UNIQUE(scope, key)`. `scope` = nombre del caso de uso (`payment.register`, `payment.reverse`, `refund.register`, `refund.void`, `expense.register`, `expense.void`, `commission.pay`, `document.issue`, `event.hold`, `event.reschedule`, `event.cancel`; V5 añade `appointment.schedule`, `appointment.update`, `appointment.reschedule`, `appointment.cancel`, `appointment.changeSeller`, `appointment.close`, `message.retry`, `message.reconcile`). La clave la genera el cliente al abrir el formulario (UUID) y el worker/CLI la deriva determinísticamente (`doc:<issuedDocumentId>`, `hold-expire:<eventId>:<holdExpiresAt>`).
 
 Flujo dentro de la transacción, después del bloqueo de fila: `INSERT … ON CONFLICT (scope, key) DO NOTHING RETURNING id`. Si inserta: ejecutar efectos y guardar `responseJson` antes del commit (todo o nada). Si no inserta: leer el registro; si `requestHash` (SHA-256 del payload normalizado: claves ordenadas, importes como cadena de centavos, fechas ISO) difiere → `IDEMPOTENCY_MISMATCH` (409); si coincide → re-autorizar al actor actual contra el recurso y devolver `responseJson` sin repetir efectos. Como los efectos derivados (comisión, recibo, confirmación) están en la misma transacción que el registro, no pueden repetirse parcialmente. Reforzado por `I-07b` (asientos) y `UNIQUE(payment_id)` en `issued_documents WHERE kind='RECEIPT'`.
 
@@ -529,6 +530,21 @@ Comprobaciones **antes de enviar** (en el handler, fuera de transacción larga):
 Reprogramar/cancelar la cita: cancela solo los `PENDING` de la versión anterior; los que estén `SENDING`, `ACCEPTED` o `SENT` **no se retiran** (no hay API para ello) y se marcan `staleAt/staleReason` para la pantalla de Mensajes. Un mensaje `SENDING` cuya cita cambió durante la llamada externa termina como `ACCEPTED` + `stale`. Los nuevos avisos (`h1`, `m30`, `start`) se crean para la nueva versión; `appointment.created` no se repite; se envía `appointment.rescheduled` de inmediato si está habilitada (D-21).
 
 Reintentos y clasificación: `rejected` → `FAILED`, sin reintento; `throttled` → reintento con backoff (respeta `retryAfterSec` si llega); `transient` → reintento con backoff; `uncertain` → reintento con la **misma** `providerIdempotencyKey` mientras `now − primerIntento < 24 h`. Cola `reminders.send` con `retryLimit: 4` ⇒ **5 intentos totales**; `attempts` del mensaje cuenta intentos reales. Al agotar: `FAILED` si el último resultado fue `rejected`/`transient`, `UNCERTAIN` si fue `uncertain`; el trabajo pasa a `reminders.dlq` para inspección. Reintento manual (P/A): si `FAILED`, nueva clave; si `UNCERTAIN`, misma clave dentro de 24 h, o conciliación ("marcar enviado" con evidencia / "reenviar como nuevo" con nueva clave, ambos auditados).
+
+### 8.1.1 Precisiones de V5 (aprobadas 2026-10-22)
+
+Cierran puntos que §8.1 dejaba abiertos o contradictorios; el alcance y las razones están en `docs/superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md`.
+
+- **Las citas son núcleo; `notifications` solo apaga los avisos.** D-24 no lista las citas. Con `notifications` apagado: la pantalla Citas no cambia, no nacen mensajes, Mensajes y Plantillas de WhatsApp desaparecen de la navegación y sus acciones reciben `Forbidden`; los crons `reminders.*` siguen programados pero no hacen nada, y un `reminders.send` que despierta con el módulo apagado deja el mensaje en `CANCELLED(MODULE_DISABLED)`.
+- **Plantilla deshabilitada al enviar → `CANCELLED(TEMPLATE_DISABLED)`**, no `FAILED`: es decisión del propietario, no un error.
+- **`CANCELLED(APPOINTMENT_CLOSED)`.** Marcar la cita `DONE` o `NO_SHOW` cancela sus `PENDING` con ese motivo y marca los ya enviados o aceptados con `staleAt/staleReason = APPOINTMENT_CLOSED`.
+- **Reintento manual.** Un reintento de P/A no aplica `reminderLateToleranceMin`: lo decide una persona viendo el mensaje.
+- **Plantillas en sitio.** `MessageTemplate` se actualiza en su fila con auditoría (`before`/`after`); cada `OutboundMessage` guarda el `renderedBody` exacto enviado. Son cinco plantillas fijas por `key`; no se archivan. Los marcadores mal formados (`{{cliente nombre}}`, `{{cita.hora}`) se rechazan al guardar.
+- **Proveedor simulado sin panel.** `FakeWhatsAppMessage` guarda lo que «envía»; no hay panel de inspección aparte.
+- **Permisos.** `appointment.write` (P/A/V): agendar y gestionar citas propias o de su alcance. `appointment.manage` (P/A): agendar para otro vendedor, encimar con motivo y cambiar vendedor. `message.manage` (P/A): reintentar y conciliar. `template.manage` (solo P).
+- **Teléfono.** Se guarda a 10 dígitos y se envía como `52` + número.
+- **Lebytek y los 4xx.** El proveedor guarda en caché 24 h cada respuesta 4xx por `Idempotency-Key`, pero el `429` de `throttle:api` ocurre **antes** de esa caché. Regla: tras `throttled` se rota `providerIdempotencyKey` solo si la clave vigente nunca tuvo un intento `uncertain`; con un `uncertain` previo no se rota (podría duplicarse el mensaje) y, agotados los intentos, el mensaje termina `UNCERTAIN`, no `FAILED`. Esa marca persiste en `lastErrorKind = 'UNCERTAIN'` hasta que el proveedor acepta. Las escrituras del resultado se condicionan a `status = 'SENDING'`.
+- **Ventana de 24 h.** Pasadas 24 h del primer intento, un mensaje con marca incierta no se reenvía con la misma clave ni solo ni por reintento manual: queda `UNCERTAIN` para conciliar («confirmar enviado» con nota, o «reenviar como nuevo»).
 
 ### 8.2 Documentos en dos fases (P-10, P-11)
 

@@ -21,6 +21,8 @@ export type Action =
   | 'venue.block'
   | 'customer.write'
   | 'customer.archive'
+  | 'appointment.write'
+  | 'appointment.manage'
   | 'event.write'
   | 'event.hold'
   | 'event.manage'
@@ -62,6 +64,7 @@ const OWNER_ONLY: Action[] = [
 const ADMIN_PLUS: Action[] = [
   'venue.block',
   'customer.archive',
+  'appointment.manage',
   'event.manage',
   'event.price.free',
   'payment.reverse',
@@ -75,6 +78,7 @@ const ADMIN_PLUS: Action[] = [
 const SELLER_PLUS: Action[] = [
   'venue.read',
   'customer.write',
+  'appointment.write',
   'event.write',
   'event.hold',
   'event.price.catalog',

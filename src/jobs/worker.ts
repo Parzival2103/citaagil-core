@@ -7,6 +7,7 @@ import { runEventsComplete } from './handlers/events-complete'
 import { recordHeartbeat } from './handlers/heartbeat'
 import { runHoldsExpire } from './handlers/holds-expire'
 import { runMaintenanceCleanup } from './handlers/maintenance-cleanup'
+import { runRemindersReconcile, runRemindersSend, runRemindersStatus } from './handlers/reminders'
 
 export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   const boss = await getBoss()
@@ -33,6 +34,17 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   })
   await boss.work<{ documentId: string }>(QUEUES.documentsRender, async (jobs) => {
     await runDocumentsRender(jobs)
+  })
+  await boss.work<{ messageId: string; manual?: boolean }>(QUEUES.remindersSend, async (jobs) => {
+    await runRemindersSend(jobs)
+  })
+  await boss.work<{ messageId: string }>(QUEUES.remindersStatus, async (jobs) => {
+    await runRemindersStatus(jobs)
+  })
+  // 09:30 UTC: madrugada en México todo el año.
+  await boss.schedule(QUEUES.remindersReconcile, '30 9 * * *', {}, { missed: 'once' })
+  await boss.work(QUEUES.remindersReconcile, async () => {
+    await runRemindersReconcile()
   })
   await appearanceService
     .ensureLogoAsset(systemCtx('worker:startup'))

@@ -63,7 +63,8 @@ export function useSubmit<T>(
       }
     })
   }
-  return { onSubmit, pending, error }
+  const clearError = () => setError(null)
+  return { onSubmit, pending, error, clearError }
 }
 
 export function FormError({ message }: { message: string | null }) {
