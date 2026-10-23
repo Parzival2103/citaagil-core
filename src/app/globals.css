@@ -120,3 +120,19 @@
 #contenido[data-scroll-locked] {
   overflow: hidden;
 }
+
+/* Fuera de `@layer`: gana al `px-*` de los campos. Chevron propio en los `<select>` (gris de control,
+   visible en claro y oscuro) y color de acento del tema en casillas y radios. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237E8A96' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-inline-end: 2.25rem;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--primary-on-page);
+}

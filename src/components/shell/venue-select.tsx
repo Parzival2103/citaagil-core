@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { controlClass } from '@/components/ui/field'
 import { showsVenueSelect, venueHref } from './nav'
 
 export function VenueSelect({ venues }: { venues: { id: string; name: string }[] }) {
@@ -30,7 +31,7 @@ export function VenueSelect({ venues }: { venues: { id: string; name: string }[]
           onChange={(event) => {
             router.push(venueHref(pathname, search, event.target.value))
           }}
-          className="min-h-11 max-w-44 border border-border-control bg-card px-2 text-base"
+          className={`${controlClass} w-auto max-w-44`}
         >
           <option value="todos">Todos</option>
           {venues.map((item) => (

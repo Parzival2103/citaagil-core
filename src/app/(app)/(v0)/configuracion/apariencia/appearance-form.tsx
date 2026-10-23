@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { FormMessage } from '@/components/form-message'
+import { controlClass } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Result } from '@/lib/result'
@@ -135,7 +136,7 @@ function AppearanceFields({
             type="color"
             value={color}
             onChange={(event) => setColor(event.target.value)}
-            className="h-11 w-20 cursor-pointer rounded-lg border border-input bg-background p-1"
+            className="h-11 w-20 cursor-pointer rounded-[10px] border-[1.5px] border-border-control bg-card p-1"
           />
         </div>
 
@@ -183,7 +184,7 @@ function AppearanceFields({
             name="logo"
             type="file"
             accept="image/png,image/jpeg,image/webp"
-            className="min-h-11 w-full text-base file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:text-foreground"
+            className={`${controlClass} cursor-pointer py-0 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-muted file:px-3 file:text-foreground`}
           />
           <p className="text-sm text-muted-foreground">
             Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se
