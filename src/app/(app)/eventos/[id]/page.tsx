@@ -22,6 +22,8 @@ import { EventDetailView } from './event-detail-view'
 
 export const instant = false
 
+export const metadata = { title: 'Evento' }
+
 function formatInstant(at: Date, timeZone: string): string {
   const local = instantToLocal(at, timeZone)
   return `${formatLongDate(local.date)}, ${local.time}`

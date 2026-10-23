@@ -23,6 +23,8 @@ import { SinSalones, sinSalones } from './sin-salones'
 
 export const instant = false
 
+export const metadata = { title: 'Citas' }
+
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '')
 
 export default async function CitasPage({

@@ -12,6 +12,8 @@ import { SinSalones, sinSalones } from '../sin-salones'
 
 export const instant = false
 
+export const metadata = { title: 'Nueva cita' }
+
 export default async function NuevaCitaPage({
   searchParams,
 }: {

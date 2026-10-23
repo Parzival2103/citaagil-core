@@ -25,6 +25,8 @@ import { MessageLine } from './message-line'
 
 export const instant = false
 
+export const metadata = { title: 'Mensajes' }
+
 const TAB_LABEL: Record<MessageTab, string> = {
   pendientes: 'Pendientes',
   aceptados: 'Aceptados',

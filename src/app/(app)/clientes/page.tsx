@@ -14,6 +14,8 @@ import { CUSTOMER_COLUMNS, customerItems } from './customers-table'
 
 export const instant = false
 
+export const metadata = { title: 'Clientes' }
+
 export default async function ClientesPage({
   searchParams,
 }: {

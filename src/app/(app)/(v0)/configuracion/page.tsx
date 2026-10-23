@@ -6,6 +6,8 @@ import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
 
+export const metadata = { title: 'Configuración' }
+
 export default async function ConfiguracionHubPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'settings.manage')

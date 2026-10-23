@@ -25,10 +25,10 @@ describe('acceso del prototipo', () => {
     expect(showVenueSelect(1)).toBe(false)
     expect(showVenueSelect(2)).toBe(true)
   })
-  it('producción no sirve prototipos', () => {
+  it('solo dev sirve prototipos', () => {
     expect(prototypesAllowed('production')).toBe(false)
+    expect(prototypesAllowed('rehearsal')).toBe(false)
     expect(prototypesAllowed('dev')).toBe(true)
-    expect(prototypesAllowed('rehearsal')).toBe(true)
   })
   it('solo el propietario pasa ownerOnly', () => {
     const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }

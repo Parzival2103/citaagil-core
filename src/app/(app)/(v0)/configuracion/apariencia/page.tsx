@@ -9,6 +9,8 @@ import { AppearanceForm } from './appearance-form'
 
 export const instant = false
 
+export const metadata = { title: 'Apariencia' }
+
 async function logoDataUrl(logoPath: string | null): Promise<string | null> {
   if (!logoPath) return null
   const root = path.resolve(env.FILES_DIR)

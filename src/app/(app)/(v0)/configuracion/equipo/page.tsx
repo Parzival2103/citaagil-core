@@ -14,6 +14,8 @@ const ROLE_LABEL: Record<string, string> = {
   SELLER: 'Vendedor',
 }
 
+export const metadata = { title: 'Equipo' }
+
 export default async function TeamPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'user.manage')

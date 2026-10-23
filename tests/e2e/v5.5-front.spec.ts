@@ -472,3 +472,24 @@ test('mensajes: seis estados, resumen con destinatario, confirmación tras reint
     page.getByRole('listitem').filter({ hasText: 'Cita de Cliente Avisos' }),
   ).toHaveCount(0)
 })
+
+test('enlace de salto y títulos por página', async ({ page }) => {
+  await login(page)
+  await page.goto('/inicio')
+  await expect(page).toHaveTitle('Inicio · Cita Ágil')
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Saltar al contenido' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main#contenido')).toBeFocused()
+  for (const [path, title] of [
+    ['/calendario', 'Calendario · Cita Ágil'],
+    ['/clientes', 'Clientes · Cita Ágil'],
+    ['/citas', 'Citas · Cita Ágil'],
+    ['/mensajes', 'Mensajes · Cita Ágil'],
+    ['/configuracion', 'Configuración · Cita Ágil'],
+  ] as const) {
+    await page.goto(path)
+    await expect(page).toHaveTitle(title)
+  }
+})

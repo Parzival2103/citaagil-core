@@ -8,6 +8,8 @@ import { settingsQueries } from '@/modules/settings/queries'
 import { CompanyForm } from './company-form'
 import { DocumentSettingsForm } from './document-settings-form'
 
+export const metadata = { title: 'Empresa' }
+
 export default async function CompanyPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'settings.manage')

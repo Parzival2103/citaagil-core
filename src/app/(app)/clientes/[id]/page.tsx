@@ -28,6 +28,8 @@ import { NewReservationForm } from './new-reservation-form'
 
 export const instant = false
 
+export const metadata = { title: 'Cliente' }
+
 export default async function ClienteFichaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireCtx()

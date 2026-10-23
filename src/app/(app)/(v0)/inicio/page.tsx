@@ -26,6 +26,8 @@ import {
 
 export const instant = false
 
+export const metadata = { title: 'Inicio' }
+
 export default async function InicioPage({
   searchParams,
 }: {

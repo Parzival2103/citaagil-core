@@ -8,6 +8,8 @@ import { venuesQueries } from '@/modules/venues/queries'
 import { ArchiveVenueButton } from './archive-venue-button'
 import { NewVenue } from './venue-form'
 
+export const metadata = { title: 'Salones' }
+
 export default async function VenuesPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'venue.manage')

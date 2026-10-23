@@ -38,6 +38,8 @@ import { RemoveBlockButton } from './remove-block-button'
 
 export const instant = false
 
+export const metadata = { title: 'Calendario' }
+
 const PATH = '/calendario'
 const LEGEND = CALENDAR_ORDER.map((kind) => ({
   label: CALENDAR_PAINT[kind].label,

@@ -16,7 +16,7 @@ import './globals.css'
 export const instant = false
 
 export const metadata: Metadata = {
-  title: 'Cita Ágil',
+  title: { default: 'Cita Ágil', template: '%s · Cita Ágil' },
   description: 'Reservas, clientes y pagos de tu salón en un solo lugar',
 }
 

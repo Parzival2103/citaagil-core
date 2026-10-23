@@ -27,6 +27,12 @@ export function AppShell({
   const mark = initials(companyName)
   return (
     <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2"
+      >
+        Saltar al contenido
+      </a>
       <nav
         aria-label="Principal"
         className="hidden shrink-0 flex-col border-r border-border bg-background p-3 md:flex md:w-56"

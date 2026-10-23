@@ -8,6 +8,8 @@ import type { TemplateKey } from '@/modules/notifications/domain/templates'
 import { notificationsQueries } from '@/modules/notifications/queries'
 import { TemplateForm } from './template-form'
 
+export const metadata = { title: 'Plantillas de WhatsApp' }
+
 export default async function WhatsAppTemplatesPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'template.manage')
