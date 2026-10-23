@@ -276,3 +276,45 @@ test.describe('detalle en escritorio', () => {
     expect(railBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width - 1)
   })
 })
+
+test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con confirmación', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/clientes')
+  await expect(page.getByRole('search', { name: 'Buscar clientes' })).toBeVisible()
+  await expect(page.getByLabel('Buscar por nombre o teléfono')).toBeVisible()
+  await page
+    .getByRole('group', { name: 'Acciones' })
+    .getByRole('link', { name: 'Nuevo cliente' })
+    .click()
+  await expect(page).toHaveURL(/#nuevo-cliente$/)
+  await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
+  await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
+  await page.getByRole('button', { name: 'Crear cliente' }).click()
+  await expect(page.getByText('Cliente creado.')).toBeVisible()
+  await page.goto('/clientes?q=6645550703')
+  await page.getByRole('link', { name: /Cliente Archivo/ }).click()
+  await page.getByRole('button', { name: 'Archivar' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm).toContainText('Cliente Archivo')
+  await confirm.getByRole('button', { name: 'No, conservar' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Cliente Archivo' })).toBeVisible()
+  await page.getByRole('button', { name: 'Archivar' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, archivar' }).click()
+  await expect(page).toHaveURL(/\/clientes$/)
+  await page.goto('/clientes?q=6645550703')
+  await expect(page.getByText('Sin clientes que coincidan.')).toBeVisible()
+})
+
+test.describe('clientes en escritorio', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('la lista es tabla solo en lg', async ({ page }) => {
+    await login(page)
+    await page.goto('/clientes')
+    await expect(page.getByRole('table', { name: 'Clientes' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Teléfono' })).toBeVisible()
+  })
+})
