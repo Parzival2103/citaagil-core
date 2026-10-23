@@ -4,6 +4,8 @@ import sharp from 'sharp'
 import { withPgClient } from '../helpers/db'
 import { addFreeLine, createDraftAndOpen, eventStatus, login, test } from './helpers'
 
+const REJECT_REASON = 'El monto no coincide con el comprobante'
+
 const proofImage = () =>
   sharp({ create: { width: 40, height: 30, channels: 3, background: '#2255aa' } }).png().toBuffer()
 
@@ -27,13 +29,49 @@ async function attachProof(page: Page) {
   await expect(page.getByText('Comprobante listo: transferencia.png')).toBeVisible()
 }
 
-async function registerTransfer(page: Page, amount: string) {
+/** Abonos del cliente en la base (por teléfono, único por prueba). */
+async function paymentCount(phone: string): Promise<number> {
+  return withPgClient(async (c) => {
+    const r = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM payments p JOIN events e ON e.id = p.event_id
+         JOIN customers cu ON cu.id = e.customer_id WHERE cu.phone = $1`,
+      [phone],
+    )
+    return r.rows[0]?.n ?? 0
+  })
+}
+
+/** Recibos del abono, del más viejo al más nuevo: [{ reviewStatus, snapshot }]. */
+async function receiptsOf(phone: string) {
+  return withPgClient(async (c) => {
+    const r = await c.query<{ review_status: string; snapshot: unknown }>(
+      `SELECT d.data_snapshot->'receipt'->>'reviewStatus' AS review_status, d.data_snapshot AS snapshot
+         FROM issued_documents d JOIN payments p ON p.id = d.payment_id
+         JOIN events e ON e.id = p.event_id JOIN customers cu ON cu.id = e.customer_id
+        WHERE cu.phone = $1 AND d.kind = 'RECEIPT'
+        ORDER BY d.issued_at ASC, d.id ASC`,
+      [phone],
+    )
+    return r.rows.map((row) => ({ reviewStatus: row.review_status, snapshot: row.snapshot }))
+  })
+}
+
+/** El envío sin comprobante lo frena el propio formulario: no hay abono, y el campo lo dice. */
+async function expectBlockedWithoutProof(page: Page, phone: string) {
+  const proof = page.getByLabel('Comprobante (imagen o PDF)')
+  await page.getByRole('button', { name: 'Registrar abono' }).click()
+  await expect
+    .poll(() => proof.evaluate((el: HTMLInputElement) => el.validationMessage))
+    .toBe('Adjunta el comprobante del abono')
+  expect(await proof.evaluate((el: HTMLInputElement) => el.checkValidity())).toBe(false)
+  expect(await paymentCount(phone)).toBe(0)
+}
+
+async function registerTransfer(page: Page, amount: string, phone: string) {
   await page.getByLabel('Importe').fill(amount)
   await page.getByLabel('Método').selectOption('TRANSFER')
   await expect(page.getByText('Este abono quedará «En revisión»')).toBeVisible()
-  // Sin comprobante el formulario no se envía: no se crea ningún abono.
-  await page.getByRole('button', { name: 'Registrar abono' }).click()
-  await expect(page.getByText('Todavía no hay abonos.')).toBeVisible()
+  await expectBlockedWithoutProof(page, phone)
   await attachProof(page)
   await page.getByRole('button', { name: 'Registrar abono' }).click()
   await expect(page.getByText('En revisión · todavía no cuenta como cobrado')).toBeVisible()
@@ -44,7 +82,7 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
 }) => {
   await heldEventOnPayments(page, { name: 'Cliente Revisión', phone: '6645550851', date: '2027-03-20' })
   const eventUrl = page.url()
-  await registerTransfer(page, '4500.00')
+  await registerTransfer(page, '4500.00', '6645550851')
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
   await expect(page.getByText(/En revisión: \$4,500\.00/)).toBeVisible()
   const proofLink = page.getByRole('link', { name: 'Ver comprobante' })
@@ -65,11 +103,12 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
   await expect(page.getByRole('heading', { name: 'Cobros' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cliente Revisión' })).toBeVisible()
   await expect(page.getByRole('img', { name: /Comprobante del abono de Cliente Revisión/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Aceptar' }).click()
+  await page.getByRole('button', { name: 'Aceptar', exact: true }).click()
   // El efecto se lee en el panel de confirmación, antes de aceptar.
   await expect(page.getByText('Con este abono el apartado se confirma')).toBeVisible()
   await page.getByRole('button', { name: 'Confirmar aceptación' }).click()
-  await expect(page.getByText('No hay abonos por revisar.')).toBeVisible()
+  // La cola es global y otras pruebas dejan abonos: se mira solo la tarjeta de este cliente.
+  await expect(page.getByRole('heading', { name: 'Cliente Revisión' })).toHaveCount(0)
 
   await page.goto(eventUrl)
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
@@ -88,6 +127,9 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
     return r.rows
   })
   expect(rows).toEqual([{ status: 'POSTED', accruals: 1, receipts: 2 }])
+  // D-27: el recibo original salió «Pendiente» y al aceptar se emitió otro «Aceptado».
+  const receipts = await receiptsOf('6645550851')
+  expect(receipts.map((r) => r.reviewStatus)).toEqual(['PENDING', 'ACCEPTED'])
 })
 
 test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apartado sigue', async ({
@@ -95,20 +137,21 @@ test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apar
 }) => {
   await heldEventOnPayments(page, { name: 'Cliente Rechazo', phone: '6645550852', date: '2027-03-21' })
   const eventUrl = page.url()
-  await registerTransfer(page, '1000.00')
+  await registerTransfer(page, '1000.00', '6645550852')
 
   await page.goto('/cobros')
   await expect(page.getByRole('heading', { name: 'Cliente Rechazo' })).toBeVisible()
-  await page.getByRole('button', { name: 'Rechazar' }).click()
-  await page.getByLabel('Motivo del rechazo').fill('El monto no coincide con el comprobante')
+  await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
+  await page.getByLabel('Motivo del rechazo').fill(REJECT_REASON)
   await page.getByRole('button', { name: 'Confirmar rechazo' }).click()
-  await expect(page.getByText('No hay abonos por revisar.')).toBeVisible()
+  // La cola es global y otras pruebas dejan abonos: se mira solo la tarjeta de este cliente.
+  await expect(page.getByRole('heading', { name: 'Cliente Rechazo' })).toHaveCount(0)
 
   await page.goto(eventUrl)
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await expect(
-    page.getByText(/Rechazado el .* · Motivo: El monto no coincide con el comprobante/),
+    page.getByText(new RegExp(`Rechazado el .* · Motivo: ${REJECT_REASON}`)),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: /Anular abono de/ })).toHaveCount(0)
 
@@ -122,6 +165,10 @@ test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apar
     return r.rows
   })
   expect(rows).toEqual([{ status: 'REJECTED', accruals: 0 }])
+  // El recibo de la revisión sale «Rechazado» y el motivo (interno) no se imprime en ningún recibo.
+  const receipts = await receiptsOf('6645550852')
+  expect(receipts.map((r) => r.reviewStatus)).toEqual(['PENDING', 'REJECTED'])
+  for (const r of receipts) expect(JSON.stringify(r.snapshot)).not.toContain(REJECT_REASON)
 })
 
 test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', async ({ page }) => {
@@ -145,10 +192,11 @@ test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', a
   const input = page.getByLabel('Comprobante (imagen o PDF)')
   await input.setInputFiles(file)
   await expect(page.getByText('Falla simulada. No se guardó nada.')).toBeVisible()
-  await page.getByRole('button', { name: 'Registrar abono' }).click()
-  await expect(page.getByText('Todavía no hay abonos.')).toBeVisible()
+  // Tras el fallo el control queda vacío (si no, el navegador no dispararía `change` con el mismo archivo).
+  await expect(input).toHaveValue('')
+  await expectBlockedWithoutProof(page, '6645550853')
 
-  // Mismo archivo, mismo control: el campo se vació y vuelve a disparar la subida.
+  // Mismo archivo, mismo control: vuelve a disparar la subida.
   await input.setInputFiles(file)
   await expect(page.getByText('Comprobante listo: transferencia.png')).toBeVisible()
   await expect(page.getByText('Falla simulada. No se guardó nada.')).toHaveCount(0)
@@ -157,11 +205,11 @@ test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', a
   await expect(page.getByText('En revisión · todavía no cuenta como cobrado')).toBeVisible()
 })
 
-test('V6a: las rutas del comprobante exigen sesión y no filtran nada de otros', async ({ page }) => {
+test('V6a: las rutas del comprobante exigen sesión y no filtran nada de otros', async ({ page, baseURL }) => {
   await login(page)
   // Sin sesión: 401 en la subida y en la descarga.
   const anon = await playwrightRequest.newContext({
-    baseURL: 'http://127.0.0.1:3100',
+    baseURL: baseURL!,
     storageState: { cookies: [], origins: [] },
   })
   try {
@@ -183,5 +231,5 @@ test('V6a: las rutas del comprobante exigen sesión y no filtran nada de otros',
   expect(Object.keys(body).sort()).toEqual(['error', 'message'])
   expect(missing.headers()['content-disposition']).toBeUndefined()
   const malformed = await page.request.get('/api/payment-proofs/no-es-un-id')
-  expect([400, 404]).toContain(malformed.status())
+  expect(malformed.status()).toBe(404)
 })
