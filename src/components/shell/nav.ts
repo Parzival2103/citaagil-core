@@ -6,14 +6,17 @@ const NAV: readonly NavItem[] = [
   { id: 'inicio', href: '/inicio', label: 'Inicio', enabled: true },
   { id: 'calendario', href: '/calendario', label: 'Calendario', enabled: true },
   { id: 'clientes', href: '/clientes', label: 'Clientes', enabled: true },
-  // V6 lo enciende y agrega /cobros. Mientras esté apagado se pinta deshabilitado, como hoy
-  // (no es enlace, aria-disabled, «(pronto)» / «(próximamente)»). Decisión del usuario n.º 1.
+  // V6a lo enciende para quien revisa abonos (`payment.review`); V6b, para todos. Mientras esté
+  // apagado se pinta deshabilitado: no es enlace, aria-disabled, «(pronto)» / «(próximamente)».
   { id: 'cobros', href: '/cobros', label: 'Cobros', enabled: false },
   { id: 'mas', href: null, label: 'Más', enabled: true },
 ]
 
-export function navItems(): NavItem[] {
-  return NAV.map((item) => ({ ...item }))
+export function navItems(opts: { cobros: boolean } = { cobros: false }): NavItem[] {
+  return NAV.map((item) => ({
+    ...item,
+    enabled: item.id === 'cobros' ? opts.cobros : item.enabled,
+  }))
 }
 
 export function activeNav(pathname: string): NavId {
@@ -26,7 +29,7 @@ export function activeNav(pathname: string): NavId {
 }
 
 /** Rutas exactas cuya pantalla filtra por `?salon=` (M-6). */
-export const VENUE_FILTER_PATHS: readonly string[] = ['/inicio', '/calendario', '/citas']
+export const VENUE_FILTER_PATHS: readonly string[] = ['/inicio', '/calendario', '/citas', '/cobros']
 
 export function showsVenueSelect(pathname: string): boolean {
   return VENUE_FILTER_PATHS.includes(pathname)

@@ -1,6 +1,6 @@
 # Comisiones
 
-> Estado: Disponible en parte (V3: asientos internos) · Planeado (V6: pantallas, ajustes y pagos) · Revisado: 2026-10-21 contra `4a47d56` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, CA-12
+> Estado: Disponible en parte (V3: asientos internos; V6a: el asiento de transferencias y depósitos al aceptarlos) · Planeado (V6: pantallas, ajustes y pagos) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, D-27, CA-12, alcance de V6a
 
 ## Qué resuelve
 
@@ -38,7 +38,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 
 ## Reglas
 
-- **COM-RN-01** Disponible (V3). Al registrar un abono, el sistema escribe siempre un asiento de devengo para el vendedor del evento, aunque el módulo Comisiones esté apagado, aunque la tasa sea 0 o aunque no quede base por comisionar (en ese caso el asiento sale en cero). Se escribe en la misma operación que el abono: o quedan los dos o ninguno. Fuente: spec §3.6, §5.6, D-19; alcance de V3 (decisión 1). Ver PAG-RN-27 y H-35.
+- **COM-RN-01** Disponible (V3; V6a para transferencias y depósitos). Al registrar un abono en efectivo, el sistema escribe siempre un asiento de devengo para el vendedor del evento, aunque el módulo Comisiones esté apagado, aunque la tasa sea 0 o aunque no quede base por comisionar (en ese caso el asiento sale en cero). Con una transferencia o un depósito el asiento se escribe cuando el abono se acepta (PAG-RN-33), no al registrarlo, y un abono rechazado nunca genera asiento. Se escribe en la misma operación que el cambio de estado del abono: o quedan los dos o ninguno. Fuente: spec §3.6, §5.6, D-19, D-27; alcance de V3 (decisión 1) y de V6a (decisión 6). Ver PAG-RN-27 y H-35.
 - **COM-RN-02** Disponible (V3). La tasa de comisión se congela en el evento cuando se le asigna vendedor: al crear el borrador, con la tasa por defecto de quien lo crea, y al cambiar de vendedor, con la del vendedor nuevo. No hay pantalla ni acción para editarla a mano. Cambiar después el porcentaje por defecto de un usuario no altera sus eventos ya creados. Fuente: spec §5.2 (I-07), §4.3, D-19, CA-12. Ver EVT-RN-04 y EVT-RN-21.
 - **COM-RN-03** Disponible (V3). La base de un devengo se limita a lo contratado: es el menor entre el importe del abono y lo que todavía le queda por comisionar al contratado vigente. Lo que se cobra de más sobre lo contratado no genera comisión. El importe del asiento es la base por la tasa, redondeado por movimiento hacia arriba desde el medio centavo. Fuente: spec §5.6, §5.2 (I-07c), D-19, CA-12.
 - **COM-RN-04** Disponible (V3). El beneficiario del devengo es el vendedor del evento en el momento del abono. Si el evento cambia de vendedor, los asientos anteriores conservan a su beneficiario y los abonos siguientes comisionan para el vendedor nuevo con su tasa. Fuente: spec §5.6, §5.2 (I-07), CA-12.
@@ -53,6 +53,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 - **COM-RN-13** Planeado (V6). Solo el Propietario podrá pagar comisiones, por el saldo del vendedor, y no podrá pagar más que ese saldo. Repetir el mismo pago con la misma clave devolverá la respuesta original sin duplicarlo, y un pago con saldo en cero se rechazará. Anular después un abono ya pagado no borrará el pago: dejará el saldo en negativo. Puede cambiar. Fuente: spec §4.2, §4.3, §5.6, CA-12.
 - **COM-RN-14** Planeado (V6). Cada persona podrá ver sus propias comisiones, y el Propietario y el Administrador las de los salones que administran. Hoy no existe pantalla de comisiones. Puede cambiar. Fuente: spec §4.3, §4.2.
 - **COM-RN-15** Planeado (entrega por decidir; ver H-34). El Propietario definirá el porcentaje de comisión por defecto de cada usuario. Hoy ninguna pantalla lo fija: todo usuario nace con 0 % y los eventos nuevos heredan 0 %. Ver H-34. Puede cambiar. Fuente: spec §4.3, §2.1 (fila Configuración y onboarding), D-19.
+- **COM-RN-16** Disponible (V6a). Como el devengo de un abono con comprobante se escribe al aceptarlo, el orden de los asientos y la base por comisionar siguen el orden de aceptación, no el de registro: si dos abonos juntos pasan de lo contratado, el que se acepta primero se lleva la base y el otro recibe la que quede. Fuente: spec §5.6 (comisión por movimiento); alcance de V6a (decisión 6).
 
 ## Límites actuales
 
@@ -75,6 +76,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 - Páginas relacionadas: [Pagos y saldo](pagos-y-saldo.md), [Eventos y cotizaciones](eventos-y-cotizaciones.md), [Configuración](configuracion.md).
 - Pruebas por regla:
   - COM-RN-01, COM-RN-03, COM-RN-04 y COM-RN-05: `tests/db/ca12-commissions.test.ts`, `tests/unit/commission-entries.test.ts`, `tests/db/register-payment.test.ts`, `tests/db/hold-and-pay.test.ts`, `tests/db/reverse-payment.test.ts`.
+  - COM-RN-01 (transferencias y depósitos) y COM-RN-16: `tests/db/accept-payment.test.ts`, `tests/db/register-payment-review.test.ts`.
   - COM-RN-02: `tests/db/ca12-commissions.test.ts`, `tests/db/events-service.test.ts`.
   - COM-RN-06: `tests/db/ca12-commissions.test.ts`, `tests/unit/commission-entries.test.ts`, `tests/db/register-refund.test.ts`.
   - COM-RN-07: `tests/db/void-refund.test.ts`, `tests/unit/commission-entries.test.ts`.

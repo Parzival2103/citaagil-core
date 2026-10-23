@@ -1,6 +1,8 @@
+import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import type { Cents } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { accrualFor } from '@/modules/commissions/domain/entries'
 import { commissionsService } from '@/modules/commissions/service'
@@ -12,16 +14,100 @@ import {
   minDeposit,
 } from '@/modules/payments/domain/balance'
 import { assertCanRegisterPayment, resolveEffectiveDate } from '@/modules/payments/domain/movements'
+import { initialStatus, reviewStatusOf } from '@/modules/payments/domain/review'
 import type { PaymentDraft } from '@/modules/payments/schemas'
 import { paymentsService } from '@/modules/payments/service'
 import { autoIssueContractInTx, issueReceiptInTx } from './issue-document'
 
-export type PostedPayment = { paymentId: string; confirmed: boolean }
+/** El abono en efectivo conserva la forma de siempre; el pendiente agrega `pendingReview`. */
+export type PostedPayment = { paymentId: string; confirmed: boolean; pendingReview?: true }
+
+/** Lo que leen el registro y la aceptación del evento, con el candado ya tomado. */
+export const EVENT_FOR_PAYMENT = {
+  status: true,
+  holdExpiresAt: true,
+  cancellationChargeAmount: true,
+  sellerId: true,
+  commissionRateBps: true,
+  timeZone: true,
+  venue: { select: { depositRuleType: true, depositRuleValue: true } },
+  lines: { where: { removedAt: null }, select: { amount: true } },
+} as const
+
+export type PaymentEvent = {
+  status: EventStatus
+  holdExpiresAt: Date | null
+  sellerId: string
+  commissionRateBps: number
+  venue: { depositRuleType: 'PERCENT' | 'FIXED' | null; depositRuleValue: bigint | null }
+}
+
+/**
+ * Lo que cambia cuando un abono pasa a contar como cobrado (§3.6): confirmación condicional por
+ * anticipo y asiento ACCRUAL. La usan el efectivo al registrarse y `acceptPayment` al aceptar, para
+ * que ambos sigan exactamente la misma regla. El llamador ya tiene el candado y ya cambió el estado
+ * del abono; `collectedBefore` es el cobrado sin este abono.
+ */
+export async function settlePaymentInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: {
+    eventId: string
+    paymentId: string
+    amount: Cents
+    collectedBefore: Cents
+    contractedNow: Cents
+    event: PaymentEvent
+    /** `false` si el apartado ya no se considera vigente para confirmar por anticipo. */
+    confirmable: boolean
+  },
+): Promise<boolean> {
+  let confirmed = false
+  if (p.confirmable && p.event.status === 'HOLD') {
+    const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
+    const min = minDeposit(depositRuleFor(p.event.venue, settings), p.contractedNow)
+    if (min !== null && p.collectedBefore + p.amount >= min) {
+      const moved = await tx.event.updateMany({
+        where: { id: p.eventId, status: 'HOLD' },
+        data: { status: 'CONFIRMED', holdExpiresAt: null },
+      })
+      if (moved.count !== 1) throw stateChanged()
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'event.confirm',
+        entity: 'Event',
+        entityId: p.eventId,
+        before: { status: 'HOLD', holdExpiresAt: p.event.holdExpiresAt },
+        after: { status: 'CONFIRMED', paymentId: p.paymentId, minDeposit: min },
+      })
+      confirmed = true
+    }
+  }
+  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento; siempre, aunque el
+  // módulo de comisiones esté apagado (decisión 1 de V3).
+  const accrual = accrualFor({
+    paymentAmount: p.amount,
+    contracted: p.contractedNow,
+    consumedBase: await commissionsService.consumedBase(tx, p.eventId),
+    rateBps: p.event.commissionRateBps,
+    beneficiaryUserId: p.event.sellerId,
+  })
+  await commissionsService.insert(tx, {
+    ...accrual,
+    eventId: p.eventId,
+    sourceType: 'PAYMENT',
+    sourceId: p.paymentId,
+  })
+  return confirmed
+}
 
 /**
  * Regla común de abono (§5.4 `registerPayment`). El llamador ya tiene el candado del evento y lee
  * aquí el estado vigente (en "Apartar y abonar" el evento acaba de pasar a HOLD en esta misma `tx`).
- * Pago → saldo → confirmación condicional por anticipo → ACCRUAL → auditoría, todo o nada.
+ * Efectivo: abono POSTED → saldo → confirmación condicional por anticipo → ACCRUAL → recibo →
+ * auditoría. Transferencia y «depósito u otro» (D-27): abono PENDING_REVIEW con su comprobante y
+ * recibo «Pendiente»; no cobra, no confirma y no genera comisión hasta que se acepte. Todo o nada.
  */
 export async function postPaymentInTx(
   tx: Tx,
@@ -31,20 +117,8 @@ export async function postPaymentInTx(
 ): Promise<PostedPayment> {
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   authorize(ctx, 'payment.register')
-  const role = ctx.actor.role
-  const event = await tx.event.findUniqueOrThrow({
-    where: { id: eventId },
-    select: {
-      status: true,
-      holdExpiresAt: true,
-      cancellationChargeAmount: true,
-      sellerId: true,
-      commissionRateBps: true,
-      timeZone: true,
-      venue: { select: { depositRuleType: true, depositRuleValue: true } },
-      lines: { where: { removedAt: null }, select: { amount: true } },
-    },
-  })
+  const actor = ctx.actor
+  const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: EVENT_FOR_PAYMENT })
   const now = new Date()
   const contractedNow = contracted(event.lines)
   const collectedBefore = await paymentsService.collectedFor(tx, eventId)
@@ -57,60 +131,52 @@ export async function postPaymentInTx(
   const holdExpired =
     event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now
   assertCanRegisterPayment({
-    role,
+    role: actor.role,
     status: event.status,
     holdExpired,
     amount: draft.amount,
     pending: before.pending,
   })
-  const paidAt = resolveEffectiveDate({ role, date: draft.paidOn, timeZone: event.timeZone, now })
+  const paidAt = resolveEffectiveDate({
+    role: actor.role,
+    date: draft.paidOn,
+    timeZone: event.timeZone,
+    now,
+  })
+  const status = initialStatus(draft.method)
   const payment = await paymentsService.insert(tx, {
     eventId,
     draft,
     paidAt,
-    registeredById: ctx.actor.id,
+    registeredById: actor.id,
+    status,
   })
-
-  let confirmed = false
-  if (event.status === 'HOLD') {
-    const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
-    const min = minDeposit(depositRuleFor(event.venue, settings), contractedNow)
-    if (min !== null && collectedBefore + draft.amount >= min) {
-      const moved = await tx.event.updateMany({
-        where: { id: eventId, status: 'HOLD' },
-        data: { status: 'CONFIRMED', holdExpiresAt: null },
-      })
-      if (moved.count !== 1) throw stateChanged()
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'event.confirm',
-        entity: 'Event',
-        entityId: eventId,
-        before: { status: 'HOLD', holdExpiresAt: event.holdExpiresAt },
-        after: { status: 'CONFIRMED', paymentId: payment.id, minDeposit: min },
-      })
-      confirmed = true
-    }
+  if (draft.proofId) {
+    await paymentsService.attachProof(tx, {
+      proofId: draft.proofId,
+      paymentId: payment.id,
+      uploadedById: actor.id,
+    })
   }
 
-  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento; siempre, aunque el
-  // módulo de comisiones esté apagado (decisión 1 de V3).
-  const accrual = accrualFor({
-    paymentAmount: draft.amount,
-    contracted: contractedNow,
-    consumedBase: await commissionsService.consumedBase(tx, eventId),
-    rateBps: event.commissionRateBps,
-    beneficiaryUserId: event.sellerId,
-  })
-  await commissionsService.insert(tx, {
-    ...accrual,
+  let confirmed = false
+  if (status === 'POSTED') {
+    confirmed = await settlePaymentInTx(tx, ctx, {
+      eventId,
+      paymentId: payment.id,
+      amount: draft.amount,
+      collectedBefore,
+      contractedNow,
+      event,
+      confirmable: true,
+    })
+  }
+  // §5.4 y decisión 5 de V4: recibo PENDING (render) + trabajo, en esta misma transacción.
+  await issueReceiptInTx(tx, ctx, {
     eventId,
-    sourceType: 'PAYMENT',
-    sourceId: payment.id,
+    paymentId: payment.id,
+    reviewStatus: reviewStatusOf(status),
   })
-  // §5.4 y decisión 5 de V4: recibo PENDING + trabajo de render, en esta misma transacción.
-  await issueReceiptInTx(tx, ctx, { eventId, paymentId: payment.id })
   // §3.2 / O-02: el evento acaba de quedar confirmado por anticipo.
   if (confirmed) await autoIssueContractInTx(tx, ctx, eventId)
   await audit.record(tx, {
@@ -125,7 +191,12 @@ export async function postPaymentInTx(
       method: draft.method,
       paidAt,
       reference: draft.reference,
+      status,
     },
   })
-  return { paymentId: payment.id, confirmed }
+  return {
+    paymentId: payment.id,
+    confirmed,
+    ...(status === 'PENDING_REVIEW' ? { pendingReview: true as const } : {}),
+  }
 }

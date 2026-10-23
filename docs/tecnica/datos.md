@@ -2,7 +2,7 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-22 contra `974add8` (tras merge de V5).
+Revisado: 2026-10-23 contra `d02af66` (V6a).
 
 ## Diagrama
 
@@ -28,6 +28,10 @@ erDiagram
     Event ||--o{ Payment : "cobros"
     User ||--o{ Payment : "registra"
     Payment ||--o| PaymentReversal : "anulacion"
+    Payment ||--o| PaymentReview : "revision"
+    Payment |o--o| PaymentProof : "comprobante"
+    User ||--o{ PaymentReview : "revisa"
+    User ||--o{ PaymentProof : "sube"
     User ||--o{ PaymentReversal : "anula"
     Payment ||--o{ Refund : "devoluciones"
     Event ||--o{ Refund : "devuelve"
@@ -79,8 +83,10 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 
 ### Dinero
 
-- **`Payment`**: un abono (importe, método, fecha efectiva, quién lo registró, estado `POSTED` o `REVERSED`). Importe, fecha y método no cambian después.
+- **`Payment`**: un abono (importe, método, fecha efectiva, quién lo registró, estado `PENDING_REVIEW`, `POSTED`, `REJECTED` o `REVERSED`). Importe, fecha y método no cambian después. El efectivo nace `POSTED`; la transferencia y el depósito (`OTHER`) nacen `PENDING_REVIEW`. Hay un índice `payments(status, recorded_at)` para la cola de revisión.
 - **`PaymentReversal`**: la anulación de un abono, con motivo y quién la hizo. Una por abono.
+- **`PaymentReview`** (`payment_reviews`): la decisión de revisión de un abono (aceptada o rechazada, con motivo obligatorio al rechazar, quién y cuándo). Es un hecho inmutable, único por abono.
+- **`PaymentProof`** (`payment_proofs`): el comprobante de un abono (tipo imagen o PDF, ruta en `FILES_DIR/proofs`, hash SHA-256, tamaño, quién lo subió). En espera tiene `payment_id` nulo y se puede borrar; adjunto es histórico (I-10): un disparador impide borrarlo, editarlo o reasignarlo.
 - **`Refund`**: devolución de dinero asignada a un abono, con estado `POSTED` o `VOIDED`.
 - **`RefundVoid`**: la anulación de una devolución, con motivo. Una por devolución.
 - **`CommissionEntry`**: asiento de comisión con signo (acumulación, reversa, ajuste por devolución, ajuste manual o pago), con beneficiario, tasa y base propios. Un asiento por fuente y tipo.
@@ -111,6 +117,7 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Una clave foránea compuesta `(event_id, venue_id)` de `occupancies` hacia `events`: el salón de la ocupación es el del evento.
 - Restricciones de fila única en `company` y `settings` (`id = 1`).
 - Importes positivos en `payments` y `refunds`, y disparadores (`triggers`) que impiden actualizar los campos inmutables o borrar pagos, anulaciones, devoluciones, asientos de comisión, plantillas y documentos emitidos.
+- El disparador `payments_guard` solo deja pasar `PENDING_REVIEW → POSTED | REJECTED` y `POSTED → REVERSED` (I-03); `payment_reviews` no se edita ni se borra, y un rechazo exige motivo; `payment_proofs_guard` protege el comprobante adjunto (I-10).
 - Tres secuencias de folio (contrato, recibo y estado de cuenta) que usa `documentsService.insertIssued`.
 
 ## Convenciones

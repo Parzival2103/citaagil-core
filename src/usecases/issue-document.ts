@@ -11,6 +11,7 @@ import {
   type DocumentSnapshot,
 } from '@/modules/documents/domain/snapshot'
 import { documentsService } from '@/modules/documents/service'
+import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import { buildContractSnapshot, buildReceiptSnapshot, buildStatementSnapshot } from './document-snapshot'
 
 export type IssuedRef = { documentId: string; folio: string }
@@ -66,7 +67,7 @@ async function issueInTx(
 export async function issueReceiptInTx(
   tx: Tx,
   ctx: Ctx,
-  p: { eventId: string; paymentId: string },
+  p: { eventId: string; paymentId: string; reviewStatus: ReviewStatusName },
 ): Promise<IssuedRef> {
   issuerId(ctx)
   const issuedAt = new Date()
@@ -77,6 +78,35 @@ export async function issueReceiptInTx(
     paymentId: p.paymentId,
     snapshot,
     supersedesId: null,
+    reason: null,
+    issuedAt,
+  })
+}
+
+/**
+ * D-27 / decisión 15 de V6a: al aceptar o rechazar se emite un recibo nuevo (folio nuevo) que
+ * sustituye al vigente de ese abono; el original queda como versión anterior y sigue descargable.
+ * El motivo del rechazo es interno y no entra al snapshot: el PDF puede llegar al cliente.
+ */
+export async function reissueReceiptInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: { eventId: string; paymentId: string; reviewStatus: 'ACCEPTED' | 'REJECTED' },
+): Promise<IssuedRef> {
+  issuerId(ctx)
+  const current = await tx.issuedDocument.findFirst({
+    where: { paymentId: p.paymentId, kind: 'RECEIPT', supersededBy: { is: null } },
+    orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
+    select: { id: true },
+  })
+  const issuedAt = new Date()
+  const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
+  return issueInTx(tx, ctx, {
+    kind: 'RECEIPT',
+    eventId: p.eventId,
+    paymentId: p.paymentId,
+    snapshot,
+    supersedesId: current?.id ?? null,
     reason: null,
     issuedAt,
   })

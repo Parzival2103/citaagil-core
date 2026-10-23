@@ -11,9 +11,11 @@ import {
   indicators,
   minDeposit,
   refundAvailable,
+  reviewAmount,
   type Balance,
   type Indicators,
 } from './domain/balance'
+import type { PaymentStatusName } from './domain/review'
 
 export type RefundRow = {
   id: string
@@ -30,13 +32,20 @@ export type PaymentRow = {
   id: string
   amount: Cents
   method: 'CASH' | 'TRANSFER' | 'OTHER'
-  status: 'POSTED' | 'REVERSED'
+  status: PaymentStatusName
   paidAt: Date
   recordedAt: Date
   reference: string | null
   note: string | null
   registeredByName: string
   reversal: { at: Date; reason: string } | null
+  review: {
+    decision: 'ACCEPTED' | 'REJECTED'
+    at: Date
+    reason: string | null
+    byName: string
+  } | null
+  hasProof: boolean
   refunds: RefundRow[]
   available: Cents
 }
@@ -48,13 +57,19 @@ export type CustomerPaymentRow = {
   venueName: string
   amount: Cents
   method: 'CASH' | 'TRANSFER' | 'OTHER'
-  status: 'POSTED' | 'REVERSED'
+  status: PaymentStatusName
   paidAt: Date
   timeZone: string
   refunded: Cents
 }
 
-export type EventMoney = { balance: Balance; minDeposit: Cents | null; indicators: Indicators }
+export type EventMoney = {
+  balance: Balance
+  minDeposit: Cents | null
+  indicators: Indicators
+  /** V6a: dinero de abonos `PENDING_REVIEW`; informativo, no resta del pendiente. */
+  inReview: Cents
+}
 
 export const paymentsQueries = {
   /** Detalle del evento: saldo derivado (I-04), anticipo, indicadores y pagos, con alcance (CA-1). */
@@ -87,6 +102,10 @@ export const paymentsQueries = {
         include: {
           registeredBy: { select: { name: true } },
           reversal: { select: { at: true, reason: true } },
+          review: {
+            select: { decision: true, at: true, reason: true, by: { select: { name: true } } },
+          },
+          proof: { select: { id: true } },
           refunds: {
             orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
             include: { void: { select: { at: true, reason: true } } },
@@ -96,6 +115,7 @@ export const paymentsQueries = {
       prisma.settings.findUniqueOrThrow({ where: { id: 1 } }),
     ])
     const contractedNow = contracted(event.lines)
+    const inReviewNow = reviewAmount(rows)
     const balance = balanceOf({
       status: event.status,
       cancellationChargeAmount: event.cancellationChargeAmount,
@@ -111,6 +131,7 @@ export const paymentsQueries = {
       money: {
         balance,
         minDeposit: min,
+        inReview: inReviewNow,
         indicators: indicators({
           status: event.status,
           holdExpiresAt: event.holdExpiresAt,
@@ -120,6 +141,7 @@ export const paymentsQueries = {
           settlementDaysBefore: settings.settlementDaysBefore,
           today: instantToLocal(now, event.timeZone).date,
           now,
+          inReview: inReviewNow,
         }),
       },
       payments: rows.map((r) => ({
@@ -133,6 +155,15 @@ export const paymentsQueries = {
         note: r.note,
         registeredByName: r.registeredBy.name,
         reversal: r.reversal,
+        review: r.review
+          ? {
+              decision: r.review.decision,
+              at: r.review.at,
+              reason: r.review.reason,
+              byName: r.review.by.name,
+            }
+          : null,
+        hasProof: r.proof !== null,
         refunds: r.refunds.map((f) => ({
           id: f.id,
           amount: f.amount,
@@ -193,5 +224,16 @@ export const paymentsQueries = {
     const out = new Map(paid.map((r) => [r.eventId, r._sum.amount ?? 0n]))
     for (const r of returned) out.set(r.eventId, (out.get(r.eventId) ?? 0n) - (r._sum.amount ?? 0n))
     return out
+  },
+
+  /** Interna (worker `holds.expire` y expiración en línea): dinero en revisión por evento (V6a). */
+  async inReviewByEvents(eventIds: string[]): Promise<Map<string, Cents>> {
+    if (eventIds.length === 0) return new Map()
+    const rows = await prisma.payment.groupBy({
+      by: ['eventId'],
+      where: { eventId: { in: eventIds }, status: 'PENDING_REVIEW' },
+      _sum: { amount: true },
+    })
+    return new Map(rows.map((r) => [r.eventId, r._sum.amount ?? 0n]))
   },
 }

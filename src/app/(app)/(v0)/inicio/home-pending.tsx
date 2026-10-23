@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Section } from '@/components/ui/section'
 import type { HomePending } from './home-kpis'
 
-/** Solo P/A. V5.5 lo llama con `[]`; V6 lo llena primero con «Mensajes inciertos». */
+/** Solo P/A. V6a lo llena con abonos por revisar y apartados vencidos en revisión. */
 export function HomePendingPanel({ items }: { items: HomePending[] }) {
   if (items.length === 0) return null
   return (

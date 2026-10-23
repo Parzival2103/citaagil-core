@@ -16,12 +16,14 @@ export function AppShell({
   userName,
   venues,
   more,
+  cobros,
   children,
 }: {
   companyName: string
   userName: string
   venues: { id: string; name: string }[]
   more: MoreItem[]
+  cobros: boolean
   children: ReactNode
 }) {
   const mark = initials(companyName)
@@ -49,8 +51,8 @@ export function AppShell({
             <span className="block truncate text-[0.8125rem] text-muted-foreground">{userName}</span>
           </div>
         </div>
-        <Suspense fallback={<NavLinksFallback placement="side" />}>
-          <NavLinks placement="side" venueCount={venues.length} more={more} />
+        <Suspense fallback={<NavLinksFallback placement="side" cobros={cobros} />}>
+          <NavLinks placement="side" venueCount={venues.length} more={more} cobros={cobros} />
         </Suspense>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -84,8 +86,8 @@ export function AppShell({
           aria-label="Principal"
           className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          <Suspense fallback={<NavLinksFallback placement="bottom" />}>
-            <NavLinks placement="bottom" venueCount={venues.length} more={more} />
+          <Suspense fallback={<NavLinksFallback placement="bottom" cobros={cobros} />}>
+            <NavLinks placement="bottom" venueCount={venues.length} more={more} cobros={cobros} />
           </Suspense>
         </nav>
       </div>

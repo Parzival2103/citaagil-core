@@ -44,6 +44,19 @@ export async function reversePayment(
           where: { id: paymentId },
           select: { amount: true, status: true },
         })
+        // V6a: un abono en revisión se rechaza (no se anula) y uno rechazado nunca contó como cobrado.
+        if (payment.status === 'PENDING_REVIEW') {
+          throw new ConflictError(
+            'PAYMENT_PENDING_REVIEW',
+            'Este abono está en revisión: recházalo en lugar de anularlo',
+          )
+        }
+        if (payment.status === 'REJECTED') {
+          throw new ConflictError(
+            'PAYMENT_REJECTED',
+            'Este abono fue rechazado y nunca contó como cobrado',
+          )
+        }
         // §3.4 / CA-17: un pago con devoluciones vigentes no se anula; primero se anulan ellas.
         if ((await paymentsService.refundedFor(tx, paymentId)) > 0n) {
           throw new ConflictError(

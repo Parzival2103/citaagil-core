@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/shell/app-shell'
 import { moreItems } from '@/components/shell/more-items'
+import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { settingsQueries } from '@/modules/settings/queries'
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
       venues={venues.map(({ id, name }) => ({ id, name }))}
       more={moreItems(ctx, modules)}
+      cobros={can(ctx, 'payment.review')}
     >
       {children}
     </AppShell>

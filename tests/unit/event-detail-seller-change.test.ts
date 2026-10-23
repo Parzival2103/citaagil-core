@@ -45,6 +45,8 @@ function markup(status: EventStatus): string {
         minDeposit: null,
         anticipoInsuficiente: false,
         apartadoVencidoConAbono: false,
+        apartadoVencidoEnRevision: false,
+        inReview: '0',
         liquidacionVencida: false,
         settleBy: '2026-11-01',
       },

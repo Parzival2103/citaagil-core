@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V5); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V5, V6a); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -12,32 +12,33 @@ Para llegar a Configuración, abre **Inicio** (menú con «Empresa», «Aparienc
 
 No se repiten aquí. Las tareas de corregir, cancelar y administrar la disponibilidad están en el [manual del administrador](administrador.md), y esas a su vez enlazan las del [manual del vendedor](vendedor.md) (ver la tabla [«Lo que haces igual que el vendedor»](administrador.md#lo-que-haces-igual-que-el-vendedor)). Tú las haces sin límite de salón.
 
-| Tarea                                                  | Dónde está                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Extender un apartado                                   | [administrador.md](administrador.md#extender-un-apartado)                                   |
-| Re-apartar con abono                                   | [administrador.md](administrador.md#re-apartar-con-abono)                                   |
-| Confirmar sin anticipo                                 | [administrador.md](administrador.md#confirmar-sin-anticipo)                                 |
-| Reprogramar                                            | [administrador.md](administrador.md#reprogramar)                                            |
-| Marcar un evento como realizado                        | [administrador.md](administrador.md#marcar-un-evento-como-realizado)                        |
-| Cancelar un evento                                     | [administrador.md](administrador.md#cancelar-un-evento)                                     |
-| Cambiar el vendedor de una reserva                     | [administrador.md](administrador.md#cambiar-el-vendedor-de-una-reserva)                     |
-| Cotizar con importe libre o con descuento              | [administrador.md](administrador.md#cotizar-con-importe-libre-o-con-descuento)              |
-| Cambiar el precio de un evento con abonos o confirmado | [administrador.md](administrador.md#cambiar-el-precio-de-un-evento-con-abonos-o-confirmado) |
-| Registrar un abono con fecha anterior                  | [administrador.md](administrador.md#registrar-un-abono-con-fecha-anterior)                  |
-| Cobrar el cargo de un evento cancelado                 | [administrador.md](administrador.md#cobrar-el-cargo-de-un-evento-cancelado)                 |
-| Anular un abono                                        | [administrador.md](administrador.md#anular-un-abono)                                        |
-| Devolver dinero de un abono                            | [administrador.md](administrador.md#devolver-dinero-de-un-abono)                            |
-| Anular una devolución                                  | [administrador.md](administrador.md#anular-una-devolución)                                  |
-| Decidir un apartado vencido con abono                  | [administrador.md](administrador.md#decidir-un-apartado-vencido-con-abono)                  |
-| Entender el aviso de comisión                          | [administrador.md](administrador.md#entender-el-aviso-de-comisión)                          |
-| Archivar un cliente                                    | [administrador.md](administrador.md#archivar-un-cliente)                                    |
-| Emitir una nueva versión del contrato                  | [administrador.md](administrador.md#emitir-una-nueva-versión-del-contrato)                  |
-| Bloquear una fecha                                     | [administrador.md](administrador.md#bloquear-una-fecha)                                     |
-| Quitar un bloqueo                                      | [administrador.md](administrador.md#quitar-un-bloqueo)                                      |
-| Agendar una cita                                       | [administrador.md](administrador.md#agendar-una-cita)                                       |
-| Reprogramar, editar o cancelar una cita                | [administrador.md](administrador.md#reprogramar-editar-o-cancelar-una-cita)                 |
-| Cerrar una cita                                        | [administrador.md](administrador.md#cerrar-una-cita)                                        |
-| Ver y conciliar avisos de WhatsApp                     | [administrador.md](administrador.md#ver-y-conciliar-avisos-de-whatsapp)                     |
+| Tarea                                                                      | Dónde está                                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Extender un apartado                                                       | [administrador.md](administrador.md#extender-un-apartado)                                   |
+| Re-apartar con abono                                                       | [administrador.md](administrador.md#re-apartar-con-abono)                                   |
+| Confirmar sin anticipo                                                     | [administrador.md](administrador.md#confirmar-sin-anticipo)                                 |
+| Reprogramar                                                                | [administrador.md](administrador.md#reprogramar)                                            |
+| Marcar un evento como realizado                                            | [administrador.md](administrador.md#marcar-un-evento-como-realizado)                        |
+| Cancelar un evento                                                         | [administrador.md](administrador.md#cancelar-un-evento)                                     |
+| Cambiar el vendedor de una reserva                                         | [administrador.md](administrador.md#cambiar-el-vendedor-de-una-reserva)                     |
+| Cotizar con importe libre o con descuento                                  | [administrador.md](administrador.md#cotizar-con-importe-libre-o-con-descuento)              |
+| Cambiar el precio de un evento con abonos o confirmado                     | [administrador.md](administrador.md#cambiar-el-precio-de-un-evento-con-abonos-o-confirmado) |
+| Registrar un abono con fecha anterior                                      | [administrador.md](administrador.md#registrar-un-abono-con-fecha-anterior)                  |
+| Cobrar el cargo de un evento cancelado                                     | [administrador.md](administrador.md#cobrar-el-cargo-de-un-evento-cancelado)                 |
+| Anular un abono                                                            | [administrador.md](administrador.md#anular-un-abono)                                        |
+| Devolver dinero de un abono                                                | [administrador.md](administrador.md#devolver-dinero-de-un-abono)                            |
+| Anular una devolución                                                      | [administrador.md](administrador.md#anular-una-devolución)                                  |
+| Decidir un apartado vencido con abono                                      | [administrador.md](administrador.md#decidir-un-apartado-vencido-con-abono)                  |
+| Revisar abonos en Cobros: igual que el Administrador, en todos los salones | [administrador.md](administrador.md#revisar-los-abonos-en-cobros)                           |
+| Entender el aviso de comisión                                              | [administrador.md](administrador.md#entender-el-aviso-de-comisión)                          |
+| Archivar un cliente                                                        | [administrador.md](administrador.md#archivar-un-cliente)                                    |
+| Emitir una nueva versión del contrato                                      | [administrador.md](administrador.md#emitir-una-nueva-versión-del-contrato)                  |
+| Bloquear una fecha                                                         | [administrador.md](administrador.md#bloquear-una-fecha)                                     |
+| Quitar un bloqueo                                                          | [administrador.md](administrador.md#quitar-un-bloqueo)                                      |
+| Agendar una cita                                                           | [administrador.md](administrador.md#agendar-una-cita)                                       |
+| Reprogramar, editar o cancelar una cita                                    | [administrador.md](administrador.md#reprogramar-editar-o-cancelar-una-cita)                 |
+| Cerrar una cita                                                            | [administrador.md](administrador.md#cerrar-una-cita)                                        |
+| Ver y conciliar avisos de WhatsApp                                         | [administrador.md](administrador.md#ver-y-conciliar-avisos-de-whatsapp)                     |
 
 ## Configurar
 
@@ -244,7 +245,7 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
-- Gastos, caja, reporte diario y revisión de comprobantes: `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
+- Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
+- Gastos, movimientos de caja y reporte diario: `Planeado (V6b)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes, reportes y exportación a archivo CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
 - Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md)).

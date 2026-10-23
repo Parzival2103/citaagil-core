@@ -147,6 +147,9 @@ export async function cancelEventAction(
 function revalidateEvent(eventId: string): void {
   revalidatePath(`/eventos/${eventId}`)
   revalidatePath('/calendario')
+  // V6a: registrar un abono pendiente mueve la cola de Cobros y los pendientes de Inicio.
+  revalidatePath('/cobros')
+  revalidatePath('/inicio')
 }
 
 export async function holdEventAction(

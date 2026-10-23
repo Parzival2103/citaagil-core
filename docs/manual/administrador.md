@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V5); comisiones, caja, panel y reportes: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V5, V6a); comisiones, caja, panel y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -272,7 +272,7 @@ Lo que cambia para ti respecto al vendedor:
 1. Abre el evento y toca «Pagos».
 2. Debajo del abono, toca «Devolver de este abono». Ves «Disponible para devolver: $…».
 3. Escribe el «Importe a devolver».
-4. Elige el «Método de la devolución»: Efectivo, Transferencia u Otro.
+4. Elige el «Método de la devolución»: Efectivo, Transferencia o Depósito u otro.
 5. Si fue otro día, elige la «Fecha efectiva de la devolución»; vacía es hoy.
 6. Escribe el «Motivo de la devolución» (de 3 a 500 caracteres).
 7. Toca «Confirmar devolución». Si cambias de idea, toca «No devolver».
@@ -298,14 +298,14 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** resolver una reserva cuyo plazo se cumplió pero que ya tiene dinero cobrado. El sistema no la libera: la fecha sigue ocupada hasta que decidas.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento. La cabecera dice «Apartado vencido con abono: decide un administrador.».
+1. Abre el evento. La cabecera dice «Apartado vencido con abono: decide un administrador.». Si el dinero está en un abono «En revisión», primero acéptalo o recházalo en Cobros (PAG-RN-35).
 2. Elige una de estas tres salidas:
    - Si el cliente va a continuar, usa «Extender apartado» (con «Registrar abono ahora» si deja otro abono). Ver «Extender un apartado».
    - Si decides asegurar la fecha, usa «Confirmar sin anticipo».
    - Si el cliente ya no va a continuar, usa «Cancelar evento» y luego «Devolver de este abono» en cada abono que haya que regresar (ver «Devolver dinero de un abono»).
 
 **Al terminar ves:** el aviso desaparece cuando el evento deja de estar en ese caso.
-**Si algo sale mal:** si intentas registrar un abono suelto en un apartado vencido, ves «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas) y [regla CAL-RN-11](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ Este aviso solo se ve al abrir el evento: no hay lista de pendientes en Inicio ni aviso al vendedor (hallazgo H-23). Si todos los abonos se anulan o se devuelven, el apartado vuelve a vencer solo (hallazgo H-22).
+**Si algo sale mal:** si intentas registrar un abono suelto en un apartado vencido, ves «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas) y [regla CAL-RN-11](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ Este aviso solo se ve al abrir el evento: no hay lista de pendientes en Inicio ni aviso al vendedor, salvo el apartado vencido con dinero solo en revisión, que Inicio sí lista (hallazgo H-23). Si todos los abonos se anulan o se devuelven, el apartado vuelve a vencer solo (hallazgo H-22).
 
 ### Entender el aviso de comisión
 
@@ -342,6 +342,36 @@ Lo que cambia para ti respecto al vendedor:
 
 **Al terminar ves:** el contrato nuevo, «Contrato C-… · versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
 **Si algo sale mal:** «Una nueva versión del contrato solo se emite con el evento confirmado» significa que el evento no está Confirmado; «Este evento aún no tiene contrato. Emítelo primero.» significa que primero se emite el contrato ([regla DCM-RN-08](../funciones/documentos.md#reglas)). Los documentos ya emitidos no cambian por sí solos: la nueva versión es la manera de reflejar el cambio ([regla DCM-RN-09](../funciones/documentos.md#reglas)).
+
+## Revisar abonos
+
+### Revisar los abonos en Cobros
+
+**Para qué:** aceptar o rechazar las transferencias y los depósitos que registró el equipo, mirando su comprobante.
+**Quién:** Administrador (en sus salones) y Propietario ([permisos](../qa/permisos.md)).
+
+1. Toca «Cobros» en la barra, o el aviso «Abonos por revisar» de Inicio (con un salón elegido, te lleva a Cobros en ese salón). Si tienes varios salones, usa el selector de salón de arriba.
+2. Mira el comprobante grande y compáralo con el importe, el método, la fecha efectiva y la referencia. Toca «Abrir la imagen completa» o «Abrir el comprobante (PDF)» para verlo aparte; con un PDF también puedes tocar «Descargar el PDF». Si ves «No se pudo cargar el comprobante», abre la imagen aparte o recarga la página.
+3. Lee qué pasaría al aceptar: «Con este abono el apartado se confirma.» o «Aún faltan $… de anticipo.», y el saldo que quedaría.
+4. Toca «Aceptar» y luego «Confirmar aceptación». O toca «Saltar» para dejarlo para después y ver el siguiente.
+
+**Al terminar ves:** el siguiente abono, o «No hay abonos por revisar.». En el evento, el abono dice «Aceptado el … por …», «Cobrado» sube y, si llegó al anticipo, queda Confirmado. Se emite un recibo nuevo que dice «Aceptado»; el anterior queda como versión anterior.
+**Si algo sale mal:**
+
+- «Ya fue revisado por …» significa que otra persona lo decidió antes ([regla PAG-RN-33](../funciones/pagos-y-saldo.md#reglas)). El aviso se queda arriba y la cola se actualiza sola: ese abono ya no aparece y sigues con el siguiente. Toca «Entendido» para quitar el aviso.
+- Un aviso sobre el apartado vencido o el cargo pendiente, con «Aceptar» deshabilitado, significa que el abono ya no se puede aceptar; puedes rechazarlo con motivo ([regla CAJ-RN-16](../funciones/caja-gastos-cobros.md#reglas)).
+- «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión; vuelve a tocar el botón, no se duplica nada.
+
+### Rechazar un abono
+
+**Para qué:** dejar sin efecto un abono cuyo comprobante no coincide.
+**Quién:** Administrador (en sus salones) y Propietario.
+
+1. En «Cobros», con el abono a la vista, toca «Rechazar».
+2. Escribe el «Motivo del rechazo» (de 3 a 500 caracteres). No se imprime en el recibo.
+3. Toca «Confirmar rechazo».
+
+**Al terminar ves:** el siguiente abono. En el evento el abono queda «Rechazado el … · Motivo: …», sin efecto en lo cobrado ni en la comisión. Si ya no queda otro dinero y el apartado había vencido, vuelve a poder vencer ([regla PAG-RN-34](../funciones/pagos-y-saldo.md#reglas)).
 
 ## Disponibilidad
 
@@ -380,6 +410,6 @@ Lo que cambia para ti respecto al vendedor:
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Ver y ajustar las comisiones de tus salones, con motivo: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
-- Gastos de evento y de salón, caja y revisión de comprobantes (aceptar, rechazar o saltar): `Planeado (V6)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
+- Ver y ajustar las comisiones de tus salones, con motivo: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
+- Gastos de evento y de salón, movimientos de caja y reporte diario: `Planeado (V6b)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
 - Inicio con cifras y pendientes (por ejemplo, apartados vencidos con abono), reportes y exportación: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).

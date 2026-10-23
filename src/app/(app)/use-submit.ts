@@ -1,5 +1,5 @@
 import { useRef, useState, useTransition, type FormEvent } from 'react'
-import type { Result } from '@/lib/result'
+import type { Result, ResultError } from '@/lib/result'
 
 /**
  * Envía un formulario a una Server Action y muestra su error, sin `<form action>`: así React no
@@ -10,7 +10,12 @@ import type { Result } from '@/lib/result'
  */
 export function useSubmit<T>(
   run: (fd: FormData) => Promise<Result<T>>,
-  opts: { idempotent?: boolean; onSuccess?: () => void } = {},
+  opts: {
+    idempotent?: boolean
+    onSuccess?: () => void
+    /** Devuelve `true` si ya mostró el error por su cuenta: el formulario no lo repite. */
+    onError?: (error: ResultError) => boolean | void
+  } = {},
 ) {
   const keyRef = useRef<string | null>(null)
   const inFlight = useRef(false)
@@ -35,7 +40,7 @@ export function useSubmit<T>(
           form.reset()
           opts.onSuccess?.()
         } else {
-          setError(result.error.message)
+          setError(opts.onError?.(result.error) === true ? null : result.error.message)
         }
       } catch {
         setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')

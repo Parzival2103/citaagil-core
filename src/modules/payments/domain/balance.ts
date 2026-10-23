@@ -1,6 +1,7 @@
 import type { EventStatus } from '@/generated/prisma/enums'
 import { applyBps, type Cents } from '@/lib/money'
 import { addLocalDays, type LocalDate } from '@/lib/time'
+import type { PaymentStatusName } from './review'
 
 /** §3.4: el saldo se deriva de movimientos y nunca se guarda (I-04). */
 export type Balance = {
@@ -19,7 +20,7 @@ export function contracted(lines: readonly { amount: Cents; removedAt?: Date | n
 
 /** §3.4: Σ pagos POSTED − Σ devoluciones POSTED. Nunca negativo: cada devolución ≤ disponible de su pago. */
 export function collected(
-  payments: readonly { amount: Cents; status: 'POSTED' | 'REVERSED' }[],
+  payments: readonly { amount: Cents; status: PaymentStatusName }[],
   refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[] = [],
 ): Cents {
   const paid = payments.filter((p) => p.status === 'POSTED').reduce((sum, p) => sum + p.amount, 0n)
@@ -27,9 +28,14 @@ export function collected(
   return paid - returned
 }
 
+/** V6a: dinero de abonos `PENDING_REVIEW`. Es informativo: nunca resta del pendiente ni entra al cobrado. */
+export function reviewAmount(payments: readonly { amount: Cents; status: PaymentStatusName }[]): Cents {
+  return payments.filter((p) => p.status === 'PENDING_REVIEW').reduce((sum, p) => sum + p.amount, 0n)
+}
+
 /** §3.4: lo que aún se puede devolver de un pago. Un pago anulado no tiene disponible. */
 export function refundAvailable(
-  payment: { amount: Cents; status: 'POSTED' | 'REVERSED' },
+  payment: { amount: Cents; status: PaymentStatusName },
   refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[],
 ): Cents {
   if (payment.status !== 'POSTED') return 0n
@@ -79,6 +85,8 @@ export type Indicators = {
   conAnticipo: boolean
   anticipoInsuficiente: boolean
   apartadoVencidoConAbono: boolean
+  /** V6a (decisión 5): HOLD vencido, cobrado 0 y dinero solo en revisión. */
+  apartadoVencidoEnRevision: boolean
   liquidado: boolean
   conSaldoAFavor: boolean
   liquidacionVencida: boolean
@@ -94,6 +102,7 @@ export function indicators(p: {
   settlementDaysBefore: number
   today: LocalDate
   now: Date
+  inReview: Cents
 }): Indicators {
   const { balance } = p
   const reached = p.minDeposit !== null && balance.collected >= p.minDeposit
@@ -108,6 +117,12 @@ export function indicators(p: {
       p.holdExpiresAt !== null &&
       p.now >= p.holdExpiresAt &&
       balance.collected > 0n,
+    apartadoVencidoEnRevision:
+      p.status === 'HOLD' &&
+      p.holdExpiresAt !== null &&
+      p.now >= p.holdExpiresAt &&
+      p.inReview > 0n &&
+      balance.collected === 0n,
     liquidado: balance.pending === 0n && balance.credit === 0n,
     conSaldoAFavor: balance.credit > 0n,
     liquidacionVencida:
@@ -116,14 +131,22 @@ export function indicators(p: {
   }
 }
 
-/** D-14 con el criterio de V3 (decisión 2): vencido y sin dinero neto recibido. */
+/**
+ * D-14 con el criterio de V3 (decisión 2) y V6a (decisión 5): vencido, sin dinero neto recibido y
+ * sin abonos en revisión. Un abono pendiente no cuenta como cobrado, pero tampoco se pierde la fecha.
+ */
 export function isExpirable(p: {
   status: EventStatus
   holdExpiresAt: Date | null
   collected: Cents
+  inReview: Cents
   now: Date
 }): boolean {
   return (
-    p.status === 'HOLD' && p.holdExpiresAt !== null && p.now >= p.holdExpiresAt && p.collected === 0n
+    p.status === 'HOLD' &&
+    p.holdExpiresAt !== null &&
+    p.now >= p.holdExpiresAt &&
+    p.collected === 0n &&
+    p.inReview === 0n
   )
 }

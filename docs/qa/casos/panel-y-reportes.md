@@ -1,8 +1,8 @@
 # Casos de QA: panel y reportes
 
-> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `40a5212` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
-Casos para lo único que hoy existe de esta área: la pantalla Inicio, con el saludo y la lista de salones de cada persona, y el menú que ve cada rol. Las tarjetas de cifras, los pendientes y los reportes están Planeados (V7) y no tienen caso; QA-REP-05 solo comprueba que hoy no aparecen. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
+Casos para lo único que hoy existe de esta área: la pantalla Inicio (fecha y alcance, «Eventos del mes», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes») y el menú que ve cada rol. Las demás cifras, el resto de los pendientes y los reportes están Planeados (V7) y no tienen caso; QA-REP-05 comprueba lo que hoy sí aparece y lo que no. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
 
 ### QA-REP-01 — Inicio del Vendedor: saludo y su único salón
 
@@ -88,7 +88,7 @@ Casos para lo único que hoy existe de esta área: la pantalla Inicio, con el sa
 
 **Resultado esperado:** «Hola, Administrador Sin Salones» y «Salones a tu alcance: ninguno todavía». Ve el menú de siempre, pero sin actividad de ningún salón (ver QA-ACC-09).
 
-### QA-REP-05 — Hoy Inicio no trae cifras, pendientes ni reportes
+### QA-REP-05 — Inicio trae pocas cifras y solo los pendientes de abonos; no hay reportes
 
 | Campo        | Valor                                                   |
 | ------------ | ------------------------------------------------------- |
@@ -102,12 +102,12 @@ Casos para lo único que hoy existe de esta área: la pantalla Inicio, con el sa
 
 **Pasos:**
 
-1. En Inicio, busca tarjetas con números, gráficas, una lista de pendientes o un selector de salón.
+1. En Inicio, busca tarjetas con números, gráficas, la sección «Pendientes» y el selector de salón.
 2. Abre «Calendario» o «Clientes» y mira las dos últimas opciones del menú.
 3. Escribe en la barra de direcciones `/reportes`, `/cobros` y `/mas`.
 4. Como Propietario, escribe `/prototipo/inicio` y lee el encabezado.
 
-**Resultado esperado:** Paso 1: solo se ve el saludo y la línea de salones; ninguna cifra, gráfica, lista ni selector. Paso 2: las dos últimas opciones son «Cobros» y «Más», deshabilitadas, con «(próximamente)» al lado en escritorio y «(pronto)» en móvil; no llevan a ninguna parte. Paso 3: tres páginas no encontradas (404). Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
+**Resultado esperado:** Paso 1: la cifra «Eventos del mes», «Próximas citas» y «Próximos eventos»; ninguna otra cifra ni gráfica. El Propietario y el Administrador ven «Pendientes» solo si hay abonos por revisar («Abonos por revisar (n)») o un apartado vencido con abono en revisión; el Vendedor nunca la ve. Con más de un salón hay selector de salón. Paso 2: las dos últimas opciones son «Cobros» y «Más»; «Más» abre su menú. «Cobros» está deshabilitada para el Vendedor, con «(próximamente)» al lado en escritorio y «(pronto)» en móvil, y es un enlace para el Propietario y el Administrador. Paso 3: `/reportes` y `/mas` dan página no encontrada (404); `/cobros` también la da al Vendedor, mientras que el Propietario y el Administrador ven «Cobros» (ver QA-PAG-28). Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
 
 ### QA-REP-06 — Inicio con nombres largos, red lenta y base detenida
 

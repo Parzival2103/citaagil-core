@@ -20,18 +20,26 @@ export function NavLinks({
   placement,
   venueCount,
   more,
+  cobros,
 }: {
   placement: 'side' | 'bottom'
   venueCount: number
   more: MoreItem[]
+  cobros: boolean
 }) {
   const pathname = usePathname()
   const venue = useSearchParams().get('salon') ?? 'todos'
   const current = activeNav(pathname)
-  return renderItems({ placement, venueCount, venue, current, withActive: true, more })
+  return renderItems({ placement, venueCount, venue, current, withActive: true, more, cobros })
 }
 
-export function NavLinksFallback({ placement }: { placement: 'side' | 'bottom' }) {
+export function NavLinksFallback({
+  placement,
+  cobros,
+}: {
+  placement: 'side' | 'bottom'
+  cobros: boolean
+}) {
   return renderItems({
     placement,
     venueCount: 1,
@@ -39,6 +47,7 @@ export function NavLinksFallback({ placement }: { placement: 'side' | 'bottom' }
     current: null,
     withActive: false,
     more: [],
+    cobros,
   })
 }
 
@@ -49,6 +58,7 @@ function renderItems({
   current,
   withActive,
   more,
+  cobros,
 }: {
   placement: 'side' | 'bottom'
   venueCount: number
@@ -56,8 +66,9 @@ function renderItems({
   current: NavId | null
   withActive: boolean
   more: MoreItem[]
+  cobros: boolean
 }) {
-  return navItems().map((item) => {
+  return navItems({ cobros }).map((item) => {
     const Icon = ICONS[item.id]
     const active = withActive && current !== null && item.id === current
     const sharedClassName = cn(

@@ -58,6 +58,17 @@ export function EventHeader({
             <SummaryItem label="Saldo a favor" value={money.credit} />
           </dl>
         </Card>
+        {BigInt(money.inReview) > 0n ? (
+          <Callout tone="info">
+            En revisión: {formatMoney(BigInt(money.inReview))}. Todavía no cuenta como cobrado ni
+            confirma el evento.
+          </Callout>
+        ) : null}
+        {money.apartadoVencidoEnRevision ? (
+          <Callout tone="warning">
+            Apartado vencido con abono en revisión: un administrador debe aceptarlo o rechazarlo.
+          </Callout>
+        ) : null}
         {money.anticipoInsuficiente && money.minDeposit !== null ? (
           <Callout tone="warning">
             Confirmado sin anticipo completo: faltan{' '}

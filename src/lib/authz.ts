@@ -30,6 +30,7 @@ export type Action =
   | 'event.price.catalog'
   | 'payment.register'
   | 'payment.reverse'
+  | 'payment.review'
   | 'refund.manage'
   | 'commission.read.own'
   | 'commission.manage'
@@ -68,6 +69,7 @@ const ADMIN_PLUS: Action[] = [
   'event.manage',
   'event.price.free',
   'payment.reverse',
+  'payment.review',
   'refund.manage',
   'commission.manage',
   'expense.venue',

@@ -15,7 +15,8 @@ import {
   sellerOf,
 } from '../helpers/scheduling-seed'
 
-const payment = (amount: string) => ({ amount, method: 'TRANSFER' as const, reference: 'SPEI 123' })
+// V6a: el efectivo cuenta al momento; los abonos con comprobante tienen su propia suite (register-payment-review).
+const payment = (amount: string) => ({ amount, method: 'CASH' as const, reference: 'SPEI 123' })
 
 async function quotedEvent(status: 'QUOTED' | 'EXPIRED' = 'QUOTED') {
   const venue = await seedVenue()

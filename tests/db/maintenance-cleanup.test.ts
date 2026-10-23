@@ -13,6 +13,7 @@ async function clearRenderTemps(): Promise<void> {
   for (const dir of [
     path.join(env.FILES_DIR, 'documents'),
     path.join(env.FILES_DIR, 'documents', 'assets'),
+    path.join(env.FILES_DIR, 'proofs'),
   ]) {
     let names: string[]
     try {
@@ -46,7 +47,12 @@ describe('maintenance.cleanup (§8.3)', () => {
         { name: 'holds.expire', lastRunAt: new Date(now.getTime() - 60_000) },
       ],
     })
-    expect(await runMaintenanceCleanup(now)).toEqual({ idempotency: 1, heartbeats: 1, renderTemps: 0 })
+    expect(await runMaintenanceCleanup(now)).toEqual({
+      idempotency: 1,
+      heartbeats: 1,
+      renderTemps: 0,
+      stagedProofs: 0,
+    })
     expect((await prisma.idempotencyRecord.findMany()).map((r) => r.key)).toEqual(['reciente'])
     expect((await prisma.workerHeartbeat.findMany({ orderBy: { name: 'asc' } })).map((h) => h.name)).toEqual([
       'holds.expire',
@@ -59,6 +65,22 @@ describe('maintenance.cleanup (§8.3)', () => {
     await mkdir(dir, { recursive: true })
     const old = path.join(dir, 'viejo.pdf.tmp')
     const fresh = path.join(dir, 'reciente.pdf.tmp')
+    await writeFile(old, 'x')
+    await writeFile(fresh, 'x')
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+    await utimes(old, twoDaysAgo, twoDaysAgo)
+    const result = await runMaintenanceCleanup(new Date())
+    expect(result.renderTemps).toBe(1)
+    await expect(stat(old)).rejects.toThrow()
+    await expect(stat(fresh)).resolves.toBeTruthy()
+    await rm(fresh)
+  })
+
+  it('V6a: borra los .tmp de comprobantes de más de un día (escritura que se cortó) y deja los recientes', async () => {
+    const dir = path.join(env.FILES_DIR, 'proofs')
+    await mkdir(dir, { recursive: true })
+    const old = path.join(dir, 'viejo.pdf.abc.tmp')
+    const fresh = path.join(dir, 'reciente.pdf.abc.tmp')
     await writeFile(old, 'x')
     await writeFile(fresh, 'x')
     const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)

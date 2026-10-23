@@ -2,7 +2,7 @@
 
 Cita Ágil es un monolito modular de Next.js (App Router) con un solo paquete, una base PostgreSQL y dos procesos de la misma imagen: `web` y `worker`. Una instalación atiende a una sola empresa. Esta página describe lo que hay en el código; el contrato está en el [spec del producto §6](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#6-arquitectura-módulos-stack-y-razones) y las reglas no negociables, en [AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea).
 
-Revisado: 2026-10-21 contra `45a6282`.
+Revisado: 2026-10-23 contra `d02af66` (V6a).
 
 ## Las capas
 
@@ -16,7 +16,7 @@ flowchart LR
     CTX2 --> UC["src/usecases/*"]
     CTX2 -.->|"un solo módulo"| SVC
     UC --> SVC["service.ts de los módulos"]
-    RH["Route Handlers: auth, documents, health"]
+    RH["Route Handlers: auth, documents, health, payment-proofs"]
   end
   subgraph WRK["Proceso worker (misma imagen)"]
     BOSS["pg-boss: colas y cron"] --> HND["src/jobs/handlers/*"]
@@ -36,13 +36,15 @@ Qué hace cada capa:
 
 - **Páginas y lecturas.** Un Server Component llama a `requireCtx()` (`src/lib/authz/server.ts`), que lee la sesión de Better Auth en el servidor, carga al usuario y sus salones y devuelve el `Ctx`; sin sesión redirige a `/login`. Con ese `ctx` llama a las `queries.ts` de los módulos, que aplican `authorize` y el alcance por salón (`scopeFilter`, `inScope`). La interfaz nunca toca Prisma.
 - **Mutaciones.** Un formulario del cliente llama a una Server Action (`actions.ts` de la ruta). La acción llama a `requireCtx()` y delega en un caso de uso (`src/usecases/*`) o, cuando la operación toca un solo módulo, en el `service.ts` de ese módulo. El caso de uso hace `authorize`, abre la transacción (`withTx`), bloquea, aplica idempotencia, llama a los servicios con la misma `tx` y escribe la auditoría. Devuelve un `Result<T>` que la acción pasa a la pantalla. Detalle de lo que difiere del contrato: [H-09 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md).
-- **Route Handlers.** Solo hay tres: `/api/auth` (Better Auth), `/api/documents/[id]` (descarga de PDF con `authorize`) y `/api/health`.
+- **Route Handlers.** Solo hay cuatro: `/api/auth` (Better Auth), `/api/documents/[id]` (descarga de PDF con `authorize`), `/api/health` y `/api/payment-proofs` (`POST` sube un comprobante en espera; `GET /api/payment-proofs/[paymentId]` lo abre con el alcance del salón).
 - **Worker y CLI.** Corren desde la misma imagen con otro comando (`pnpm worker`, `pnpm cli <comando>`). Llaman a los mismos casos de uso con un actor de sistema (`systemCtx`), no con una persona. Ver [trabajos](trabajos.md).
 - **`src/proxy.ts`.** Redirige a `/login` las peticiones sin cookie de sesión en `/inicio`, `/configuracion` y `/prototipo`. Es una comodidad; la autorización real está en `requireCtx()` y `authorize`, y las demás rutas se protegen con `requireCtx()`.
 
 ## Recorrido real: registrar un abono
 
 Este es el camino de una mutación monetaria, tal como está en el código. Cada paso nombra su archivo.
+
+**Paso previo con comprobante (transferencia y depósito).** Antes del formulario, el archivo sube solo, al elegirlo: `ProofField` (`src/app/(app)/eventos/[id]/proof-field.tsx`) llama a `POST /api/payment-proofs` (`src/app/api/payment-proofs/route.ts`), que usa el caso de uso `stage-payment-proof`: valida el tipo por los bytes, compacta la imagen y deja un comprobante en espera (`payment_proofs` con `payment_id` nulo). El formulario envía después solo el `proofId`; `registerPayment` lo adjunta en la misma transacción. Un comprobante que nadie adjunta lo borra `maintenance.cleanup` al día siguiente.
 
 1. **Formulario.** `src/app/(app)/eventos/[id]/payments-tab.tsx` define `RegisterPaymentForm`. Usa el hook `useSubmit(…, { idempotent: true })` de `src/app/(app)/eventos/[id]/scheduling-actions.tsx`, que genera una clave con `crypto.randomUUID()` al primer envío, la conserva si el envío falla (un reintento no duplica el cobro) y la renueva tras un éxito. Los campos se leen con `readPaymentFields` de `src/app/(app)/payment-form.ts`.
 2. **Server Action.** `registerPaymentAction` en `src/app/(app)/eventos/[id]/actions.ts`: `requireCtx()` → `registerPayment(ctx, eventId, { idempotencyKey, …campos })` → `revalidateEvent` → `ok(result)`. Cualquier error pasa por `formError` (`src/app/(app)/form-error.ts`), que lo vuelve un `Result` con mensaje en español.
@@ -52,6 +54,9 @@ Este es el camino de una mutación monetaria, tal como está en el código. Cada
 6. **Regla común de abono.** `postPaymentInTx` en `src/usecases/post-payment.ts`, reutilizada por «Apartar y abonar» y «Extender apartado». Vuelve a autorizar, lee el evento, calcula el saldo (`src/modules/payments/domain/balance.ts`), aplica `assertCanRegisterPayment` y `resolveEffectiveDate` (`src/modules/payments/domain/movements.ts`) e inserta el pago con `paymentsService.insert` (`src/modules/payments/service.ts`).
 7. **Confirmación por anticipo.** Si el evento está apartado y el cobrado alcanza el mínimo (`minDeposit`), pasa a confirmado con un `UPDATE … WHERE status = 'HOLD'` condicional; si no afecta exactamente una fila, falla con `STATE_CHANGED` (`stateChanged` en `src/modules/events/lock.ts`). Se audita como `event.confirm`.
 8. **Comisión.** `accrualFor` (`src/modules/commissions/domain/entries.ts`) calcula el asiento y `commissionsService.insert` (`src/modules/commissions/service.ts`) lo guarda, aunque el módulo de comisiones esté apagado.
+
+   **Bifurcación (D-27).** El efectivo cuenta y escribe su comisión en el acto, como en los pasos 7 a 10. La transferencia y el depósito quedan `PENDING_REVIEW`: no confirman ni escriben comisión, y su recibo sale «Pendiente». Siguen así hasta que `acceptPayment` o `rejectPayment` (`src/usecases/`) los revisan, con el mismo candado del evento y con idempotencia. Aceptar repite los pasos 7 a 10 con la misma regla común (`settlePaymentInTx` de `post-payment`) y re-emite el recibo «Aceptado»; rechazar solo guarda la revisión y re-emite el recibo «Rechazado».
+
 9. **Recibo.** `issueReceiptInTx` en `src/usecases/issue-document.ts` crea el documento en estado pendiente y `enqueueRender` encola el trabajo `documents.render` con `enqueueInTx` (`src/jobs/boss.ts`), que usa `fromPrisma(tx)`: si la transacción se revierte, el trabajo también.
 10. **Contrato automático.** Si el evento acaba de confirmarse, `autoIssueContractInTx` (mismo archivo) emite el contrato cuando la configuración lo pide.
 11. **Auditoría y respuesta.** `audit.record` (`src/modules/audit/service.ts`) escribe `payment.register` en la misma transacción; `withIdempotency` guarda la respuesta y se hace el `commit`.
