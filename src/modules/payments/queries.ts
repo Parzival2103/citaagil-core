@@ -39,6 +39,13 @@ export type PaymentRow = {
   note: string | null
   registeredByName: string
   reversal: { at: Date; reason: string } | null
+  review: {
+    decision: 'ACCEPTED' | 'REJECTED'
+    at: Date
+    reason: string | null
+    byName: string
+  } | null
+  hasProof: boolean
   refunds: RefundRow[]
   available: Cents
 }
@@ -56,7 +63,13 @@ export type CustomerPaymentRow = {
   refunded: Cents
 }
 
-export type EventMoney = { balance: Balance; minDeposit: Cents | null; indicators: Indicators }
+export type EventMoney = {
+  balance: Balance
+  minDeposit: Cents | null
+  indicators: Indicators
+  /** V6a: dinero de abonos `PENDING_REVIEW`; informativo, no resta del pendiente. */
+  inReview: Cents
+}
 
 export const paymentsQueries = {
   /** Detalle del evento: saldo derivado (I-04), anticipo, indicadores y pagos, con alcance (CA-1). */
@@ -89,6 +102,10 @@ export const paymentsQueries = {
         include: {
           registeredBy: { select: { name: true } },
           reversal: { select: { at: true, reason: true } },
+          review: {
+            select: { decision: true, at: true, reason: true, by: { select: { name: true } } },
+          },
+          proof: { select: { id: true } },
           refunds: {
             orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
             include: { void: { select: { at: true, reason: true } } },
@@ -114,6 +131,7 @@ export const paymentsQueries = {
       money: {
         balance,
         minDeposit: min,
+        inReview: inReviewNow,
         indicators: indicators({
           status: event.status,
           holdExpiresAt: event.holdExpiresAt,
@@ -137,6 +155,15 @@ export const paymentsQueries = {
         note: r.note,
         registeredByName: r.registeredBy.name,
         reversal: r.reversal,
+        review: r.review
+          ? {
+              decision: r.review.decision,
+              at: r.review.at,
+              reason: r.review.reason,
+              byName: r.review.by.name,
+            }
+          : null,
+        hasProof: r.proof !== null,
         refunds: r.refunds.map((f) => ({
           id: f.id,
           amount: f.amount,
