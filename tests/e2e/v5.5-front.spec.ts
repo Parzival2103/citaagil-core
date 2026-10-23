@@ -121,6 +121,7 @@ const RESPONSIVE_PATHS = [
   '/clientes',
   '/citas',
   '/mensajes',
+  '/configuracion',
   '/configuracion/empresa',
 ]
 
@@ -317,4 +318,66 @@ test.describe('clientes en escritorio', () => {
     await expect(page.getByRole('table', { name: 'Clientes' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Teléfono' })).toBeVisible()
   })
+})
+
+test('configuración: hub con tarjetas para P', async ({ page }) => {
+  await login(page)
+  await page.goto('/configuracion')
+  await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible()
+  // Las tarjetas del hub, no la subnavegación (que también enlaza a Empresa, Salones…).
+  const cards = page.getByRole('list', { name: 'Secciones de configuración' })
+  for (const name of ['Empresa', 'Apariencia', 'Salones', 'Equipo']) {
+    await expect(cards.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
+  }
+})
+
+test('M-1: un teléfono inválido en Equipo conserva lo tecleado', async ({ page }) => {
+  await login(page)
+  await page.goto('/configuracion/equipo')
+  const phone = page.getByLabel('Teléfono de E2E')
+  const form = page.locator('form').filter({ has: phone })
+  await phone.fill('12345')
+  await form.getByRole('button', { name: 'Guardar teléfono' }).click()
+  await expect(form.getByRole('alert')).toContainText('10 dígitos')
+  await expect(phone).toHaveValue('12345')
+})
+
+test('hoja modal: foco dentro, Escape cierra, el foco vuelve y el fondo queda bloqueado', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/configuracion/salones')
+  const mainOverflow = () =>
+    page.evaluate(() => getComputedStyle(document.querySelector('main')!).overflowY)
+  expect(await mainOverflow()).toBe('auto')
+  const trigger = page.getByRole('button', { name: 'Nuevo salón' })
+  await trigger.click()
+  const sheet = page.getByRole('dialog', { name: 'Nuevo salón' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet).toHaveAttribute('aria-modal', 'true')
+  await expect(sheet.getByLabel('Nombre')).toBeFocused()
+  // El scroll es del `main`, no del documento: mientras la hoja está abierta, `main` no desplaza.
+  expect(await mainOverflow()).toBe('hidden')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Nuevo salón' })).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  expect(await mainOverflow()).toBe('auto')
+})
+
+test('salones: el alta en hoja se cierra con éxito y archivar pide confirmación', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/configuracion/salones')
+  await page.getByRole('button', { name: 'Nuevo salón' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Nuevo salón' })
+  await sheet.getByLabel('Nombre').fill('Salón Hoja')
+  await sheet.getByRole('button', { name: 'Crear salón' }).click()
+  await expect(page.getByRole('dialog', { name: 'Nuevo salón' })).toHaveCount(0)
+  await expect(page.getByText('Salón creado')).toBeVisible()
+  const row = page.getByRole('listitem').filter({ hasText: 'Salón Hoja' })
+  await row.getByRole('button', { name: 'Archivar' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('Salón Hoja')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, archivar' }).click()
+  await expect(page.getByText('Salón Hoja')).toHaveCount(0)
 })

@@ -114,8 +114,9 @@
   html {
     @apply font-sans;
   }
-  #contenido[data-scroll-locked] {
-    overflow: hidden;
-  }
 }
 
+/* Fuera de `@layer`: gana a la utilidad `overflow-y-auto` del `main` mientras una hoja modal está abierta. */
+#contenido[data-scroll-locked] {
+  overflow: hidden;
+}

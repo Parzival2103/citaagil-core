@@ -1,62 +1,66 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useRef, useState } from 'react'
+import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { FormMessage } from '@/components/form-message'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormAlert } from '@/components/ui/form-alert'
+import { Sheet } from '@/components/ui/sheet'
 import { createUserAction } from './actions'
 
-export function UserForm({ venues }: { venues: { id: string; name: string }[] }) {
+/** «Nuevo usuario»: alta en hoja modal; con éxito se cierra y el aviso queda junto al botón. */
+export function NewUser({ venues }: { venues: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createUserAction, null)
+  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(state)
+  const nameRef = useRef<HTMLInputElement>(null)
+  if (state !== seen) {
+    setSeen(state)
+    if (state?.ok) setOpen(false)
+  }
   return (
-    <form action={action} className="grid gap-4 rounded border p-4">
-      <h2 className="font-medium">Nuevo usuario</h2>
-      <div className="grid gap-2">
-        <Label htmlFor="name">Nombre</Label>
-        <Input id="name" name="name" required className="h-11 text-base" />
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" onClick={() => setOpen(true)}>
+          Nuevo usuario
+        </Button>
+        <FormAlert tone="success" message={state?.ok ? 'Usuario creado' : null} />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="email">Correo</Label>
-        <Input id="email" name="email" type="email" required className="h-11 text-base" />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">Contraseña temporal (mínimo 10)</Label>
-        <Input
-          id="password"
-          name="password"
-          type="text"
-          minLength={10}
-          required
-          className="h-11 text-base"
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="role">Rol</Label>
-        <select
-          id="role"
-          name="role"
-          defaultValue="SELLER"
-          className="h-11 rounded border bg-background px-3 text-base"
-        >
-          <option value="SELLER">Vendedor</option>
-          <option value="ADMIN">Administrador</option>
-          <option value="OWNER">Propietario</option>
-        </select>
-      </div>
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">Salones asignados (no aplica a propietario)</legend>
-        {venues.map((v) => (
-          <label key={v.id} className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="venueIds" value={v.id} className="size-5" />
-            {v.name}
-          </label>
-        ))}
-      </fieldset>
-      <FormMessage state={state} success="Usuario creado" />
-      <Button type="submit" disabled={pending} className="h-11">
-        {pending ? 'Creando…' : 'Crear usuario'}
-      </Button>
-    </form>
+      <Sheet open={open} onOpenChange={setOpen} title="Nuevo usuario" initialFocus={nameRef}>
+        <form onSubmit={submitWithoutReset(action)} className="grid gap-4">
+          <Field label="Nombre" htmlFor="usuario-nombre">
+            <input ref={nameRef} name="name" required className={controlClass} />
+          </Field>
+          <Field label="Correo" htmlFor="usuario-correo">
+            <input name="email" type="email" required className={controlClass} />
+          </Field>
+          <Field label="Contraseña temporal (mínimo 10)" htmlFor="usuario-clave">
+            <input name="password" type="text" minLength={10} required className={controlClass} />
+          </Field>
+          <Field label="Rol" htmlFor="usuario-rol">
+            <select name="role" defaultValue="SELLER" className={controlClass}>
+              <option value="SELLER">Vendedor</option>
+              <option value="ADMIN">Administrador</option>
+              <option value="OWNER">Propietario</option>
+            </select>
+          </Field>
+          <fieldset className="grid gap-2">
+            <legend className="text-sm font-medium">
+              Salones asignados (no aplica a propietario)
+            </legend>
+            {venues.map((v) => (
+              <label key={v.id} className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" name="venueIds" value={v.id} className="size-5" />
+                {v.name}
+              </label>
+            ))}
+          </fieldset>
+          <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
+          <Button type="submit" loading={pending} className="w-fit">
+            {pending ? 'Creando…' : 'Crear usuario'}
+          </Button>
+        </form>
+      </Sheet>
+    </>
   )
 }

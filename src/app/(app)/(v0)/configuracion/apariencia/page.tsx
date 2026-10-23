@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { notFound } from 'next/navigation'
+import { PageHeader } from '@/components/ui/page-header'
 import { env } from '@/lib/config'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -39,8 +40,8 @@ export default async function AppearancePage() {
     appearanceQueries.getModules(ctx),
   ])
   return (
-    <section className="grid max-w-xl gap-4">
-      <h1 className="text-xl font-semibold">Apariencia</h1>
+    <>
+      <PageHeader title="Apariencia" description="Color, logo, esquema y módulos" />
       <AppearanceForm
         appearance={{
           name: appearance.name,
@@ -50,6 +51,6 @@ export default async function AppearancePage() {
         }}
         modules={modules}
       />
-    </section>
+    </>
   )
 }
