@@ -1,12 +1,12 @@
 # Caja, gastos y cobros
 
-> Estado: Disponible en parte (V6a: cola «Por revisar») · Planeado (V6b: caja, movimientos y gastos) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §2.1 (fila Gastos y caja), §4.2, §4.3, §5.2, §5.5, §7.2 (Cobros), §8.5, D-18, D-24, D-27, CA-13, CA-18, alcance de V6a
+> Estado: Disponible en parte (V6a: cola «Por revisar») · Planeado (V6b: caja, movimientos y gastos) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §2.1 (fila Gastos y caja), §4.2, §4.3, §5.2, §5.5, §7.2 (Cobros), §8.5, D-18, D-24, D-27, CA-13, CA-18, alcance de V6a
 
 ## Qué resuelve
 
 Esta función está disponible en parte. Con V6a ya existen el comprobante de transferencias y depósitos y la cola «Por revisar»; la caja diaria, los movimientos y los gastos (V6b) todavía no, y lo marcado como Planeado puede cambiar.
 
-El salón necesita saber cuánto dinero entró y salió cada día, por qué método (efectivo, transferencia u otro) y quién lo registró, sin que un mismo abono se cuente dos veces ni que corregir un error reescriba el pasado. La caja es una vista de los hechos que ya se registran: cada abono, anulación, devolución y gasto aparece una vez, con su propia fecha. Además se podrán registrar los gastos del salón y de cada evento, y las transferencias y los depósitos llevarán un comprobante que un administrador revisa antes de que cuenten como cobrados.
+El salón necesita saber cuánto dinero entró y salió cada día, por qué método (efectivo, transferencia u otro) y quién lo registró, sin que un mismo abono se cuente dos veces ni que corregir un error reescriba el pasado. La caja es una vista de los hechos que ya se registran: cada abono, anulación, devolución y gasto aparece una vez, con su propia fecha. Además se podrán registrar los gastos del salón y de cada evento (V6b). Las transferencias y los depósitos ya llevan un comprobante que un administrador revisa antes de que cuenten como cobrados (V6a).
 
 Hoy las transferencias y los depósitos llevan comprobante y el Propietario y el Administrador los revisan en Cobros (ver [Pagos y saldo](pagos-y-saldo.md), PAG-RN-30 a PAG-RN-37). Todavía no hay lista de movimientos, ni reporte diario, ni gastos.
 

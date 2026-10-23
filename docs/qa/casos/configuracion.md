@@ -1,6 +1,6 @@
 # Casos de QA: configuración
 
-> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §2.1, §4.3, §7.1; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §2.1, §4.3, §7.1; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos para los datos de la empresa, los salones, la apariencia y los módulos. Solo el Propietario configura la instalación. Prepara el entorno con [Preparación](../preparacion.md). El onboarding de 6 pasos es Planeado (V8) y no tiene casos.
 

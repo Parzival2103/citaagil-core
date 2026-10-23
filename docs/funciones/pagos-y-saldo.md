@@ -1,6 +1,6 @@
 # Pagos y saldo
 
-> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.4, §3.6, §4.3, §7.2, D-11, D-12, D-14, D-15, D-27, CA-4, CA-16, CA-17, alcance de V6a
+> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §3.4, §3.6, §4.3, §7.2, D-11, D-12, D-14, D-15, D-27, CA-4, CA-16, CA-17, alcance de V6a
 
 ## Qué resuelve
 
@@ -25,11 +25,14 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 
-Pagos no cambia el estado de la reserva, salvo en un caso: un abono que llega al anticipo mínimo confirma un Apartado vigente (ver PAG-RN-12). Anular o devolver dinero nunca mueve el estado (PAG-RN-14). Lo que sí tiene ciclo propio son los abonos y las devoluciones.
+Pagos no cambia el estado de la reserva, salvo en un caso: un abono que llega al anticipo mínimo confirma un Apartado vigente (ver PAG-RN-12). Anular o devolver dinero nunca mueve el estado (PAG-RN-14). Lo que sí tiene ciclo propio son los abonos (con comprobante, primero «En revisión») y las devoluciones.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> AbonoVigente : Registrar abono
+    [*] --> AbonoVigente : Registrar abono en efectivo
+    [*] --> AbonoEnRevision : Registrar transferencia o deposito con comprobante
+    AbonoEnRevision --> AbonoVigente : Aceptar
+    AbonoEnRevision --> AbonoRechazado : Rechazar con motivo
     AbonoVigente --> AbonoAnulado : Anular abono
     AbonoVigente --> AbonoVigente : Devolver parte o todo
     [*] --> DevolucionVigente : Devolver de un abono

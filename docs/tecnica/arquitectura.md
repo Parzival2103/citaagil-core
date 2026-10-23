@@ -16,7 +16,7 @@ flowchart LR
     CTX2 --> UC["src/usecases/*"]
     CTX2 -.->|"un solo módulo"| SVC
     UC --> SVC["service.ts de los módulos"]
-    RH["Route Handlers: auth, documents, health"]
+    RH["Route Handlers: auth, documents, health, payment-proofs"]
   end
   subgraph WRK["Proceso worker (misma imagen)"]
     BOSS["pg-boss: colas y cron"] --> HND["src/jobs/handlers/*"]
@@ -36,7 +36,7 @@ Qué hace cada capa:
 
 - **Páginas y lecturas.** Un Server Component llama a `requireCtx()` (`src/lib/authz/server.ts`), que lee la sesión de Better Auth en el servidor, carga al usuario y sus salones y devuelve el `Ctx`; sin sesión redirige a `/login`. Con ese `ctx` llama a las `queries.ts` de los módulos, que aplican `authorize` y el alcance por salón (`scopeFilter`, `inScope`). La interfaz nunca toca Prisma.
 - **Mutaciones.** Un formulario del cliente llama a una Server Action (`actions.ts` de la ruta). La acción llama a `requireCtx()` y delega en un caso de uso (`src/usecases/*`) o, cuando la operación toca un solo módulo, en el `service.ts` de ese módulo. El caso de uso hace `authorize`, abre la transacción (`withTx`), bloquea, aplica idempotencia, llama a los servicios con la misma `tx` y escribe la auditoría. Devuelve un `Result<T>` que la acción pasa a la pantalla. Detalle de lo que difiere del contrato: [H-09 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md).
-- **Route Handlers.** Solo hay tres: `/api/auth` (Better Auth), `/api/documents/[id]` (descarga de PDF con `authorize`) y `/api/health`.
+- **Route Handlers.** Solo hay cuatro: `/api/auth` (Better Auth), `/api/documents/[id]` (descarga de PDF con `authorize`), `/api/health` y `/api/payment-proofs` (`POST` sube un comprobante en espera; `GET /api/payment-proofs/[paymentId]` lo abre con el alcance del salón).
 - **Worker y CLI.** Corren desde la misma imagen con otro comando (`pnpm worker`, `pnpm cli <comando>`). Llaman a los mismos casos de uso con un actor de sistema (`systemCtx`), no con una persona. Ver [trabajos](trabajos.md).
 - **`src/proxy.ts`.** Redirige a `/login` las peticiones sin cookie de sesión en `/inicio`, `/configuracion` y `/prototipo`. Es una comodidad; la autorización real está en `requireCtx()` y `authorize`, y las demás rutas se protegen con `requireCtx()`.
 

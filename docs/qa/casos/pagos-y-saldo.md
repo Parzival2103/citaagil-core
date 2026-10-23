@@ -1,6 +1,6 @@
 # Casos de QA: pagos y saldo
 
-> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para registrar un abono, apartar y abonar en un solo paso, ver el saldo, anular un abono, devolver dinero, anular una devolución y cobrar el cargo de un evento cancelado. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para que los recibos pasen de «Generando…» a «Descargar». Los recibos y los PDF se prueban a fondo en [Documentos](documentos.md); aquí solo se comprueba que el abono muestre su recibo.
 
@@ -24,12 +24,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 1. Como Vendedor Prueba, abre el evento y toca la pestaña «Pagos».
 2. Lee el texto de la lista y busca un campo de fecha en el formulario «Registrar abono».
-3. Escribe «Importe» `1000`, elige «Método» «Transferencia», escribe «Referencia (opcional)» `SPEI 778` y «Nota (opcional)» `Primer abono`. No hay otro campo ni se pide comprobante.
+3. Escribe «Importe» `1000`, elige «Método» «Efectivo», escribe «Referencia (opcional)» `SPEI 778` y «Nota (opcional)» `Primer abono`. No hay otro campo ni se pide comprobante (el efectivo no lo pide; con Transferencia sí, ver QA-PAG-24).
 4. Lee la línea que está sobre el botón.
 5. Toca «Registrar abono».
 6. Mira la lista de abonos y la cabecera del evento.
 
-**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: ningún método pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Transferencia · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 7 días antes del evento.
+**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: el efectivo no pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Transferencia · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 7 días antes del evento.
 
 **Negativos:**
 
@@ -78,10 +78,10 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 1. Como Vendedor Prueba, abre el evento, toca «Datos» y baja a la sección «Reserva», en «Apartar la fecha». Mira el botón.
 2. Marca la casilla «Registrar abono ahora». Mira el cuadro «Abono» y el botón.
 3. Escribe «Importe» `abc` y toca el botón.
-4. Cambia el «Importe» a `4500`, elige «Método» «Transferencia» y «Referencia (opcional)» `SPEI 778`. Toca «Apartar y abonar».
+4. Cambia el «Importe» a `4500`, elige «Método» «Efectivo» y «Referencia (opcional)» `SPEI 778`. Toca «Apartar y abonar».
 5. Abre «Pagos».
 
-**Resultado esperado:** Paso 1: el botón dice «Apartar». Paso 2: aparece el cuadro «Abono» con «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha («Fecha efectiva: hoy.»), y el botón pasa a «Apartar y abonar». Paso 3: «Importe inválido» y el evento sigue «Cotizado»: la fecha no queda apartada. Paso 4: mientras se envía, «Apartando…»; después el evento queda «Confirmado» de una vez, porque `$4,500.00` es el anticipo. Paso 5: «Transferencia · Vendedor Prueba · SPEI 778» con `$4,500.00` y su recibo.
+**Resultado esperado:** Paso 1: el botón dice «Apartar». Paso 2: aparece el cuadro «Abono» con «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha («Fecha efectiva: hoy.»), y el botón pasa a «Apartar y abonar». Paso 3: «Importe inválido» y el evento sigue «Cotizado»: la fecha no queda apartada. Paso 4: mientras se envía, «Apartando…»; después el evento queda «Confirmado» de una vez, porque `$4,500.00` es el anticipo. Paso 5: «Efectivo · Vendedor Prueba · SPEI 778» con `$4,500.00` y su recibo. Con Transferencia el abono quedaría «En revisión» y el evento seguiría Apartado (QA-PAG-24).
 
 **Negativos:**
 
@@ -581,6 +581,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 - Elige «Efectivo»: el comprobante desaparece y el abono cuenta al momento.
 - Un archivo de texto renombrado `.jpg` → «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF. No se guardó nada.» (lo dice el servidor al terminar la subida).
 - Un archivo de más de 10 MB → «El comprobante no puede pasar de 10 MB».
+- Un PDF de más de 5 MB (y menos de 10 MB) → «El PDF no puede pasar de 5 MB. No se guardó nada.» (lo dice el servidor).
 - Un `.heic` → «Usa una imagen JPEG, PNG o WebP, o un PDF».
 - Sin conexión durante la subida → «No se pudo subir el comprobante. Revisa tu conexión. No se guardó nada.» y la lista sigue sin abonos.
 
