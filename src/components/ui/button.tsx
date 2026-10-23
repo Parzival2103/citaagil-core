@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Loader2 } from 'lucide-react'
 import { cn } from 'cn'
 
-const buttonVariants = cva(
+const buttonStyles = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -32,6 +32,14 @@ const buttonVariants = cva(
   },
 )
 
+/**
+ * Clases de botón para enlaces y botones. Pasa por `cn` (tailwind-merge): sin eso, el
+ * `border-transparent` base y el `border-border-control` de `outline` conviven y gana el primero.
+ */
+function buttonVariants(options?: Parameters<typeof buttonStyles>[0]): string {
+  return cn(buttonStyles(options))
+}
+
 function Button({
   className,
   variant = 'default',
@@ -41,13 +49,13 @@ function Button({
   children,
   ...props
 }: ButtonPrimitive.Props &
-  VariantProps<typeof buttonVariants> & {
+  VariantProps<typeof buttonStyles> & {
     loading?: boolean
   }) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       aria-busy={loading || undefined}
       disabled={loading || disabled}
       {...props}

@@ -290,6 +290,10 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
     .getByRole('link', { name: 'Nuevo cliente' })
     .click()
   await expect(page).toHaveURL(/#nuevo-cliente$/)
+  // Un botón de contorno tiene borde visible (antes el enlace perdía el borde).
+  await expect(
+    page.getByRole('group', { name: 'Acciones' }).getByRole('link', { name: 'Nuevo cliente' }),
+  ).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
   await page.getByRole('button', { name: 'Crear cliente' }).click()
@@ -491,5 +495,51 @@ test('enlace de salto y títulos por página', async ({ page }) => {
   ] as const) {
     await page.goto(path)
     await expect(page).toHaveTitle(title)
+  }
+})
+
+for (const [viewport, phone] of [
+  [{ width: 390, height: 844 }, '6645550708'],
+  [{ width: 1280, height: 900 }, '6645550709'],
+] as const) {
+  test.describe(`detalle, citas y mensajes a ${viewport.width} px`, () => {
+    test.use({ viewport, isMobile: viewport.width < 768, hasTouch: viewport.width < 768 })
+
+    test('sin scroll horizontal con un nombre largo', async ({ page }) => {
+      await login(page)
+      await createDraftAndOpen(page, {
+        name: `Cliente Medidas Con Un Nombre Muy Largo Para Probar El Ajuste ${viewport.width}`,
+        phone,
+        date: '2027-02-12',
+      })
+      const paths = [
+        new URL(page.url()).pathname,
+        '/citas',
+        '/citas/nueva',
+        '/mensajes?estado=cancelados',
+      ]
+      for (const path of paths) {
+        await page.goto(path)
+        await expect(page.getByRole('main')).toBeVisible()
+        const overflow = await page.evaluate(() => {
+          const main = document.querySelector('main')!
+          return Math.max(
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            main.scrollWidth - main.clientWidth,
+          )
+        })
+        expect(overflow, path).toBeLessThanOrEqual(0)
+      }
+    })
+  })
+}
+
+test('la barra inferior no tapa el contenido', async ({ page }) => {
+  await login(page)
+  for (const path of ['/inicio', '/clientes', '/citas']) {
+    await page.goto(path)
+    const mainBox = await page.getByRole('main').boundingBox()
+    const navBox = await page.getByRole('navigation', { name: 'Principal' }).boundingBox()
+    expect(mainBox!.y + mainBox!.height, path).toBeLessThanOrEqual(navBox!.y + 1)
   }
 })
