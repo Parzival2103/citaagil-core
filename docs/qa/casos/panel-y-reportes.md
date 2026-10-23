@@ -1,8 +1,8 @@
 # Casos de QA: panel y reportes
 
-> Estado: Disponible (V0) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `40a5212` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
-Casos para lo único que hoy existe de esta área: la pantalla Inicio, con el saludo y la lista de salones de cada persona, y el menú que ve cada rol. Las demás cifras, el resto de los pendientes y los reportes están Planeados (V7) y no tienen caso; QA-REP-05 comprueba lo que hoy sí aparece y lo que no. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
+Casos para lo único que hoy existe de esta área: la pantalla Inicio (fecha y alcance, «Eventos del mes», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes») y el menú que ve cada rol. Las demás cifras, el resto de los pendientes y los reportes están Planeados (V7) y no tienen caso; QA-REP-05 comprueba lo que hoy sí aparece y lo que no. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
 
 ### QA-REP-01 — Inicio del Vendedor: saludo y su único salón
 

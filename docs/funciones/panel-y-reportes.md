@@ -1,6 +1,6 @@
 # Panel y reportes
 
-> Estado: Disponible en parte (V0: Inicio; V6a: pendientes de abonos por revisar) · Planeado (V7: cifras, pendientes, reportes y CSV; V8: lista de arranque) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §2.1 (fila Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, D-14, D-20, CA-8
+> Estado: Disponible en parte (V0: Inicio; V6a: pendientes de abonos por revisar) · Planeado (V7: cifras, pendientes, reportes y CSV; V8: lista de arranque) · Revisado: 2026-10-23 contra `40a5212` · Fuente: spec §2.1 (fila Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, D-14, D-20, CA-8
 
 ## Qué resuelve
 
@@ -10,13 +10,13 @@ Una parte de esta función ya está disponible y otra aún no. Hoy Inicio muestr
 
 ## Quién puede hacerlo
 
-| Acción                                                          | Propietario           | Administrador      | Vendedor                            |
-| --------------------------------------------------------------- | --------------------- | ------------------ | ----------------------------------- |
-| Ver Inicio con el saludo y la lista de salones (Disponible, V0) | Sí, todos los salones | Sí, en sus salones | Sí, en sus salones                  |
-| Ver las tarjetas de cifras de Inicio (Planeado, V7)             | Sí                    | Sí, en sus salones | Un panel propio (por definir, H-37) |
-| Ver ventas por vendedor y flujo neto en Inicio (Planeado, V7)   | Sí                    | Sí, en sus salones | No                                  |
-| Ver los pendientes de Inicio (Planeado, V7)                     | Sí                    | Sí, en sus salones | No                                  |
-| Abrir Reportes y exportar CSV (Planeado, V7)                    | Sí                    | Sí, en sus salones | No                                  |
+| Acción                                                                                                                                  | Propietario           | Administrador      | Vendedor                            |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------ | ----------------------------------- |
+| Ver Inicio: fecha, alcance, atajos, «Eventos del mes» y próximas citas y eventos (Disponible, V0 a V5.5)                                | Sí, todos los salones | Sí, en sus salones | Sí, en sus salones                  |
+| Ver las tarjetas de cifras de Inicio (Planeado, V7)                                                                                     | Sí                    | Sí, en sus salones | Un panel propio (por definir, H-37) |
+| Ver ventas por vendedor y flujo neto en Inicio (Planeado, V7)                                                                           | Sí                    | Sí, en sus salones | No                                  |
+| Ver los pendientes de Inicio: abonos por revisar y apartados vencidos con abono en revisión (Disponible, V6a); los demás (Planeado, V7) | Sí                    | Sí, en sus salones | No                                  |
+| Abrir Reportes y exportar CSV (Planeado, V7)                                                                                            | Sí                    | Sí, en sus salones | No                                  |
 
 El permiso para ver reportes (`report.read`) ya existe en el código para el Propietario y el Administrador, sin pantalla. Para el panel propio del Vendedor no hay permiso definido.
 
@@ -48,7 +48,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Dónde se ve
 
-- Inicio (`/inicio`): hoy, saludo y salones. Planeado (V7): tarjetas y pendientes.
+- Inicio (`/inicio`): fecha y alcance, «Nueva reserva» y «Agendar cita», «Eventos del mes», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes» (abonos por revisar y apartados vencidos con abono en revisión). Planeado (V7): las demás cifras y pendientes.
 - Menú «Más» → Reportes: Planeado (V7). Hoy «Más» está deshabilitado en Calendario y Clientes.
 - Exportación: `GET /api/exports/{report}` con rango de fechas y salón. Planeado (V7); no existe.
 - Propuesta visual (no producto): `/prototipo/inicio`, solo Propietario y solo en `dev` o `rehearsal`.
