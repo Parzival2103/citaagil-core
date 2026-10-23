@@ -49,6 +49,7 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
         status: current.status,
         holdExpiresAt: current.holdExpiresAt,
         collected: collectedNow,
+        inReview: 0n,
         now,
       })
     ) {

@@ -26,6 +26,14 @@ describe('authz', () => {
     expect(can(owner, 'template.manage')).toBe(true)
     expect(can(systemCtx('worker:reminders'), 'appointment.write')).toBe(false)
   })
+  it('V6a: solo P y A revisan abonos; V y el sistema no', () => {
+    expect(can(owner, 'payment.review')).toBe(true)
+    expect(can(admin, 'payment.review')).toBe(true)
+    expect(can(seller, 'payment.review')).toBe(false)
+    expect(can(systemCtx('worker:holds.expire'), 'payment.review')).toBe(false)
+    expect(() => authorize(admin, 'payment.review', 'v2')).toThrow(ForbiddenError)
+    expect(() => authorize(admin, 'payment.review', 'v1')).not.toThrow()
+  })
   it('alcance define salones', () => {
     expect(inScope(owner, 'v9')).toBe(true)
     expect(inScope(admin, 'v1')).toBe(true)

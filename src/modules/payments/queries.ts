@@ -120,6 +120,7 @@ export const paymentsQueries = {
           settlementDaysBefore: settings.settlementDaysBefore,
           today: instantToLocal(now, event.timeZone).date,
           now,
+          inReview: 0n,
         }),
       },
       payments: rows.map((r) => ({
