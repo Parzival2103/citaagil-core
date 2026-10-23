@@ -16,6 +16,7 @@ import { formatMoney } from '@/lib/money'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { customersQueries } from '@/modules/customers/queries'
+import { paymentStatusDisplay } from '@/modules/payments/domain/labels'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -65,21 +66,18 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   })
   const paymentItems: DataListItem[] = payments.map((p) => {
     const paidOn = instantToLocal(p.paidAt, p.timeZone).date
-    const reversed = p.status === 'REVERSED'
+    const { struck, label } = paymentStatusDisplay(p.status)
     return {
       id: p.id,
       href: `/eventos/${p.eventId}`,
       title: (
         <span className="flex items-baseline justify-between gap-3">
           <span>{formatShortDate(paidOn as LocalDate)}</span>
-          <Amount
-            value={p.amount}
-            className={cn('whitespace-nowrap', reversed && 'line-through')}
-          />
+          <Amount value={p.amount} className={cn('whitespace-nowrap', struck && 'line-through')} />
         </span>
       ),
       meta: `Evento del ${formatShortDate(p.eventDate as LocalDate)} · ${p.venueName}${
-        reversed ? ' · Anulado' : ''
+        label ? ` · ${label}` : ''
       }${p.refunded > 0n ? ` · Devuelto ${formatMoney(p.refunded)}` : ''}`,
     }
   })

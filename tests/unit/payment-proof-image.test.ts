@@ -1,5 +1,6 @@
 import sharp from 'sharp'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { logger } from '@/lib/logger'
 import { compactProofImage } from '@/modules/payments/proof-image'
 
 const solid = (width: number, height: number) =>
@@ -20,7 +21,10 @@ describe('compactación del comprobante (decisión 12 de V6a)', () => {
   })
 
   it('quita los metadatos: EXIF y GPS no sobreviven', async () => {
-    const withExif = await solid(200, 100).jpeg().withExif({ IFD0: { Copyright: 'secreto' } }).toBuffer()
+    const withExif = await solid(200, 100)
+      .jpeg()
+      .withExif({ IFD0: { Copyright: 'secreto' } })
+      .toBuffer()
     expect((await sharp(withExif).metadata()).exif).toBeDefined()
     const out = await compactProofImage(withExif)
     expect((await sharp(out).metadata()).exif).toBeUndefined()
@@ -38,14 +42,37 @@ describe('compactación del comprobante (decisión 12 de V6a)', () => {
     })
       .png()
       .toBuffer()
-    const { data } = await sharp(await compactProofImage(png)).raw().toBuffer({ resolveWithObject: true })
+    const { data } = await sharp(await compactProofImage(png))
+      .raw()
+      .toBuffer({ resolveWithObject: true })
     expect(data[0]).toBeGreaterThan(240)
   })
 
   it('rechaza un archivo que parece imagen pero no decodifica', async () => {
-    await expect(compactProofImage(new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x01, 0x02]))).rejects.toMatchObject({
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+    await expect(
+      compactProofImage(new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x01, 0x02])),
+    ).rejects.toMatchObject({
       code: 'VALIDATION',
       field: 'proof',
     })
+    vi.restoreAllMocks()
+  })
+
+  it('registra la causa real antes de devolver el error de validación', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+    try {
+      await expect(
+        compactProofImage(new Uint8Array([0xff, 0xd8, 0xff, 0x00])),
+      ).rejects.toMatchObject({
+        code: 'VALIDATION',
+      })
+      expect(warn).toHaveBeenCalledTimes(1)
+      const [fields] = warn.mock.calls[0] as [{ err: unknown; bytes: number }, string]
+      expect(fields.err).toBeInstanceOf(Error)
+      expect(fields.bytes).toBe(4)
+    } finally {
+      warn.mockRestore()
+    }
   })
 })

@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import { ValidationError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { PROOF_JPEG_QUALITY, PROOF_MAX_SIDE_PX } from './domain/proof-file'
 
 /**
@@ -21,7 +22,9 @@ export async function compactProofImage(input: Uint8Array): Promise<Uint8Array> 
       .jpeg({ quality: PROOF_JPEG_QUALITY })
       .toBuffer()
     return new Uint8Array(out)
-  } catch {
+  } catch (err) {
+    // Una foto corrupta es un error del usuario, pero un fallo de memoria o de libvips no: queda en el registro (sin el contenido del archivo).
+    logger.warn({ err, bytes: input.byteLength }, 'comprobante: no se pudo decodificar la imagen')
     throw new ValidationError(
       'No se pudo leer la imagen. Prueba con otra foto o con un PDF',
       'proof',

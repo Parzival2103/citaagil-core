@@ -13,3 +13,18 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatusName, string> = {
   REJECTED: 'Rechazado',
   REVERSED: 'Anulado',
 }
+
+/**
+ * Cómo se presenta un abono en una lista que muestra su importe (ficha del cliente): solo `POSTED`
+ * es dinero cobrado; el resto va tachado (`REJECTED`, `REVERSED`) o con la etiqueta de su estado
+ * (`PENDING_REVIEW`), nunca como un importe ordinario.
+ */
+export function paymentStatusDisplay(status: PaymentStatusName): {
+  struck: boolean
+  label: string | null
+} {
+  return {
+    struck: status === 'REJECTED' || status === 'REVERSED',
+    label: status === 'POSTED' ? null : PAYMENT_STATUS_LABEL[status],
+  }
+}
