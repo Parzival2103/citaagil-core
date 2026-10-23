@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import type { Ctx } from '@/lib/authz'
+import { moreItems } from '@/components/shell/more-items'
+
+const ctx = (role: 'OWNER' | 'ADMIN' | 'SELLER'): Ctx => ({
+  actor: { kind: 'user', id: 'u', role, name: 'U' },
+  venueIds: role === 'OWNER' ? 'ALL' : ['v1'],
+})
+const labels = (c: Ctx, notifications: boolean) => moreItems(c, { notifications }).map((i) => i.label)
+
+describe('opciones de «Más»', () => {
+  it('P: Citas, Mensajes y Configuración', () => {
+    expect(labels(ctx('OWNER'), true)).toEqual(['Citas', 'Mensajes', 'Configuración'])
+  })
+  it('A: Citas y Mensajes; sin Configuración', () => {
+    expect(labels(ctx('ADMIN'), true)).toEqual(['Citas', 'Mensajes'])
+  })
+  it('V: solo Citas', () => {
+    expect(labels(ctx('SELLER'), true)).toEqual(['Citas'])
+  })
+  it('con Notificaciones apagado no hay Mensajes (D-24)', () => {
+    expect(labels(ctx('OWNER'), false)).toEqual(['Citas', 'Configuración'])
+    expect(labels(ctx('ADMIN'), false)).toEqual(['Citas'])
+  })
+})

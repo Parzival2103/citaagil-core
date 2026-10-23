@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
+import type { MoreItem } from './more-items'
 import { NavLinks, NavLinksFallback } from './nav-links'
 import { UserMenu } from './user-menu'
 import { VenueSelect } from './venue-select'
@@ -14,11 +15,13 @@ export function AppShell({
   companyName,
   userName,
   venues,
+  more,
   children,
 }: {
   companyName: string
   userName: string
   venues: { id: string; name: string }[]
+  more: MoreItem[]
   children: ReactNode
 }) {
   const mark = initials(companyName)
@@ -41,7 +44,7 @@ export function AppShell({
           </div>
         </div>
         <Suspense fallback={<NavLinksFallback placement="side" />}>
-          <NavLinks placement="side" venueCount={venues.length} />
+          <NavLinks placement="side" venueCount={venues.length} more={more} />
         </Suspense>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -76,7 +79,7 @@ export function AppShell({
           className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <Suspense fallback={<NavLinksFallback placement="bottom" />}>
-            <NavLinks placement="bottom" venueCount={venues.length} />
+            <NavLinks placement="bottom" venueCount={venues.length} more={more} />
           </Suspense>
         </nav>
       </div>

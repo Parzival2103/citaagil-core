@@ -31,16 +31,31 @@ test('el shell persiste y la navegación marca la sección', async ({ page }) =>
   await nav.getByRole('link', { name: 'Calendario' }).click()
   await expect(page).toHaveURL(/\/calendario/)
   await expect(nav.getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
-  await nav.getByRole('link', { name: 'Más' }).click()
-  await expect(page).toHaveURL(/\/mas$/)
-  await expect(nav.getByRole('link', { name: 'Más' })).toHaveAttribute('aria-current', 'page')
+  // «Más» es un menú flotante: no cambia de pantalla.
+  await page.goto('/calendario?vista=agenda')
+  const mas = nav.getByRole('button', { name: 'Más' })
+  await mas.click()
+  const menu = page.getByRole('menu', { name: 'Más opciones' })
+  await expect(menu).toBeVisible()
+  await expect(page).toHaveURL(/\/calendario\?vista=agenda$/)
+  await expect(menu.getByRole('menuitem', { name: /Citas/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /Mensajes/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /Configuración/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(mas).toBeFocused()
+  await mas.click()
+  await menu.getByRole('menuitem', { name: /Configuración/ }).click()
+  await expect(page).toHaveURL(/\/configuracion\/empresa$/)
+  await expect(menu).toHaveCount(0)
+  await expect(mas).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('link', { name: 'Más' })).toHaveCount(0)
   await expectCobrosDisabled(nav, /^Cobros\s*\(pronto\)$/)
-  await expect(page.getByRole('main').getByRole('link', { name: /Configuración/ })).toBeVisible()
   await page.goto('/configuracion/salones')
   const sub = page.getByRole('navigation', { name: 'Configuración' })
   await expect(sub.getByRole('link', { name: 'Salones' })).toHaveAttribute('aria-current', 'page')
   await expect(sub.getByRole('link', { name: 'Equipo' })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Más' })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('button', { name: 'Más' })).toHaveAttribute('aria-current', 'page')
 })
 
 test.describe('barra lateral a 1280 px', () => {
@@ -77,7 +92,7 @@ test('el selector de salón conserva los filtros y solo aparece donde filtra (M-
     await expect(page).toHaveURL(new RegExp(`salon=${id}`))
     expect(new URL(page.url()).searchParams.get('vista')).toBe('agenda')
 
-    for (const path of ['/clientes', '/mensajes', '/citas/nueva', '/mas', '/configuracion/empresa']) {
+    for (const path of ['/clientes', '/mensajes', '/citas/nueva', '/configuracion/empresa']) {
       await page.goto(path)
       await expect(page.getByRole('banner')).toBeVisible()
       await expect(page.getByRole('main')).toBeVisible()
@@ -100,7 +115,6 @@ const RESPONSIVE_PATHS = [
   '/clientes',
   '/citas',
   '/mensajes',
-  '/mas',
   '/configuracion/empresa',
 ]
 

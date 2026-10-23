@@ -1,5 +1,6 @@
 export type NavId = 'inicio' | 'calendario' | 'clientes' | 'cobros' | 'mas'
-export type NavItem = { id: NavId; href: string; label: string; enabled: boolean }
+/** `href` es null en «Más»: abre un menú flotante, no una pantalla. */
+export type NavItem = { id: NavId; href: string | null; label: string; enabled: boolean }
 
 const NAV: readonly NavItem[] = [
   { id: 'inicio', href: '/inicio', label: 'Inicio', enabled: true },
@@ -8,7 +9,7 @@ const NAV: readonly NavItem[] = [
   // V6 lo enciende y agrega /cobros. Mientras esté apagado se pinta deshabilitado, como hoy
   // (no es enlace, aria-disabled, «(pronto)» / «(próximamente)»). Decisión del usuario n.º 1.
   { id: 'cobros', href: '/cobros', label: 'Cobros', enabled: false },
-  { id: 'mas', href: '/mas', label: 'Más', enabled: true },
+  { id: 'mas', href: null, label: 'Más', enabled: true },
 ]
 
 export function navItems(): NavItem[] {

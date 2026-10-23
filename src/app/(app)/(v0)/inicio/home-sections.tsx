@@ -17,21 +17,31 @@ type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 const ACTION_LINK = 'inline-flex min-h-11 items-center font-semibold text-primary-on-page'
 
 export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
+  // Una sola cifra no merece una celda de 1/5: se pinta como banda a lo ancho. Cuando V6/V7
+  // agreguen tarjetas, vuelve la retícula sin tocar nada más.
+  const solo = kpis.length === 1
   return (
     <section aria-labelledby="resumen">
       <h2 id="resumen" className="sr-only">
         Resumen
       </h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={solo ? undefined : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'}>
         {kpis.map((kpi) => (
-          <Card key={kpi.id} className="px-4">
+          <Card
+            key={kpi.id}
+            className={cn('px-4', solo && 'flex-row flex-wrap items-center gap-x-6 gap-y-1')}
+          >
             <dl className="grid gap-1">
               <dt className="text-sm text-muted-foreground">{kpi.label}</dt>
               <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>
             </dl>
-            {kpi.hint ? <p className="text-sm text-muted-foreground">{kpi.hint}</p> : null}
+            {kpi.hint ? (
+              <p className={cn('text-sm text-muted-foreground', solo && 'min-w-0 flex-1 basis-56')}>
+                {kpi.hint}
+              </p>
+            ) : null}
             {kpi.href ? (
-              <Link href={kpi.href} className={ACTION_LINK}>
+              <Link href={kpi.href} className={cn(ACTION_LINK, solo && 'ml-auto')}>
                 Ver
                 <span className="sr-only"> {kpi.label}</span>
               </Link>
@@ -148,9 +158,7 @@ export function SectionSkeleton() {
 
 export function KpisSkeleton() {
   return (
-    <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      <div className="h-28 animate-pulse rounded-lg bg-muted" />
-    </div>
+    <div aria-hidden="true" className="h-20 animate-pulse rounded-lg bg-muted" />
   )
 }
 
