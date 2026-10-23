@@ -53,6 +53,7 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   ])
 })
 
+// V6a: el anticipo en efectivo confirma al momento; con transferencia queda en revisión (v6a-comprobantes.spec.ts).
 test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado en un paso', async ({
   page,
 }) => {
@@ -66,12 +67,11 @@ test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado 
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
-  await page.getByLabel('Método').selectOption('TRANSFER')
   await page.getByLabel('Referencia (opcional)').fill('SPEI 778')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
   await page.getByRole('tab', { name: 'Pagos' }).click()
-  await expect(page.getByText('Transferencia · E2E · SPEI 778')).toBeVisible()
+  await expect(page.getByText('Efectivo · E2E · SPEI 778')).toBeVisible()
 
   const counts = await withPgClient(async (c) => {
     const r = await c.query<{ payments: number; accruals: number; occupancies: number }>(

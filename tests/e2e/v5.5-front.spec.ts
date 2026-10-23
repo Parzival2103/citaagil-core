@@ -6,21 +6,14 @@ import { appointmentFromCustomer, createDraftAndOpen, localDate, login, test } f
 const venueSelect = (page: Page) =>
   page.getByRole('banner').getByRole('combobox', { name: 'Salón' })
 
-/** Cobros se pinta como hoy: deshabilitado, sin enlace, 44 px (decisión del usuario n.º 1). */
-async function expectCobrosDisabled(nav: Locator, text: RegExp) {
-  const cobros = nav.locator('[aria-disabled="true"]')
-  await expect(cobros).toHaveCount(1)
+/** V6a: «Cobros» es un enlace para quien revisa abonos (el Propietario de estos e2e), de 44 px. */
+async function expectCobrosEnabled(nav: Locator) {
+  const cobros = nav.getByRole('link', { name: /^Cobros$/ })
   await expect(cobros).toBeVisible()
-  await expect(cobros).toHaveText(text)
-  await expect(nav.getByRole('link', { name: /Cobros/ })).toHaveCount(0)
+  await expect(cobros).toHaveAttribute('href', /\/cobros/)
+  await expect(nav.locator('[aria-disabled="true"]')).toHaveCount(0)
   const box = await cobros.boundingBox()
   expect(box!.height).toBeGreaterThanOrEqual(44)
-  // «(pronto)» no puede quedar pegado al borde de la barra (antes se cortaba): ≥ 3 px de aire (sin el arreglo: 0).
-  const navBox = await nav.boundingBox()
-  const textBox = await cobros.locator('span').last().boundingBox()
-  const iconBox = await cobros.locator('svg').boundingBox()
-  expect(navBox!.y + navBox!.height - (textBox!.y + textBox!.height)).toBeGreaterThanOrEqual(3)
-  expect(iconBox!.y - navBox!.y).toBeGreaterThanOrEqual(3)
 }
 
 test('el shell persiste y la navegación marca la sección', async ({ page }) => {
@@ -53,7 +46,7 @@ test('el shell persiste y la navegación marca la sección', async ({ page }) =>
   await expect(menu).toHaveCount(0)
   await expect(mas).toHaveAttribute('aria-current', 'page')
   await expect(nav.getByRole('link', { name: 'Más' })).toHaveCount(0)
-  await expectCobrosDisabled(nav, /^Cobros\s*\(pronto\)$/)
+  await expectCobrosEnabled(nav)
   await page.goto('/configuracion/salones')
   const sub = page.getByRole('navigation', { name: 'Configuración' })
   await expect(sub.getByRole('link', { name: 'Salones' })).toHaveAttribute('aria-current', 'page')
@@ -64,12 +57,12 @@ test('el shell persiste y la navegación marca la sección', async ({ page }) =>
 test.describe('barra lateral a 1280 px', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
 
-  test('Cobros se ve deshabilitado en la barra lateral', async ({ page }) => {
+  test('Cobros se ve habilitado en la barra lateral', async ({ page }) => {
     await login(page)
     await page.goto('/inicio')
     const nav = page.getByRole('navigation', { name: 'Principal' })
     await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
-    await expectCobrosDisabled(nav, /^Cobros\s*\(próximamente\)$/)
+    await expectCobrosEnabled(nav)
   })
 })
 
