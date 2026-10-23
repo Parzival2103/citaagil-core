@@ -9,10 +9,15 @@ import {
   formatShortDate,
   mondayOffset,
   monthNameOf,
-  weekdayOf,
 } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
 import { Page } from '@/components/layout/page'
+import { buttonVariants } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { PageHeader } from '@/components/ui/page-header'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
@@ -76,8 +81,7 @@ export default async function CalendarioPage({
   ])
   const venueCount = venueList.length
   const salon = first(query.salon)
-  const venue =
-    venueCount > 1 && salon && venueList.some((v) => v.id === salon) ? salon : 'todos'
+  const venue = venueCount > 1 && salon && venueList.some((v) => v.id === salon) ? salon : 'todos'
   const vista = first(query.vista) === 'agenda' ? 'agenda' : 'mes'
   const diaParam = first(query.dia)
   const dia = isIsoDate(diaParam) ? diaParam : undefined
@@ -123,6 +127,74 @@ export default async function CalendarioPage({
   const blockVenues = venueList
     .filter((v) => v.occupancyMode !== 'SHIFTS')
     .map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))
+
+  const prevMonth = monthStartOf(addLocalDays(monthStart, -1))
+  const nextMonth = nextMonthStartOf(monthStart)
+  const monthLink = (target: LocalDate) =>
+    withQuery(PATH, {
+      salon: viewQuery.salon,
+      vista: viewQuery.vista,
+      mes: target !== monthStartOf(today) ? target : undefined,
+    })
+  const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
+
+  const header = (
+    <PageHeader
+      title="Calendario"
+      description="Mes y agenda de tus salones"
+      actions={
+        <>
+          <SegmentedControl
+            label="Vista"
+            items={[
+              {
+                href: withQuery(PATH, { ...viewQuery, vista: undefined }),
+                label: 'Mes',
+                active: vista === 'mes',
+              },
+              {
+                href: withQuery(PATH, { ...viewQuery, vista: 'agenda' }),
+                label: 'Agenda',
+                active: vista === 'agenda',
+              },
+            ]}
+          />
+          <Link href={reserveHref} className={buttonVariants()}>
+            Nueva reserva
+          </Link>
+        </>
+      }
+    />
+  )
+
+  const monthNav = (
+    <div className="mb-3 flex items-center gap-2">
+      <Link
+        href={monthLink(prevMonth)}
+        aria-label={`Mes anterior, ${formatMonthTitle(prevMonth)}`}
+        className={monthNavClass}
+      >
+        ‹
+      </Link>
+      <h2 className="min-w-0 flex-1 text-center text-lg font-semibold sm:flex-none sm:px-4">
+        {formatMonthTitle(monthStart)}
+      </h2>
+      <Link
+        href={monthLink(nextMonth)}
+        aria-label={`Mes siguiente, ${formatMonthTitle(nextMonth)}`}
+        className={monthNavClass}
+      >
+        ›
+      </Link>
+      <Link
+        href={withQuery(PATH, { salon: viewQuery.salon, vista: viewQuery.vista })}
+        aria-label={`Ir a hoy, ${formatLongDate(today)}`}
+        className={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}
+      >
+        Hoy
+      </Link>
+    </div>
+  )
 
   const frame = (children: ReactNode) => <Page>{children}</Page>
 
@@ -208,6 +280,13 @@ export default async function CalendarioPage({
 
     const monthName = monthNameOf(monthStart)
     const total = daysInMonth(monthStart)
+    const labelsByDate = new Map<string, string[]>()
+    for (const m of monthMarkers) {
+      if (!calendarKindOf(m.status)) continue
+      const list = labelsByDate.get(m.eventDate) ?? []
+      list.push(m.customerName)
+      labelsByDate.set(m.eventDate, list)
+    }
     const days: MonthDay[] = []
     for (let d = 1; d <= total; d++) {
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
@@ -224,105 +303,135 @@ export default async function CalendarioPage({
         today: iso === today,
         selected: iso === dia,
         dots: onDate.map((m) => ({ id: m.id, className: CALENDAR_PAINT[m.kind].dot })),
+        labels: (labelsByDate.get(iso) ?? []).slice(0, 2),
       })
     }
 
+    // En `lg` el panel siempre está (una sola instancia): sin día elegido resume hoy o da una pista.
+    let summary: ReactNode = null
+    if (!panel) {
+      if (today.slice(0, 7) === monthStart.slice(0, 7)) {
+        const todayMarks = marks.get(today) ?? []
+        const events = todayMarks.flatMap((m) => {
+          if (m.kind === 'bloqueo') return []
+          const occupancy = monthOccupancies.find((o) => o.eventId === m.id)
+          const marker = monthMarkers.find((e) => e.eventId === m.id)
+          const name = occupancy?.customerName ?? marker?.customerName
+          if (!name) return []
+          return [
+            {
+              id: m.id,
+              href: `/eventos/${m.id}`,
+              title: name,
+              detail: [CALENDAR_PAINT[m.kind].label, occupancy?.venueName]
+                .filter(Boolean)
+                .join(' · '),
+            },
+          ]
+        })
+        const blocks = todayMarks.flatMap((m) => {
+          if (m.kind !== 'bloqueo') return []
+          const block = monthBlocks.find((b) => b.id === m.id)
+          return block
+            ? [
+                {
+                  id: block.id,
+                  title: block.reason ?? 'Bloqueo',
+                  detail: `Bloqueo · ${block.venueName}`,
+                  action: null,
+                },
+              ]
+            : []
+        })
+        summary = (
+          <DaySheet
+            mode="resumen"
+            title={`Hoy · ${formatLongDate(today)}`}
+            closeHref={closeHref}
+            reserveHref={reserveHref}
+            events={events}
+            blocks={blocks}
+          />
+        )
+      } else {
+        summary = (
+          <Card className="px-4">
+            <p className="text-muted-foreground">Elige un día para ver sus eventos.</p>
+            <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>
+              Nueva reserva
+            </Link>
+          </Card>
+        )
+      }
+    }
+
     return frame(
-      <div
-        className={
-          panel ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6' : undefined
-        }
-      >
-        <div>
-          <h1 className="mb-2 text-sm font-semibold">{formatMonthTitle(monthStart)}</h1>
-          <div role="group" aria-label="Vista" className="mb-3 flex gap-2">
-            <Link
-              href={withQuery(PATH, { ...viewQuery, vista: undefined })}
-              aria-current="page"
-              className="inline-flex min-h-11 items-center border border-primary-on-page px-3 font-semibold text-primary-on-page"
-            >
-              Mes
-            </Link>
-            <Link
-              href={withQuery(PATH, { ...viewQuery, vista: 'agenda' })}
-              className="inline-flex min-h-11 items-center border border-border bg-card px-3"
-            >
-              Agenda
-            </Link>
+      <>
+        {header}
+        <div
+          className={
+            panel
+              ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]'
+              : 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6'
+          }
+        >
+          <div className="min-w-0">
+            {monthNav}
+            <MonthGrid leadingBlanks={mondayOffset(monthStart)} days={days} legend={LEGEND} />
           </div>
-          <MonthGrid leadingBlanks={mondayOffset(monthStart)} days={days} legend={LEGEND} />
+          {panel ?? <div className="hidden lg:block">{summary}</div>}
         </div>
-        {panel}
-      </div>,
+      </>,
     )
   }
 
   const agendaEnd = addLocalDays(today, 60)
   const agendaRows = await eventsQueries.listAgenda(ctx, venue, today, agendaEnd)
   const agenda: AgendaItem[] = []
-  let previous = ''
   for (const row of agendaRows) {
     const kind = calendarKindOf(row.status)
     if (!kind) continue
     agenda.push({
       id: row.id,
       href: `/eventos/${row.id}`,
-      showDate: row.eventDate !== previous,
-      day: String(Number(row.eventDate.slice(8, 10))),
-      weekday: weekdayOf(row.eventDate as LocalDate).slice(0, 3),
-      month: monthNameOf(row.eventDate as LocalDate).slice(0, 3),
+      day: row.eventDate,
       dateLabel: formatLongDate(row.eventDate as LocalDate),
       title: row.customer.name,
       detail: `${CALENDAR_PAINT[kind].label} · ${row.venue.name}`,
     })
-    previous = row.eventDate
   }
 
   return frame(
-    <div
-      className={
-        panel ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6' : undefined
-      }
-    >
-      <div>
-        <h1 className="mb-2 text-sm font-semibold">{formatMonthTitle(monthStart)}</h1>
-        <div role="group" aria-label="Vista" className="mb-3 flex gap-2">
-          <Link
-            href={withQuery(PATH, { ...viewQuery, vista: undefined })}
-            className="inline-flex min-h-11 items-center border border-border bg-card px-3"
-          >
-            Mes
-          </Link>
-          <Link
-            href={withQuery(PATH, { ...viewQuery, vista: 'agenda' })}
-            aria-current="page"
-            className="inline-flex min-h-11 items-center border border-primary-on-page px-3 font-semibold text-primary-on-page"
-          >
-            Agenda
+    <>
+      {header}
+      <div
+        className={
+          panel ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6' : undefined
+        }
+      >
+        <div className="min-w-0">
+          {agenda.length === 0 ? (
+            <EmptyState
+              title="Sin eventos en 60 días"
+              description={`Hasta el ${formatLongDate(agendaEnd)} no hay eventos registrados.`}
+              action={
+                <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>
+                  Nueva reserva
+                </Link>
+              }
+            />
+          ) : (
+            <AgendaList
+              items={agenda}
+              note={`Agenda del ${formatLongDate(today)} al ${formatLongDate(agendaEnd)}.`}
+            />
+          )}
+          <Link href={retryHref} className="sr-only">
+            Reintentar
           </Link>
         </div>
-        {agenda.length === 0 ? (
-          <section className="grid max-w-xl gap-3">
-            <h2 className="text-xl font-semibold">Sin eventos en 60 días</h2>
-            <p>Hasta el {formatLongDate(agendaEnd)} no hay eventos registrados.</p>
-            <Link
-              href={reserveHref}
-              className="inline-flex min-h-11 w-fit items-center bg-primary px-3.5 font-semibold text-primary-foreground"
-            >
-              Nueva reserva
-            </Link>
-          </section>
-        ) : (
-          <AgendaList
-            items={agenda}
-            note={`Agenda del ${formatLongDate(today)} al ${formatLongDate(agendaEnd)}.`}
-          />
-        )}
-        <Link href={retryHref} className="sr-only">
-          Reintentar
-        </Link>
+        {panel}
       </div>
-      {panel}
-    </div>,
+    </>,
   )
 }

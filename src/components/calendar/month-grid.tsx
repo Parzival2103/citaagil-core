@@ -12,6 +12,8 @@ export type MonthDay = {
   today: boolean
   selected: boolean
   dots: MonthDot[]
+  /** Hasta 2 etiquetas ya recortadas; solo se ven en `lg`. */
+  labels?: string[]
 }
 export type LegendItem = { label: string; className: string }
 
@@ -25,8 +27,8 @@ export function MonthGrid({
   legend: LegendItem[]
 }) {
   return (
-    <div>
-      <ul className="mb-3 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-[0.8125rem]">
+    <div className="lg:max-w-[46rem]">
+      <ul className="mb-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[0.8125rem]">
         {legend.map((item) => (
           <li key={item.label} className="flex items-center gap-1.5">
             <span
@@ -58,27 +60,41 @@ export function MonthGrid({
               key={day.iso}
               href={day.href}
               aria-label={day.ariaLabel}
-              aria-current={day.selected ? 'date' : undefined}
+              aria-current={day.today ? 'date' : undefined}
               className={cn(
-                'flex aspect-square min-h-11 flex-col items-center gap-1 border-t border-border px-0.5 py-1 text-center',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                'flex min-h-12 min-w-0 flex-col items-center gap-1 border-t border-border px-0.5 py-1 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
                 column !== 0 && 'border-l',
-                day.selected && 'outline outline-1 -outline-offset-1 outline-primary',
+                day.selected && 'outline outline-2 -outline-offset-2 outline-primary-on-page',
               )}
             >
               <span
                 className={cn(
-                  'text-sm font-semibold tabular-nums',
+                  'text-sm font-semibold tabular-nums lg:text-left',
                   day.today && 'text-primary-on-page',
                 )}
               >
                 {day.day}
               </span>
-              <span className="flex min-h-1.5 justify-center gap-[3px]" aria-hidden="true">
+              <span
+                className="flex min-h-1.5 justify-center gap-[3px] lg:justify-start"
+                aria-hidden="true"
+              >
                 {day.dots.map((dot) => (
                   <span key={dot.id} className={`size-1.5 rounded-full ${dot.className}`} />
                 ))}
               </span>
+              {day.labels?.length ? (
+                <span
+                  className="hidden min-w-0 flex-col gap-0.5 text-left text-xs text-muted-foreground lg:flex"
+                  aria-hidden="true"
+                >
+                  {day.labels.map((label) => (
+                    <span key={label} className="truncate">
+                      {label}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
             </Link>
           )
         })}

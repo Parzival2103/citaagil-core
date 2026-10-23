@@ -1,4 +1,4 @@
-const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
+import { controlClass } from '@/components/ui/field'
 
 type TimeDefaults = { startLocal: string | null; endLocal: string | null; endsNextDay: boolean }
 
@@ -7,24 +7,24 @@ export function TimeRangeFields({ defaults }: { defaults?: TimeDefaults | undefi
   return (
     <fieldset className="grid gap-3 border border-border p-3">
       <legend className="px-1 text-sm font-semibold">Horario</legend>
-      <label className="grid gap-1">
-        <span>Hora de inicio</span>
+      <label className="grid gap-1.5">
+        <span className="text-sm font-medium">Hora de inicio</span>
         <input
           name="startLocal"
           type="time"
           required
           defaultValue={defaults?.startLocal ?? ''}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
-      <label className="grid gap-1">
-        <span>Hora de fin</span>
+      <label className="grid gap-1.5">
+        <span className="text-sm font-medium">Hora de fin</span>
         <input
           name="endLocal"
           type="time"
           required
           defaultValue={defaults?.endLocal ?? ''}
-          className={fieldClass}
+          className={controlClass}
         />
       </label>
       <label className="flex min-h-11 items-center gap-2">

@@ -30,7 +30,10 @@ test('el shell persiste y la navegación marca la sección', async ({ page }) =>
   await expect(nav).toBeVisible()
   await nav.getByRole('link', { name: 'Calendario' }).click()
   await expect(page).toHaveURL(/\/calendario/)
-  await expect(nav.getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.getByRole('link', { name: 'Calendario' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   // «Más» es un menú flotante: no cambia de pantalla.
   await page.goto('/calendario?vista=agenda')
   const mas = nav.getByRole('button', { name: 'Más' })
@@ -76,7 +79,10 @@ test('el selector de salón conserva los filtros y solo aparece donde filtra (M-
   await login(page)
   const id = randomUUID()
   await withPgClient((c) =>
-    c.query('INSERT INTO venues (id, name, updated_at) VALUES ($1, $2, NOW())', [id, 'Salón E2E B']),
+    c.query('INSERT INTO venues (id, name, updated_at) VALUES ($1, $2, NOW())', [
+      id,
+      'Salón E2E B',
+    ]),
   )
   try {
     await page.goto('/citas?vista=dia&fecha=2026-11-02')
@@ -142,7 +148,9 @@ for (const viewport of VIEWPORTS) {
     test('el contenido en px horizontal lo pone Page, no main', async ({ page }) => {
       await login(page)
       await page.goto('/clientes')
-      const pad = await page.evaluate(() => getComputedStyle(document.querySelector('main')!).paddingLeft)
+      const pad = await page.evaluate(
+        () => getComputedStyle(document.querySelector('main')!).paddingLeft,
+      )
       expect(pad).toBe('0px')
     })
   })
@@ -166,4 +174,57 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
   )
   await expect(page.getByRole('main').getByText('—', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Pendientes' })).toHaveCount(0)
+})
+
+test('calendario: el panel del día no oculta la retícula y Escape lo cierra', async ({ page }) => {
+  await login(page)
+  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-20')
+  const panel = page.getByRole('dialog', { name: /20 de diciembre/ })
+  await expect(panel).toBeVisible()
+  await expect(panel).not.toHaveAttribute('aria-modal', 'true')
+  await expect(page.getByRole('link', { name: /^20 de diciembre/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).not.toHaveURL(/dia=/)
+  await expect(page.getByRole('dialog', { name: /20 de diciembre/ })).toHaveCount(0)
+})
+
+test('calendario: vista, mes anterior/siguiente y Hoy conservan el contexto', async ({ page }) => {
+  await login(page)
+  await page.goto('/calendario?mes=2026-12-01')
+  const vista = page.getByRole('navigation', { name: 'Vista' })
+  await expect(vista.getByRole('link', { name: 'Mes' })).toHaveAttribute('aria-current', 'true')
+  await expect(vista.getByRole('link', { name: 'Agenda' })).not.toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  await page.getByRole('link', { name: /^Mes siguiente/ }).click()
+  await expect(page).toHaveURL(/mes=2027-01-01/)
+  await page.getByRole('link', { name: /^Mes anterior/ }).click()
+  await expect(page).toHaveURL(/mes=2026-12-01/)
+  await page.getByRole('link', { name: /^Ir a hoy/ }).click()
+  await expect(page).not.toHaveURL(/mes=/)
+  await vista.getByRole('link', { name: 'Agenda' }).click()
+  await expect(page).toHaveURL(/vista=agenda/)
+  await expect(vista.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'true')
+})
+
+test.describe('calendario en escritorio', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('en lg el panel siempre está: sin día elegido muestra la pista', async ({ page }) => {
+    await login(page)
+    // Un mes que nunca contiene «hoy», para que la pista sea determinista.
+    await page.goto('/calendario?mes=2030-01-01')
+    await expect(page.getByText('Elige un día para ver sus eventos.')).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Vista' }).getByRole('link', { name: 'Mes' }),
+    ).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('en lg, el mes actual resume hoy en el panel', async ({ page }) => {
+    await login(page)
+    await page.goto('/calendario')
+    await expect(page.getByRole('complementary')).toContainText(/Hoy · /)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })

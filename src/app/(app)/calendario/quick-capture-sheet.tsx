@@ -3,17 +3,14 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
+import { panelFrame } from '@/components/calendar/day-sheet'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormError } from '@/components/ui/form-alert'
+import { cn } from 'cn'
 import { DuplicateMatches } from '../duplicate-matches'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createDraftAction } from './actions'
-
-const sheetFrame =
-  'fixed inset-x-0 bottom-14 z-30 max-h-[70%] overflow-auto border-t border-foreground bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
-const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
-const primaryButton =
-  'block min-h-11 w-full bg-primary px-3.5 py-2 text-left font-semibold whitespace-normal text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-100'
-const secondaryButton =
-  'inline-flex min-h-11 items-center border border-border bg-card px-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-100'
 
 export function QuickCaptureSheet({
   closeHref,
@@ -38,20 +35,20 @@ export function QuickCaptureSheet({
 
   if (state?.ok && state.data.kind === 'created') {
     return (
-      <aside role="dialog" aria-labelledby="reserva-titulo" className={sheetFrame}>
+      <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
         <Link
           href={closeHref}
-          className="inline-flex min-h-11 items-center font-semibold text-primary-on-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
         >
           Cerrar
         </Link>
-        <h2 id="reserva-titulo" className="text-xl font-semibold">
+        <h2 id="reserva-titulo" className="text-lg font-semibold">
           Guardado como borrador
         </h2>
         <p className="mt-2">La fecha no está apartada.</p>
         <Link
           href={`/eventos/${state.data.eventId}`}
-          className={`${primaryButton} mt-4 inline-flex w-fit`}
+          className={cn(buttonVariants(), 'mt-4 w-fit')}
         >
           Completar
         </Link>
@@ -77,28 +74,28 @@ export function QuickCaptureSheet({
   // Botón de envío del mismo formulario: el FormData lleva `customerId` y no se valida `required`
   // (el nombre no hace falta cuando se elige un cliente existente).
   const renderUseCustomer = (m: DuplicateMatch) => (
-    <button
+    <Button
       type="submit"
+      variant="outline"
       name="customerId"
       value={m.id}
       formNoValidate
       disabled={pending}
       aria-label={`Usar este cliente: ${m.name}`}
-      className={secondaryButton}
     >
       Usar este cliente
-    </button>
+    </Button>
   )
 
   return (
-    <aside role="dialog" aria-labelledby="reserva-titulo" className={sheetFrame}>
+    <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
       <Link
         href={closeHref}
-        className="inline-flex min-h-11 items-center font-semibold text-primary-on-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
       >
         Cerrar
       </Link>
-      <h2 id="reserva-titulo" className="text-xl font-semibold">
+      <h2 id="reserva-titulo" className="text-lg font-semibold">
         Nueva reserva
       </h2>
       <form action={action} className="mt-3 grid gap-3">
@@ -107,25 +104,23 @@ export function QuickCaptureSheet({
           {pending ? 'Guardando…' : 'Guardar borrador'}
         </button>
         <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
-        <label className="grid gap-1">
-          <span>Nombre</span>
+        <Field label="Nombre" htmlFor="reserva-nombre">
           <input
             name="name"
             required
             autoComplete="name"
-            className={fieldClass}
+            className={controlClass}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-        </label>
-        <label className="grid gap-1">
-          <span>Teléfono</span>
+        </Field>
+        <Field label="Teléfono" htmlFor="reserva-telefono">
           <input
             name="phone"
             required
             inputMode="tel"
             autoComplete="tel"
-            className={fieldClass}
+            className={controlClass}
             value={phone}
             onChange={(event) => {
               const next = event.target.value
@@ -133,61 +128,53 @@ export function QuickCaptureSheet({
               if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
             }}
           />
-        </label>
+        </Field>
         {serverMatches ? (
           <DuplicateMatches matches={serverMatches} live={false} renderAction={renderUseCustomer}>
-            <button
+            <Button
               type="button"
-              className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
+              variant="outline"
+              className="mt-2"
               onClick={() => {
                 if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
               }}
             >
               Crear uno nuevo de todos modos
-            </button>
+            </Button>
           </DuplicateMatches>
         ) : live.matches.length > 0 ? (
           <DuplicateMatches matches={live.matches} live renderAction={renderUseCustomer} />
         ) : null}
-        <label className="grid gap-1">
-          <span>Fecha de interés</span>
+        <Field label="Fecha de interés" htmlFor="reserva-fecha">
           <input
             name="interestDate"
             required
             type="date"
             defaultValue={date}
-            className={fieldClass}
+            className={controlClass}
           />
-        </label>
+        </Field>
         {showVenueField ? (
-          <label className="grid gap-1">
-            <span>Salón</span>
-            <select name="venueId" defaultValue={defaultVenueId} className={fieldClass}>
+          <Field label="Salón" htmlFor="reserva-salon">
+            <select name="venueId" defaultValue={defaultVenueId} className={controlClass}>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
         ) : null}
         <p className="text-sm text-muted-foreground">
           Al guardar queda como borrador. La fecha no queda apartada.
         </p>
-        {state && !state.ok ? (
-          <p role="alert" className="text-destructive">
-            {state.error.message}
-          </p>
-        ) : null}
-        <button type="submit" className={primaryButton} disabled={pending} aria-live="polite">
+        <FormError message={state && !state.ok ? state.error.message : null} />
+        <Button type="submit" loading={pending} className="w-full justify-start" aria-live="polite">
           {pending ? 'Guardando…' : 'Guardar borrador'}
-        </button>
+        </Button>
       </form>
       {blockHref ? (
-        <Link
-          href={blockHref}
-          className="mt-3 inline-flex min-h-11 items-center border border-border bg-card px-3.5 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
+        <Link href={blockHref} className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 w-fit')}>
           Bloquear esta fecha
         </Link>
       ) : null}

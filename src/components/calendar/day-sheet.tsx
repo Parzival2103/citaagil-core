@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from 'cn'
+import { PanelEscape } from './panel-escape'
 
-export const sheetFrame =
-  'fixed inset-x-0 bottom-14 z-30 max-h-[70%] overflow-auto border-t border-foreground bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
+/** Marco compartido por el panel del día, la captura rápida y el bloqueo: no modal, una sola instancia. */
+export const panelFrame =
+  'fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-30 max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border-t border-border-control bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
 
-const rowLink =
-  'block min-h-11 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-const focusRing =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const rowLink = 'block min-h-11 py-3'
 
 export type DaySheetEvent = { id: string; href: string; title: string; detail: string }
 export type DaySheetBlock = { id: string; title: string; detail: string; action: ReactNode }
@@ -19,6 +20,7 @@ export function DaySheet({
   events,
   blocks = [],
   blockHref = null,
+  mode = 'dialog',
 }: {
   title: string
   closeHref: string
@@ -26,30 +28,42 @@ export function DaySheet({
   events: DaySheetEvent[]
   blocks?: DaySheetBlock[]
   blockHref?: string | null
+  /** `resumen`: el panel siempre visible en `lg` (no es diálogo, sin Cerrar ni Escape). */
+  mode?: 'dialog' | 'resumen'
 }) {
+  const dialog = mode === 'dialog'
   return (
-    <aside role="dialog" aria-labelledby="dia-titulo" className={sheetFrame}>
-      <Link
-        href={closeHref}
-        className={`inline-flex min-h-11 items-center font-semibold text-primary-on-page ${focusRing}`}
-      >
-        Cerrar
-      </Link>
-      <h2 id="dia-titulo" className="text-xl font-semibold break-words">
+    <aside
+      {...(dialog ? { role: 'dialog' as const } : {})}
+      aria-labelledby="dia-titulo"
+      className={dialog ? panelFrame : 'lg:border-l lg:border-border lg:pl-5'}
+    >
+      {dialog ? (
+        <>
+          <PanelEscape closeHref={closeHref} />
+          <Link
+            href={closeHref}
+            className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
+          >
+            Cerrar
+          </Link>
+        </>
+      ) : null}
+      <h2 id="dia-titulo" className="text-lg font-semibold [overflow-wrap:anywhere]">
         {title}
       </h2>
       <ul className="mt-2">
         {events.map((event) => (
           <li key={event.id} className="border-t border-border">
             <Link href={event.href} className={rowLink}>
-              <span className="block font-semibold break-words">{event.title}</span>
+              <span className="block font-semibold [overflow-wrap:anywhere]">{event.title}</span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{event.detail}</span>
             </Link>
           </li>
         ))}
         {blocks.map((block) => (
           <li key={block.id} className="border-t border-border py-3">
-            <span className="block font-semibold break-words">{block.title}</span>
+            <span className="block font-semibold [overflow-wrap:anywhere]">{block.title}</span>
             <span className="mt-0.5 block text-sm text-muted-foreground">{block.detail}</span>
             {block.action}
           </li>
@@ -59,17 +73,11 @@ export function DaySheet({
         ) : null}
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href={reserveHref}
-          className={`inline-flex min-h-11 items-center bg-primary px-3.5 font-semibold text-primary-foreground ${focusRing}`}
-        >
+        <Link href={reserveHref} className={buttonVariants()}>
           Nueva reserva
         </Link>
         {blockHref ? (
-          <Link
-            href={blockHref}
-            className={`inline-flex min-h-11 items-center border border-border bg-card px-3.5 font-semibold ${focusRing}`}
-          >
+          <Link href={blockHref} className={cn(buttonVariants({ variant: 'outline' }))}>
             Bloquear esta fecha
           </Link>
         ) : null}
