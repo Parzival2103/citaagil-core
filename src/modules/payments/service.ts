@@ -146,4 +146,33 @@ export const paymentsService = {
     })
     return { reversalId: reversal.id }
   },
+
+  /**
+   * V6a / I-03: la decisión es un hecho nuevo (`PaymentReview`); el abono solo cambia de estado, y
+   * solo desde `PENDING_REVIEW`. Si ya no está pendiente dice quién lo revisó.
+   */
+  async review(
+    tx: Tx,
+    p: { paymentId: string; decision: 'ACCEPTED' | 'REJECTED'; reason: string | null; byId: string },
+  ): Promise<{ reviewId: string }> {
+    const updated = await tx.payment.updateMany({
+      where: { id: p.paymentId, status: 'PENDING_REVIEW' },
+      data: { status: p.decision === 'ACCEPTED' ? 'POSTED' : 'REJECTED' },
+    })
+    if (updated.count !== 1) {
+      const done = await tx.paymentReview.findUnique({
+        where: { paymentId: p.paymentId },
+        select: { by: { select: { name: true } } },
+      })
+      throw new ConflictError(
+        'PAYMENT_ALREADY_REVIEWED',
+        done ? `Ya fue revisado por ${done.by.name}` : 'Este abono ya no está en revisión',
+      )
+    }
+    const review = await tx.paymentReview.create({
+      data: { paymentId: p.paymentId, decision: p.decision, reason: p.reason, byId: p.byId },
+      select: { id: true },
+    })
+    return { reviewId: review.id }
+  },
 }

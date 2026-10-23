@@ -4,6 +4,7 @@ import { prisma, withTx } from '@/lib/db'
 import { parseSnapshot } from '@/modules/documents/domain/snapshot'
 import { paymentsService } from '@/modules/payments/service'
 import { buildStatementSnapshot } from '@/usecases/document-snapshot'
+import { extendHold } from '@/usecases/extend-hold'
 import { holdEvent } from '@/usecases/hold-event'
 import { registerPayment } from '@/usecases/register-payment'
 import { registerRefund } from '@/usecases/register-refund'
@@ -133,6 +134,19 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     expect(await prisma.issuedDocument.count({ where: { kind: 'RECEIPT' } })).toBe(1)
   })
 
+  it('CA-4: misma clave y otro proofId → IDEMPOTENCY_MISMATCH y el segundo comprobante queda en espera', async () => {
+    const { event } = await heldEvent()
+    const proof = await stageTestProof(owner)
+    const other = await stageTestProof(owner)
+    const input = withProof('TRANSFER', '4500.00', proof.proofId)
+    await registerPayment(owner, event.id, input)
+    await expect(registerPayment(owner, event.id, { ...input, proofId: other.proofId })).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_MISMATCH',
+    })
+    expect(await prisma.payment.count()).toBe(1)
+    expect((await prisma.paymentProof.findUniqueOrThrow({ where: { id: other.proofId } })).paymentId).toBeNull()
+  })
+
   it('«Apartar y abonar» con transferencia aparta, deja el abono pendiente y no confirma', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'QUOTED' })
@@ -147,6 +161,45 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     expect(result.payment).toMatchObject({ confirmed: false, pendingReview: true })
     expect(result.holdExpiresAt).not.toBeNull()
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
+    expect(await prisma.commissionEntry.count({ where: { eventId: event.id } })).toBe(0)
+    expect(await withTx((tx) => paymentsService.collectedFor(tx, event.id))).toBe(0n)
+  })
+
+  it('«Extender y abonar» con transferencia extiende, deja el abono pendiente, sin comisión ni cobrado', async () => {
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() - 1_000) })
+    await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 1000 } })
+    await prisma.eventLine.create({
+      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    })
+    const proof = await stageTestProof(owner)
+    const result = await extendHold(owner, event.id, {
+      reason: 'Mandó la transferencia',
+      idempotencyKey: randomUUID(),
+      payment: { amount: '4500.00', method: 'TRANSFER', proofId: proof.proofId },
+    })
+    expect(result.payment).toMatchObject({ confirmed: false, pendingReview: true })
+    expect(new Date(result.holdExpiresAt!).getTime()).toBeGreaterThan(Date.now())
+    expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({
+      status: 'HOLD',
+      holdExpiresAt: new Date(result.holdExpiresAt!),
+    })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: result.payment!.paymentId } })).status).toBe(
+      'PENDING_REVIEW',
+    )
+    expect(await prisma.commissionEntry.count({ where: { eventId: event.id } })).toBe(0)
+    expect(await withTx((tx) => paymentsService.collectedFor(tx, event.id))).toBe(0n)
+  })
+
+  it('con cobrado previo, un abono pendiente que alcanzaría el anticipo no confirma: sigue en HOLD', async () => {
+    const { event } = await heldEvent()
+    await registerPayment(owner, event.id, cash('100.00'))
+    const proof = await stageTestProof(owner)
+    const result = await registerPayment(owner, event.id, withProof('TRANSFER', '4400.00', proof.proofId))
+    expect(result).toMatchObject({ confirmed: false, pendingReview: true })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
+    expect(await withTx((tx) => paymentsService.collectedFor(tx, event.id))).toBe(10_000n)
+    expect(await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } })).toBe(1)
   })
 
   it('un abono pendiente no se anula ni se devuelve (decisión: se rechaza)', async () => {

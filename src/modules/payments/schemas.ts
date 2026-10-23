@@ -74,3 +74,12 @@ export const voidRefundSchema = z.object({
   reason: reasonSchema,
 })
 export type VoidRefundInput = z.input<typeof voidRefundSchema>
+
+export const acceptPaymentSchema = z.object({ idempotencyKey: idempotencyKeySchema })
+export type AcceptPaymentInput = z.input<typeof acceptPaymentSchema>
+
+export const rejectPaymentSchema = z.object({
+  idempotencyKey: idempotencyKeySchema,
+  reason: reasonSchema,
+})
+export type RejectPaymentInput = z.input<typeof rejectPaymentSchema>
