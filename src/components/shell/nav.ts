@@ -24,8 +24,8 @@ export function activeNav(pathname: string): NavId {
   return 'mas'
 }
 
-/** Rutas exactas cuya pantalla filtra por `?salon=` (M-6). La Task 5 añade '/inicio'. */
-export const VENUE_FILTER_PATHS: readonly string[] = ['/calendario', '/citas']
+/** Rutas exactas cuya pantalla filtra por `?salon=` (M-6). */
+export const VENUE_FILTER_PATHS: readonly string[] = ['/inicio', '/calendario', '/citas']
 
 export function showsVenueSelect(pathname: string): boolean {
   return VENUE_FILTER_PATHS.includes(pathname)

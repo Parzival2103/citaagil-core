@@ -15,6 +15,12 @@ async function expectCobrosDisabled(nav: Locator, text: RegExp) {
   await expect(nav.getByRole('link', { name: /Cobros/ })).toHaveCount(0)
   const box = await cobros.boundingBox()
   expect(box!.height).toBeGreaterThanOrEqual(44)
+  // «(pronto)» no puede quedar pegado al borde de la barra (antes se cortaba): ≥ 3 px de aire (sin el arreglo: 0).
+  const navBox = await nav.boundingBox()
+  const textBox = await cobros.locator('span').last().boundingBox()
+  const iconBox = await cobros.locator('svg').boundingBox()
+  expect(navBox!.y + navBox!.height - (textBox!.y + textBox!.height)).toBeGreaterThanOrEqual(3)
+  expect(iconBox!.y - navBox!.y).toBeGreaterThanOrEqual(3)
 }
 
 test('el shell persiste y la navegación marca la sección', async ({ page }) => {
@@ -127,3 +133,23 @@ for (const viewport of VIEWPORTS) {
     })
   })
 }
+
+test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async ({ page }) => {
+  await login(page)
+  await page.goto('/inicio')
+  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Resumen' })).toContainText(/Eventos del mes\s*\d+/)
+  await expect(page.getByRole('region', { name: 'Próximas citas' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Próximos eventos' })).toBeVisible()
+  const actions = page.getByRole('group', { name: 'Acciones' })
+  await expect(actions.getByRole('link', { name: 'Nueva reserva' })).toHaveAttribute(
+    'href',
+    '/calendario?reserva=1',
+  )
+  await expect(actions.getByRole('link', { name: 'Agendar cita' })).toHaveAttribute(
+    'href',
+    '/citas/nueva',
+  )
+  await expect(page.getByRole('main').getByText('—', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Pendientes' })).toHaveCount(0)
+})

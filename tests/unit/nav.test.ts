@@ -24,6 +24,7 @@ describe('navegación', () => {
   })
 
   it('el selector de salón solo vive en rutas exactas que filtran por salón (M-6)', () => {
+    expect(showsVenueSelect('/inicio')).toBe(true)
     expect(showsVenueSelect('/calendario')).toBe(true)
     expect(showsVenueSelect('/citas')).toBe(true)
     expect(showsVenueSelect('/citas/nueva')).toBe(false)

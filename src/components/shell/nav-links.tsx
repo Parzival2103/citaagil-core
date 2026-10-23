@@ -56,7 +56,7 @@ function renderItems({
     const sharedClassName = cn(
       'flex min-h-11 items-center',
       placement === 'bottom'
-        ? 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
+        ? 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem] leading-4'
         : 'w-full gap-2 border-l-2 px-3',
     )
     if (!item.enabled) {
