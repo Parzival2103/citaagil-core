@@ -21,6 +21,14 @@ export function skipHref(p: { skipped: readonly string[]; currentId: string; ven
   return withVenue(params, p.venue)
 }
 
-export function restartHref(venue: string): string {
+/** La cola sin saltados, en el salón dado: «Volver a empezar» y el enlace de Inicio (mismo `?salon=` que lee la pantalla). */
+export function queueHref(venue: string): string {
   return withVenue(new URLSearchParams(), venue)
+}
+
+export const restartHref = queueHref
+
+/** Cuántos de la cola siguen saltados: un id viejo en la URL (otro ya lo revisó) no cuenta. */
+export function skippedCount(queue: readonly { id: string }[], skipped: readonly string[]): number {
+  return queue.filter((item) => skipped.includes(item.id)).length
 }

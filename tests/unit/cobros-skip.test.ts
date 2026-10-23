@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   currentItem,
   parseSkipped,
+  queueHref,
   restartHref,
   skipHref,
+  skippedCount,
 } from '@/app/(app)/cobros/skip'
+import { isAlreadyReviewed } from '@/app/(app)/cobros/review-errors'
 
 describe('Saltar en la cola (decisión 9 de V6a: no deja rastro, vive en la URL)', () => {
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
@@ -30,5 +33,27 @@ describe('Saltar en la cola (decisión 9 de V6a: no deja rastro, vive en la URL)
     )
     expect(restartHref('todos')).toBe('/cobros')
     expect(restartHref('v1')).toBe('/cobros?salon=v1')
+  })
+
+  it('los saltados que ya no están en la cola (otro los revisó) no cuentan', () => {
+    expect(skippedCount(queue, [])).toBe(0)
+    expect(skippedCount(queue, ['a', 'c'])).toBe(2)
+    expect(skippedCount(queue, ['x', 'y'])).toBe(0)
+    expect(skippedCount([], ['a'])).toBe(0)
+  })
+
+  it('el enlace a la cola conserva el salón (lo usa Inicio) y no pone nada con «todos»', () => {
+    expect(queueHref('todos')).toBe('/cobros')
+    expect(queueHref('v1')).toBe('/cobros?salon=v1')
+  })
+})
+
+describe('error «ya fue revisado» (defecto de la cola al revisar a la vez)', () => {
+  it('solo el código de abono ya revisado pide refrescar la cola', () => {
+    expect(
+      isAlreadyReviewed({ code: 'PAYMENT_ALREADY_REVIEWED', message: 'Ya fue revisado por Ana' }),
+    ).toBe(true)
+    expect(isAlreadyReviewed({ code: 'VALIDATION', message: 'x' })).toBe(false)
+    expect(isAlreadyReviewed({ code: 'FORBIDDEN', message: 'x' })).toBe(false)
   })
 })

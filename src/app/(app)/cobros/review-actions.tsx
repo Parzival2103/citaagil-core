@@ -1,14 +1,18 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { cn } from 'cn'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
+import type { ResultError } from '@/lib/result'
 import { useSubmit } from '../use-submit'
 import { acceptPaymentAction, rejectPaymentAction } from './actions'
+import { isAlreadyReviewed } from './review-errors'
+import { useReviewNotice } from './review-notice'
 
 /**
  * Aceptar, Rechazar o Saltar (decisiones 6, 7 y 9). Aceptar y rechazar piden confirmación con el
@@ -29,14 +33,25 @@ export function ReviewActions({
   skipHref: string | null
 }) {
   const [mode, setMode] = useState<'idle' | 'accept' | 'reject'>('idle')
-  const accept = useSubmit((fd) => acceptPaymentAction(paymentId, fd), {
+  const router = useRouter()
+  const notice = useReviewNotice()
+  // Otra persona ya decidió este abono: el aviso sube fuera de la tarjeta y la cola se vuelve a
+  // leer, así la tarjeta vieja se va sola (y no hace falta recargar si era la última).
+  const common = {
     idempotent: true,
-    onSuccess: () => setMode('idle'),
-  })
-  const reject = useSubmit((fd) => rejectPaymentAction(paymentId, fd), {
-    idempotent: true,
-    onSuccess: () => setMode('idle'),
-  })
+    onSuccess: () => {
+      notice.clear()
+      setMode('idle')
+    },
+    onError: (error: ResultError) => {
+      if (!isAlreadyReviewed(error)) return false
+      notice.notify(error.message)
+      router.refresh()
+      return true
+    },
+  }
+  const accept = useSubmit((fd) => acceptPaymentAction(paymentId, fd), common)
+  const reject = useSubmit((fd) => rejectPaymentAction(paymentId, fd), common)
   return (
     <div className="grid gap-3">
       {blockedMessage ? <Callout tone="warning">{blockedMessage}</Callout> : null}
@@ -77,7 +92,7 @@ export function ReviewActions({
             El abono no cuenta como cobrado y queda en el historial. El motivo es interno: no se
             imprime en el recibo.
           </p>
-          <Field label="Motivo del rechazo" htmlFor="review-reason">
+          <Field label="Motivo del rechazo" htmlFor="review-reason" required>
             <input name="reason" required minLength={3} maxLength={500} autoComplete="off" className={controlClass} />
           </Field>
           <FormError message={reject.error} />

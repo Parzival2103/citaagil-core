@@ -7,6 +7,7 @@ import { instantToLocal, type LocalDate } from '@/lib/time'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import type { ReviewItem } from '@/modules/payments/review-queries'
 import { describeEffect } from './effect-text'
+import { ProofImage } from './proof-image'
 import { ReviewActions } from './review-actions'
 
 function when(at: Date, timeZone: string): string {
@@ -23,27 +24,29 @@ export function ReviewCard({ item, skipHref }: { item: ReviewItem; skipHref: str
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
           {item.proofKind === 'IMAGE' ? (
-            <a href={proofHref} target="_blank" rel="noopener noreferrer" className="block">
-              {/* Ruta autenticada y sin caché: `next/image` no aplica. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={proofHref}
-                alt={`Comprobante del abono de ${item.customerName}`}
-                className="max-h-[70vh] w-full rounded-md border border-border bg-muted object-contain"
-              />
-              <span className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-on-page">
-                Abrir la imagen completa
-              </span>
-            </a>
-          ) : item.proofKind === 'PDF' ? (
-            <a
+            <ProofImage
               href={proofHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              Abrir el comprobante (PDF)
-            </a>
+              alt={`Comprobante del abono de ${item.customerName}`}
+            />
+          ) : item.proofKind === 'PDF' ? (
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={proofHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                Abrir el comprobante (PDF)
+              </a>
+              {/* Misma ruta autenticada: `download` fuerza el guardado aunque la ruta sirva `inline`. */}
+              <a
+                href={proofHref}
+                download
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                Descargar el PDF
+              </a>
+            </div>
           ) : (
             <Callout tone="warning">Este abono no tiene comprobante.</Callout>
           )}

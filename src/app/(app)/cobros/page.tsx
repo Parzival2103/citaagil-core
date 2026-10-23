@@ -10,7 +10,8 @@ import { requireCtx } from '@/lib/authz/server'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { ReviewCard } from './review-card'
-import { currentItem, parseSkipped, restartHref, skipHref } from './skip'
+import { ReviewNotice } from './review-notice'
+import { currentItem, parseSkipped, restartHref, skipHref, skippedCount } from './skip'
 
 export const instant = false
 
@@ -30,7 +31,8 @@ export default async function CobrosPage({
   const skipped = parseSkipped(typeof q.omitidos === 'string' ? q.omitidos : undefined)
   const queue = await reviewQueries.queue(ctx, venue === 'todos' ? undefined : venue)
   const current = currentItem(queue, skipped)
-  const left = queue.filter((item) => !skipped.includes(item.id)).length
+  const skippedNow = skippedCount(queue, skipped)
+  const left = queue.length - skippedNow
 
   return (
     <Page>
@@ -38,6 +40,7 @@ export default async function CobrosPage({
         title="Cobros"
         description="Abonos por revisar: transferencias y depósitos con comprobante"
       />
+      <ReviewNotice>
       {queue.length === 0 ? (
         <EmptyState
           title="No hay abonos por revisar."
@@ -56,7 +59,7 @@ export default async function CobrosPage({
         <div className="grid gap-3">
           <p className="text-sm text-muted-foreground" aria-live="polite">
             Por revisar: {queue.length}
-            {skipped.length > 0 ? ` · saltados en esta sesión: ${queue.length - left}` : ''}
+            {skippedNow > 0 ? ` · saltados en esta sesión: ${skippedNow}` : ''}
           </p>
           <ReviewCard
             key={current.id}
@@ -65,6 +68,7 @@ export default async function CobrosPage({
           />
         </div>
       )}
+      </ReviewNotice>
     </Page>
   )
 }

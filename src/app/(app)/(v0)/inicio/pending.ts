@@ -1,10 +1,14 @@
+import { queueHref } from '@/app/(app)/cobros/skip'
 import { can, type Ctx } from '@/lib/authz'
 import { formatShortDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import type { HomePending } from './home-kpis'
 
-/** Solo P/A (decisión 5 de V6a): abonos por revisar y apartados vencidos con dinero solo en revisión. */
+/**
+ * Solo P/A (decisión 5 de V6a): abonos por revisar y apartados vencidos con dinero solo en revisión.
+ * Con un salón elegido, el enlace abre /cobros en ese mismo salón para que el N coincida.
+ */
 export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomePending[]> {
   if (!can(ctx, 'payment.review')) return []
   const [count, stuck] = await Promise.all([
@@ -17,7 +21,7 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
       id: 'abonos-por-revisar',
       title: `Abonos por revisar (${count})`,
       detail: 'Transferencias y depósitos esperando que los revises',
-      href: '/cobros',
+      href: queueHref(venueId ?? 'todos'),
       tone: 'warning',
     })
   }
