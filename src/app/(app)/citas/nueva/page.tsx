@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { Page } from '@/components/layout/page'
+import { PageHeader } from '@/components/ui/page-header'
 import { requireCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
@@ -47,13 +47,7 @@ export default async function NuevaCitaPage({
     : null
   return (
     <Page>
-      <Link
-        href="/citas"
-        className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
-      >
-        Volver
-      </Link>
-      <h1 className="mb-4 text-xl font-semibold">Nueva cita</h1>
+      <PageHeader title="Nueva cita" backHref="/citas" backLabel="Volver" />
       <AppointmentForm
         customer={customer}
         venues={venueList.map((v) => ({ id: v.id, name: v.name }))}

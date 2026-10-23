@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { createDraftAndOpen, login, test } from './helpers'
+import { appointmentFromCustomer, createDraftAndOpen, localDate, login, test } from './helpers'
 
 const venueSelect = (page: Page) =>
   page.getByRole('banner').getByRole('combobox', { name: 'Salón' })
@@ -380,4 +380,95 @@ test('salones: el alta en hoja se cierra con éxito y archivar pide confirmació
   await expect(page.getByRole('alertdialog')).toContainText('Salón Hoja')
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, archivar' }).click()
   await expect(page.getByText('Salón Hoja')).toHaveCount(0)
+})
+
+test('citas: Día/Semana con activo visible (M-8) y confirmación al cerrar (M-5)', async ({
+  page,
+}) => {
+  await login(page)
+  const url = await appointmentFromCustomer(page, {
+    name: 'Cliente Cierre',
+    phone: '6645550706',
+    date: localDate(6),
+    time: '09:00',
+  })
+  const id = new URL(url).pathname.split('/').pop()!
+  await withPgClient((c) =>
+    c.query("UPDATE appointments SET starts_at = NOW() - interval '1 hour' WHERE id = $1", [id]),
+  )
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Marcar realizada' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm).toContainText('Cliente Cierre')
+  await confirm.getByRole('button', { name: 'No, volver' }).click()
+  await expect(page.getByText('Estado: Programada')).toBeVisible()
+  await page.getByRole('button', { name: 'Marcar realizada' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, marcar realizada' }).click()
+  await expect(page.getByText('Estado: Realizada')).toBeVisible()
+
+  await page.goto(`/citas?vista=dia&fecha=${localDate(1)}`)
+  const periodo = page.getByRole('navigation', { name: 'Periodo' })
+  await expect(periodo.getByRole('link', { name: 'Día' })).toHaveAttribute('aria-current', 'true')
+  await expect(periodo.getByRole('link', { name: 'Semana' })).not.toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+})
+
+test('mensajes: seis estados, resumen con destinatario, confirmación tras reintento (M-3) y texto enviado de un aviso stale (M-9)', async ({
+  page,
+}) => {
+  await login(page)
+  const url = await appointmentFromCustomer(page, {
+    name: 'Cliente Avisos',
+    phone: '6645550707',
+    date: localDate(7),
+    time: '16:00',
+  })
+  const id = new URL(url).pathname.split('/').pop()!
+  const [failed, stale] = await withPgClient(async (c) => {
+    const first = await c.query<{ id: string }>(
+      'SELECT id FROM outbound_messages WHERE appointment_id = $1 ORDER BY scheduled_for, id LIMIT 2',
+      [id],
+    )
+    return [first.rows[0]!.id, first.rows[1]!.id]
+  })
+  await withPgClient(async (c) => {
+    await c.query(
+      "UPDATE outbound_messages SET status = 'FAILED', attempts = 1, last_error_detail = 'Prueba V5.5' WHERE id = $1",
+      [failed],
+    )
+    await c.query(
+      "UPDATE outbound_messages SET status = 'SENT', sent_at = NOW(), stale_at = NOW(), rendered_body = 'Texto como se envió' WHERE id = $1",
+      [stale],
+    )
+  })
+
+  await page.goto('/mensajes')
+  const estados = page.getByRole('navigation', { name: 'Estado de los avisos' })
+  for (const name of [
+    'Pendientes',
+    'Aceptados',
+    'Enviados',
+    'Fallidos',
+    'Inciertos',
+    'Cancelados',
+  ]) {
+    await expect(estados.getByRole('link', { name })).toBeVisible()
+  }
+
+  await page.goto('/mensajes?estado=enviados')
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Cita de Cliente Avisos' }).first(),
+  ).toContainText('Texto enviado: «Texto como se envió»')
+
+  await page.goto('/mensajes?estado=fallidos')
+  const fallido = page.getByRole('listitem').filter({ hasText: 'Cita de Cliente Avisos' })
+  await fallido.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(fallido).toContainText(/para el (Cliente|Vendedor)/)
+  await fallido.getByRole('button', { name: 'Sí, reintentar' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Reintento programado' })).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Cita de Cliente Avisos' }),
+  ).toHaveCount(0)
 })

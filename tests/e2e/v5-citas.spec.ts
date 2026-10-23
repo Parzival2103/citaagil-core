@@ -1,33 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { MESSAGE_TEMPLATE_DEFAULTS } from '@/modules/notifications/domain/templates'
-import { createDraftAndOpen, login, test } from './helpers'
-
-/** Fecha local de la empresa (America/Tijuana, la zona por defecto) a `days` de hoy. */
-function localDate(days: number): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Tijuana',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(Date.now() + days * 86_400_000))
-}
-
-/** Teléfonos 66455506xx: no los usa ningún otro e2e. Los borradores no ocupan fecha. */
-async function appointmentFromCustomer(
-  page: Page,
-  p: { name: string; phone: string; date: string; time: string },
-): Promise<string> {
-  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: '2027-03-15' })
-  await page.goto(`/clientes?q=${p.phone}`)
-  await page.getByRole('link', { name: new RegExp(p.name) }).click()
-  await page.getByRole('link', { name: 'Nueva cita' }).click()
-  await expect(page.getByText(`Cliente: ${p.name}`)).toBeVisible()
-  await page.getByLabel('Fecha', { exact: true }).fill(p.date)
-  await page.getByLabel('Hora', { exact: true }).fill(p.time)
-  await page.getByRole('button', { name: 'Agendar cita' }).click()
-  await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
-  return page.url()
-}
+import { appointmentFromCustomer, localDate, login, test } from './helpers'
 
 test('desde la ficha: nueva cita → aparece en Citas y en Próximas citas de Inicio', async ({
   page,
