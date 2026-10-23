@@ -26,6 +26,8 @@ model User {
   eventsAsSeller       Event[]
   paymentsRegistered   Payment[]         @relation("PaymentRegisteredBy")
   paymentReversals     PaymentReversal[] @relation("PaymentReversalBy")
+  paymentReviews       PaymentReview[]   @relation("PaymentReviewBy")
+  paymentProofs        PaymentProof[]    @relation("PaymentProofUploadedBy")
   refundsIssued        Refund[]          @relation("RefundBy")
   refundVoids          RefundVoid[]      @relation("RefundVoidBy")
   commissionEntries    CommissionEntry[] @relation("CommissionBeneficiary")
@@ -331,6 +333,8 @@ enum PaymentMethod {
 enum PaymentStatus {
   POSTED
   REVERSED
+  PENDING_REVIEW
+  REJECTED
 }
 
 model Payment {
@@ -349,8 +353,11 @@ model Payment {
   reversal       PaymentReversal?
   refunds        Refund[]
   documents      IssuedDocument[]
+  review         PaymentReview?
+  proof          PaymentProof?
 
   @@index([eventId])
+  @@index([status, recordedAt])
   @@map("payments")
 }
 
@@ -364,6 +371,48 @@ model PaymentReversal {
   by        User     @relation("PaymentReversalBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@map("payment_reversals")
+}
+
+// ---------- Revisión de abonos (V6a, D-27; hecho inmutable como PaymentReversal) ----------
+enum ReviewDecision {
+  ACCEPTED
+  REJECTED
+}
+
+model PaymentReview {
+  id        String         @id @default(uuid(7))
+  paymentId String         @unique @map("payment_id")
+  decision  ReviewDecision
+  reason    String?
+  byId      String         @map("by_id")
+  at        DateTime       @default(now())
+  payment   Payment        @relation(fields: [paymentId], references: [id])
+  by        User           @relation("PaymentReviewBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("payment_reviews")
+}
+
+// ---------- Comprobantes (V6a): en espera con `paymentId` nulo; adjuntos son históricos (I-10) ----------
+enum ProofKind {
+  IMAGE
+  PDF
+}
+
+model PaymentProof {
+  id           String    @id @default(uuid(7))
+  paymentId    String?   @unique @map("payment_id")
+  kind         ProofKind
+  path         String
+  contentHash  String    @map("content_hash")
+  bytes        Int
+  uploadedById String    @map("uploaded_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  attachedAt   DateTime? @map("attached_at")
+  payment      Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  uploadedBy   User      @relation("PaymentProofUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([createdAt])
+  @@map("payment_proofs")
 }
 
 // ---------- Devoluciones (V3b; asignadas a un pago; I-03) ----------
