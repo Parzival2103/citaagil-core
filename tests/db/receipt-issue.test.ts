@@ -47,7 +47,8 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
       amountInWords: 'MIL PESOS 00/100 M.N.',
       methodLabel: 'Efectivo',
       registeredByName: 'Vendedora',
-      reviewStatus: 'PENDING',
+      // V6a (D-27): el efectivo cuenta al momento, así que su recibo sale «Aceptado».
+      reviewStatus: 'ACCEPTED',
     })
     // Saldo después del abono, leído bajo el candado.
     expect(snapshot.balance).toMatchObject({
@@ -107,7 +108,7 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     })
     const result = await holdEvent(sellerOf(venue.id), event.id, {
       idempotencyKey: randomUUID(),
-      payment: { amount: '4500.00', method: 'TRANSFER', reference: 'SPEI 123' },
+      payment: { amount: '4500.00', method: 'CASH', reference: 'SPEI 123' },
     })
     expect(result.payment).toMatchObject({ confirmed: true })
     const doc = await prisma.issuedDocument.findFirstOrThrow({ where: { eventId: event.id } })
@@ -127,7 +128,7 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
   it('CA-23: el actor de sistema no emite', async () => {
     const { event, paymentId } = await seedPaidReceipt()
     await expect(
-      withTx((tx) => issueReceiptInTx(tx, systemCtx('worker:prueba'), { eventId: event.id, paymentId })),
+      withTx((tx) => issueReceiptInTx(tx, systemCtx('worker:prueba'), { eventId: event.id, paymentId, reviewStatus: 'ACCEPTED' })),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 

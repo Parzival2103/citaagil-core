@@ -60,8 +60,8 @@ export const receiptSnapshotSchema = z.object({
     paidOnLong: z.string(),
     reference: z.string().nullable(),
     registeredByName: z.string(),
-    // D-27: en V4 todo recibo sale Pendiente; V6 emite la versión Aceptado/Rechazado.
-    reviewStatus: z.literal('PENDING'),
+    // D-27: el recibo original sale Pendiente (o Aceptado si es efectivo); al revisar se emite otro.
+    reviewStatus: z.enum(['PENDING', 'ACCEPTED', 'REJECTED']),
   }),
 })
 

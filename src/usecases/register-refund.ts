@@ -67,6 +67,18 @@ export async function registerRefund(
           where: { id: paymentId },
           select: { amount: true, status: true },
         })
+        if (payment.status === 'PENDING_REVIEW') {
+          throw new ConflictError(
+            'PAYMENT_PENDING_REVIEW',
+            'Este abono está en revisión; todavía no hay dinero que devolver',
+          )
+        }
+        if (payment.status === 'REJECTED') {
+          throw new ConflictError(
+            'PAYMENT_REJECTED',
+            'Este abono fue rechazado; no hay dinero que devolver',
+          )
+        }
         if (payment.status !== 'POSTED') {
           throw new ConflictError('PAYMENT_REVERSED', 'No se puede devolver un abono anulado')
         }

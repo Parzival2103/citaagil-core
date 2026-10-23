@@ -14,6 +14,7 @@ import {
   type Balance,
   type Indicators,
 } from './domain/balance'
+import type { PaymentStatusName } from './domain/review'
 
 export type RefundRow = {
   id: string
@@ -30,7 +31,7 @@ export type PaymentRow = {
   id: string
   amount: Cents
   method: 'CASH' | 'TRANSFER' | 'OTHER'
-  status: 'POSTED' | 'REVERSED'
+  status: PaymentStatusName
   paidAt: Date
   recordedAt: Date
   reference: string | null
@@ -48,7 +49,7 @@ export type CustomerPaymentRow = {
   venueName: string
   amount: Cents
   method: 'CASH' | 'TRANSFER' | 'OTHER'
-  status: 'POSTED' | 'REVERSED'
+  status: PaymentStatusName
   paidAt: Date
   timeZone: string
   refunded: Cents

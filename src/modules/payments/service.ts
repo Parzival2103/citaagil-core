@@ -2,13 +2,20 @@ import type { PrismaClient } from '@/generated/prisma/client'
 import type { Tx } from '@/lib/db'
 import { ConflictError, ValidationError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
+import type { PaymentStatusName } from './domain/review'
 import type { PaymentDraft } from './schemas'
 
 /** Único escritor de `payments`, `payment_reversals` y `refunds`. Siempre con la `tx` del caso de uso (§5.4). */
 export const paymentsService = {
   insert(
     tx: Tx,
-    p: { eventId: string; draft: PaymentDraft; paidAt: Date; registeredById: string },
+    p: {
+      eventId: string
+      draft: PaymentDraft
+      paidAt: Date
+      registeredById: string
+      status: PaymentStatusName
+    },
   ): Promise<{ id: string }> {
     return tx.payment.create({
       data: {
@@ -19,6 +26,7 @@ export const paymentsService = {
         reference: p.draft.reference,
         note: p.draft.note,
         registeredById: p.registeredById,
+        status: p.status,
       },
       select: { id: true },
     })

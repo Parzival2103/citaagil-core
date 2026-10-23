@@ -3,6 +3,7 @@ import { ValidationError } from '@/lib/errors'
 import { parseMoney, type Cents } from '@/lib/money'
 import { localDateSchema } from '@/modules/events/schemas'
 import { idempotencyKeySchema, parseInput, reasonSchema } from '@/modules/scheduling/schemas'
+import { requiresProof } from './domain/review'
 
 export const paymentInputSchema = z.object({
   amount: z.string().trim().min(1, 'Escribe el importe'),
@@ -14,6 +15,8 @@ export const paymentInputSchema = z.object({
     .max(120, 'La referencia no puede pasar de 120 caracteres')
     .optional(),
   note: z.string().trim().max(500, 'La nota no puede pasar de 500 caracteres').optional(),
+  /** Decisión 11: el comprobante ya subido (paso 1). Transferencia y «depósito u otro» lo exigen. */
+  proofId: z.string().trim().min(1).max(64).optional(),
 })
 export type PaymentInput = z.input<typeof paymentInputSchema>
 
@@ -23,6 +26,7 @@ export type PaymentDraft = {
   paidOn: string | null
   reference: string | null
   note: string | null
+  proofId: string | null
 }
 
 /** Importe en centavos (> 0) y campos opcionales normalizados; se usa también en el hash idempotente. */
@@ -30,12 +34,18 @@ export function toPaymentDraft(raw: PaymentInput): PaymentDraft {
   const input = parseInput(paymentInputSchema, raw)
   const amount = parseMoney(input.amount)
   if (amount <= 0n) throw new ValidationError('El importe debe ser mayor que cero', 'amount')
+  // Decisión 13: el efectivo no lleva comprobante; si llega uno, se ignora (queda en espera y se limpia).
+  const proofId = requiresProof(input.method) ? (input.proofId ?? null) : null
+  if (requiresProof(input.method) && !proofId) {
+    throw new ValidationError('Adjunta el comprobante del abono', 'proofId')
+  }
   return {
     amount,
     method: input.method,
     paidOn: input.paidOn ?? null,
     reference: input.reference || null,
     note: input.note || null,
+    proofId,
   }
 }
 

@@ -6,6 +6,7 @@ import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney, parseMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
+import type { PaymentStatusName } from '@/modules/payments/domain/review'
 import {
   registerPaymentAction,
   registerRefundAction,
@@ -49,7 +50,7 @@ export type PaymentView = {
   id: string
   amount: string
   method: 'CASH' | 'TRANSFER' | 'OTHER'
-  status: 'POSTED' | 'REVERSED'
+  status: PaymentStatusName
   paidOn: string
   recordedOn: string
   reference: string | null

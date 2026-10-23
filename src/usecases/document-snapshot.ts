@@ -12,6 +12,7 @@ import type {
 } from '@/modules/documents/domain/snapshot'
 import { statementMovements } from '@/modules/documents/domain/statement'
 import { balanceOf, contracted, depositRuleFor, minDeposit } from '@/modules/payments/domain/balance'
+import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import { paymentsService } from '@/modules/payments/service'
 
 function logoRef(logoPath: string | null, sha256: string | null): LogoRef | null {
@@ -109,7 +110,7 @@ export async function commonSnapshot(tx: Tx, eventId: string, issuedAt: Date): P
 
 export async function buildReceiptSnapshot(
   tx: Tx,
-  p: { eventId: string; paymentId: string },
+  p: { eventId: string; paymentId: string; reviewStatus: ReviewStatusName },
   issuedAt: Date,
 ): Promise<ReceiptSnapshot> {
   const payment = await tx.payment.findUniqueOrThrow({
@@ -137,7 +138,7 @@ export async function buildReceiptSnapshot(
       paidOnLong: formatLongDate(instantToLocal(payment.paidAt, payment.event.timeZone).date),
       reference: payment.reference,
       registeredByName: payment.registeredBy.name,
-      reviewStatus: 'PENDING',
+      reviewStatus: p.reviewStatus,
     },
   }
 }
@@ -159,7 +160,8 @@ export async function buildStatementSnapshot(
 ): Promise<StatementSnapshot> {
   const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { timeZone: true } })
   const payments = await tx.payment.findMany({
-    where: { eventId },
+    // T-3: la suma de los renglones debe ser el cobrado; los abonos en revisión o rechazados no cuentan.
+    where: { eventId, status: { in: ['POSTED', 'REVERSED'] } },
     orderBy: [{ paidAt: 'asc' }, { id: 'asc' }],
     select: {
       amount: true,
