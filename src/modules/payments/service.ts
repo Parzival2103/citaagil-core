@@ -1,5 +1,6 @@
+import type { PrismaClient } from '@/generated/prisma/client'
 import type { Tx } from '@/lib/db'
-import { ConflictError } from '@/lib/errors'
+import { ConflictError, ValidationError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
 import type { PaymentDraft } from './schemas'
 
@@ -21,6 +22,35 @@ export const paymentsService = {
       },
       select: { id: true },
     })
+  },
+
+  /** V6a: comprobante en espera (todavía sin abono). El archivo ya está en disco. */
+  stageProof(
+    db: PrismaClient | Tx,
+    p: {
+      id: string
+      kind: 'IMAGE' | 'PDF'
+      path: string
+      contentHash: string
+      bytes: number
+      uploadedById: string
+    },
+  ): Promise<{ id: string }> {
+    return db.paymentProof.create({ data: p, select: { id: true } })
+  },
+
+  /** Decisión 11: se adjunta una sola vez y solo si lo subió quien registra el abono. */
+  async attachProof(
+    tx: Tx,
+    p: { proofId: string; paymentId: string; uploadedById: string },
+  ): Promise<void> {
+    const updated = await tx.paymentProof.updateMany({
+      where: { id: p.proofId, paymentId: null, uploadedById: p.uploadedById },
+      data: { paymentId: p.paymentId, attachedAt: new Date() },
+    })
+    if (updated.count !== 1) {
+      throw new ValidationError('El comprobante ya no está disponible. Súbelo de nuevo', 'proofId')
+    }
   },
 
   /** §3.4: pagos POSTED − devoluciones POSTED del evento. Bajo el candado del evento. */
