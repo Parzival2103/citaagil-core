@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { receiptStatusText, type RenderStatusName } from '@/modules/documents/domain/labels'
 import { retryRenderAction } from './actions'
 import { shareDocument } from './share-document'
-
-const actionButton = 'inline-flex min-h-11 items-center border border-border px-3.5'
+import { Button, buttonVariants } from '@/components/ui/button'
 
 /** Estado técnico, Descargar, Compartir y Reintentar de cualquier documento (§7.2, §4.3). */
 export function DocumentActions({
@@ -59,18 +58,23 @@ export function DocumentActions({
       <div className="flex flex-wrap gap-2">
         {status === 'READY' ? (
           <>
-            <a href={url} target="_blank" rel="noopener" className={actionButton}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: 'outline' })}
+            >
               Descargar
             </a>
-            <button type="button" className={actionButton} onClick={share} disabled={busy}>
+            <Button variant="outline" type="button" onClick={share} disabled={busy}>
               {busy ? 'Preparando…' : 'Compartir'}
-            </button>
+            </Button>
           </>
         ) : null}
         {status === 'FAILED' ? (
-          <button type="button" className={actionButton} onClick={retry} disabled={busy}>
+          <Button variant="outline" type="button" onClick={retry} disabled={busy}>
             {busy ? 'Reintentando…' : 'Reintentar'}
-          </button>
+          </Button>
         ) : null}
       </div>
       {error ? (

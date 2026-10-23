@@ -76,7 +76,8 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     issuedLabel: formatInstant(d.issuedAt, event.timeZone),
     reason: d.reason,
     supersededByFolio: d.supersededByFolio,
-    reversedOn: d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
+    reversedOn:
+      d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
     amount: d.kind === 'RECEIPT' && d.paymentId ? (amountByPayment.get(d.paymentId) ?? null) : null,
     version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
   }))
@@ -104,7 +105,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
 
   return (
     <Page>
-    <EventDetailView
+      <EventDetailView
         event={{
           id: event.id,
           status: event.status,
@@ -188,7 +189,9 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
             (event.status === 'CONFIRMED' || event.status === 'COMPLETED') &&
             contractRows.length === 0,
           canReissueContract:
-            can(ctx, 'document.reissue') && event.status === 'CONFIRMED' && currentContract !== null,
+            can(ctx, 'document.reissue') &&
+            event.status === 'CONFIRMED' &&
+            currentContract !== null,
           canIssueStatement: can(ctx, 'document.issue') && event.status !== 'DRAFT',
           autoIssueContract: settings.autoIssueContract,
           eventCancelled: event.status === 'CANCELLED',
@@ -214,8 +217,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
                 canRemove: removePolicy.allowed,
                 catalogOnly: addPolicy.catalogOnly,
                 reasonRequired:
-                  addPolicy.reasonRequired ||
-                  (removePolicy.allowed && removePolicy.reasonRequired),
+                  addPolicy.reasonRequired || (removePolicy.allowed && removePolicy.reasonRequired),
                 message: null,
               }
             : {

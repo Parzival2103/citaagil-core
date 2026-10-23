@@ -21,14 +21,14 @@ export function Tabs({
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
       <TabsPrimitive.List
         aria-label={label}
-        className="mb-4 flex flex-wrap gap-1 border-b border-border"
+        className="sticky top-0 z-10 -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
       >
         {tabs.map((tab) => (
           <TabsPrimitive.Tab
             key={tab.id}
             value={tab.id}
             className={cn(
-              'inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm',
+              'inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap',
               'data-selected:border-primary-on-page data-selected:font-semibold data-selected:text-primary-on-page',
             )}
           >

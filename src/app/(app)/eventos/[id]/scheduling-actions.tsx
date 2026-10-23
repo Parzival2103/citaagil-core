@@ -15,40 +15,36 @@ import {
   holdEventAction,
   rescheduleEventAction,
 } from './actions'
-import { fieldClass, primaryButton } from './form-styles'
 import { PaymentFields } from './payment-fields'
-
-const dangerButton =
-  'inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive disabled:opacity-100'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
 
 export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge: string }) {
   const { onSubmit, pending, error } = useSubmit((fd) => cancelEventAction(eventId, fd), {
     idempotent: true,
   })
   return (
-    <form onSubmit={onSubmit} className="mt-6 grid max-w-md gap-2 border-t border-border pt-4">
-      <h2 className="text-sm font-semibold">Cancelar evento</h2>
-      <label className="grid gap-1">
-        <span>Motivo de cancelación</span>
-        <input name="reason" required minLength={3} className={fieldClass} />
-      </label>
-      <label className="grid gap-1">
-        <span>Cargo por cancelación (opcional)</span>
+    <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4">
+      <h3 className="font-semibold">Cancelar evento</h3>
+      <Field label="Motivo de cancelación" htmlFor="sched-1">
+        <input name="reason" required minLength={3} className={controlClass} />
+      </Field>
+      <Field label="Cargo por cancelación (opcional)" htmlFor="sched-2">
         <input
           name="cancellationCharge"
           inputMode="decimal"
           placeholder="0.00"
           aria-describedby="cargo-ayuda"
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
+      </Field>
       <p id="cargo-ayuda" className="text-sm text-muted-foreground">
         Máximo {formatMoney(BigInt(maxCharge))}. Vacío = sin cargo.
       </p>
       <FormError message={error} />
-      <button type="submit" className={dangerButton} disabled={pending}>
+      <Button variant="destructive" loading={pending} type="submit">
         {pending ? 'Cancelando…' : 'Cancelar evento'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -166,15 +162,14 @@ function HoldForm({
         />
       ) : null}
       {reHold && withPayment ? (
-        <label className="grid gap-1">
-          <span>Motivo</span>
-          <input name="reason" required minLength={3} className={fieldClass} />
-        </label>
+        <Field label="Motivo" htmlFor="sched-3">
+          <input name="reason" required minLength={3} className={controlClass} />
+        </Field>
       ) : null}
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Apartando…' : withPayment ? `${label} y abonar` : label}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -200,10 +195,9 @@ function ExtendForm({
   return (
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Extender apartado</h3>
-      <label className="grid gap-1">
-        <span>Motivo</span>
-        <input name="reason" required minLength={3} className={fieldClass} />
-      </label>
+      <Field label="Motivo" htmlFor="sched-4">
+        <input name="reason" required minLength={3} className={controlClass} />
+      </Field>
       <PaymentOption
         checked={withPayment}
         onChange={setWithPayment}
@@ -213,9 +207,9 @@ function ExtendForm({
         today={today}
       />
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Extendiendo…' : withPayment ? 'Extender y abonar' : 'Extender apartado'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -235,14 +229,13 @@ function ReasonForm({
   return (
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">{title}</h3>
-      <label className="grid gap-1">
-        <span>Motivo</span>
-        <input name="reason" required minLength={3} className={fieldClass} />
-      </label>
+      <Field label="Motivo" htmlFor="sched-5">
+        <input name="reason" required minLength={3} className={controlClass} />
+      </Field>
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? pendingLabel : submitLabel}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -260,13 +253,12 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Reprogramar</h3>
       {venues.length > 1 ? (
-        <label className="grid gap-1">
-          <span>Salón</span>
+        <Field label="Salón" htmlFor="sched-6">
           <select
             name="venueId"
             value={selected.id}
             onChange={(e) => setVenueId(e.target.value)}
-            className={fieldClass}
+            className={controlClass}
           >
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
@@ -274,20 +266,19 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
               </option>
             ))}
           </select>
-        </label>
+        </Field>
       ) : (
         <input type="hidden" name="venueId" value={selected.id} />
       )}
-      <label className="grid gap-1">
-        <span>Nueva fecha</span>
+      <Field label="Nueva fecha" htmlFor="sched-7">
         <input
           name="eventDate"
           type="date"
           required
           defaultValue={event.eventDate}
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
+      </Field>
       {selected.occupancyMode === 'TIME_RANGE' ? (
         <TimeRangeFields
           key={selected.id}
@@ -295,9 +286,9 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
         />
       ) : null}
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Reprogramando…' : 'Reprogramar'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -308,9 +299,9 @@ function CompleteForm({ eventId }: { eventId: string }) {
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Evento realizado</h3>
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Guardando…' : 'Marcar realizado'}
-      </button>
+      </Button>
     </form>
   )
 }

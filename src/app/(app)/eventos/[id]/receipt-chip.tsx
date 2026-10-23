@@ -27,7 +27,7 @@ export function ReceiptChip({
     : `Recibo ${receipt.folio}`
   return (
     <div className="mt-2 grid gap-1 border-l-2 border-border pl-3">
-      <p className="text-sm font-semibold" style={{ overflowWrap: 'anywhere' }}>
+      <p className="text-sm font-semibold [overflow-wrap:anywhere]">
         {heading}
       </p>
       <DocumentActions

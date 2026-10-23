@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { login, test } from './helpers'
+import { createDraftAndOpen, login, test } from './helpers'
 
 const venueSelect = (page: Page) =>
   page.getByRole('banner').getByRole('combobox', { name: 'Salón' })
@@ -178,6 +178,8 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
 
 test('calendario: el panel del día no oculta la retícula y Escape lo cierra', async ({ page }) => {
   await login(page)
+  // Un día con un borrador abre el panel del día; un día libre abriría la captura rápida.
+  await createDraftAndOpen(page, { name: 'Cliente Panel', phone: '6645550704', date: '2026-12-20' })
   await page.goto('/calendario?mes=2026-12-01&dia=2026-12-20')
   const panel = page.getByRole('dialog', { name: /20 de diciembre/ })
   await expect(panel).toBeVisible()
@@ -226,5 +228,51 @@ test.describe('calendario en escritorio', () => {
     await page.goto('/calendario')
     await expect(page.getByRole('complementary')).toContainText(/Hoy · /)
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
+test('detalle: pestañas con teclado y panel etiquetado', async ({ page }) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Pestañas',
+    phone: '6645550701',
+    date: '2027-02-10',
+  })
+  const datos = page.getByRole('tab', { name: 'Datos' })
+  await expect(datos).toHaveAttribute('aria-selected', 'true')
+  await datos.focus()
+  await page.keyboard.press('ArrowRight')
+  const precio = page.getByRole('tab', { name: 'Precio' })
+  await expect(precio).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(precio).toHaveAttribute('aria-selected', 'true')
+  const panelId = await precio.getAttribute('aria-controls')
+  expect(panelId).toBeTruthy()
+  await expect(page.locator(`[id="${panelId}"]`)).toHaveAttribute('role', 'tabpanel')
+  await expect(page.locator(`[id="${panelId}"]`)).toHaveAttribute(
+    'aria-labelledby',
+    (await precio.getAttribute('id'))!,
+  )
+  await page.keyboard.press('End')
+  await expect(page.getByRole('tab', { name: 'Historial' })).toBeFocused()
+})
+
+test.describe('detalle en escritorio', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('el riel de acciones está a la derecha y la cancelación no se duplica', async ({ page }) => {
+    await login(page)
+    await createDraftAndOpen(page, {
+      name: 'Cliente Riel',
+      phone: '6645550702',
+      date: '2027-02-11',
+    })
+    const rail = page.getByRole('region', { name: 'Acciones de la reserva' })
+    await expect(rail).toBeVisible()
+    await expect(rail.getByLabel('Motivo de cancelación')).toBeVisible()
+    await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(1)
+    const railBox = await rail.boundingBox()
+    const tabsBox = await page.getByRole('tablist', { name: 'Secciones del evento' }).boundingBox()
+    expect(railBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width - 1)
   })
 })

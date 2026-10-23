@@ -10,8 +10,9 @@ import { DocumentActions } from './document-actions'
 import type { DocumentsView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../../use-submit'
-import { fieldClass, primaryButton } from './form-styles'
 import { useRefreshWhile } from './use-refresh-while'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
 
 export type DocumentView = {
   id: string
@@ -38,7 +39,6 @@ export type DocumentsTabView = {
 }
 
 const TITLE = { CONTRACT: 'Contrato', RECEIPT: 'Recibo', STATEMENT: 'Estado de cuenta' } as const
-const secondaryButton = 'inline-flex min-h-11 w-fit items-center border border-border px-3.5'
 
 function DocumentItem({
   eventId,
@@ -57,15 +57,9 @@ function DocumentItem({
         : `${TITLE[doc.kind]} ${doc.folio}`
   return (
     <li className="grid gap-1 border-t border-border py-3">
-      <p className="font-semibold" style={{ overflowWrap: 'anywhere' }}>
-        {heading}
-      </p>
+      <p className="font-semibold [overflow-wrap:anywhere]">{heading}</p>
       <p className="text-sm text-muted-foreground">Emitido el {doc.issuedLabel}</p>
-      {doc.reason ? (
-        <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
-          Motivo: {doc.reason}
-        </p>
-      ) : null}
+      {doc.reason ? <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p> : null}
       {doc.supersededByFolio ? (
         <p className="text-sm font-semibold">Sustituido por {doc.supersededByFolio}</p>
       ) : null}
@@ -88,9 +82,9 @@ function IssueContractForm({ eventId }: { eventId: string }) {
   return (
     <form onSubmit={onSubmit} className="mt-2 grid gap-2">
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Emitiendo…' : 'Emitir contrato'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -103,9 +97,9 @@ function ReissueContractForm({ eventId, currentFolio }: { eventId: string; curre
   })
   if (!open) {
     return (
-      <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>
+      <Button variant="outline" type="button" onClick={() => setOpen(true)}>
         Nueva versión
-      </button>
+      </Button>
     )
   }
   return (
@@ -115,18 +109,17 @@ function ReissueContractForm({ eventId, currentFolio }: { eventId: string; curre
         El contrato {currentFolio} queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen
         pudiendo descargar.
       </p>
-      <label className="grid gap-1">
-        <span>Motivo de la nueva versión</span>
-        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-      </label>
+      <Field label="Motivo de la nueva versión" htmlFor="docum-1">
+        <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+      </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryButton} disabled={pending}>
+        <Button loading={pending} type="submit">
           {pending ? 'Emitiendo…' : 'Emitir nueva versión'}
-        </button>
-        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           No emitir
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -139,9 +132,9 @@ function IssueStatementForm({ eventId }: { eventId: string }) {
   return (
     <form onSubmit={onSubmit} className="mt-2 grid gap-2">
       <FormError message={error} />
-      <button type="submit" className={secondaryButton} disabled={pending}>
+      <Button variant="outline" loading={pending} type="submit">
         {pending ? 'Generando…' : 'Generar estado de cuenta'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -180,9 +173,9 @@ export function DocumentsTab({
       {timedOut ? (
         <p className="text-sm">
           Un documento tarda más de lo normal.{' '}
-          <button type="button" className="min-h-11 px-2 underline" onClick={refresh}>
+          <Button variant="link" type="button" onClick={refresh}>
             Actualizar
-          </button>
+          </Button>
         </p>
       ) : null}
 
