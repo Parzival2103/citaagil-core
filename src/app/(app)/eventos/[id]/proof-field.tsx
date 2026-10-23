@@ -22,6 +22,18 @@ export function ProofField({ prefix }: { prefix: '' | 'pay' }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<State>({ kind: 'idle' })
+  // Subida activa: cada archivo elegido cancela la anterior, y solo la última puede cambiar el estado.
+  const active = useRef<AbortController | null>(null)
+  const attempt = useRef(0)
+
+  function cancelActive() {
+    attempt.current += 1
+    active.current?.abort()
+    active.current = null
+  }
+
+  // Al desmontar (p. ej. cambiar a Efectivo) se cancela la subida y no se escribe estado después.
+  useEffect(() => cancelActive, [])
 
   useEffect(() => {
     input.current?.setCustomValidity(
@@ -37,24 +49,43 @@ export function ProofField({ prefix }: { prefix: '' | 'pay' }) {
   useEffect(() => {
     const form = input.current?.form
     if (!form) return
-    const reset = () => setState({ kind: 'idle' })
+    const reset = () => {
+      cancelActive()
+      setState({ kind: 'idle' })
+    }
     form.addEventListener('reset', reset)
     return () => form.removeEventListener('reset', reset)
   }, [])
 
   async function onChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+    const control = event.target
+    cancelActive()
+    const file = control.files?.[0]
     if (!file) {
       setState({ kind: 'idle' })
       return
     }
+    // Tras un fallo se vacía el control: si no, elegir el mismo archivo otra vez no dispara `change`.
     const problem = checkProofFile(file)
     if (problem) {
+      control.value = ''
       setState({ kind: 'error', message: problem })
       return
     }
+    const mine = attempt.current
+    const controller = new AbortController()
+    active.current = controller
     setState({ kind: 'uploading', percent: 0 })
-    const result = await uploadProof(file, (percent) => setState({ kind: 'uploading', percent }))
+    const result = await uploadProof(
+      file,
+      (percent) => {
+        if (attempt.current === mine) setState({ kind: 'uploading', percent })
+      },
+      controller.signal,
+    )
+    if (attempt.current !== mine) return
+    active.current = null
+    if (!result.ok) control.value = ''
     setState(
       result.ok
         ? { kind: 'ready', proofId: result.proofId, name: file.name }

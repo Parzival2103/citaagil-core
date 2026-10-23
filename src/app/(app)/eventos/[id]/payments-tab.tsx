@@ -285,9 +285,9 @@ function PaymentItem({
           Registrado el {formatShortDate(payment.recordedOn as LocalDate)}
         </p>
       ) : null}
-      {payment.note ? <p className="text-sm">{payment.note}</p> : null}
+      {payment.note ? <p className="text-sm [overflow-wrap:anywhere]">{payment.note}</p> : null}
       {payment.reversal ? (
-        <p className="text-sm font-semibold text-destructive">
+        <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
           Anulado el {formatShortDate(payment.reversal.on as LocalDate)} · Motivo:{' '}
           {payment.reversal.reason}
         </p>
@@ -324,12 +324,14 @@ function PaymentItem({
         <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">
           {payment.refunds.map((refund) => (
             <li key={refund.id}>
-              <p className={`text-sm ${refund.status === 'VOIDED' ? 'line-through' : ''}`}>
+              <p
+                className={`text-sm [overflow-wrap:anywhere] ${refund.status === 'VOIDED' ? 'line-through' : ''}`}
+              >
                 Devuelto {formatShortDate(refund.refundedOn as LocalDate)} ·{' '}
                 {formatMoney(BigInt(refund.amount))} · {refund.reason}
               </p>
               {refund.void ? (
-                <p className="text-sm font-semibold text-destructive">
+                <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
                   Devolución anulada el {formatShortDate(refund.void.on as LocalDate)} · Motivo:{' '}
                   {refund.void.reason}
                 </p>
