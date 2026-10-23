@@ -16,7 +16,13 @@ export const paymentInputSchema = z.object({
     .optional(),
   note: z.string().trim().max(500, 'La nota no puede pasar de 500 caracteres').optional(),
   /** Decisión 11: el comprobante ya subido (paso 1). Transferencia y «depósito u otro» lo exigen. */
-  proofId: z.string().trim().min(1).max(64).optional(),
+  proofId: z
+    .string()
+    .trim()
+    .max(64, 'El comprobante no es válido')
+    .optional()
+    // Vacío = ausente: el efectivo no manda comprobante (decisión 13) y el resto lo exige abajo.
+    .transform((value) => value || undefined),
 })
 export type PaymentInput = z.input<typeof paymentInputSchema>
 

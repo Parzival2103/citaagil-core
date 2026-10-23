@@ -150,6 +150,8 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           minDeposit: minDeposit?.toString() ?? null,
           anticipoInsuficiente: indicators.anticipoInsuficiente,
           apartadoVencidoConAbono: indicators.apartadoVencidoConAbono,
+          apartadoVencidoEnRevision: indicators.apartadoVencidoEnRevision,
+          inReview: paid.money.inReview.toString(),
           liquidacionVencida: indicators.liquidacionVencida,
           settleBy: indicators.settleBy,
         }}
@@ -164,6 +166,15 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           note: p.note,
           registeredByName: p.registeredByName,
           reversal: p.reversal ? { on: localDay(p.reversal.at), reason: p.reversal.reason } : null,
+          review: p.review
+            ? {
+                decision: p.review.decision,
+                on: localDay(p.review.at),
+                reason: p.review.reason,
+                byName: p.review.byName,
+              }
+            : null,
+          hasProof: p.hasProof,
           available: p.available.toString(),
           refunds: p.refunds.map((f) => ({
             id: f.id,

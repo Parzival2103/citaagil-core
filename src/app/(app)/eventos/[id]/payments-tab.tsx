@@ -6,7 +6,8 @@ import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney, parseMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
-import type { PaymentStatusName } from '@/modules/payments/domain/review'
+import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/modules/payments/domain/labels'
+import type { PaymentMethodName, PaymentStatusName } from '@/modules/payments/domain/review'
 import {
   registerPaymentAction,
   registerRefundAction,
@@ -32,6 +33,8 @@ export type MoneyView = {
   minDeposit: string | null
   anticipoInsuficiente: boolean
   apartadoVencidoConAbono: boolean
+  apartadoVencidoEnRevision: boolean
+  inReview: string
   liquidacionVencida: boolean
   settleBy: string
 }
@@ -57,14 +60,14 @@ export type PaymentView = {
   note: string | null
   registeredByName: string
   reversal: { on: string; reason: string } | null
+  review: { decision: 'ACCEPTED' | 'REJECTED'; on: string; reason: string | null; byName: string } | null
+  hasProof: boolean
   available: string
   refunds: RefundView[]
   receipt: ReceiptView | null
 }
 
 export type AvailabilityView = { allowed: true } | { allowed: false; message: string }
-
-const METHOD_LABEL = { CASH: 'Efectivo', TRANSFER: 'Transferencia', OTHER: 'Otro' } as const
 
 /** Importe escrito en centavos, o 0 si todavía no es un importe válido (solo para la vista previa). */
 function typedCents(text: string): bigint {
@@ -158,7 +161,7 @@ function RefundForm({
         <select name="method" defaultValue="CASH" className={controlClass}>
           <option value="CASH">Efectivo</option>
           <option value="TRANSFER">Transferencia</option>
-          <option value="OTHER">Otro</option>
+          <option value="OTHER">Depósito u otro</option>
         </select>
       </Field>
       {canBackdate ? (
@@ -241,21 +244,42 @@ function PaymentItem({
   canBackdate: boolean
   today: string
 }) {
+  const posted = payment.status === 'POSTED'
   const reversed = payment.status === 'REVERSED'
+  const pendingReview = payment.status === 'PENDING_REVIEW'
+  const rejected = payment.status === 'REJECTED'
   return (
     <li className="border-t border-border py-3">
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-semibold [overflow-wrap:anywhere]">
           {formatShortDate(payment.paidOn as LocalDate)}
         </p>
-        <p className={`whitespace-nowrap tabular-nums ${reversed ? 'line-through' : ''}`}>
+        <p
+          className={`whitespace-nowrap tabular-nums ${reversed || rejected ? 'line-through' : ''}`}
+        >
           {formatMoney(BigInt(payment.amount))}
         </p>
       </div>
       <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-        {METHOD_LABEL[payment.method]} · {payment.registeredByName}
+        {PAYMENT_METHOD_LABEL[payment.method]} · {payment.registeredByName}
         {payment.reference ? ` · ${payment.reference}` : ''}
       </p>
+      {pendingReview ? (
+        <p className="text-sm font-semibold text-warning">
+          {PAYMENT_STATUS_LABEL.PENDING_REVIEW} · todavía no cuenta como cobrado
+        </p>
+      ) : null}
+      {rejected && payment.review ? (
+        <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
+          {PAYMENT_STATUS_LABEL.REJECTED} el {formatShortDate(payment.review.on as LocalDate)} ·
+          Motivo: {payment.review.reason}
+        </p>
+      ) : null}
+      {posted && payment.review?.decision === 'ACCEPTED' ? (
+        <p className="text-sm text-muted-foreground">
+          Aceptado el {formatShortDate(payment.review.on as LocalDate)} por {payment.review.byName}
+        </p>
+      ) : null}
       {payment.recordedOn !== payment.paidOn ? (
         <p className="text-sm text-muted-foreground">
           Registrado el {formatShortDate(payment.recordedOn as LocalDate)}
@@ -267,6 +291,16 @@ function PaymentItem({
           Anulado el {formatShortDate(payment.reversal.on as LocalDate)} · Motivo:{' '}
           {payment.reversal.reason}
         </p>
+      ) : null}
+      {payment.hasProof ? (
+        <a
+          href={`/api/payment-proofs/${payment.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-on-page underline-offset-4 hover:underline"
+        >
+          Ver comprobante
+        </a>
       ) : null}
       {documents.enabled ? (
         payment.receipt ? (
@@ -308,12 +342,12 @@ function PaymentItem({
           ))}
         </ul>
       ) : null}
-      {canReverse && !reversed ? (
+      {canReverse && posted ? (
         <div className="mt-2">
           <ReverseForm eventId={eventId} payment={payment} />
         </div>
       ) : null}
-      {canRefund && refundAllowed && !reversed && BigInt(payment.available) > 0n ? (
+      {canRefund && refundAllowed && posted && BigInt(payment.available) > 0n ? (
         <div className="mt-2">
           <RefundForm eventId={eventId} payment={payment} canBackdate={canBackdate} today={today} />
         </div>
@@ -336,16 +370,19 @@ function RegisterPaymentForm({
   today: string
 }) {
   const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState<PaymentMethodName>('CASH')
   const { onSubmit, pending, error } = useSubmit((fd) => registerPaymentAction(eventId, fd), {
     idempotent: true,
     onSuccess: () => setAmount(''),
   })
   const typed = typedCents(amount)
+  const counts = method === 'CASH'
   const collectedAfter = BigInt(money.collected) + typed
   const exigible = BigInt(money.exigible)
   const pendingAfter = exigible > collectedAfter ? exigible - collectedAfter : 0n
   const creditAfter = collectedAfter > exigible ? collectedAfter - exigible : 0n
   const confirms =
+    counts &&
     status === 'HOLD' &&
     typed > 0n &&
     money.minDeposit !== null &&
@@ -356,13 +393,27 @@ function RegisterPaymentForm({
       <PaymentFields
         amount={amount}
         onAmountChange={setAmount}
+        onMethodChange={setMethod}
         canBackdate={canBackdate}
         today={today}
       />
-      <p aria-live="polite">
-        Saldo después de este abono: pendiente {formatMoney(pendingAfter)} · a favor{' '}
-        {formatMoney(creditAfter)}
-      </p>
+      {counts ? (
+        <p aria-live="polite">
+          Saldo después de este abono: pendiente {formatMoney(pendingAfter)} · a favor{' '}
+          {formatMoney(creditAfter)}
+        </p>
+      ) : (
+        <div aria-live="polite" className="grid gap-1">
+          <p className="font-semibold">
+            Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta
+            que un administrador lo acepte.
+          </p>
+          <p className="text-sm">
+            Si se acepta, el saldo queda: pendiente {formatMoney(pendingAfter)} · a favor{' '}
+            {formatMoney(creditAfter)}
+          </p>
+        </div>
+      )}
       {confirms ? (
         <p className="font-semibold">Con este abono el evento queda confirmado.</p>
       ) : null}

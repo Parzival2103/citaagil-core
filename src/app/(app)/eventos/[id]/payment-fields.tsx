@@ -1,26 +1,51 @@
-import { paymentFieldName } from '../../payment-form'
-import { Field, controlClass } from '@/components/ui/field'
+'use client'
 
-type Field = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
+import { useEffect, useRef, useState } from 'react'
+import { Field, controlClass } from '@/components/ui/field'
+import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
+import { requiresProof, type PaymentMethodName } from '@/modules/payments/domain/review'
+import { paymentFieldName } from '../../payment-form'
+import { ProofField } from './proof-field'
+
+type FieldName = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
 
 /**
  * Campos de un abono (§7.2). Los usan "Registrar abono" y los formularios combinados de Apartar y
- * Extender (`prefix = 'pay'`). El importe es controlado para mostrar el saldo resultante.
+ * Extender (`prefix = 'pay'`). El importe es controlado para mostrar el saldo resultante, y el método
+ * también: con Transferencia y «Depósito u otro» aparece el comprobante (D-27) y el formulario avisa
+ * al padre (`onMethodChange`) para que diga que el abono quedará «En revisión».
  */
 export function PaymentFields({
   prefix = '',
   amount,
   onAmountChange,
+  onMethodChange,
   canBackdate,
   today,
 }: {
   prefix?: '' | 'pay'
   amount: string
   onAmountChange: (value: string) => void
+  onMethodChange?: (method: PaymentMethodName) => void
   canBackdate: boolean
   today: string
 }) {
-  const name = (field: Field) => paymentFieldName(prefix, field)
+  const name = (field: FieldName) => paymentFieldName(prefix, field)
+  const [method, setMethod] = useState<PaymentMethodName>('CASH')
+  const select = useRef<HTMLSelectElement>(null)
+
+  // `form.reset()` (tras un éxito) deja el `<select>` en Efectivo: el estado lo sigue.
+  useEffect(() => {
+    const form = select.current?.form
+    if (!form) return
+    const reset = () => {
+      setMethod('CASH')
+      onMethodChange?.('CASH')
+    }
+    form.addEventListener('reset', reset)
+    return () => form.removeEventListener('reset', reset)
+  }, [onMethodChange])
+
   return (
     <>
       <Field label="Importe" htmlFor="payme-1">
@@ -37,12 +62,23 @@ export function PaymentFields({
         />
       </Field>
       <Field label="Método" htmlFor="payme-2">
-        <select name={name('method')} defaultValue="CASH" className={controlClass}>
-          <option value="CASH">Efectivo</option>
-          <option value="TRANSFER">Transferencia</option>
-          <option value="OTHER">Otro</option>
+        <select
+          ref={select}
+          name={name('method')}
+          value={method}
+          onChange={(e) => {
+            const next = e.target.value as PaymentMethodName
+            setMethod(next)
+            onMethodChange?.(next)
+          }}
+          className={controlClass}
+        >
+          <option value="CASH">{PAYMENT_METHOD_LABEL.CASH}</option>
+          <option value="TRANSFER">{PAYMENT_METHOD_LABEL.TRANSFER}</option>
+          <option value="OTHER">{PAYMENT_METHOD_LABEL.OTHER}</option>
         </select>
       </Field>
+      {requiresProof(method) ? <ProofField prefix={prefix} /> : null}
       {canBackdate ? (
         <label className="grid gap-1">
           <span>Fecha efectiva</span>

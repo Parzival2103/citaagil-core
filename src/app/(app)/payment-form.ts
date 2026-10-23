@@ -1,6 +1,6 @@
 import type { PaymentInput } from '@/modules/payments/schemas'
 
-type Field = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
+type Field = 'amount' | 'method' | 'paidOn' | 'reference' | 'note' | 'proofId'
 
 /** `pay` + campo produce `payAmount`, `payMethod`, …; sin prefijo, el nombre del campo. */
 export function paymentFieldName(prefix: '' | 'pay', field: Field): string {
@@ -16,5 +16,6 @@ export function readPaymentFields(fd: FormData, prefix: '' | 'pay' = ''): Paymen
     ...(text('paidOn') ? { paidOn: text('paidOn') } : {}),
     ...(text('reference') ? { reference: text('reference') } : {}),
     ...(text('note') ? { note: text('note') } : {}),
+    ...(text('proofId') ? { proofId: text('proofId') } : {}),
   }
 }
