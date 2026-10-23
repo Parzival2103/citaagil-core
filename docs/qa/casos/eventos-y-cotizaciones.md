@@ -338,7 +338,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Pasos:**
 
-1. Baja hasta el final del evento, escribe en «Motivo de cancelación» `Cliente desistió` y toca «Cancelar evento».
+1. Abre la pestaña «Acciones» del evento, escribe en «Motivo de cancelación» `Cliente desistió` y toca «Cancelar evento».
 2. Abre la pestaña «Precio».
 
 **Resultado esperado:** La insignia dice «Cancelado». En «Precio» se lee «El evento ya no admite cambios de precio en este estado», las líneas siguen listadas y no hay formulario ni botón «Quitar». Lo mismo vale para un evento Realizado o Vencido.

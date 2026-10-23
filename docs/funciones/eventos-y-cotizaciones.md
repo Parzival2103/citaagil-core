@@ -79,7 +79,7 @@ stateDiagram-v2
 ## Dónde se ve
 
 - Captura rápida: Calendario (`/calendario`), «Nueva reserva» en la hoja del día. También «Nueva reserva» en la ficha del cliente (`/clientes/[id]`).
-- Detalle del evento: `/eventos/[id]`, con las pestañas Datos (formulario «Guardar datos»), Precio («Agregar línea», «Quitar») e Historial. Al pie del detalle, bajo cualquier pestaña, están «Cambiar vendedor» y «Cancelar evento».
+- Detalle del evento: `/eventos/[id]`, con las pestañas Datos (formulario «Guardar datos»), Precio («Agregar línea», «Quitar») e Historial. «Cambiar vendedor» y «Cancelar evento» están en la pestaña «Acciones», que solo ven el Propietario y el Administrador y solo en Borrador, Cotizado, Apartado o Confirmado.
 - Menú inferior (móvil) o lateral (escritorio): Calendario.
 
 ## Referencias

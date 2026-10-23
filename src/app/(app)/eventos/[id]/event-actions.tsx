@@ -6,12 +6,9 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import { Section } from '@/components/ui/section'
 import { changeSellerAction } from './actions'
+import { CANCELLABLE, SELLER_CHANGEABLE } from './event-action-rules'
 import type { EventDetail, SellerOption } from './event-types'
 import { CancelForm } from './scheduling-actions'
-
-const CANCELLABLE = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED']
-/** §4.3: mismo tramo que `SELLER_CHANGE_STATUSES` en el servicio. No se ofrece fuera de él. */
-const SELLER_CHANGEABLE = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED']
 
 function ChangeSellerForm({
   eventId,
@@ -57,8 +54,8 @@ function ChangeSellerForm({
 }
 
 /**
- * Riel de acciones de la reserva (derecha en `lg`, debajo de las pestañas en móvil). Una sola
- * instancia: no hay hoja ni copia oculta (decisión 13). No se pinta si ninguna acción aplica.
+ * Panel de la pestaña «Acciones» (solo P/A). Una sola instancia: no hay hoja ni copia oculta.
+ * No se pinta si ninguna acción aplica.
  */
 export function EventActions({
   event,

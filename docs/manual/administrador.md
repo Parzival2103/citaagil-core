@@ -173,7 +173,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** dar de baja una reserva y liberar su fecha, con o sin un cargo para el cliente.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento (Borrador, Cotizado, Apartado o Confirmado). Baja hasta el final de la pantalla, debajo de cualquier pestaña: el formulario «Cancelar evento».
+1. Abre el evento (Borrador, Cotizado, Apartado o Confirmado). Abre la pestaña «Acciones» (solo la ven el Propietario y el Administrador, y solo mientras el evento admite la acción): ahí está el formulario «Cancelar evento».
 2. Escribe el «Motivo de cancelación» (de 3 a 500 caracteres).
 3. Si vas a cobrar un cargo, escríbelo en «Cargo por cancelación (opcional)». Debajo ves el máximo permitido, que es lo contratado. Vacío significa sin cargo.
 4. Toca «Cancelar evento».
@@ -186,7 +186,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** pasar una reserva a otro vendedor, con constancia del motivo.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento (Borrador, Cotizado, Apartado o Confirmado) y baja hasta el final: el formulario «Cambiar vendedor».
+1. Abre el evento (Borrador, Cotizado, Apartado o Confirmado) y elige la pestaña «Acciones»: ahí está el formulario «Cambiar vendedor».
 2. En «Vendedor» elige a la persona. La lista trae al propietario y a quienes tienen asignado el salón del evento.
 3. Escribe el «Motivo».
 4. Toca «Cambiar vendedor».

@@ -186,7 +186,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 1. Con un solo evento apartado, toca «Archivar» junto a «Salón Ocupado Demo».
 2. Aparta también el segundo evento y toca «Archivar» otra vez.
-3. Cancela los dos eventos (pestaña «Datos» → «Cancelar evento» al final de la pantalla) y toca «Archivar».
+3. Cancela los dos eventos (pestaña «Acciones» → «Cancelar evento») y toca «Archivar».
 
 **Resultado esperado:** Paso 1: «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.». Paso 2: «No puedes archivar este salón: tiene 2 reservas apartadas o confirmadas. Reprográmalas a otro salón o cancélalas primero.». Mientras tanto el salón sigue en la lista. Paso 3: el salón se archiva y sale de la lista.
 
