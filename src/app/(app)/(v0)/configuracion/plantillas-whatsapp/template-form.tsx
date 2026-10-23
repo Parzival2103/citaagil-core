@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
 import {
   RECIPIENTS_LABEL,
@@ -63,7 +64,7 @@ export function TemplateForm(props: {
             rows={4}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            className="min-h-11 w-full border border-border bg-card px-2.5 py-2 text-base"
+            className={`${controlClass} py-2`}
           />
         </label>
         <div className="flex flex-wrap gap-2" aria-label="Variables">
@@ -88,7 +89,7 @@ export function TemplateForm(props: {
             name="recipients"
             value={recipients}
             onChange={(e) => setRecipients(e.target.value as typeof recipients)}
-            className="min-h-11 border border-border bg-card px-2.5"
+            className={controlClass}
           >
             {(['STAFF', 'CUSTOMER', 'BOTH'] as const).map((r) => (
               <option key={r} value={r}>

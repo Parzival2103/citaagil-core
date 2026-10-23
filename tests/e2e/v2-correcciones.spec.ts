@@ -32,6 +32,7 @@ test('C-9: cancelar con error conserva motivo y cargo', async ({ page }) => {
     phone: '6645550102',
     date: '2027-01-20',
   })
+  await page.getByRole('tab', { name: 'Acciones' }).click()
   await page.getByLabel('Motivo de cancelación').fill('Cliente desistió')
   await page.getByLabel('Cargo por cancelación (opcional)').fill('1')
   await page.getByRole('button', { name: 'Cancelar evento' }).click()

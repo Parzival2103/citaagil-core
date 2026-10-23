@@ -254,27 +254,66 @@ test('detalle: pestañas con teclado y panel etiquetado', async ({ page }) => {
     'aria-labelledby',
     (await precio.getAttribute('id'))!,
   )
+  // Home/End: la última pestaña de P es «Acciones» (solo P/A la tienen).
   await page.keyboard.press('End')
-  await expect(page.getByRole('tab', { name: 'Historial' })).toBeFocused()
+  await expect(page.getByRole('tab', { name: 'Acciones' })).toBeFocused()
+})
+
+test('detalle: las pestañas caben sin desplazarse (móvil) y «Acciones» es una pestaña aparte', async ({
+  page,
+}) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Riel',
+    phone: '6645550702',
+    date: '2027-02-11',
+  })
+  const tablist = page.getByRole('tablist', { name: 'Secciones del evento' })
+  const fits = await tablist.evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(fits).toBeLessThanOrEqual(0)
+  const viewportWidth = page.viewportSize()!.width
+  for (const tab of await page.getByRole('tab').all()) {
+    const box = await tab.boundingBox()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewportWidth)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  // Las acciones de P/A no están en Datos: viven en su pestaña.
+  await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Acciones' }).click()
+  const acciones = page.getByRole('region', { name: 'Acciones de la reserva' })
+  await expect(acciones.getByLabel('Motivo de cancelación')).toBeVisible()
+  await expect(acciones.getByRole('button', { name: 'Cambiar vendedor' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Datos' }).click()
+  await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(0)
+})
+
+test('detalle: al cancelar el evento la pestaña «Acciones» desaparece', async ({ page }) => {
+  await login(page)
+  await createDraftAndOpen(page, {
+    name: 'Cliente Cancela Tab',
+    phone: '6645550711',
+    date: '2027-02-14',
+  })
+  await page.getByRole('tab', { name: 'Acciones' }).click()
+  await page.getByLabel('Motivo de cancelación').fill('Prueba de pestaña')
+  await page.getByRole('button', { name: 'Cancelar evento' }).click()
+  await expect(page.getByRole('tab', { name: 'Acciones' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Datos' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test.describe('detalle en escritorio', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
 
-  test('el riel de acciones está a la derecha y la cancelación no se duplica', async ({ page }) => {
+  test('sin riel: el detalle usa una sola columna', async ({ page }) => {
     await login(page)
     await createDraftAndOpen(page, {
-      name: 'Cliente Riel',
-      phone: '6645550702',
-      date: '2027-02-11',
+      name: 'Cliente Una Columna',
+      phone: '6645550710',
+      date: '2027-02-15',
     })
-    const rail = page.getByRole('region', { name: 'Acciones de la reserva' })
-    await expect(rail).toBeVisible()
-    await expect(rail.getByLabel('Motivo de cancelación')).toBeVisible()
-    await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(1)
-    const railBox = await rail.boundingBox()
-    const tabsBox = await page.getByRole('tablist', { name: 'Secciones del evento' }).boundingBox()
-    expect(railBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width - 1)
+    await expect(page.getByRole('region', { name: 'Acciones de la reserva' })).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Acciones' }).click()
+    await expect(page.getByRole('region', { name: 'Acciones de la reserva' })).toBeVisible()
   })
 })
 

@@ -89,12 +89,13 @@ function markup(status: EventStatus): string {
   )
 }
 
+// «Cambiar vendedor» vive en la pestaña «Acciones» (solo P/A): ofrecerlo = que la pestaña exista.
 describe('Cambiar vendedor (§4.3)', () => {
   it.each(['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const)('se ofrece en %s', (status) => {
-    expect(markup(status)).toContain('Cambiar vendedor')
+    expect(markup(status)).toContain('Acciones')
   })
 
   it.each(['EXPIRED', 'CANCELLED', 'COMPLETED'] as const)('no se ofrece en %s', (status) => {
-    expect(markup(status)).not.toContain('Cambiar vendedor')
+    expect(markup(status)).not.toContain('Acciones')
   })
 })

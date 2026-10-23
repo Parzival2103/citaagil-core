@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { Tabs } from '@/components/ui/tabs'
-import { PageGrid } from '@/components/layout/page'
 import { EventActions } from './event-actions'
+import { hasEventActions } from './event-action-rules'
 import { EventDataForm, EventDataSummary } from './event-data-tab'
 import { EventHeader } from './event-header'
 import { EventHistoryTab } from './event-history-tab'
@@ -23,8 +23,9 @@ const TABS = [
   { id: 'datos', label: 'Datos' },
   { id: 'precio', label: 'Precio' },
   { id: 'pagos', label: 'Pagos' },
-  { id: 'documentos', label: 'Documentos' },
+  { id: 'documentos', label: 'Documentos', short: 'Docs' },
   { id: 'historial', label: 'Historial' },
+  { id: 'acciones', label: 'Acciones' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -82,31 +83,28 @@ export function EventDetailView({
   dataFields: { editable: boolean; date: boolean; type: boolean }
 }) {
   const [tab, setTab] = useState<TabId>('datos')
-  const visibleTabs = documents.enabled ? TABS : TABS.filter((t) => t.id !== 'documentos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
   const showSettle =
     (event.status === 'HOLD' || event.status === 'CONFIRMED') && BigInt(money.pending) > 0n
   const canManage = role !== 'SELLER'
+  const visibleTabs = TABS.filter(
+    (t) =>
+      (t.id !== 'documentos' || documents.enabled) &&
+      (t.id !== 'acciones' || hasEventActions(event.status, canManage)),
+  )
+  // Si la pestaña elegida desaparece (p. ej. al cancelar el evento), se vuelve a Datos.
+  const current: TabId = visibleTabs.some((t) => t.id === tab) ? tab : 'datos'
 
   return (
-    <PageGrid
-      aside={
-        <EventActions
-          event={event}
-          canManage={canManage}
-          sellers={sellers}
-          maxCharge={money.contracted}
-        />
-      }
-    >
+    <div>
       <EventHeader event={event} money={money} showSettle={showSettle} overBase={overBase} />
       <Tabs
         label="Secciones del evento"
-        tabs={visibleTabs.map(({ id, label }) => ({ id, label }))}
-        value={tab}
+        tabs={visibleTabs.map((t) => ({ ...t }))}
+        value={current}
         onValueChange={(next) => setTab(next as TabId)}
       >
-        {tab === 'datos' ? (
+        {current === 'datos' ? (
           <div className="grid gap-6">
             {dataFields.editable ? (
               <EventDataForm
@@ -138,7 +136,7 @@ export function EventDetailView({
             />
           </div>
         ) : null}
-        {tab === 'precio' ? (
+        {current === 'precio' ? (
           <EventPriceTab
             event={event}
             packages={packages}
@@ -151,7 +149,7 @@ export function EventDetailView({
             lockedMessage={pricePolicy.message}
           />
         ) : null}
-        {tab === 'pagos' ? (
+        {current === 'pagos' ? (
           <PaymentsTab
             eventId={event.id}
             status={event.status}
@@ -166,11 +164,19 @@ export function EventDetailView({
             today={today}
           />
         ) : null}
-        {tab === 'documentos' && documents.enabled ? (
+        {current === 'documentos' && documents.enabled ? (
           <DocumentsTab eventId={event.id} view={documentsTab} share={documents} />
         ) : null}
-        {tab === 'historial' ? <EventHistoryTab rows={history} /> : null}
+        {current === 'historial' ? <EventHistoryTab rows={history} /> : null}
+        {current === 'acciones' ? (
+          <EventActions
+            event={event}
+            canManage={canManage}
+            sellers={sellers}
+            maxCharge={money.contracted}
+          />
+        ) : null}
       </Tabs>
-    </PageGrid>
+    </div>
   )
 }

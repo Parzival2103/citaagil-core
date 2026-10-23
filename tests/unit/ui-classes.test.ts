@@ -17,6 +17,20 @@ describe('clases de interfaz', () => {
     expect(controlClass).toContain('border-border-control')
     expect(controlClass).toContain('min-h-11')
   })
+
+  it('opción A (contorno suave): esquinas redondas, borde de 1.5 px y anillo de foco', () => {
+    expect(controlClass).toContain('rounded-[10px]')
+    expect(controlClass).toContain('border-[1.5px]')
+    expect(controlClass).toContain('focus-visible:border-primary-on-page')
+    expect(controlClass).toMatch(/focus-visible:ring-\[3px\]/)
+  })
+
+  it('el error y el deshabilitado se distinguen sin depender solo del color', () => {
+    expect(controlClass).toContain('aria-invalid:border-destructive')
+    expect(controlClass).toMatch(/aria-invalid:ring-/)
+    expect(controlClass).toContain('disabled:bg-muted')
+    expect(controlClass).toContain('disabled:cursor-not-allowed')
+  })
 })
 
 describe('buttonVariants', () => {
