@@ -23,6 +23,7 @@ import {
   UpcomingAppointmentsSection,
   UpcomingEventsSection,
 } from './home-sections'
+import { loadHomePending } from './pending'
 
 export const instant = false
 
@@ -52,7 +53,9 @@ export default async function InicioPage({
           <UpcomingEvents ctx={ctx} salon={salon} />
         </Suspense>
       </div>
-      <HomePendingPanel items={[]} />
+      <Suspense fallback={null}>
+        <PendingSection ctx={ctx} salon={salon} />
+      </Suspense>
     </Page>
   )
 }
@@ -106,4 +109,9 @@ async function UpcomingAppointments({ ctx, salon }: { ctx: Ctx; salon: string | 
 
 async function UpcomingEvents({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
   return <UpcomingEventsSection rows={await loadUpcomingEvents(ctx, salon)} />
+}
+
+async function PendingSection({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
+  const { venue } = await loadHomeScope(ctx, salon)
+  return <HomePendingPanel items={await loadHomePending(ctx, venue === 'todos' ? undefined : venue)} />
 }

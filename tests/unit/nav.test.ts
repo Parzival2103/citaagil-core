@@ -2,22 +2,33 @@ import { describe, expect, it } from 'vitest'
 import { activeNav, navItems, showsVenueSelect, venueHref } from '@/components/shell/nav'
 
 describe('navegación', () => {
-  it('Inicio, Calendario, Clientes, Cobros y Más en el orden de §7.2; Cobros apagado', () => {
-    const items = navItems()
-    expect(items.map((i) => i.id)).toEqual(['inicio', 'calendario', 'clientes', 'cobros', 'mas'])
-    expect(items.filter((i) => i.enabled).map((i) => i.id)).toEqual([
+  it('Inicio, Calendario, Clientes, Cobros y Más en el orden de §7.2; Cobros apagado salvo para quien revisa abonos', () => {
+    const off = navItems()
+    expect(off.map((i) => i.id)).toEqual(['inicio', 'calendario', 'clientes', 'cobros', 'mas'])
+    expect(off.filter((i) => i.enabled).map((i) => i.id)).toEqual([
       'inicio',
       'calendario',
       'clientes',
       'mas',
     ])
-    expect(items.find((i) => i.id === 'cobros')).toMatchObject({ enabled: false, label: 'Cobros' })
+    expect(off.find((i) => i.id === 'cobros')).toMatchObject({ enabled: false, label: 'Cobros' })
+    expect(navItems({ cobros: false }).find((i) => i.id === 'cobros')?.enabled).toBe(false)
+    const on = navItems({ cobros: true })
+    expect(on.filter((i) => i.enabled).map((i) => i.id)).toEqual([
+      'inicio',
+      'calendario',
+      'clientes',
+      'cobros',
+      'mas',
+    ])
+    expect(on.find((i) => i.id === 'cobros')).toMatchObject({ enabled: true, href: '/cobros' })
   })
 
   it('marca la sección por ruta', () => {
     expect(activeNav('/inicio')).toBe('inicio')
     expect(activeNav('/eventos/abc')).toBe('calendario')
     expect(activeNav('/clientes/abc')).toBe('clientes')
+    expect(activeNav('/cobros')).toBe('cobros')
     expect(activeNav('/citas/abc')).toBe('mas')
     expect(activeNav('/mensajes')).toBe('mas')
     expect(activeNav('/configuracion/empresa')).toBe('mas')
@@ -27,6 +38,7 @@ describe('navegación', () => {
     expect(showsVenueSelect('/inicio')).toBe(true)
     expect(showsVenueSelect('/calendario')).toBe(true)
     expect(showsVenueSelect('/citas')).toBe(true)
+    expect(showsVenueSelect('/cobros')).toBe(true)
     expect(showsVenueSelect('/citas/nueva')).toBe(false)
     expect(showsVenueSelect('/citas/abc')).toBe(false)
     expect(showsVenueSelect('/clientes')).toBe(false)
