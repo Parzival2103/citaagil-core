@@ -2,7 +2,7 @@
 
 Cómo se empaqueta, se instala y se vigila una instalación. Una instalación es una empresa: un directorio con su `docker-compose.yml`, su `.env` propio, una base PostgreSQL y un volumen de archivos. Contrato: [spec §10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación).
 
-Revisado: 2026-10-23 contra `d02af66` (V6a).
+Revisado: 2026-10-23 contra `4a0ce22` (V6a).
 
 > Esta página no contiene valores reales: ni contraseñas, ni claves, ni direcciones de servidores. Las variables se nombran por su propósito. Los valores de una instalación nunca se escriben en el repositorio.
 
@@ -26,6 +26,12 @@ Dos perfiles en el mismo archivo.
 | `prod` | `db` (PostgreSQL 16, sin puertos publicados), `web`, `worker`                                                                         | Una instalación. `web` publica solo en `127.0.0.1` el puerto configurado, para el proxy inverso del host. `web` y `worker` comparten el volumen `files`, esperan a que la base esté sana y reinician solos (`unless-stopped`). |
 
 El nombre del proyecto Compose de cada instalación es el de su directorio (lo fija `install.sh`); así los volúmenes y contenedores de dos instalaciones no se mezclan, ni con la base de desarrollo.
+
+## Proxy inverso y tamaño de los comprobantes
+
+`web` solo escucha en `127.0.0.1`; delante va el proxy del host (por ejemplo nginx con CloudPanel). `POST /api/payment-proofs` recibe la foto del comprobante: la aplicación acepta hasta 10 MB de archivo más el cuerpo multipart (`PROOF_MAX_UPLOAD_BYTES` y `MULTIPART_OVERHEAD` en `src/modules/payments/domain/`), así que el proxy debe permitir cuerpos de **al menos 11 MB** en esa ruta. El valor por defecto de nginx (`client_max_body_size 1m`) corta la subida con un 413 en HTML que la aplicación no genera; la pantalla lo muestra como «No se guardó nada.» y las fotos de celular nunca se guardan.
+
+Después de cada despliegue que toque el proxy o cambie de servidor, sube un comprobante real desde un abono por transferencia, pasando por el proxy (no por `127.0.0.1`), y comprueba que se guarda.
 
 ## Scripts de `scripts/ops/`
 
