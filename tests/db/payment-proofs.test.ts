@@ -1,4 +1,4 @@
-import { readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -173,5 +173,29 @@ describe('limpieza de comprobantes en espera (decisión 11)', () => {
     await expect(stat(staleFile)).rejects.toThrow()
     await expect(stat(freshFile)).resolves.toBeTruthy()
     await expect(stat(attachedFile)).resolves.toBeTruthy()
+  })
+
+  it('si no se puede borrar un archivo la corrida sigue, deja su latido y cuenta solo lo borrado', async () => {
+    const now = new Date('2030-06-01T12:00:00Z')
+    const old = new Date(now.getTime() - 25 * 3_600_000)
+    // `proofs/estorbo.pdf` es una carpeta: `rm` sin `recursive` falla con EISDIR.
+    const blocked = path.resolve(env.FILES_DIR, 'proofs', 'estorbo.pdf')
+    await mkdir(blocked, { recursive: true })
+    const rel = await writeProofFile(env.FILES_DIR, 'good-proof', 'pdf', pdfBytes())
+    await prisma.paymentProof.createMany({
+      data: [
+        { id: 'a-blocked', kind: 'PDF', path: 'proofs/estorbo.pdf', contentHash: 'h', bytes: 1, uploadedById: 'u-seller', createdAt: old },
+        { id: 'b-good', kind: 'PDF', path: rel, contentHash: 'h', bytes: 1, uploadedById: 'u-seller', createdAt: old },
+      ],
+    })
+    try {
+      const result = await runMaintenanceCleanup(now)
+      expect(result.stagedProofs).toBe(1)
+      expect(await prisma.paymentProof.count()).toBe(0)
+      await expect(stat(path.resolve(env.FILES_DIR, rel))).rejects.toThrow()
+      expect(await prisma.workerHeartbeat.findUnique({ where: { name: 'maintenance.cleanup' } })).not.toBeNull()
+    } finally {
+      await rm(blocked, { recursive: true, force: true })
+    }
   })
 })

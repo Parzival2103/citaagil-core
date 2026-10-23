@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
-import { PROOF_MAX_UPLOAD_BYTES } from '@/modules/payments/domain/proof-file'
+import { checkDeclaredSize } from '@/modules/payments/domain/proof-upload-size'
 import { stagePaymentProof } from '@/usecases/stage-payment-proof'
-
-/** Margen para el cuerpo multipart (delimitadores y cabeceras) sobre el archivo mismo. */
-const MULTIPART_OVERHEAD = 256 * 1024
 
 /**
  * Decisión 11, paso 1. Es una ruta y no una Server Action para no heredar el tope de 1 MB. El `ctx`
@@ -15,14 +12,27 @@ export async function POST(request: Request) {
   const ctx = await getCtx()
   if (!ctx) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
   try {
-    const declared = Number(request.headers.get('content-length') ?? '0')
-    if (declared > PROOF_MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD) {
+    const size = checkDeclaredSize(request.headers.get('content-length'))
+    if (!size.ok) {
+      return size.status === 411
+        ? NextResponse.json(
+            { error: 'LENGTH_REQUIRED', message: 'No se pudo comprobar el tamaño del archivo' },
+            { status: 411 },
+          )
+        : NextResponse.json(
+            { error: 'VALIDATION', message: 'El comprobante no puede pasar de 10 MB' },
+            { status: 413 },
+          )
+    }
+    let form: FormData
+    try {
+      form = await request.formData()
+    } catch {
       return NextResponse.json(
-        { error: 'VALIDATION', message: 'El comprobante no puede pasar de 10 MB' },
-        { status: 413 },
+        { error: 'VALIDATION', message: 'No se pudo leer el archivo enviado' },
+        { status: 400 },
       )
     }
-    const form = await request.formData()
     const file = form.get('file')
     if (!(file instanceof File)) {
       return NextResponse.json(

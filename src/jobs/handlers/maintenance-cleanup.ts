@@ -3,6 +3,7 @@ import path from 'node:path'
 import { authorize, systemCtx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
+import { logger } from '@/lib/logger'
 import { PROOFS_DIR, removeProofFile } from '@/modules/payments/proof-storage'
 import { recordHeartbeat } from './heartbeat'
 
@@ -52,9 +53,13 @@ async function removeStagedProofs(now: Date): Promise<number> {
   let removed = 0
   for (const proof of stale) {
     const deleted = await prisma.paymentProof.deleteMany({ where: { id: proof.id, paymentId: null } })
-    if (deleted.count === 1) {
+    if (deleted.count !== 1) continue
+    try {
       await removeProofFile(env.FILES_DIR, proof.path)
       removed += 1
+    } catch (err) {
+      // La fila ya no existe: el archivo queda huérfano, pero la corrida sigue y deja su latido.
+      logger.warn({ err, proofId: proof.id, path: proof.path }, 'maintenance.cleanup: no se pudo borrar un comprobante en espera')
     }
   }
   return removed
