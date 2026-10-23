@@ -1,6 +1,6 @@
 # Casos de QA: pagos y saldo
 
-> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `a9a268f` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para registrar un abono, apartar y abonar en un solo paso, ver el saldo, anular un abono, devolver dinero, anular una devolución y cobrar el cargo de un evento cancelado. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para que los recibos pasen de «Generando…» a «Descargar». Los recibos y los PDF se prueban a fondo en [Documentos](documentos.md); aquí solo se comprueba que el abono muestre su recibo.
 
@@ -677,7 +677,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Abre `/cobros` por su dirección.
 4. Mira la barra de navegación.
 
-**Resultado esperado:** Paso 1: el comprobante del Salón A se abre. Paso 2: responde «no encontrado». Paso 3: «Página no encontrada». Paso 4: la barra dice «Cobros (pronto)», deshabilitado.
+**Resultado esperado:** Paso 1: el comprobante del Salón A se abre. Paso 2: una respuesta de texto con «Comprobante no encontrado», igual que si el abono no existiera; no se ve ninguna imagen. Paso 3: la página de no encontrada («404» y «No encontramos esta página.», con «Ir a Inicio»). Paso 4: «Cobros» está deshabilitado, con «(pronto)» en móvil y «(próximamente)» en escritorio.
 
 ### QA-PAG-29 — Cobros: vacío, saltar, error y contenido extenso
 
