@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V5, V6a); comisiones, caja, panel y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V5, V6a); comisiones, caja, panel y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -350,15 +350,15 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** aceptar o rechazar las transferencias y los depósitos que registró el equipo, mirando su comprobante.
 **Quién:** Administrador (en sus salones) y Propietario ([permisos](../qa/permisos.md)).
 
-1. Toca «Cobros» en la barra. Si tienes varios salones, usa el selector de salón de arriba.
-2. Mira el comprobante grande y compáralo con el importe, el método, la fecha efectiva y la referencia. Toca «Abrir la imagen completa» o «Abrir el comprobante (PDF)» para verlo aparte.
+1. Toca «Cobros» en la barra, o el aviso «Abonos por revisar» de Inicio (con un salón elegido, te lleva a Cobros en ese salón). Si tienes varios salones, usa el selector de salón de arriba.
+2. Mira el comprobante grande y compáralo con el importe, el método, la fecha efectiva y la referencia. Toca «Abrir la imagen completa» o «Abrir el comprobante (PDF)» para verlo aparte; con un PDF también puedes tocar «Descargar el PDF». Si ves «No se pudo cargar el comprobante», abre la imagen aparte o recarga la página.
 3. Lee qué pasaría al aceptar: «Con este abono el apartado se confirma.» o «Aún faltan $… de anticipo.», y el saldo que quedaría.
 4. Toca «Aceptar» y luego «Confirmar aceptación». O toca «Saltar» para dejarlo para después y ver el siguiente.
 
 **Al terminar ves:** el siguiente abono, o «No hay abonos por revisar.». En el evento, el abono dice «Aceptado el … por …», «Cobrado» sube y, si llegó al anticipo, queda Confirmado. Se emite un recibo nuevo que dice «Aceptado»; el anterior queda como versión anterior.
 **Si algo sale mal:**
 
-- «Ya fue revisado por …» significa que otra persona lo decidió antes ([regla PAG-RN-33](../funciones/pagos-y-saldo.md#reglas)).
+- «Ya fue revisado por …» significa que otra persona lo decidió antes ([regla PAG-RN-33](../funciones/pagos-y-saldo.md#reglas)). El aviso se queda arriba y la cola se actualiza sola: ese abono ya no aparece y sigues con el siguiente. Toca «Entendido» para quitar el aviso.
 - Un aviso sobre el apartado vencido o el cargo pendiente, con «Aceptar» deshabilitado, significa que el abono ya no se puede aceptar; puedes rechazarlo con motivo ([regla CAJ-RN-16](../funciones/caja-gastos-cobros.md#reglas)).
 - «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión; vuelve a tocar el botón, no se duplica nada.
 

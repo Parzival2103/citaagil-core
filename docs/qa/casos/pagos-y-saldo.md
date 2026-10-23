@@ -1,6 +1,6 @@
 # Casos de QA: pagos y saldo
 
-> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `40a5212` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para registrar un abono, apartar y abonar en un solo paso, ver el saldo, anular un abono, devolver dinero, anular una devolución y cobrar el cargo de un evento cancelado. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para que los recibos pasen de «Generando…» a «Descargar». Los recibos y los PDF se prueban a fondo en [Documentos](documentos.md); aquí solo se comprueba que el abono muestre su recibo.
 
@@ -609,7 +609,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Negativos:**
 
-- Dos administradores aceptan el mismo abono a la vez (dos ventanas): el segundo ve «Ya fue revisado por <nombre>». Tras ese aviso la tarjeta sigue en pantalla hasta recargar (límite conocido).
+- Dos administradores aceptan el mismo abono a la vez (dos ventanas): el segundo ve «Ya fue revisado por <nombre>». Ese aviso se queda arriba de la cola, la tarjeta vieja desaparece sin recargar (si era la última, aparece «No hay abonos por revisar.» y no hace falta «Saltar») y «Entendido» quita el aviso. Cubierto por `tests/e2e/v6a-comprobantes.spec.ts`.
 
 ### QA-PAG-26 — Rechazar un abono con motivo
 
@@ -681,15 +681,15 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-PAG-29 — Cobros: vacío, saltar, error y contenido extenso
 
-| Campo        | Valor                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                                |
-| Cubre        | [CAJ-RN-15](../../funciones/caja-gastos-cobros.md#reglas) a [CAJ-RN-17](../../funciones/caja-gastos-cobros.md#reglas) |
-| Rol          | Administrador (Salón A)                                                                                               |
-| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                      |
-| Automatizado | parcial: `tests/unit/cobros-skip.test.ts`                                                                             |
+| Campo        | Valor                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                       |
+| Cubre        | [CAJ-RN-15](../../funciones/caja-gastos-cobros.md#reglas) a [CAJ-RN-17](../../funciones/caja-gastos-cobros.md#reglas)                        |
+| Rol          | Administrador (Salón A)                                                                                                                      |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                                             |
+| Automatizado | parcial: `tests/unit/cobros-skip.test.ts`, `tests/db/home-pending.test.ts`, `tests/e2e/v6a-comprobantes.spec.ts` (PDF e imagen que no carga) |
 
-**Precondición:** una instalación sin abonos por revisar; después, dos abonos en revisión (uno con referencia de 120 caracteres y nota de 500) y un evento Cancelado con un abono en revisión por encima de su cargo pendiente.
+**Precondición:** una instalación sin abonos por revisar; después, dos abonos en revisión (uno con referencia de 120 caracteres y nota de 500), un abono en revisión con comprobante en PDF y uno con imagen, en otro salón, y un evento Cancelado con un abono en revisión por encima de su cargo pendiente.
 
 **Pasos:**
 
@@ -698,8 +698,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Revisa la tarjeta con la referencia y la nota largas, también a 390 px.
 4. Corta la conexión y toca «Confirmar aceptación».
 5. Abre la revisión del abono del evento Cancelado.
+6. Con el abono de comprobante PDF a la vista, mira los botones del comprobante.
+7. Con el abono de imagen a la vista, bloquea la solicitud de la imagen con las herramientas del navegador (Red → bloquear la dirección `/api/payment-proofs/…`) y recarga.
+8. Toca «Rechazar» y mira la etiqueta del campo «Motivo del rechazo».
+9. En Inicio, con el selector en el salón que tiene el abono en revisión, toca «Abonos por revisar».
 
-**Resultado esperado:** Paso 1: «No hay abonos por revisar.». Paso 2: aparece el segundo, con «saltados en esta sesión: 1»; en el último ya no hay «Saltar». Paso 3: el texto largo no rompe la pantalla. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el abono sigue en la cola. Paso 5: el aviso «El abono pasa del cargo pendiente ($…). No se puede aceptar; puedes rechazarlo con motivo.» y «Aceptar» deshabilitado; solo se puede rechazar.
+**Resultado esperado:** Paso 1: «No hay abonos por revisar.». Paso 2: aparece el segundo, con «saltados en esta sesión: 1»; en el último ya no hay «Saltar». Paso 3: el texto largo no rompe la pantalla. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el abono sigue en la cola. Paso 5: el aviso «El abono pasa del cargo pendiente ($…). No se puede aceptar; puedes rechazarlo con motivo.» y «Aceptar» deshabilitado; solo se puede rechazar. Paso 6: «Abrir el comprobante (PDF)» y «Descargar el PDF», ambos de al menos 44 px de alto; el segundo guarda el archivo. Paso 7: en lugar de la imagen, el aviso «No se pudo cargar el comprobante. Ábrelo en otra pestaña o vuelve a intentarlo.» y el enlace «Abrir la imagen completa». Paso 8: la etiqueta lleva un asterisco rojo (obligatorio). Paso 9: Cobros se abre en ese mismo salón y el número de «Por revisar» es el de «Abonos por revisar (n)»; sin salón elegido (todos tus salones) lleva a la cola completa.
 
 ### QA-PAG-30 — El recibo dice la palabra de la revisión
 
