@@ -1,6 +1,6 @@
 # Documentos
 
-> Estado: Disponible (V4) · Revisado: 2026-10-21 contra `e031659` · Fuente: spec §8.2, §7.2, §4.3, D-24, D-27, CA-6, CA-20
+> Estado: Disponible (V4; revisión del abono en el recibo: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §8.2, §7.2, §4.3, D-24, D-27, CA-6, CA-20, alcance de V6a
 
 ## Qué resuelve
 
@@ -49,7 +49,7 @@ stateDiagram-v2
 ## Reglas
 
 - **DCM-RN-01** Cada abono genera su propio recibo en la misma operación que lo registra, con folio `R-000123`. Hay un recibo original por abono: registrar el mismo abono dos veces (por ejemplo, repetir el envío) no genera un segundo recibo. El recibo se ve en la pestaña Pagos, debajo de su abono, y en la pestaña Documentos, sección Recibos. Fuente: spec §3.6, §8.2, CA-4.
-- **DCM-RN-02** El recibo dice «Revisión del abono: Pendiente». En esta versión todos los recibos salen Pendiente. Que diga Aceptado o Rechazado, con un recibo nuevo, es Planeado (V6) y depende de la revisión de comprobantes de PAG-RN-06; puede cambiar. Fuente: spec §7.2, D-27.
+- **DCM-RN-02** El recibo dice «Revisión del abono: Pendiente», «Aceptado» o «Rechazado». Un abono en efectivo sale «Aceptado». Uno con comprobante sale «Pendiente»; al aceptarlo o rechazarlo se emite un recibo nuevo, con folio nuevo, que sustituye al anterior: el anterior sigue disponible como versión anterior. El motivo del rechazo no se imprime. Los recibos emitidos antes de V6a siguen diciendo «Pendiente» (eran de prueba y no se corrigen). Fuente: spec §7.2, D-27. Ver PAG-RN-32 a PAG-RN-34.
 - **DCM-RN-03** El recibo (en la mitad superior de una hoja carta) trae: folio y fecha de emisión, empresa con su logo, cliente, evento y salón, el importe en número y con letra («CINCO MIL PESOS 00/100 M.N.»), método, fecha del abono, referencia, el saldo después del abono (pendiente y a favor), quién registró y la revisión. Fuente: spec §8.2, alcance V4.
 - **DCM-RN-04** Si el abono se anula, su recibo no desaparece ni cambia: la lista lo marca «Recibo de pago anulado el … · R-000123» y el PDF sigue disponible. Fuente: spec §8.2, D-12.
 - **DCM-RN-05** Un abono registrado antes de que existieran los documentos muestra «Sin recibo»; no hay forma de generarlo después. Fuente: alcance V4 (decisión 14).
@@ -75,7 +75,7 @@ stateDiagram-v2
 ## Límites actuales
 
 - **Editor de plantillas**: no existe; los textos son fijos (DCM-RN-20).
-- **Aceptado y Rechazado en el recibo, y comprobantes de transferencia o depósito**: Planeado (V6, D-27). Hoy todo recibo dice Pendiente.
+- **Recibo de un abono por revisar**: el renglón «Saldo después del abono» sigue saliendo en un recibo «Pendiente» o «Rechazado», aunque ese abono todavía no cuenta o no contó. Sin prueba automática propia; QA lo cubrirá.
 - **Recibo de una devolución**: no existe; solo hay recibo por abono.
 - **Envío automático del PDF por la integración de WhatsApp**: fuera de esta versión (spec §2.2). «Compartir» usa la hoja del teléfono o abre el chat para adjuntar a mano.
 - **Alertas** de un PDF fallido o alterado, y su lista de pendientes en Inicio: Planeado (V7 y V9). Hoy quedan el aviso en pantalla («No se pudo generar») y el registro del sistema.
@@ -97,6 +97,7 @@ stateDiagram-v2
 - Spec del producto §2.1, §3.6, §4.1, §4.3, §4.4, §7.1, §7.2, §8.2; decisiones D-12, D-20, D-24 y D-27 (en [docs/decisions.md](../decisions.md)); criterios CA-1, CA-4, CA-6, CA-20 y CA-23; detalles diferibles O-02 y O-04 del spec §11.2.
 - Alcance de la entrega: [V4 documentos](../superpowers/plans/2026-10-19-v4-documentos-scope.md). Planes: [V4a](../superpowers/plans/2026-10-19-v4a-documentos-implementation.md) y [V4b](../superpowers/plans/2026-10-19-v4b-documentos-implementation.md).
 - Pruebas por regla:
+  - DCM-RN-02 (revisión del abono): `tests/db/accept-payment.test.ts`, `tests/db/reject-payment.test.ts`, `tests/db/register-payment-review.test.ts`.
   - DCM-RN-01 a DCM-RN-05 y DCM-RN-23: `tests/db/receipt-issue.test.ts`, `tests/unit/documents-domain.test.ts`, `tests/db/documents-queries.test.ts`, `tests/e2e/v4a-recibos.spec.ts`.
   - DCM-RN-06: `tests/db/auto-contract.test.ts`, `tests/e2e/v4b-documentos.spec.ts`.
   - DCM-RN-07 a DCM-RN-10: `tests/db/contract-statement.test.ts`, `tests/unit/documents-statement.test.ts`, `tests/e2e/v4b-documentos.spec.ts`.

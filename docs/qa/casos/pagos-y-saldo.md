@@ -1,6 +1,6 @@
 # Casos de QA: pagos y saldo
 
-> Estado: Disponible (V3) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V3; comprobante y revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.4, §3.6, §4.3, §5.6, §7.2; catálogo de [pagos y saldo](../../funciones/pagos-y-saldo.md) y de [comisiones](../../funciones/comisiones.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para registrar un abono, apartar y abonar en un solo paso, ver el saldo, anular un abono, devolver dinero, anular una devolución y cobrar el cargo de un evento cancelado. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para que los recibos pasen de «Generando…» a «Descargar». Los recibos y los PDF se prueban a fondo en [Documentos](documentos.md); aquí solo se comprueba que el abono muestre su recibo.
 
@@ -553,3 +553,169 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Mira el estado del evento.
 
 **Resultado esperado:** Paso 1: debajo del abono aparece «Devuelto» con `$500.00` y el motivo; «Cobrado» baja `$500.00`. Paso 2: el evento sigue «Cancelado». Paso 3: igual, con la devolución listada. Paso 4: el evento sigue «Realizado». Devolver no cambia el estado.
+
+### QA-PAG-24 — Una transferencia con comprobante queda «En revisión»
+
+| Campo        | Valor                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                      |
+| Cubre        | [PAG-RN-30](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-31](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-32](../../funciones/pagos-y-saldo.md#reglas) · D-27 |
+| Rol          | Vendedor (Salón A)                                                                                                                                                        |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                                                                          |
+| Automatizado | parcial: `tests/e2e/v6a-comprobantes.spec.ts` (como Propietario)                                                                                                          |
+
+**Precondición:** un evento Apartado vigente en el Salón A, contratado $15,000.00, sin abonos. Una foto JPEG de menos de 10 MB.
+
+**Pasos:**
+
+1. Abre el evento y toca la pestaña «Pagos».
+2. Escribe «Importe» `4500` y elige «Método» «Transferencia».
+3. Toca «Registrar abono» sin elegir archivo.
+4. Toca «Comprobante (imagen o PDF)» y elige la foto. Espera.
+5. Toca «Registrar abono».
+
+**Resultado esperado:** Paso 2: aparece «Comprobante (imagen o PDF)» y el texto «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.». Paso 3: el navegador pide adjuntar el comprobante y la lista sigue en «Todavía no hay abonos.». Paso 4: se ve «Subiendo el comprobante… n %» y luego «Comprobante listo: <nombre>». Paso 5: el abono aparece con «En revisión · todavía no cuenta como cobrado» y «Ver comprobante»; «Cobrado» sigue en $0.00; la cabecera dice «En revisión: $4,500.00. Todavía no cuenta como cobrado ni confirma el evento.»; la insignia sigue en «Apartado».
+
+**Negativos:**
+
+- Elige «Efectivo»: el comprobante desaparece y el abono cuenta al momento.
+- Un archivo de texto renombrado `.jpg` → «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF. No se guardó nada.» (lo dice el servidor al terminar la subida).
+- Un archivo de más de 10 MB → «El comprobante no puede pasar de 10 MB».
+- Un `.heic` → «Usa una imagen JPEG, PNG o WebP, o un PDF».
+- Sin conexión durante la subida → «No se pudo subir el comprobante. Revisa tu conexión. No se guardó nada.» y la lista sigue sin abonos.
+
+### QA-PAG-25 — El Administrador acepta un abono en Cobros
+
+| Campo        | Valor                                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                           |
+| Cubre        | [PAG-RN-33](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-36](../../funciones/pagos-y-saldo.md#reglas) · [CAJ-RN-15](../../funciones/caja-gastos-cobros.md#reglas) a [CAJ-RN-17](../../funciones/caja-gastos-cobros.md#reglas) · [COM-RN-16](../../funciones/comisiones.md#reglas) · D-27 |
+| Rol          | Administrador (Salón A)                                                                                                                                                                                                                                                                        |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                                                                                                                                                                                               |
+| Automatizado | parcial: `tests/e2e/v6a-comprobantes.spec.ts`                                                                                                                                                                                                                                                  |
+
+**Precondición:** el abono en revisión de [QA-PAG-24](#qa-pag-24--una-transferencia-con-comprobante-queda-en-revisión).
+
+**Pasos:**
+
+1. Toca «Cobros» en la barra.
+2. Compara el comprobante con el importe, el método y la fecha efectiva.
+3. Toca «Aceptar» y lee el resumen.
+4. Toca «Confirmar aceptación».
+5. Abre el evento: la cabecera, la pestaña «Pagos» y la pestaña «Documentos».
+
+**Resultado esperado:** Paso 1: encabezado «Cobros», el comprobante grande y los datos del abono, y «Con este abono el apartado se confirma. Saldo después: pendiente $10,500.00 · a favor $0.00.». Paso 4: «No hay abonos por revisar.». Paso 5: el evento queda Confirmado, «Cobrado» $4,500.00, el abono dice «Aceptado el … por <nombre>» y, en Documentos, hay un recibo nuevo (el anterior queda como versión anterior) y, si «Emitir el contrato automáticamente» está encendido, el contrato.
+
+**Negativos:**
+
+- Dos administradores aceptan el mismo abono a la vez (dos ventanas): el segundo ve «Ya fue revisado por <nombre>». Tras ese aviso la tarjeta sigue en pantalla hasta recargar (límite conocido).
+
+### QA-PAG-26 — Rechazar un abono con motivo
+
+| Campo        | Valor                                                       |
+| ------------ | ----------------------------------------------------------- |
+| Prioridad    | alta                                                        |
+| Cubre        | [PAG-RN-34](../../funciones/pagos-y-saldo.md#reglas) · D-27 |
+| Rol          | Administrador (Salón A)                                     |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                            |
+| Automatizado | parcial: `tests/e2e/v6a-comprobantes.spec.ts`               |
+
+**Precondición:** un abono en revisión (Transferencia, $4,500.00) en un evento Apartado vigente del Salón A.
+
+**Pasos:**
+
+1. En «Cobros» toca «Rechazar».
+2. Deja el «Motivo del rechazo» vacío y toca «Confirmar rechazo».
+3. Escribe «El monto no coincide con el comprobante» y toca «Confirmar rechazo».
+4. Abre el evento, su pestaña «Pagos» y el recibo del abono.
+
+**Resultado esperado:** Paso 2: el navegador pide el motivo. Paso 3: «No hay abonos por revisar.». Paso 4: el importe aparece tachado con «Rechazado el … · Motivo: El monto no coincide con el comprobante»; «Cobrado» sigue en $0.00, el evento sigue Apartado y no hay botón de anular; el recibo nuevo dice «Rechazado» y no trae el motivo.
+
+**Negativos:**
+
+- Un motivo de menos de 3 caracteres no se acepta.
+
+### QA-PAG-27 — Un apartado vencido con abono en revisión no vence
+
+| Campo        | Valor                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                             |
+| Cubre        | [PAG-RN-35](../../funciones/pagos-y-saldo.md#reglas) · [CAL-RN-11](../../funciones/calendario-y-disponibilidad.md#reglas) · D-14 |
+| Rol          | Administrador (Salón A)                                                                                                          |
+| Dispositivo  | Escritorio ≥1280                                                                                                                 |
+| Automatizado | parcial: `tests/db/expire-pending-review.test.ts`                                                                                |
+
+**Precondición:** requiere esperar el plazo del apartado con `pnpm worker` corriendo, porque la interfaz no permite acortarlo. Un evento Apartado con un abono en revisión (como en [QA-PAG-24](#qa-pag-24--una-transferencia-con-comprobante-queda-en-revisión)) y, para el negativo, otro apartado sobre la misma fecha.
+
+**Pasos:**
+
+1. Espera a que pase el plazo del apartado y abre el evento.
+2. Abre Inicio.
+3. Intenta apartar otro evento sobre esa fecha y ese salón.
+4. Rechaza el abono en «Cobros» y espera unos 2 minutos.
+5. En otro evento igual, acepta en cambio un abono registrado antes del vencimiento.
+
+**Resultado esperado:** Paso 1: el evento sigue Apartado con «Apartado vencido con abono en revisión: un administrador debe aceptarlo o rechazarlo.». Paso 2: Inicio lista «Apartado vencido con abono en revisión». Paso 3: la fecha choca. Paso 4: el apartado pasa a Vencido. Paso 5: el evento queda Confirmado.
+
+### QA-PAG-28 — Alcance de los comprobantes
+
+| Campo        | Valor                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                    |
+| Cubre        | [PAG-RN-37](../../funciones/pagos-y-saldo.md#reglas) · [CAJ-RN-15](../../funciones/caja-gastos-cobros.md#reglas) · CA-1 |
+| Rol          | Vendedor (Salón A) y Propietario                                                                                        |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                        |
+| Automatizado | parcial: `tests/db/payment-proofs.test.ts`                                                                              |
+
+**Precondición:** un abono con comprobante en el Salón A y otro en el Salón B. El Vendedor solo tiene asignado el Salón A.
+
+**Pasos:**
+
+1. Como Vendedor, abre el evento del Salón A y toca «Ver comprobante».
+2. Pega la dirección `/api/payment-proofs/<id>` del abono del Salón B (cópiala siendo Propietario).
+3. Abre `/cobros` por su dirección.
+4. Mira la barra de navegación.
+
+**Resultado esperado:** Paso 1: el comprobante del Salón A se abre. Paso 2: responde «no encontrado». Paso 3: «Página no encontrada». Paso 4: la barra dice «Cobros (pronto)», deshabilitado.
+
+### QA-PAG-29 — Cobros: vacío, saltar, error y contenido extenso
+
+| Campo        | Valor                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                |
+| Cubre        | [CAJ-RN-15](../../funciones/caja-gastos-cobros.md#reglas) a [CAJ-RN-17](../../funciones/caja-gastos-cobros.md#reglas) |
+| Rol          | Administrador (Salón A)                                                                                               |
+| Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                      |
+| Automatizado | parcial: `tests/unit/cobros-skip.test.ts`                                                                             |
+
+**Precondición:** una instalación sin abonos por revisar; después, dos abonos en revisión (uno con referencia de 120 caracteres y nota de 500) y un evento Cancelado con un abono en revisión por encima de su cargo pendiente.
+
+**Pasos:**
+
+1. Entra a «Cobros» sin abonos pendientes.
+2. Con dos abonos, toca «Saltar» en el primero.
+3. Revisa la tarjeta con la referencia y la nota largas, también a 390 px.
+4. Corta la conexión y toca «Confirmar aceptación».
+5. Abre la revisión del abono del evento Cancelado.
+
+**Resultado esperado:** Paso 1: «No hay abonos por revisar.». Paso 2: aparece el segundo, con «saltados en esta sesión: 1»; en el último ya no hay «Saltar». Paso 3: el texto largo no rompe la pantalla. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el abono sigue en la cola. Paso 5: el aviso «El abono pasa del cargo pendiente ($…). No se puede aceptar; puedes rechazarlo con motivo.» y «Aceptar» deshabilitado; solo se puede rechazar.
+
+### QA-PAG-30 — El recibo dice la palabra de la revisión
+
+| Campo        | Valor                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                   |
+| Cubre        | [DCM-RN-02](../../funciones/documentos.md#reglas) · [PAG-RN-32](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Administrador (Salón A)                                                                                  |
+| Dispositivo  | Escritorio ≥1280                                                                                         |
+| Automatizado | parcial: `tests/db/accept-payment.test.ts`                                                               |
+
+**Precondición:** un abono en efectivo, uno con comprobante ya aceptado y uno rechazado.
+
+**Pasos:**
+
+1. Abre el recibo del abono en efectivo.
+2. Abre el recibo del abono aceptado y, en la pestaña «Documentos», la versión anterior.
+3. Abre el recibo del abono rechazado.
+
+**Resultado esperado:** Paso 1: «Revisión del abono: Aceptado». Paso 2: el recibo vigente dice «Aceptado» y la versión anterior dice «Pendiente». Paso 3: «Revisión del abono: Rechazado», sin el motivo. En un recibo «Pendiente» o «Rechazado» todavía sale «Saldo después del abono» (límite conocido).

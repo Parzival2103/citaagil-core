@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V5); comisiones, cobros y panel: Planeado (V6, V7) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
+> Estado: Disponible (V0–V5, V6a); comisiones, movimientos y gastos, y panel: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -214,7 +214,7 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 2. Llena el horario si hace falta (ver «Apartar una fecha»).
 3. Marca la casilla «Registrar abono ahora». Aparece el cuadro «Abono».
 4. Escribe el «Importe» (por ejemplo `4500`; puedes usar hasta dos decimales).
-5. Elige el «Método»: Efectivo, Transferencia u Otro.
+5. Elige el «Método»: Efectivo, Transferencia o Depósito u otro. Con Transferencia o Depósito u otro el abono queda en revisión y el apartado no se confirma hasta que se acepte; aparece «Comprobante (imagen o PDF)» y se llena igual que en «Registrar un abono».
 6. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
 7. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)».
 8. Toca «Apartar y abonar».
@@ -242,17 +242,23 @@ Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Pa
 
 1. Abre el evento y toca la pestaña «Pagos».
 2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
-3. Elige el «Método»: Efectivo, Transferencia u Otro.
-4. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
-5. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)».
-6. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.».
-7. Toca «Registrar abono».
+3. Elige el «Método»: Efectivo, Transferencia o Depósito u otro.
+4. Con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 10 MB). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía.
+5. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
+6. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)».
+7. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.».
+8. Toca «Registrar abono».
 
 **Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, si el módulo Documentos está encendido, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado.
+Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta como cobrado», «Cobrado» no sube, el apartado no se confirma y la cabecera dice «En revisión: $…». Toca «Ver comprobante» para abrirlo. Cuando un administrador lo acepta aparece «Aceptado el … por …»; si lo rechaza, «Rechazado el … · Motivo: …» y puedes registrar otro abono con otro comprobante.
 **Si algo sale mal:**
 
 - «Escribe el importe», «Importe inválido», «Máximo 2 decimales», «El importe no puede ser negativo» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
 - «Elige un método» aparece si falta el método ([regla PAG-RN-05](../funciones/pagos-y-saldo.md#reglas)).
+- «Adjunta el comprobante del abono» significa que falta el comprobante ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
+- «El comprobante no puede pasar de 10 MB», «Usa una imagen JPEG, PNG o WebP, o un PDF» y «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF» te dicen qué archivo cambiar (las dos últimas son la misma idea; la segunda la dice el servidor y termina con «No se guardó nada.»); la foto de algunos teléfonos (HEIC) no sirve ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
+- «No se pudo leer la imagen. Prueba con otra foto o con un PDF. No se guardó nada.» significa que el archivo no es una imagen válida ([regla PAG-RN-31](../funciones/pagos-y-saldo.md#reglas)).
+- «No se pudo subir el comprobante. Revisa tu conexión. No se guardó nada.» (o «La subida tardó demasiado. Inténtalo de nuevo. No se guardó nada.») significa que la subida se cortó; vuelve a elegir el archivo ([regla PAG-RN-31](../funciones/pagos-y-saldo.md#reglas)).
 - «Aparta la fecha y registra el abono en el mismo paso.» significa que el evento es Borrador, Cotizado o Vencido: primero hay que apartar la fecha, con «Apartar y abonar» ([regla PAG-RN-01](../funciones/pagos-y-saldo.md#reglas)).
 - «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» significa que el plazo se cumplió pero hay dinero cobrado; lo resuelve un administrador ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas)).
 - «Solo un administrador cobra el cargo de un evento cancelado.» significa que la reserva está Cancelada con un cargo pendiente ([regla PAG-RN-02](../funciones/pagos-y-saldo.md#reglas)).
@@ -357,8 +363,8 @@ La pestaña «Documentos» del evento existe solo si el propietario dejó encend
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Ver tus propias comisiones: `Planeado (V6)` ([Comisiones](../funciones/comisiones.md)).
-- Cobros y caja, y comprobante en transferencias y depósitos: `Planeado (V6)`. Hoy «Cobros» en el menú está apagado ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá esa pantalla está por definir (hallazgo H-36).
+- Ver tus propias comisiones: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
+- Cobros con movimientos y gastos: `Planeado (V6b)`. Hoy «Cobros» en el menú está apagado para ti: ahí solo revisan abonos el propietario y el administrador, y tú ves el estado de tus abonos en el evento ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá la pantalla de movimientos está por definir (hallazgo H-36).
 - Un panel propio en Inicio con tus cifras: `Planeado (V7)`. ⚠ Qué cifras ve el vendedor está por definir (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).
 
 Los avisos de WhatsApp de tus citas salen solos si tienes teléfono en Equipo y Notificaciones está encendido; tú no ves la pantalla «Mensajes» (la revisa un administrador).

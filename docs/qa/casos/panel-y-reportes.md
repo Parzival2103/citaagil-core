@@ -107,7 +107,7 @@ Casos para lo único que hoy existe de esta área: la pantalla Inicio, con el sa
 3. Escribe en la barra de direcciones `/reportes`, `/cobros` y `/mas`.
 4. Como Propietario, escribe `/prototipo/inicio` y lee el encabezado.
 
-**Resultado esperado:** Paso 1: solo se ve el saludo y la línea de salones; ninguna cifra, gráfica, lista ni selector. Paso 2: las dos últimas opciones son «Cobros» y «Más», deshabilitadas, con «(próximamente)» al lado en escritorio y «(pronto)» en móvil; no llevan a ninguna parte. Paso 3: tres páginas no encontradas (404). Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
+**Resultado esperado:** Paso 1: solo se ve el saludo y la línea de salones; ninguna cifra, gráfica, lista ni selector. Paso 2: las dos últimas opciones son «Cobros» y «Más»; «Más» abre su menú. «Cobros» está deshabilitada para el Vendedor, con «(próximamente)» al lado en escritorio y «(pronto)» en móvil, y es un enlace para el Propietario y el Administrador. Paso 3: `/reportes` y `/mas` dan página no encontrada (404); `/cobros` también la da al Vendedor, mientras que el Propietario y el Administrador ven «Cobros» (ver QA-PAG-28). Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
 
 ### QA-REP-06 — Inicio con nombres largos, red lenta y base detenida
 

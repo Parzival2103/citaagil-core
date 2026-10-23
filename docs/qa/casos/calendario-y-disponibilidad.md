@@ -1,6 +1,6 @@
 # Casos de QA: calendario y disponibilidad
 
-> Estado: Disponible (V1, V2, V3) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para ver el calendario, apartar una fecha (con o sin abono), extender, confirmar sin anticipo, reprogramar, marcar realizado, cancelar y bloquear. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para los casos que lo piden. Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» y llevan una línea de «Importe libre» `Renta del salón` de `10000` que agregó el Propietario, porque el catálogo no tiene pantalla (H-12). Usa fechas a 30 días o más. El calendario no tiene botones para cambiar de mes (H-24): para ver otro mes se abre la dirección `/calendario?mes=AAAA-MM-01`.
 
@@ -205,7 +205,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Toca la pestaña «Pagos».
 6. En el segundo evento, repite el proceso con «Importe» `3000`.
 
-**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$2,000.00` está en la lista; la cabecera dice «Cobrado» `$2,000.00` y «Pendiente» `$8,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (3 000 son el 30 % de 10 000).
+**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Depósito u otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$2,000.00` está en la lista; la cabecera dice «Cobrado» `$2,000.00` y «Pendiente» `$8,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (3 000 son el 30 % de 10 000).
 
 ### QA-CAL-10 — Re-apartar un apartado vencido
 

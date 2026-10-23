@@ -1,6 +1,6 @@
 # Casos de QA: documentos
 
-> Estado: Disponible (V4) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §3.6, §4.3, §7.2, §8.2; catálogo de [documentos](../../funciones/documentos.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V4; revisión del abono en el recibo: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.6, §4.3, §7.2, §8.2; catálogo de [documentos](../../funciones/documentos.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para los recibos, el contrato, el estado de cuenta, la descarga y «Compartir». Prepara el entorno con [Preparación](../preparacion.md) y deja corriendo el worker (`pnpm worker`): sin él, ningún PDF pasa de «Generando…» a «Descargar» (QA-DCM-12 lo prueba a propósito). Los abonos y el saldo se prueban en [Pagos y saldo](pagos-y-saldo.md).
 
@@ -30,12 +30,12 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 6. Vuelve al evento. Abre la pestaña «Documentos» y mira la sección «Recibos».
 7. Registra otro abono de `100` y compara el folio de su recibo con el del primero.
 
-**Resultado esperado:** Paso 1: el evento queda «Confirmado» y el abono sale en la lista con «Recibo R-» y seis dígitos. Paso 2: debajo del folio dice «Generando…». Paso 3: la pantalla se actualiza sola y aparecen «Descargar» y «Compartir»; «Generando…» desaparece. Paso 4: se abre otra pestaña con el PDF; el archivo se llama «Recibo R-….pdf». Paso 5: el recibo ocupa la mitad superior de una hoja carta, con una línea punteada de corte, y trae el nombre de la empresa, «Recibo» con el folio (`R-` y seis dígitos), «Emitido el» con la fecha, el importe `$4,500.00` y debajo «CUATRO MIL QUINIENTOS PESOS 00/100 M.N.», el «Cliente» «Ana Ejemplo», el «Evento» con la fecha larga y «Salón Jardín Demo», el «Método» «Efectivo», la «Fecha del abono», el «Saldo después del abono» «Pendiente $10,500.00 · A favor $0.00», «Registró» «Vendedor Prueba» y «Revisión del abono: Pendiente». Paso 6: el mismo recibo aparece en «Recibos» con «Emitido el» y su fecha. Paso 7: el folio del segundo recibo es el siguiente en la numeración de recibos (`R-` con un número mayor); puede haber saltos, pero no se repite.
+**Resultado esperado:** Paso 1: el evento queda «Confirmado» y el abono sale en la lista con «Recibo R-» y seis dígitos. Paso 2: debajo del folio dice «Generando…». Paso 3: la pantalla se actualiza sola y aparecen «Descargar» y «Compartir»; «Generando…» desaparece. Paso 4: se abre otra pestaña con el PDF; el archivo se llama «Recibo R-….pdf». Paso 5: el recibo ocupa la mitad superior de una hoja carta, con una línea punteada de corte, y trae el nombre de la empresa, «Recibo» con el folio (`R-` y seis dígitos), «Emitido el» con la fecha, el importe `$4,500.00` y debajo «CUATRO MIL QUINIENTOS PESOS 00/100 M.N.», el «Cliente» «Ana Ejemplo», el «Evento» con la fecha larga y «Salón Jardín Demo», el «Método» «Efectivo», la «Fecha del abono», el «Saldo después del abono» «Pendiente $10,500.00 · A favor $0.00», «Registró» «Vendedor Prueba» y «Revisión del abono: Aceptado» (el abono es en efectivo). Paso 6: el mismo recibo aparece en «Recibos» con «Emitido el» y su fecha. Paso 7: el folio del segundo recibo es el siguiente en la numeración de recibos (`R-` con un número mayor); puede haber saltos, pero no se repite.
 
 **Negativos:**
 
 - Un abono no genera dos recibos: en «Recibos» hay uno por abono (ver QA-PAG-18).
-- La revisión «Pendiente» no cambia a «Aceptado» ni «Rechazado» en ninguna pantalla; es Planeado (V6).
+- Un abono con comprobante (transferencia o depósito) emite un recibo «Pendiente»; al aceptarlo o rechazarlo se emite uno nuevo y el anterior queda como versión anterior (ver QA-PAG-30).
 
 ### QA-DCM-02 — El importe con letra: centavos y apócope
 
@@ -76,7 +76,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 3. Mira el recibo del abono anulado, en «Pagos» y en «Documentos» → «Recibos».
 4. Toca «Descargar» otra vez.
 
-**Resultado esperado:** Paso 3: el recibo no desaparece; dice «Recibo de pago anulado el» con la fecha y el mismo folio, en las dos pestañas, y conserva «Descargar» y «Compartir». Paso 4: el PDF es el mismo: mismo folio, mismo importe y «Revisión del abono: Pendiente»; anular el abono no lo modificó.
+**Resultado esperado:** Paso 3: el recibo no desaparece; dice «Recibo de pago anulado el» con la fecha y el mismo folio, en las dos pestañas, y conserva «Descargar» y «Compartir». Paso 4: el PDF es el mismo: mismo folio, mismo importe y «Revisión del abono: Aceptado» (el abono es en efectivo); anular el abono no lo modificó.
 
 ### QA-DCM-04 — «Sin recibo» en un abono anterior a los documentos
 

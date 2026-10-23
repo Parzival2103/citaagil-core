@@ -1,6 +1,6 @@
 # Preparación del entorno de prueba
 
-> Estado: Disponible (V0–V4) · Revisado: 2026-10-21 contra `deb0632` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
+> Estado: Disponible (V0–V4) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
 
 Esta página deja listo el entorno para ejecutar los casos de QA: un usuario por rol, dos salones y un cliente. No hay script de datos de prueba (la semilla `seed-demo` es de V9), así que todo se captura a mano desde la aplicación. Los casos usan los nombres de aquí («Salón Jardín Demo», «Ana Ejemplo»); si cambias un nombre, cámbialo también al leer el caso.
 
@@ -61,6 +61,8 @@ La opción «Turnos» no se puede elegir y un salón por turnos no admite aparta
 **Un cliente.** En **Clientes**, formulario **Nuevo cliente**: Nombre «Ana Ejemplo», Teléfono `5500000000` (10 dígitos seguidos, sin espacios ni guiones; con espacios la pantalla dice «Teléfono a 10 dígitos», H-21) y el Origen es opcional. Pulsa **Crear cliente**; debe decir «Cliente creado.». Para los casos del aviso de teléfono repetido necesitas intentar crear otro cliente con el mismo teléfono (CLI-RN-04).
 
 **Un paquete en el catálogo.** Aquí la interfaz no alcanza: **no hay pantalla ni comando para crear un paquete o un servicio** (H-12). Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.», el Vendedor no puede cotizar nada y el Propietario y el Administrador solo cotizan con «Importe libre» (EVT-RN-08). Por eso los casos que cotizan con un paquete o como Vendedor quedan como **requiere datos preparados**. Para prepararlos, un programador carga el paquete en la base local, por ejemplo llamando a `catalogService.createPackage` desde un script o insertando una fila en la tabla `packages` (nombre y precio en centavos; la tabla también pide `id` y `updated_at`, que Prisma genera y la base no). No hay semilla ni comando documentado para esto.
+
+Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 10 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 10 MB.
 
 ## 4. Forzar un vencimiento
 

@@ -2,7 +2,7 @@
 
 Cómo se empaqueta, se instala y se vigila una instalación. Una instalación es una empresa: un directorio con su `docker-compose.yml`, su `.env` propio, una base PostgreSQL y un volumen de archivos. Contrato: [spec §10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación).
 
-Revisado: 2026-10-21 contra `45a6282`.
+Revisado: 2026-10-23 contra `d02af66` (V6a).
 
 > Esta página no contiene valores reales: ni contraseñas, ni claves, ni direcciones de servidores. Las variables se nombran por su propósito. Los valores de una instalación nunca se escriben en el repositorio.
 
@@ -73,7 +73,7 @@ Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o
 | `BETTER_AUTH_URL`                                             | Sí                              | URL base de la autenticación.                                                                                                                                                         |
 | `APP_URL`                                                     | Sí                              | URL pública de la aplicación; es el único origen de confianza para la autenticación y la base de los enlaces de recuperación.                                                         |
 | `APP_MODE`                                                    | Sí                              | `production`, `rehearsal` (ensayo: fuerza el proveedor de WhatsApp simulado y apaga el correo) o `dev`. Las propuestas visuales `/prototipo` solo se muestran en `dev` y `rehearsal`. |
-| `FILES_DIR`                                                   | Sí                              | Carpeta de los archivos (PDF emitidos, logo). En contenedor es el volumen `files`.                                                                                                    |
+| `FILES_DIR`                                                   | Sí                              | Carpeta de los archivos (PDF emitidos, logo y comprobantes de abonos). En contenedor es el volumen `files`.                                                                           |
 | `WHATSAPP_PROVIDER`                                           | Sí                              | `fake` o `lebytek`. Hoy solo se valida; el envío llega con V5.                                                                                                                        |
 | `LEBYTEK_API_URL`, `LEBYTEK_API_TOKEN`, `LEBYTEK_INSTANCE_ID` | Solo con el proveedor `lebytek` | Datos de la cuenta del proveedor. Si se elige `lebytek` y falta alguno, el arranque falla. Hoy ningún código los usa.                                                                 |
 | `SMTP_URL`                                                    | No                              | Servidor de correo. Hoy no se envía correo: si está definida, el sistema solo avisa en el registro que el envío no está implementado.                                                 |

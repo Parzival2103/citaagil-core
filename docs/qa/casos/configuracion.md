@@ -25,11 +25,11 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 3. Toca «Clientes» y mira el menú.
 4. Toca «Inicio» para volver.
 
-**Resultado esperado:** En Inicio el menú trae «Inicio», «Calendario», «Clientes», «Empresa», «Apariencia», «Salones» y «Equipo», más «Salir». En «Calendario» y «Clientes» el menú trae «Inicio», «Calendario» y «Clientes», y «Cobros» y «Más» apagados con «(próximamente)» (en móvil, «(pronto)»); no trae enlaces de Configuración. Por eso el Propietario vuelve a Inicio para encontrarlos (H-42).
+**Resultado esperado:** En Inicio el menú trae «Inicio», «Calendario», «Clientes», «Empresa», «Apariencia», «Salones» y «Equipo», más «Salir». En «Calendario» y «Clientes» el menú trae «Inicio», «Calendario» y «Clientes», y «Cobros» y «Más» (para el Propietario «Cobros» es un enlace; solo el Vendedor lo ve apagado, con «(próximamente)» o, en móvil, «(pronto)»); no trae enlaces de Configuración. Por eso el Propietario vuelve a Inicio para encontrarlos (H-42).
 
 **Negativos:**
 
-- Tocar «Cobros» o «Más» no hace nada.
+- Como Vendedor, tocar «Cobros» no hace nada.
 
 ### QA-CFG-02 — Guardar los datos de la empresa
 

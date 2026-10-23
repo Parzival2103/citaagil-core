@@ -1,6 +1,6 @@
 # Permisos por rol
 
-> Estado: Disponible (V0–V5) · Revisado: 2026-10-22 contra `974add8` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, Plantillas WhatsApp y Equipo
+> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, Plantillas WhatsApp y Equipo
 
 Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las Planeadas aparecen al final, sin celdas.
 
@@ -108,6 +108,10 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | «Anular abono»                                                                   | Permitido   | Permitido en sus salones | Oculto                                                                                 | PAG-RN-19, PAG-RN-20, PAG-RN-22 |
 | «Devolver de este abono»                                                         | Permitido   | Permitido en sus salones | Oculto                                                                                 | PAG-RN-21                       |
 | «Anular devolución»                                                              | Permitido   | Permitido en sus salones | Oculto                                                                                 | PAG-RN-23                       |
+| Registrar un abono con Transferencia o «Depósito u otro» (con comprobante)       | Permitido   | Permitido en sus salones | Permitido en sus salones (solo con fecha de hoy)                                       | PAG-RN-30, PAG-RN-32            |
+| Abrir «Ver comprobante» de un abono                                              | Permitido   | Permitido en sus salones | Permitido en sus salones                                                               | PAG-RN-37                       |
+| Abrir «Cobros» (`/cobros`)                                                       | Permitido   | Permitido en sus salones | Bloqueado: página no encontrada (la barra dice «Cobros (pronto)»)                      | CAJ-RN-15                       |
+| Aceptar o rechazar un abono en revisión                                          | Permitido   | Permitido en sus salones | Oculto (no hay Cobros)                                                                 | PAG-RN-33, PAG-RN-34            |
 | Comisiones: ver el aviso «Comisión sobre la base…» en la cabecera del evento     | Permitido   | Permitido en sus salones | Oculto                                                                                 | COM-RN-09                       |
 
 ### Documentos
@@ -210,6 +214,6 @@ No tienen celda porque no se pueden probar. Cuando se construyan, esta matriz cr
 - Cambiar el importe unitario de una línea ya guardada: [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md) (H-25).
 - Fusionar clientes duplicados: [Clientes](../funciones/clientes.md).
 - Consultar la auditoría completa (`audit.read`, solo Propietario): no tiene pantalla.
-- Planeado (V6 y V7): [Comisiones](../funciones/comisiones.md), [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
+- Planeado (V6b y V7): [Comisiones](../funciones/comisiones.md), [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
 
 Citas y Mensajes de WhatsApp están **Disponibles (V5)** y tienen celdas arriba.
