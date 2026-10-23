@@ -79,10 +79,7 @@ export function TemplateForm(props: {
           ))}
         </div>
         <p className="text-sm text-muted-foreground">Vista previa con datos de ejemplo:</p>
-        <p
-          className="border border-border bg-card p-2 text-sm"
-          style={{ overflowWrap: 'anywhere' }}
-        >
+        <p className="border border-border bg-card p-2 text-sm [overflow-wrap:anywhere]">
           {renderTemplate(body, SAMPLE_VALUES)}
         </p>
         <label className="grid gap-1">

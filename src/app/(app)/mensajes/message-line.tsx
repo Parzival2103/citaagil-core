@@ -17,34 +17,33 @@ export function MessageLine({ message: m }: { message: MessageRow }) {
       : `Cliente: ${m.appointment.customer.name}`
   return (
     <div className="grid gap-0.5">
-      <p className="font-semibold" style={{ overflowWrap: 'anywhere' }}>
+      <p className="font-semibold [overflow-wrap:anywhere]">
         {TEMPLATE_LABEL[m.templateKey as TemplateKey]} ·{' '}
         {MESSAGE_STATUS_LABEL[m.status] ?? m.status}
       </p>
-      <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
+      <p className="text-sm [overflow-wrap:anywhere]">
         {who}
         {m.recipientPhone ? ` (${m.recipientPhone})` : ''}
       </p>
-      <p className="text-sm text-muted-foreground" style={{ overflowWrap: 'anywhere' }}>
+      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
         Cita de {m.appointment.customer.name} el {formatLongDate(at.date)} a las {at.time}
       </p>
       {m.cancelReason ? (
-        <p className="text-sm">Motivo: {CANCEL_REASON_LABEL[m.cancelReason] ?? m.cancelReason}</p>
+        <p className="text-sm [overflow-wrap:anywhere]">
+          Motivo: {CANCEL_REASON_LABEL[m.cancelReason] ?? m.cancelReason}
+        </p>
       ) : null}
       {m.lastErrorDetail && m.status !== 'SENT' ? (
-        <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
-          Último error: {m.lastErrorDetail}
-        </p>
+        <p className="text-sm">Último error: {m.lastErrorDetail}</p>
       ) : null}
       {m.attempts > 0 ? (
         <p className="text-sm text-muted-foreground">Intentos: {m.attempts}</p>
       ) : null}
       {m.staleAt ? <p className="text-sm font-semibold">La cita cambió después del envío</p> : null}
-      {m.reconcileNote ? (
-        <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
-          Nota de conciliación: {m.reconcileNote}
-        </p>
+      {m.staleAt && m.renderedBody ? (
+        <p className="text-sm [overflow-wrap:anywhere]">Texto enviado: «{m.renderedBody}»</p>
       ) : null}
+      {m.reconcileNote ? <p className="text-sm">Nota de conciliación: {m.reconcileNote}</p> : null}
     </div>
   )
 }

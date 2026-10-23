@@ -1,11 +1,10 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormAlert } from '@/components/ui/form-alert'
 import { updateCustomerAction } from './actions'
-
-const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
-const primaryButton =
-  'inline-flex min-h-11 items-center bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-100'
 
 export function CustomerEditForm({
   customer,
@@ -44,28 +43,25 @@ export function CustomerEditForm({
     confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
 
   return (
-    <form action={action} className="grid max-w-md gap-3 border border-border bg-card p-4">
-      <h2 className="text-sm font-semibold">Editar cliente</h2>
+    <form action={action} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
-      <label className="grid gap-1">
-        <span>Nombre</span>
+      <Field label="Nombre" htmlFor="editar-1">
         <input
           name="name"
           required
           autoComplete="name"
-          className={fieldClass}
+          className={controlClass}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Teléfono</span>
+      </Field>
+      <Field label="Teléfono" htmlFor="editar-2">
         <input
           name="phone"
           required
           inputMode="tel"
           autoComplete="tel"
-          className={fieldClass}
+          className={controlClass}
           value={phone}
           onChange={(event) => {
             const next = event.target.value
@@ -73,30 +69,27 @@ export function CustomerEditForm({
             if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
           }}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Origen</span>
+      </Field>
+      <Field label="Origen" htmlFor="editar-3">
         <input
           name="origin"
-          className={fieldClass}
+          className={controlClass}
           value={origin}
           onChange={(event) => setOrigin(event.target.value)}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Notas</span>
+      </Field>
+      <Field label="Notas" htmlFor="editar-4">
         <textarea
           name="notes"
-          className={`${fieldClass} min-h-20`}
+          className={`${controlClass} min-h-20`}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Etapa</span>
+      </Field>
+      <Field label="Etapa" htmlFor="editar-5">
         <select
           name="pipelineStage"
-          className={fieldClass}
+          className={controlClass}
           value={pipelineStage}
           onChange={(event) => setPipelineStage(event.target.value)}
         >
@@ -106,9 +99,9 @@ export function CustomerEditForm({
           <option value="GANADO">Ganado</option>
           <option value="PERDIDO">Perdido</option>
         </select>
-      </label>
+      </Field>
       {duplicate && duplicate.length > 0 ? (
-        <div className="border border-warning bg-card p-3" role="alert">
+        <div className="rounded-md border border-warning bg-card p-3 sm:col-span-2" role="alert">
           <p className="font-semibold">Ese teléfono ya pertenece a otro cliente:</p>
           <ul className="mt-1">
             {duplicate.map((m) => (
@@ -117,26 +110,25 @@ export function CustomerEditForm({
               </li>
             ))}
           </ul>
-          <button
+          <Button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
+            variant="outline"
+            className="mt-2"
             onClick={() => {
               if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
             }}
           >
             Guardar de todos modos
-          </button>
+          </Button>
         </div>
       ) : null}
-      {updated ? <p role="status">Cliente actualizado.</p> : null}
-      {state && !state.ok ? (
-        <p role="alert" className="text-destructive">
-          {state.error.message}
-        </p>
-      ) : null}
-      <button type="submit" className={`${primaryButton} w-fit`} disabled={pending}>
-        {pending ? 'Guardando…' : 'Guardar cambios'}
-      </button>
+      <div className="grid gap-3 sm:col-span-2">
+        {updated ? <FormAlert tone="success" message="Cliente actualizado." /> : null}
+        <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
+        <Button type="submit" loading={pending} className="w-fit">
+          {pending ? 'Guardando…' : 'Guardar cambios'}
+        </Button>
+      </div>
     </form>
   )
 }

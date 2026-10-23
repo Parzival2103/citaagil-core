@@ -1,75 +1,81 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useRef, useState } from 'react'
+import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { FormMessage } from '@/components/form-message'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormAlert } from '@/components/ui/form-alert'
+import { Sheet } from '@/components/ui/sheet'
 import { createVenueAction } from './actions'
 
-export function VenueForm() {
+/** «Nuevo salón»: el alta vive en una hoja modal; con éxito se cierra y el aviso queda junto al botón. */
+export function NewVenue() {
   const [state, action, pending] = useActionState(createVenueAction, null)
+  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(state)
+  const nameRef = useRef<HTMLInputElement>(null)
+  if (state !== seen) {
+    setSeen(state)
+    if (state?.ok) setOpen(false)
+  }
   return (
-    <form action={action} className="grid gap-4 rounded border p-4">
-      <h2 className="font-medium">Nuevo salón</h2>
-      <div className="grid gap-2">
-        <Label htmlFor="name">Nombre</Label>
-        <Input id="name" name="name" required className="h-11 text-base" />
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" onClick={() => setOpen(true)}>
+          Nuevo salón
+        </Button>
+        <FormAlert tone="success" message={state?.ok ? 'Salón creado' : null} />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="capacity">Capacidad (personas)</Label>
-        <Input
-          id="capacity"
-          name="capacity"
-          type="number"
-          min={0}
-          defaultValue={0}
-          className="h-11 text-base"
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="occupancyMode">Cómo se renta</Label>
-        <select
-          id="occupancyMode"
-          name="occupancyMode"
-          className="h-11 rounded border bg-background px-3 text-base"
-          defaultValue="FULL_DAY"
-        >
-          <option value="FULL_DAY">Día completo</option>
-          <option value="TIME_RANGE">Por horario</option>
-        </select>
-        <p className="text-sm text-muted-foreground">
-          Los turnos se configuran al editar el salón (V1).
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="bufferBeforeMin">Montaje (min antes)</Label>
-          <Input
-            id="bufferBeforeMin"
-            name="bufferBeforeMin"
-            type="number"
-            min={0}
-            defaultValue={0}
-            className="h-11 text-base"
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="bufferAfterMin">Limpieza (min después)</Label>
-          <Input
-            id="bufferAfterMin"
-            name="bufferAfterMin"
-            type="number"
-            min={0}
-            defaultValue={0}
-            className="h-11 text-base"
-          />
-        </div>
-      </div>
-      <FormMessage state={state} success="Salón creado" />
-      <Button type="submit" disabled={pending} className="h-11">
-        {pending ? 'Creando…' : 'Crear salón'}
-      </Button>
-    </form>
+      <Sheet open={open} onOpenChange={setOpen} title="Nuevo salón" initialFocus={nameRef}>
+        <form onSubmit={submitWithoutReset(action)} className="grid gap-4">
+          <Field label="Nombre" htmlFor="salon-nombre">
+            <input ref={nameRef} name="name" required className={controlClass} />
+          </Field>
+          <Field label="Capacidad (personas)" htmlFor="salon-capacidad">
+            <input
+              name="capacity"
+              type="number"
+              min={0}
+              defaultValue={0}
+              className={controlClass}
+            />
+          </Field>
+          <Field
+            label="Cómo se renta"
+            htmlFor="salon-modo"
+            hint="Los turnos se configuran al editar el salón (V1)."
+          >
+            <select name="occupancyMode" className={controlClass} defaultValue="FULL_DAY">
+              <option value="FULL_DAY">Día completo</option>
+              <option value="TIME_RANGE">Por horario</option>
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Montaje (min antes)" htmlFor="salon-montaje">
+              <input
+                name="bufferBeforeMin"
+                type="number"
+                min={0}
+                defaultValue={0}
+                className={controlClass}
+              />
+            </Field>
+            <Field label="Limpieza (min después)" htmlFor="salon-limpieza">
+              <input
+                name="bufferAfterMin"
+                type="number"
+                min={0}
+                defaultValue={0}
+                className={controlClass}
+              />
+            </Field>
+          </div>
+          <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
+          <Button type="submit" loading={pending} className="w-fit">
+            {pending ? 'Creando…' : 'Crear salón'}
+          </Button>
+        </form>
+      </Sheet>
+    </>
   )
 }

@@ -19,6 +19,7 @@ export function themeStyle(input: { scheme: MenuScheme; primary: string }): Reco
     '--muted': palette.muted,
     '--muted-foreground': palette.mutedForeground,
     '--border': palette.border,
+    '--border-control': palette.borderControl,
     '--success': palette.success,
     '--warning': palette.warning,
     '--danger': palette.danger,

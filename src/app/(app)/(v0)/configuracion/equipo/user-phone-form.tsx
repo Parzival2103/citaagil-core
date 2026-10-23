@@ -1,7 +1,9 @@
 'use client'
 
 import { useActionState } from 'react'
+import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
+import { controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
 import { updateUserPhoneAction } from './actions'
 
@@ -16,19 +18,19 @@ export function UserPhoneForm({
 }) {
   const [state, action, pending] = useActionState(updateUserPhoneAction, null)
   return (
-    <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
+    <form onSubmit={submitWithoutReset(action)} className="mt-2 flex flex-wrap items-end gap-2">
       <input type="hidden" name="userId" value={userId} />
-      <label className="grid gap-1">
-        <span className="text-sm">Teléfono de {name}</span>
+      <label className="grid gap-1.5">
+        <span className="text-sm font-medium">Teléfono de {name}</span>
         <input
           name="phone"
           inputMode="numeric"
           defaultValue={phone ?? ''}
           placeholder="10 dígitos"
-          className="min-h-11 border border-border bg-card px-2.5 text-base"
+          className={controlClass}
         />
       </label>
-      <Button type="submit" disabled={pending} className="h-11">
+      <Button type="submit" loading={pending}>
         {pending ? 'Guardando…' : 'Guardar teléfono'}
       </Button>
       <FormMessage state={state} />

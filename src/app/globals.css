@@ -26,6 +26,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-border-control: var(--border-control);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-info: var(--info);
@@ -84,9 +85,28 @@
   --sidebar-ring: var(--primary);
 }
 
+:root {
+  --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  --content-max: 72rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary-on-page);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;
@@ -94,4 +114,9 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Fuera de `@layer`: gana a la utilidad `overflow-y-auto` del `main` mientras una hoja modal está abierta. */
+#contenido[data-scroll-locked] {
+  overflow: hidden;
 }

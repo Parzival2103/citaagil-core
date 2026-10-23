@@ -1,4 +1,5 @@
 import type { Result } from '@/lib/result'
+import { FormAlert } from '@/components/ui/form-alert'
 
 export function FormMessage({
   state,
@@ -9,12 +10,8 @@ export function FormMessage({
 }) {
   if (!state) return null
   return state.ok ? (
-    <p role="status" className="text-sm text-foreground">
-      {success}
-    </p>
+    <FormAlert tone="success" message={success} />
   ) : (
-    <p role="alert" className="text-sm text-destructive">
-      {state.error.message}
-    </p>
+    <FormAlert tone="error" message={state.error.message} />
   )
 }

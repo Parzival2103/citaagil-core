@@ -1,68 +1,109 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { Page } from '@/components/layout/page'
+import { buttonVariants } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
 import type { Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
-import { instantToLocal } from '@/lib/time'
-import { KIND_LABEL } from '@/modules/appointments/domain/labels'
-import { appointmentsQueries } from '@/modules/appointments/queries'
-import { venuesQueries } from '@/modules/venues/queries'
+import { cn } from 'cn'
+import {
+  loadHomeScope,
+  loadMonthEvents,
+  loadUpcomingAppointments,
+  loadUpcomingEvents,
+} from './data'
+import { buildHomeKpis } from './home-kpis'
+import { HomePendingPanel } from './home-pending'
+import {
+  HeaderSkeleton,
+  HomeKpis,
+  KpisSkeleton,
+  SectionSkeleton,
+  UpcomingAppointmentsSection,
+  UpcomingEventsSection,
+} from './home-sections'
 
-export default async function InicioPage() {
+export const instant = false
+
+export const metadata = { title: 'Inicio' }
+
+export default async function InicioPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const ctx = await requireCtx()
+  const q = await searchParams
+  const salon = typeof q.salon === 'string' ? q.salon : undefined
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <Home ctx={ctx} />
-    </Suspense>
+    <Page>
+      <Suspense fallback={<HeaderSkeleton />}>
+        <HomeHeader ctx={ctx} salon={salon} />
+      </Suspense>
+      <Suspense fallback={<KpisSkeleton />}>
+        <HomeKpisSection ctx={ctx} salon={salon} />
+      </Suspense>
+      <div className="mt-6 grid gap-6 md:mt-8 lg:grid-cols-2">
+        <Suspense fallback={<SectionSkeleton />}>
+          <UpcomingAppointments ctx={ctx} salon={salon} />
+        </Suspense>
+        <Suspense fallback={<SectionSkeleton />}>
+          <UpcomingEvents ctx={ctx} salon={salon} />
+        </Suspense>
+      </div>
+      <HomePendingPanel items={[]} />
+    </Page>
   )
 }
 
-async function Home({ ctx }: { ctx: Ctx }) {
-  const [venues, upcoming] = await Promise.all([
-    venuesQueries.listForCtx(ctx),
-    appointmentsQueries.upcoming(ctx, new Date()),
-  ])
+async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
+  const { venues, venue, today } = await loadHomeScope(ctx, salon)
+  const scope =
+    venue === 'todos' ? 'Todos tus salones' : (venues.find((v) => v.id === venue)?.name ?? '')
+  const reserveHref =
+    venue === 'todos' || venues.length < 2
+      ? '/calendario?reserva=1'
+      : `/calendario?reserva=1&salon=${venue}`
   return (
-    <section className="grid gap-4">
-      <h1 className="text-xl font-semibold">
-        Hola, {ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      </h1>
-      <p className="text-muted-foreground">
-        Salones a tu alcance:{' '}
-        {venues.length === 0 ? 'ninguno todavía' : venues.map((v) => v.name).join(', ')}
-      </p>
-      <section aria-labelledby="proximas-citas" className="grid gap-2">
-        <h2 id="proximas-citas" className="font-semibold">
-          Próximas citas
-        </h2>
-        {upcoming.length === 0 ? (
-          <p className="text-muted-foreground">Sin citas próximas.</p>
-        ) : (
-          <ul>
-            {upcoming.map((a) => {
-              const at = instantToLocal(a.startsAt, a.timeZone)
-              return (
-                <li key={a.id} className="border-t border-border">
-                  <Link href={`/citas/${a.id}`} className="block min-h-11 py-3">
-                    <span className="block font-semibold" style={{ overflowWrap: 'anywhere' }}>
-                      {a.customer.name}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">
-                      {formatLongDate(at.date)} · {at.time} · {KIND_LABEL[a.kind]}
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        <Link
-          href="/citas"
-          className="inline-flex min-h-11 w-fit items-center font-semibold text-primary-on-page"
-        >
-          Ver citas
-        </Link>
-      </section>
-    </section>
+    <PageHeader
+      title="Inicio"
+      description={`Hoy es ${formatLongDate(today)} · ${scope}`}
+      actions={
+        <>
+          <Link href={reserveHref} className={buttonVariants()}>
+            Nueva reserva
+          </Link>
+          <Link href="/citas/nueva" className={cn(buttonVariants({ variant: 'outline' }))}>
+            Agendar cita
+          </Link>
+        </>
+      }
+    />
   )
+}
+
+async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
+  const [{ venue, venues, monthStart }, events] = await Promise.all([
+    loadHomeScope(ctx, salon),
+    loadMonthEvents(ctx, salon),
+  ])
+  const params = new URLSearchParams({ mes: monthStart })
+  if (venue !== 'todos' && venues.length > 1) params.set('salon', venue)
+  return (
+    <HomeKpis
+      kpis={buildHomeKpis({
+        monthEvents: events.length,
+        monthHref: `/calendario?${params.toString()}`,
+      })}
+    />
+  )
+}
+
+async function UpcomingAppointments({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
+  return <UpcomingAppointmentsSection rows={await loadUpcomingAppointments(ctx, salon)} />
+}
+
+async function UpcomingEvents({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
+  return <UpcomingEventsSection rows={await loadUpcomingEvents(ctx, salon)} />
 }

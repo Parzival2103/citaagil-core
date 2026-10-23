@@ -1,6 +1,6 @@
-import Link from 'next/link'
+import { Page } from '@/components/layout/page'
+import { PageHeader } from '@/components/ui/page-header'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { isAppError } from '@/lib/errors'
 import { instantToLocal } from '@/lib/time'
 import { appointmentsQueries } from '@/modules/appointments/queries'
@@ -11,6 +11,8 @@ import { AppointmentForm } from '../appointment-form'
 import { SinSalones, sinSalones } from '../sin-salones'
 
 export const instant = false
+
+export const metadata = { title: 'Nueva cita' }
 
 export default async function NuevaCitaPage({
   searchParams,
@@ -37,42 +39,17 @@ export default async function NuevaCitaPage({
   ])
   if (noVenues) {
     return (
-      <AppShell
-        venueCount={venueList.length}
-        venues={[{ id: 'todos', name: 'Todos' }]}
-        venue="todos"
-        companyName={company.name}
-        userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-        current="mas"
-        venueSelectAction="/citas"
-      >
+      <Page>
         <SinSalones />
-      </AppShell>
+      </Page>
     )
   }
   const customer = found
     ? { id: found.customer.id, name: found.customer.name, phone: found.customer.phone }
     : null
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="mas"
-      venueSelectAction="/citas"
-    >
-      <Link
-        href="/citas"
-        className="mb-2 inline-flex min-h-11 items-center font-semibold text-primary-on-page"
-      >
-        Volver
-      </Link>
-      <h1 className="mb-4 text-xl font-semibold">Nueva cita</h1>
+    <Page>
+      <PageHeader title="Nueva cita" backHref="/citas" backLabel="Volver" />
       <AppointmentForm
         customer={customer}
         venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
@@ -82,6 +59,6 @@ export default async function NuevaCitaPage({
         defaultDate={instantToLocal(new Date(), company.timeZone).date}
         defaultDurationMin={settings.appointmentDefaultDurationMin}
       />
-    </AppShell>
+    </Page>
   )
 }

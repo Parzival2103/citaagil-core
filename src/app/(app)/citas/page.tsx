@@ -1,6 +1,12 @@
 import Link from 'next/link'
+import { Page } from '@/components/layout/page'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Field, controlClass } from '@/components/ui/field'
+import { PageHeader } from '@/components/ui/page-header'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { cn } from 'cn'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { formatLongDate, mondayOffset } from '@/lib/calendar-format'
 import {
   addLocalDays,
@@ -13,10 +19,11 @@ import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
-import { fieldClass, primaryButton } from '../eventos/[id]/form-styles'
 import { SinSalones, sinSalones } from './sin-salones'
 
 export const instant = false
+
+export const metadata = { title: 'Citas' }
 
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '')
 
@@ -41,17 +48,9 @@ export default async function CitasPage({
   const manage = appointmentsQueries.canManage(ctx)
   if (sinSalones(ctx, manage)) {
     return (
-      <AppShell
-        venueCount={venueList.length}
-        venues={[{ id: 'todos', name: 'Todos' }]}
-        venue="todos"
-        companyName={company.name}
-        userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-        current="mas"
-        venueSelectAction="/citas"
-      >
+      <Page>
         <SinSalones />
-      </AppShell>
+      </Page>
     )
   }
   const vendedor = manage ? one(q.vendedor) : ''
@@ -76,67 +75,43 @@ export default async function CitasPage({
     return `/citas?${params.toString()}`
   }
 
+  const step = cn(buttonVariants({ variant: 'outline' }))
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue={salon || 'todos'}
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="mas"
-      venueSelectAction="/citas"
-    >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Citas</h1>
-        <Link href="/citas/nueva" className={primaryButton}>
-          Nueva cita
-        </Link>
-      </div>
-      <nav aria-label="Periodo" className="mb-4 flex flex-wrap gap-2">
-        <Link
-          href={href({ vista: 'dia' })}
-          aria-current={vista === 'dia' ? 'page' : undefined}
-          className="inline-flex min-h-11 items-center border border-border px-3"
-        >
-          Día
-        </Link>
-        <Link
-          href={href({ vista: 'semana' })}
-          aria-current={vista === 'semana' ? 'page' : undefined}
-          className="inline-flex min-h-11 items-center border border-border px-3"
-        >
-          Semana
-        </Link>
-        <Link
-          href={href({ fecha: addLocalDays(start, -days) })}
-          className="inline-flex min-h-11 items-center border border-border px-3"
-        >
+    <Page>
+      <PageHeader
+        title="Citas"
+        description="Visitas y llamadas con clientes"
+        actions={
+          <Link href="/citas/nueva" className={buttonVariants()}>
+            Nueva cita
+          </Link>
+        }
+      />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          label="Periodo"
+          items={[
+            { href: href({ vista: 'dia' }), label: 'Día', active: vista === 'dia' },
+            { href: href({ vista: 'semana' }), label: 'Semana', active: vista === 'semana' },
+          ]}
+        />
+        <Link href={href({ fecha: addLocalDays(start, -days) })} className={step}>
           Anterior
         </Link>
-        <Link
-          href={href({ fecha: today })}
-          className="inline-flex min-h-11 items-center border border-border px-3"
-        >
+        <Link href={href({ fecha: today })} className={step}>
           Hoy
         </Link>
-        <Link
-          href={href({ fecha: addLocalDays(start, days) })}
-          className="inline-flex min-h-11 items-center border border-border px-3"
-        >
+        <Link href={href({ fecha: addLocalDays(start, days) })} className={step}>
           Siguiente
         </Link>
-      </nav>
+      </div>
       {manage ? (
         <form action="/citas" method="get" className="mb-4 flex flex-wrap items-end gap-2">
           <input type="hidden" name="vista" value={vista} />
           <input type="hidden" name="fecha" value={fecha} />
           {salon ? <input type="hidden" name="salon" value={salon} /> : null}
-          <label className="grid gap-1">
-            <span>Vendedor</span>
-            <select name="vendedor" defaultValue={vendedor} className={fieldClass}>
+          <Field label="Vendedor" htmlFor="filtro-vendedor">
+            <select name="vendedor" defaultValue={vendedor} className={controlClass}>
               <option value="">Todos</option>
               {sellers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -144,52 +119,52 @@ export default async function CitasPage({
                 </option>
               ))}
             </select>
-          </label>
-          <button type="submit" className="min-h-11 border border-border px-3">
+          </Field>
+          <Button type="submit" variant="outline">
             Filtrar
-          </button>
+          </Button>
         </form>
       ) : null}
       {rows.length === 0 ? (
-        <p className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
-          <span>Sin citas en estos días.</span>
-          <Link
-            href="/citas/nueva"
-            className="inline-flex min-h-11 items-center font-semibold underline"
-          >
-            Agenda una
-          </Link>
-          <span aria-hidden="true">.</span>
-        </p>
+        <EmptyState
+          title="Sin citas en estos días."
+          action={
+            <Link href="/citas/nueva" className={cn(buttonVariants(), 'w-fit')}>
+              Agenda una
+            </Link>
+          }
+        />
       ) : (
-        dayList.map((day) => {
-          const ofDay = rows.filter((r) => instantToLocal(r.startsAt, r.timeZone).date === day)
-          if (ofDay.length === 0) return null
-          return (
-            <section key={day} className="mb-4" aria-labelledby={`dia-${day}`}>
-              <h2 id={`dia-${day}`} className="text-sm font-semibold">
-                {formatLongDate(day)}
-              </h2>
-              <ul>
-                {ofDay.map((r) => (
-                  <li key={r.id} className="border-t border-border">
-                    <Link href={`/citas/${r.id}`} className="block min-h-11 py-3">
-                      <span className="block font-semibold" style={{ overflowWrap: 'anywhere' }}>
-                        {instantToLocal(r.startsAt, r.timeZone).time} · {r.customer.name}
-                      </span>
-                      <span className="block text-sm text-muted-foreground">
-                        {KIND_LABEL[r.kind]} · {r.venue?.name ?? 'Sin salón'} ·{' '}
-                        {STATUS_LABEL[r.status]}
-                        {manage ? ` · ${r.seller.name}` : ''}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        })
+        <div className="grid gap-4">
+          {dayList.map((day) => {
+            const ofDay = rows.filter((r) => instantToLocal(r.startsAt, r.timeZone).date === day)
+            if (ofDay.length === 0) return null
+            return (
+              <section key={day} aria-labelledby={`dia-${day}`}>
+                <h2 id={`dia-${day}`} className="text-lg font-semibold">
+                  {formatLongDate(day)}
+                </h2>
+                <ul>
+                  {ofDay.map((r) => (
+                    <li key={r.id} className="border-t border-border">
+                      <Link href={`/citas/${r.id}`} className="block min-h-11 py-3">
+                        <span className="block font-semibold [overflow-wrap:anywhere]">
+                          {instantToLocal(r.startsAt, r.timeZone).time} · {r.customer.name}
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          {KIND_LABEL[r.kind]} · {r.venue?.name ?? 'Sin salón'} ·{' '}
+                          {STATUS_LABEL[r.status]}
+                          {manage ? ` · ${r.seller.name}` : ''}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       )}
-    </AppShell>
+    </Page>
   )
 }

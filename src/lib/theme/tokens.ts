@@ -9,6 +9,7 @@ type ProductPalette = {
   muted: string
   mutedForeground: string
   border: string
+  borderControl: string
   success: string
   warning: string
   danger: string
@@ -22,6 +23,7 @@ export const PRODUCT_LIGHT: ProductPalette = {
   muted: '#E2E7EC',
   mutedForeground: '#4E5966',
   border: '#D5DCE3',
+  borderControl: '#7E8A96',
   success: '#145C38',
   warning: '#6E4A12',
   danger: '#8C2F2F',
@@ -35,6 +37,7 @@ export const PRODUCT_DARK: ProductPalette = {
   muted: '#2A313B',
   mutedForeground: '#B7C0CA',
   border: '#343D49',
+  borderControl: '#66727F',
   success: '#8FCBB0',
   warning: '#E2C48A',
   danger: '#F0B4B0',

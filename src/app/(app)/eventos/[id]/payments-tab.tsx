@@ -14,8 +14,11 @@ import {
 } from './actions'
 import { PaymentFields } from './payment-fields'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
-import { FormError, fieldClass, primaryButton, useSubmit } from './scheduling-actions'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
 
 export type { DocumentsView, ReceiptView }
 
@@ -61,8 +64,6 @@ export type PaymentView = {
 export type AvailabilityView = { allowed: true } | { allowed: false; message: string }
 
 const METHOD_LABEL = { CASH: 'Efectivo', TRANSFER: 'Transferencia', OTHER: 'Otro' } as const
-const dangerButton =
-  'inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive disabled:opacity-100'
 
 /** Importe escrito en centavos, o 0 si todavía no es un importe válido (solo para la vista previa). */
 function typedCents(text: string): bigint {
@@ -83,9 +84,9 @@ function ReverseForm({ eventId, payment }: { eventId: string; payment: PaymentVi
   const amount = formatMoney(BigInt(payment.amount))
   if (!open) {
     return (
-      <button type="button" className={dangerButton} onClick={() => setOpen(true)}>
+      <Button variant="destructive" type="button" onClick={() => setOpen(true)}>
         Anular abono de {amount}
-      </button>
+      </Button>
     )
   }
   return (
@@ -95,18 +96,17 @@ function ReverseForm({ eventId, payment }: { eventId: string; payment: PaymentVi
         El abono queda en la lista como anulado y el cobrado baja {amount}. El estado del evento no
         cambia.
       </p>
-      <label className="grid gap-1">
-        <span>Motivo de la anulación</span>
-        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-      </label>
+      <Field label="Motivo de la anulación" htmlFor="payme-1">
+        <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+      </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={dangerButton} disabled={pending}>
+        <Button variant="destructive" loading={pending} type="submit">
           {pending ? 'Anulando…' : 'Confirmar anulación'}
-        </button>
-        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           No anular
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -131,13 +131,9 @@ function RefundForm({
   const available = formatMoney(BigInt(payment.available))
   if (!open) {
     return (
-      <button
-        type="button"
-        className="inline-flex min-h-11 w-fit items-center border border-border px-3.5"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="outline" type="button" onClick={() => setOpen(true)}>
         Devolver de este abono
-      </button>
+      </Button>
     )
   }
   return (
@@ -147,46 +143,43 @@ function RefundForm({
         Disponible para devolver: {available}. El cobrado baja lo que devuelvas; el estado del
         evento no cambia.
       </p>
-      <label className="grid gap-1">
-        <span>Importe a devolver</span>
+      <Field label="Importe a devolver" htmlFor="payme-2">
         <input
           name="amount"
           inputMode="decimal"
           autoComplete="off"
           required
           placeholder="0.00"
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Método de la devolución</span>
-        <select name="method" defaultValue="CASH" className={fieldClass}>
+      </Field>
+      <Field label="Método de la devolución" htmlFor="payme-3">
+        <select name="method" defaultValue="CASH" className={controlClass}>
           <option value="CASH">Efectivo</option>
           <option value="TRANSFER">Transferencia</option>
           <option value="OTHER">Otro</option>
         </select>
-      </label>
+      </Field>
       {canBackdate ? (
         <label className="grid gap-1">
           <span>Fecha efectiva de la devolución</span>
-          <input name="refundedOn" type="date" max={today} className={fieldClass} />
+          <input name="refundedOn" type="date" max={today} className={controlClass} />
           <span className="text-sm text-muted-foreground">
             Déjala vacía si la devolución es de hoy.
           </span>
         </label>
       ) : null}
-      <label className="grid gap-1">
-        <span>Motivo de la devolución</span>
-        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-      </label>
+      <Field label="Motivo de la devolución" htmlFor="payme-4">
+        <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+      </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryButton} disabled={pending}>
+        <Button loading={pending} type="submit">
           {pending ? 'Devolviendo…' : 'Confirmar devolución'}
-        </button>
-        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           No devolver
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -201,9 +194,9 @@ function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundVi
   const amount = formatMoney(BigInt(refund.amount))
   if (!open) {
     return (
-      <button type="button" className={dangerButton} onClick={() => setOpen(true)}>
+      <Button variant="destructive" type="button" onClick={() => setOpen(true)}>
         Anular devolución de {amount}
-      </button>
+      </Button>
     )
   }
   return (
@@ -212,18 +205,17 @@ function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundVi
       <p className="text-sm">
         Úsalo si la devolución no se hizo: el cobrado vuelve a subir {amount}.
       </p>
-      <label className="grid gap-1">
-        <span>Motivo para anular la devolución</span>
-        <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-      </label>
+      <Field label="Motivo para anular la devolución" htmlFor="payme-5">
+        <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+      </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={dangerButton} disabled={pending}>
+        <Button variant="destructive" loading={pending} type="submit">
           {pending ? 'Anulando…' : 'Confirmar anulación de la devolución'}
-        </button>
-        <button type="button" className="min-h-11 px-3" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
           No anular
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -252,14 +244,14 @@ function PaymentItem({
   return (
     <li className="border-t border-border py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-semibold" style={{ overflowWrap: 'anywhere' }}>
+        <p className="font-semibold [overflow-wrap:anywhere]">
           {formatShortDate(payment.paidOn as LocalDate)}
         </p>
         <p className={`whitespace-nowrap tabular-nums ${reversed ? 'line-through' : ''}`}>
           {formatMoney(BigInt(payment.amount))}
         </p>
       </div>
-      <p className="mt-0.5 text-sm text-muted-foreground" style={{ overflowWrap: 'anywhere' }}>
+      <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
         {METHOD_LABEL[payment.method]} · {payment.registeredByName}
         {payment.reference ? ` · ${payment.reference}` : ''}
       </p>
@@ -374,9 +366,9 @@ function RegisterPaymentForm({
         <p className="font-semibold">Con este abono el evento queda confirmado.</p>
       ) : null}
       <FormError message={error} />
-      <button type="submit" className={primaryButton} disabled={pending}>
+      <Button loading={pending} type="submit">
         {pending ? 'Registrando…' : 'Registrar abono'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -435,9 +427,9 @@ export function PaymentsTab({
       {timedOut ? (
         <p className="mt-2 text-sm">
           El recibo tarda más de lo normal.{' '}
-          <button type="button" className="min-h-11 px-2 underline" onClick={refresh}>
+          <Button variant="link" type="button" onClick={refresh}>
             Actualizar
-          </button>
+          </Button>
         </p>
       ) : null}
       {availability.allowed ? (

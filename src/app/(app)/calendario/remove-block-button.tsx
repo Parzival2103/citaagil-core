@@ -1,12 +1,8 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { removeAdminBlockAction } from './actions'
-
-const dangerButton =
-  'inline-flex min-h-11 items-center border border-destructive px-3 text-destructive disabled:opacity-100'
-const plainButton =
-  'inline-flex min-h-11 items-center border border-border bg-card px-3 disabled:opacity-100'
 
 /** Quitar un bloqueo lo borra (I-10): pide confirmación con resumen antes (C-12). */
 export function RemoveBlockButton({
@@ -25,9 +21,9 @@ export function RemoveBlockButton({
   if (!confirming) {
     return (
       <div className="mt-1">
-        <button type="button" onClick={() => setConfirming(true)} className={dangerButton}>
+        <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
           Quitar bloqueo
-        </button>
+        </Button>
       </div>
     )
   }
@@ -50,26 +46,26 @@ export function RemoveBlockButton({
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={descId}
-      className="mt-2 border border-destructive bg-card p-3"
+      className="mt-2 rounded-md border border-destructive bg-card p-3"
     >
       <p id={titleId} className="font-semibold">
         ¿Quitar este bloqueo?
       </p>
-      <p id={descId} className="mt-1 break-words">
+      <p id={descId} className="mt-1 [overflow-wrap:anywhere]">
         {summary}. La fecha queda libre para apartar.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={pending} onClick={remove} className={dangerButton}>
+        <Button type="button" variant="destructive" disabled={pending} onClick={remove}>
           {pending ? 'Quitando…' : 'Sí, quitar bloqueo'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
           disabled={pending}
           onClick={() => setConfirming(false)}
-          className={plainButton}
         >
           No, conservar
-        </button>
+        </Button>
       </div>
       {error ? (
         <p role="alert" className="mt-2 text-destructive">

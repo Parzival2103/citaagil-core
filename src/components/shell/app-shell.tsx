@@ -1,28 +1,8 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { CalendarDays, House, Menu, Receipt, Users } from 'lucide-react'
-import { cn } from 'cn'
-import { SignOutButton } from '@/app/(app)/(v0)/sign-out-button'
+import { Suspense, type ReactNode } from 'react'
+import type { MoreItem } from './more-items'
+import { NavLinks, NavLinksFallback } from './nav-links'
+import { UserMenu } from './user-menu'
 import { VenueSelect } from './venue-select'
-
-// Cobros llega en V6: deshabilitado. "Más" (V5) agrupa Citas, Mensajes y Configuración.
-const NAV = [
-  { id: 'inicio', href: '/inicio', label: 'Inicio', icon: House, disabled: false },
-  { id: 'calendario', href: '/calendario', label: 'Calendario', icon: CalendarDays, disabled: false },
-  { id: 'clientes', href: '/clientes', label: 'Clientes', icon: Users, disabled: false },
-  { id: 'cobros', href: '/cobros', label: 'Cobros', icon: Receipt, disabled: true },
-  { id: 'mas', href: '/mas', label: 'Más', icon: Menu, disabled: false },
-] as const
-
-export type AppNavId = (typeof NAV)[number]['id']
-
-export function navHref(base: string, venueId: string, venueCount: number): string {
-  const [path, search] = base.split('?')
-  const params = new URLSearchParams(search ?? '')
-  if (venueCount > 1 && venueId !== 'todos') params.set('salon', venueId)
-  const query = params.toString()
-  return query ? `${path}?${query}` : (path ?? base)
-}
 
 function initials(name: string): string {
   const skip = new Set(['de', 'del', 'la', 'las', 'los', 'y'])
@@ -31,90 +11,31 @@ function initials(name: string): string {
   return chosen.map((word) => word[0]?.toUpperCase() ?? '').join('')
 }
 
-function NavLinks({
-  current,
-  venue,
-  venueCount,
-  placement,
-}: {
-  current: AppNavId
-  venue: string
-  venueCount: number
-  placement: 'side' | 'bottom'
-}) {
-  return NAV.map((item) => {
-    const active = item.id === current
-    const Icon = item.icon
-    const sharedClassName = cn(
-      'flex min-h-11 items-center',
-      placement === 'bottom'
-        ? 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem]'
-        : 'w-full gap-2 border-l-2 px-3',
-    )
-    if (item.disabled) {
-      return (
-        <span
-          key={item.id}
-          aria-disabled="true"
-          className={cn(sharedClassName, 'border-transparent text-muted-foreground')}
-        >
-          <Icon aria-hidden="true" className="size-5 shrink-0" />
-          {placement === 'bottom' ? (
-            <>
-              <span className="block w-full truncate">{item.label}</span>
-              <span className="block w-full truncate text-[0.6875rem] leading-tight">(pronto)</span>
-            </>
-          ) : (
-            <span>
-              {item.label} <span className="text-[0.6875rem]">(próximamente)</span>
-            </span>
-          )}
-        </span>
-      )
-    }
-    return (
-      <Link
-        key={item.id}
-        href={navHref(item.href, venue, venueCount)}
-        aria-current={active ? 'page' : undefined}
-        className={cn(
-          sharedClassName,
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-          active ? 'border-primary-on-page font-semibold text-primary-on-page' : 'border-transparent',
-        )}
-      >
-        <Icon aria-hidden="true" className="size-5 shrink-0" />
-        <span>{item.label}</span>
-      </Link>
-    )
-  })
-}
-
 export function AppShell({
-  venueCount,
-  venues,
-  venue,
   companyName,
   userName,
-  current,
-  venueSelectAction,
+  venues,
+  more,
   children,
 }: {
-  venueCount: number
-  venues: { id: string; name: string }[]
-  venue: string
   companyName: string
   userName: string
-  current: AppNavId
-  venueSelectAction: string
+  venues: { id: string; name: string }[]
+  more: MoreItem[]
   children: ReactNode
 }) {
   const mark = initials(companyName)
   return (
-    <div className="flex h-dvh flex-col bg-background md:flex-row">
+    <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2"
+      >
+        Saltar al contenido
+      </a>
       <nav
         aria-label="Principal"
-        className="hidden w-56 shrink-0 flex-col border-r border-border bg-background p-3 md:flex"
+        className="hidden shrink-0 flex-col border-r border-border bg-background p-3 md:flex md:w-56"
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
           <span
@@ -128,7 +49,9 @@ export function AppShell({
             <span className="block truncate text-[0.8125rem] text-muted-foreground">{userName}</span>
           </div>
         </div>
-        <NavLinks current={current} venue={venue} venueCount={venueCount} placement="side" />
+        <Suspense fallback={<NavLinksFallback placement="side" />}>
+          <NavLinks placement="side" venueCount={venues.length} more={more} />
+        </Suspense>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-8">
@@ -141,16 +64,29 @@ export function AppShell({
             </span>
             <p className="truncate font-semibold">{companyName}</p>
           </div>
-          {venueCount > 1 ? (
-            <VenueSelect venues={venues} venue={venue} action={venueSelectAction} preserve={{}} />
+          {venues.length > 1 ? (
+            <Suspense fallback={null}>
+              <VenueSelect venues={venues} />
+            </Suspense>
           ) : null}
           <div className="ml-auto shrink-0">
-            <SignOutButton />
+            <UserMenu userName={userName} />
           </div>
         </header>
-        <main className="flex-1 overflow-auto px-4 py-4 md:px-8 md:py-6">{children}</main>
-        <nav aria-label="Principal" className="flex shrink-0 border-t border-border bg-background md:hidden">
-          <NavLinks current={current} venue={venue} venueCount={venueCount} placement="bottom" />
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-4 focus:outline-none"
+        >
+          {children}
+        </main>
+        <nav
+          aria-label="Principal"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          <Suspense fallback={<NavLinksFallback placement="bottom" />}>
+            <NavLinks placement="bottom" venueCount={venues.length} more={more} />
+          </Suspense>
         </nav>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
 
 test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', async ({ page }) => {
   await login(page)
@@ -9,7 +9,7 @@ test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', asyn
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
-  await expect(page.getByRole('main').getByText('Apartado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
   await page.getByLabel('Importe').fill('1000.00')

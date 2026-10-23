@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
-import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
 
 /** Cotiza 15 000.00 y usa "Apartar y abonar" con el anticipo (4 500.00): queda Confirmado. */
 async function confirmWithDeposit(page: Page, p: { name: string; phone: string; date: string }) {
@@ -10,7 +10,7 @@ async function confirmWithDeposit(page: Page, p: { name: string; phone: string; 
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
-  await expect(page.getByRole('main').getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 }
 
 // El plan pedía 2026-12-28 / 12-29 / 12-30; v3b (12-28) y v4a (12-29) ya ocupan esas fechas en la misma sede.

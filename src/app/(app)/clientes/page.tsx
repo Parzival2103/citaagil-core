@@ -1,12 +1,20 @@
 import Link from 'next/link'
+import { Page, PageGrid } from '@/components/layout/page'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { DataList } from '@/components/ui/data-list'
+import { EmptyState } from '@/components/ui/empty-state'
+import { controlClass } from '@/components/ui/field'
+import { PageHeader } from '@/components/ui/page-header'
+import { Section } from '@/components/ui/section'
 import { requireCtx } from '@/lib/authz/server'
-import { AppShell } from '@/components/shell/app-shell'
 import { customersQueries } from '@/modules/customers/queries'
-import { settingsQueries } from '@/modules/settings/queries'
-import { venuesQueries } from '@/modules/venues/queries'
+import { cn } from 'cn'
 import { CustomerForm } from './customer-form'
+import { CUSTOMER_COLUMNS, customerItems } from './customers-table'
 
 export const instant = false
+
+export const metadata = { title: 'Clientes' }
 
 export default async function ClientesPage({
   searchParams,
@@ -16,53 +24,86 @@ export default async function ClientesPage({
   const query = await searchParams
   const term = typeof query.q === 'string' ? query.q : ''
   const ctx = await requireCtx()
-  const [company, venueList, customers] = await Promise.all([
-    settingsQueries.getCompany(),
-    venuesQueries.listForCtx(ctx),
-    customersQueries.search(ctx, term),
-  ])
+  const customers = await customersQueries.search(ctx, term)
+  const count = customers.length
+  const description = term
+    ? `${count} ${count === 1 ? 'resultado' : 'resultados'} para “${term}”`
+    : `${count} ${count === 1 ? 'cliente' : 'clientes'}`
 
   return (
-    <AppShell
-      venueCount={venueList.length}
-      venues={[
-        { id: 'todos', name: 'Todos' },
-        ...venueList.map((v) => ({ id: v.id, name: v.name })),
-      ]}
-      venue="todos"
-      companyName={company.name}
-      userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
-      current="clientes"
-      venueSelectAction="/clientes"
-    >
-      <h1 className="mb-4 text-xl font-semibold">Clientes</h1>
-      <form action="/clientes" method="get" className="mb-4 flex gap-2">
-        <input
-          name="q"
-          defaultValue={term}
-          aria-label="Buscar por nombre o teléfono"
-          placeholder="Buscar por nombre o teléfono"
-          className="min-h-11 flex-1 border border-border bg-card px-2.5 text-base"
-        />
-        <button type="submit" className="min-h-11 border border-border bg-card px-3">
-          Buscar
-        </button>
-      </form>
-      {customers.length === 0 ? (
-        <p className="mb-4 text-muted-foreground">Sin clientes que coincidan.</p>
-      ) : (
-        <ul className="mb-6">
-          {customers.map((c) => (
-            <li key={c.id} className="border-t border-border">
-              <Link href={`/clientes/${c.id}`} className="block min-h-11 py-3">
-                <span className="block font-semibold">{c.name}</span>
-                <span className="block text-sm text-muted-foreground">{c.phone}</span>
+    <Page>
+      <PageHeader
+        title="Clientes"
+        description={description}
+        actions={
+          <a href="#nuevo-cliente" className={buttonVariants({ variant: 'outline' })}>
+            Nuevo cliente
+          </a>
+        }
+      />
+      <PageGrid
+        aside={
+          <Section id="nuevo-cliente" title="Nuevo cliente">
+            <CustomerForm />
+          </Section>
+        }
+      >
+        <form
+          action="/clientes"
+          method="get"
+          role="search"
+          aria-label="Buscar clientes"
+          className="mb-4 grid gap-1.5"
+        >
+          <label htmlFor="q" className="text-sm font-medium">
+            Buscar por nombre o teléfono
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={term}
+              className={cn(controlClass, 'flex-1')}
+            />
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+            {term ? (
+              <Link href="/clientes" className={buttonVariants({ variant: 'ghost' })}>
+                Limpiar
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <CustomerForm />
-    </AppShell>
+            ) : null}
+          </div>
+        </form>
+        <DataList
+          label="Clientes"
+          columns={CUSTOMER_COLUMNS}
+          items={customerItems(customers)}
+          empty={
+            term ? (
+              <div className="grid gap-2 py-4">
+                <p className="text-muted-foreground">Sin clientes que coincidan.</p>
+                <Link
+                  href="/clientes"
+                  className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}
+                >
+                  Limpiar búsqueda
+                </Link>
+              </div>
+            ) : (
+              <EmptyState
+                title="Aún no hay clientes"
+                action={
+                  <a href="#nuevo-cliente" className={cn(buttonVariants(), 'w-fit')}>
+                    Nuevo cliente
+                  </a>
+                }
+              />
+            )
+          }
+        />
+      </PageGrid>
+    </Page>
   )
 }

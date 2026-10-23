@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { fieldClass, primaryButton } from '../../eventos/[id]/form-styles'
-import { FormError, useSubmit } from '../../eventos/[id]/scheduling-actions'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormError } from '@/components/ui/form-alert'
+import { useSubmit } from '../../use-submit'
 import {
   cancelAppointmentAction,
   changeAppointmentSellerAction,
@@ -12,9 +14,6 @@ import {
 } from '../actions'
 
 type Option = { id: string; name: string }
-const secondary = 'inline-flex min-h-11 w-fit items-center border border-border px-3.5'
-const danger =
-  'inline-flex min-h-11 w-fit items-center border border-destructive px-3.5 text-destructive'
 
 export function AppointmentActions(props: {
   appointmentId: string
@@ -33,6 +32,7 @@ export function AppointmentActions(props: {
 }) {
   const [open, setOpen] = useState<null | 'reschedule' | 'edit' | 'seller' | 'cancel'>(null)
   const [overlap, setOverlap] = useState(false)
+  const [closing, setClosing] = useState<null | 'DONE' | 'NO_SHOW'>(null)
   const canManage = props.sellers !== null
   const reschedule = useSubmit(
     async (fd) => {
@@ -65,6 +65,9 @@ export function AppointmentActions(props: {
     idempotent: true,
   })
 
+  // Un solo `pending` compartido deshabilita los dos botones de cierre mientras uno está en vuelo (M-5).
+  const closePending = done.pending || noShow.pending
+
   // Un solo estado `overlap` sirve a dos formularios: se reinicia al abrir cada uno, y los errores
   // de cada formulario (también el de encimado) no sobreviven a cerrarlo ni a reabrirlo.
   function clearErrors() {
@@ -92,49 +95,81 @@ export function AppointmentActions(props: {
 
   const overrideField =
     overlap && canManage ? (
-      <label className="grid gap-1">
-        <span>Motivo para encimar</span>
+      <Field label="Motivo para encimar" htmlFor="cita-1">
         <input
           name="overlapOverrideReason"
           required
           minLength={3}
           maxLength={500}
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
+      </Field>
     ) : null
 
   return (
     <div className="mt-4 grid gap-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={secondary} onClick={() => openForm('reschedule')}>
+        <Button variant="outline" type="button" onClick={() => openForm('reschedule')}>
           Reprogramar
-        </button>
-        <button type="button" className={secondary} onClick={() => openForm('edit')}>
+        </Button>
+        <Button variant="outline" type="button" onClick={() => openForm('edit')}>
           Editar datos
-        </button>
+        </Button>
         {canManage ? (
-          <button type="button" className={secondary} onClick={() => openForm('seller')}>
+          <Button variant="outline" type="button" onClick={() => openForm('seller')}>
             Cambiar vendedor
-          </button>
+          </Button>
         ) : null}
-        <button type="button" className={danger} onClick={() => openForm('cancel')}>
+        <Button variant="destructive" type="button" onClick={() => openForm('cancel')}>
           Cancelar cita
-        </button>
+        </Button>
       </div>
 
       {props.started ? (
-        <div className="flex flex-wrap gap-2">
-          <form onSubmit={done.onSubmit}>
-            <button type="submit" className={primaryButton} disabled={done.pending}>
-              {done.pending ? 'Guardando…' : 'Marcar realizada'}
-            </button>
-          </form>
-          <form onSubmit={noShow.onSubmit}>
-            <button type="submit" className={secondary} disabled={noShow.pending}>
-              {noShow.pending ? 'Guardando…' : 'No asistió'}
-            </button>
-          </form>
+        <div className="grid gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={closePending} onClick={() => setClosing('DONE')}>
+              Marcar realizada
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={closePending}
+              onClick={() => setClosing('NO_SHOW')}
+            >
+              No asistió
+            </Button>
+          </div>
+          {closing ? (
+            <form
+              role="alertdialog"
+              aria-label="Confirmar cierre de la cita"
+              onSubmit={closing === 'DONE' ? done.onSubmit : noShow.onSubmit}
+              className="grid gap-2 rounded-md border border-border p-3"
+            >
+              <p className="font-semibold [overflow-wrap:anywhere]">
+                ¿Marcar {props.summary} como {closing === 'DONE' ? 'realizada' : 'no asistió'}?
+              </p>
+              <p className="text-sm text-muted-foreground">No se puede deshacer.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" loading={closePending}>
+                  {closePending
+                    ? 'Guardando…'
+                    : closing === 'DONE'
+                      ? 'Sí, marcar realizada'
+                      : 'Sí, no asistió'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={closePending}
+                  onClick={() => setClosing(null)}
+                >
+                  No, volver
+                </Button>
+              </div>
+            </form>
+          ) : null}
           <FormError message={done.error ?? noShow.error} />
         </div>
       ) : null}
@@ -142,36 +177,33 @@ export function AppointmentActions(props: {
       {open === 'reschedule' ? (
         <form
           onSubmit={reschedule.onSubmit}
-          className="grid max-w-md gap-2 border border-border p-3"
+          className="grid max-w-md gap-2 rounded-md border border-border p-3"
         >
           <p className="font-semibold">Reprogramar</p>
           <p className="text-sm">
             Los avisos pendientes se cancelan y se programan para la nueva hora.
           </p>
-          <label className="grid gap-1">
-            <span>Nueva fecha</span>
+          <Field label="Nueva fecha" htmlFor="cita-2">
             <input
               type="date"
               name="date"
               required
               defaultValue={props.date}
               onChange={clearOverlap('reschedule')}
-              className={fieldClass}
+              className={controlClass}
             />
-          </label>
-          <label className="grid gap-1">
-            <span>Nueva hora</span>
+          </Field>
+          <Field label="Nueva hora" htmlFor="cita-3">
             <input
               type="time"
               name="time"
               required
               defaultValue={props.time}
               onChange={clearOverlap('reschedule')}
-              className={fieldClass}
+              className={controlClass}
             />
-          </label>
-          <label className="grid gap-1">
-            <span>Duración (minutos)</span>
+          </Field>
+          <Field label="Duración (minutos)" htmlFor="cita-4">
             <input
               type="number"
               name="durationMin"
@@ -180,9 +212,9 @@ export function AppointmentActions(props: {
               step={5}
               defaultValue={props.durationMin}
               onChange={clearOverlap('reschedule')}
-              className={fieldClass}
+              className={controlClass}
             />
-          </label>
+          </Field>
           {overrideField}
           {overlap && !canManage ? (
             <p className="text-sm">
@@ -191,29 +223,30 @@ export function AppointmentActions(props: {
           ) : null}
           <FormError message={reschedule.error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={reschedule.pending}>
+            <Button loading={reschedule.pending} type="submit">
               {reschedule.pending ? 'Guardando…' : 'Guardar nueva hora'}
-            </button>
-            <button type="button" className="min-h-11 px-3" onClick={close}>
+            </Button>
+            <Button variant="ghost" type="button" onClick={close}>
               No cambiar
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
 
       {open === 'edit' ? (
-        <form onSubmit={edit.onSubmit} className="grid max-w-md gap-2 border border-border p-3">
+        <form
+          onSubmit={edit.onSubmit}
+          className="grid max-w-md gap-2 rounded-md border border-border p-3"
+        >
           <p className="font-semibold">Editar datos</p>
-          <label className="grid gap-1">
-            <span>Tipo</span>
-            <select name="kind" defaultValue={props.kind} className={fieldClass}>
+          <Field label="Tipo" htmlFor="cita-5">
+            <select name="kind" defaultValue={props.kind} className={controlClass}>
               <option value="VISIT">Visita</option>
               <option value="CALL">Llamada</option>
             </select>
-          </label>
-          <label className="grid gap-1">
-            <span>Salón</span>
-            <select name="venueId" defaultValue={props.venueId ?? ''} className={fieldClass}>
+          </Field>
+          <Field label="Salón" htmlFor="cita-6">
+            <select name="venueId" defaultValue={props.venueId ?? ''} className={controlClass}>
               <option value="">Sin salón</option>
               {props.venues.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -221,48 +254,48 @@ export function AppointmentActions(props: {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="grid gap-1">
-            <span>Fecha de interés</span>
+          </Field>
+          <Field label="Fecha de interés" htmlFor="cita-7">
             <input
               type="date"
               name="interestDate"
               defaultValue={props.interestDate ?? ''}
-              className={fieldClass}
+              className={controlClass}
             />
-          </label>
-          <label className="grid gap-1">
-            <span>Notas</span>
+          </Field>
+          <Field label="Notas" htmlFor="cita-8">
             <textarea
               name="notes"
               maxLength={2000}
               rows={3}
               defaultValue={props.notes ?? ''}
-              className={`${fieldClass} py-2`}
+              className={`${controlClass} py-2`}
             />
-          </label>
+          </Field>
           <FormError message={edit.error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={edit.pending}>
+            <Button loading={edit.pending} type="submit">
               {edit.pending ? 'Guardando…' : 'Guardar datos'}
-            </button>
-            <button type="button" className="min-h-11 px-3" onClick={close}>
+            </Button>
+            <Button variant="ghost" type="button" onClick={close}>
               No cambiar
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
 
       {open === 'seller' && props.sellers ? (
-        <form onSubmit={seller.onSubmit} className="grid max-w-md gap-2 border border-border p-3">
+        <form
+          onSubmit={seller.onSubmit}
+          className="grid max-w-md gap-2 rounded-md border border-border p-3"
+        >
           <p className="font-semibold">Cambiar vendedor</p>
-          <label className="grid gap-1">
-            <span>Vendedor</span>
+          <Field label="Vendedor" htmlFor="cita-9">
             <select
               name="sellerId"
               defaultValue={props.sellerId}
               onChange={clearOverlap('seller')}
-              className={fieldClass}
+              className={controlClass}
             >
               {props.sellers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -270,20 +303,19 @@ export function AppointmentActions(props: {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="grid gap-1">
-            <span>Motivo del cambio</span>
-            <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-          </label>
+          </Field>
+          <Field label="Motivo del cambio" htmlFor="cita-10">
+            <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+          </Field>
           {overrideField}
           <FormError message={seller.error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={primaryButton} disabled={seller.pending}>
+            <Button loading={seller.pending} type="submit">
               {seller.pending ? 'Guardando…' : 'Cambiar vendedor'}
-            </button>
-            <button type="button" className="min-h-11 px-3" onClick={close}>
+            </Button>
+            <Button variant="ghost" type="button" onClick={close}>
               No cambiar
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
@@ -291,24 +323,23 @@ export function AppointmentActions(props: {
       {open === 'cancel' ? (
         <form
           onSubmit={cancel.onSubmit}
-          className="grid max-w-md gap-2 border border-destructive p-3"
+          className="grid max-w-md gap-2 rounded-md border border-destructive p-3"
         >
           <p className="font-semibold">Cancelar la cita</p>
-          <p className="text-sm" style={{ overflowWrap: 'anywhere' }}>
+          <p className="text-sm [overflow-wrap:anywhere]">
             Se cancela {props.summary}. Los avisos pendientes no se enviarán.
           </p>
-          <label className="grid gap-1">
-            <span>Motivo de la cancelación</span>
-            <input name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-          </label>
+          <Field label="Motivo de la cancelación" htmlFor="cita-11">
+            <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+          </Field>
           <FormError message={cancel.error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={danger} disabled={cancel.pending}>
+            <Button variant="destructive" loading={cancel.pending} type="submit">
               {cancel.pending ? 'Cancelando…' : 'Sí, cancelar la cita'}
-            </button>
-            <button type="button" className="min-h-11 px-3" onClick={close}>
+            </Button>
+            <Button variant="ghost" type="button" onClick={close}>
               No cancelar
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

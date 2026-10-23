@@ -1,9 +1,11 @@
 import { Suspense } from 'react'
+import { PageHeader } from '@/components/ui/page-header'
+import { PageSkeleton } from '@/components/ui/skeleton'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { authAccessQueries } from '@/modules/auth-access/queries'
 import { venuesQueries } from '@/modules/venues/queries'
-import { UserForm } from './user-form'
+import { NewUser } from './user-form'
 import { UserPhoneForm } from './user-phone-form'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -12,11 +14,13 @@ const ROLE_LABEL: Record<string, string> = {
   SELLER: 'Vendedor',
 }
 
+export const metadata = { title: 'Equipo' }
+
 export default async function TeamPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'user.manage')
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <TeamSettings ctx={ctx} />
     </Suspense>
   )
@@ -28,12 +32,16 @@ async function TeamSettings({ ctx }: { ctx: Ctx }) {
     venuesQueries.listForCtx(ctx),
   ])
   return (
-    <section className="grid max-w-xl gap-6">
-      <h1 className="text-xl font-semibold">Equipo</h1>
-      <ul className="grid gap-2">
+    <>
+      <PageHeader
+        title="Equipo"
+        description="Usuarios, roles y teléfonos de aviso"
+        actions={<NewUser venues={venues.map((v) => ({ id: v.id, name: v.name }))} />}
+      />
+      <ul className="grid gap-3 md:grid-cols-2">
         {users.map((u) => (
-          <li key={u.id} className="rounded border p-3">
-            <div>
+          <li key={u.id} className="rounded-lg bg-card p-4 ring-1 ring-foreground/10">
+            <div className="font-semibold [overflow-wrap:anywhere]">
               {u.name} · {ROLE_LABEL[u.role] ?? u.role}
             </div>
             <div className="text-sm text-muted-foreground">
@@ -45,7 +53,6 @@ async function TeamSettings({ ctx }: { ctx: Ctx }) {
           </li>
         ))}
       </ul>
-      <UserForm venues={venues.map((v) => ({ id: v.id, name: v.name }))} />
-    </section>
+    </>
   )
 }

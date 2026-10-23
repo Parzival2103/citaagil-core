@@ -61,6 +61,20 @@ export async function createDraftAndOpen(
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
 
+/**
+ * Chip de estado del detalle del evento. Con el shell en el layout, la leyenda
+ * del calendario puede quedar oculta en el DOM tras soft-nav; no usar getByText suelto.
+ */
+export function eventStatus(
+  page: Page,
+  label: 'Apartado' | 'Confirmado' | 'Cotizado' | 'Borrador',
+) {
+  return page
+    .getByRole('main')
+    .locator('span')
+    .filter({ hasText: new RegExp(`^${label}$`) })
+}
+
 /** Agrega una línea de importe libre desde la pestaña Precio (solo P/A). */
 export async function addFreeLine(page: Page, description: string, amount: string): Promise<void> {
   await page.getByRole('tab', { name: 'Precio' }).click()
@@ -77,4 +91,31 @@ export function renderPendingDocuments(): void {
     stdio: 'inherit',
     env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL ?? '', OPERATOR: 'e2e' },
   })
+}
+
+/** Fecha local de la empresa (America/Tijuana, la zona por defecto) a `days` de hoy. */
+export function localDate(days: number): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Tijuana',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(Date.now() + days * 86_400_000))
+}
+
+/** Teléfonos 66455506xx: no los usa ningún otro e2e. Los borradores no ocupan fecha. */
+export async function appointmentFromCustomer(
+  page: Page,
+  p: { name: string; phone: string; date: string; time: string },
+): Promise<string> {
+  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: '2027-03-15' })
+  await page.goto(`/clientes?q=${p.phone}`)
+  await page.getByRole('link', { name: new RegExp(p.name) }).click()
+  await page.getByRole('link', { name: 'Nueva cita' }).click()
+  await expect(page.getByText(`Cliente: ${p.name}`)).toBeVisible()
+  await page.getByLabel('Fecha', { exact: true }).fill(p.date)
+  await page.getByLabel('Hora', { exact: true }).fill(p.time)
+  await page.getByRole('button', { name: 'Agendar cita' }).click()
+  await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
+  return page.url()
 }

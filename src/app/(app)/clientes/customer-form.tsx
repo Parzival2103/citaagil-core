@@ -3,13 +3,12 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
+import { Button } from '@/components/ui/button'
+import { Field, controlClass } from '@/components/ui/field'
+import { FormAlert } from '@/components/ui/form-alert'
 import { DuplicateMatches } from '../duplicate-matches'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createCustomerAction } from './actions'
-
-const fieldClass = 'min-h-11 w-full border border-border bg-card px-2.5 text-base'
-const primaryButton =
-  'inline-flex min-h-11 items-center bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-100'
 
 export function CustomerForm() {
   const [state, action, pending] = useActionState(createCustomerAction, null)
@@ -52,28 +51,25 @@ export function CustomerForm() {
   )
 
   return (
-    <form action={action} className="grid max-w-md gap-3 border border-border bg-card p-4">
-      <h2 className="text-sm font-semibold">Nuevo cliente</h2>
+    <form action={action} className="grid gap-3">
       <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
-      <label className="grid gap-1">
-        <span>Nombre</span>
+      <Field label="Nombre" htmlFor="cliente-1">
         <input
           name="name"
           required
           autoComplete="name"
-          className={fieldClass}
+          className={controlClass}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Teléfono</span>
+      </Field>
+      <Field label="Teléfono" htmlFor="cliente-2">
         <input
           name="phone"
           required
           inputMode="tel"
           autoComplete="tel"
-          className={fieldClass}
+          className={controlClass}
           value={phone}
           onChange={(event) => {
             const next = event.target.value
@@ -81,40 +77,36 @@ export function CustomerForm() {
             if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
           }}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Origen</span>
+      </Field>
+      <Field label="Origen" htmlFor="cliente-3">
         <input
           name="origin"
-          className={fieldClass}
+          className={controlClass}
           value={origin}
           onChange={(event) => setOrigin(event.target.value)}
         />
-      </label>
+      </Field>
       {duplicate && duplicate.length > 0 ? (
         <DuplicateMatches matches={duplicate} live={false} renderAction={renderViewCustomer}>
-          <button
+          <Button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center border border-border bg-card px-3"
+            variant="outline"
+            className="mt-2"
             onClick={() => {
               if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
             }}
           >
             Crear uno nuevo de todos modos
-          </button>
+          </Button>
         </DuplicateMatches>
       ) : live.matches.length > 0 ? (
         <DuplicateMatches matches={live.matches} live renderAction={renderViewCustomer} />
       ) : null}
-      {created ? <p role="status">Cliente creado.</p> : null}
-      {state && !state.ok ? (
-        <p role="alert" className="text-destructive">
-          {state.error.message}
-        </p>
-      ) : null}
-      <button type="submit" className={`${primaryButton} w-fit`} disabled={pending}>
+      {created ? <FormAlert tone="success" message="Cliente creado." /> : null}
+      <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
+      <Button type="submit" loading={pending} className="w-fit">
         {pending ? 'Guardando…' : 'Crear cliente'}
-      </button>
+      </Button>
     </form>
   )
 }

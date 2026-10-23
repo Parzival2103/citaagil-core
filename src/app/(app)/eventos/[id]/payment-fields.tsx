@@ -1,5 +1,5 @@
 import { paymentFieldName } from '../../payment-form'
-import { fieldClass } from './form-styles'
+import { Field, controlClass } from '@/components/ui/field'
 
 type Field = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
 
@@ -23,8 +23,7 @@ export function PaymentFields({
   const name = (field: Field) => paymentFieldName(prefix, field)
   return (
     <>
-      <label className="grid gap-1">
-        <span>Importe</span>
+      <Field label="Importe" htmlFor="payme-1">
         <input
           name={name('amount')}
           type="text"
@@ -34,34 +33,36 @@ export function PaymentFields({
           placeholder="0.00"
           value={amount}
           onChange={(e) => onAmountChange(e.target.value)}
-          className={fieldClass}
+          className={controlClass}
         />
-      </label>
-      <label className="grid gap-1">
-        <span>Método</span>
-        <select name={name('method')} defaultValue="CASH" className={fieldClass}>
+      </Field>
+      <Field label="Método" htmlFor="payme-2">
+        <select name={name('method')} defaultValue="CASH" className={controlClass}>
           <option value="CASH">Efectivo</option>
           <option value="TRANSFER">Transferencia</option>
           <option value="OTHER">Otro</option>
         </select>
-      </label>
+      </Field>
       {canBackdate ? (
         <label className="grid gap-1">
           <span>Fecha efectiva</span>
-          <input name={name('paidOn')} type="date" max={today} className={fieldClass} />
+          <input name={name('paidOn')} type="date" max={today} className={controlClass} />
           <span className="text-sm text-muted-foreground">Déjala vacía si el abono es de hoy.</span>
         </label>
       ) : (
         <p className="text-sm text-muted-foreground">Fecha efectiva: hoy.</p>
       )}
-      <label className="grid gap-1">
-        <span>Referencia (opcional)</span>
-        <input name={name('reference')} maxLength={120} autoComplete="off" className={fieldClass} />
-      </label>
-      <label className="grid gap-1">
-        <span>Nota (opcional)</span>
-        <input name={name('note')} maxLength={500} autoComplete="off" className={fieldClass} />
-      </label>
+      <Field label="Referencia (opcional)" htmlFor="payme-3">
+        <input
+          name={name('reference')}
+          maxLength={120}
+          autoComplete="off"
+          className={controlClass}
+        />
+      </Field>
+      <Field label="Nota (opcional)" htmlFor="payme-4">
+        <input name={name('note')} maxLength={500} autoComplete="off" className={controlClass} />
+      </Field>
     </>
   )
 }

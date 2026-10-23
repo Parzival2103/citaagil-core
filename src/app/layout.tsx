@@ -16,7 +16,7 @@ import './globals.css'
 export const instant = false
 
 export const metadata: Metadata = {
-  title: 'Cita Ágil',
+  title: { default: 'Cita Ágil', template: '%s · Cita Ágil' },
   description: 'Reservas, clientes y pagos de tu salón en un solo lugar',
 }
 
@@ -49,7 +49,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="es"
       className={painted.menuScheme === 'DARK' ? 'dark' : undefined}
-      style={htmlStyle(painted.css)}
+      style={{
+        ...htmlStyle(painted.css),
+        colorScheme: painted.menuScheme === 'DARK' ? 'dark' : 'light',
+      }}
     >
       <body className="min-h-dvh bg-background text-foreground antialiased">{children}</body>
     </html>
