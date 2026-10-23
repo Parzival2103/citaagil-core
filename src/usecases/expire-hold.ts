@@ -41,15 +41,17 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
       })
       return (previous?.responseJson as ExpireHoldResult | null) ?? { expired: false }
     }
-    // D-14 (decisión 2 de V3): con dinero neto recibido no expira. Sin registro idempotente, para
-    // que expire en cuanto el cobrado vuelva a 0 (anulación o devolución).
+    // D-14 (decisión 2 de V3) y V6a (decisión 5): con dinero neto recibido o en revisión no expira.
+    // Sin registro idempotente, para que expire en cuanto el cobrado vuelva a 0 (anulación o
+    // devolución) y no quede nada en revisión (rechazo).
     const collectedNow = await paymentsService.collectedFor(tx, eventId)
+    const inReviewNow = await paymentsService.inReviewFor(tx, eventId)
     if (
       !isExpirable({
         status: current.status,
         holdExpiresAt: current.holdExpiresAt,
         collected: collectedNow,
-        inReview: 0n,
+        inReview: inReviewNow,
         now,
       })
     ) {

@@ -70,6 +70,15 @@ export const paymentsService = {
     return (paid._sum.amount ?? 0n) - (returned._sum.amount ?? 0n)
   },
 
+  /** V6a (decisión 5): dinero en abonos `PENDING_REVIEW` del evento. Bajo el candado del evento. */
+  async inReviewFor(tx: Tx, eventId: string): Promise<Cents> {
+    const r = await tx.payment.aggregate({
+      where: { eventId, status: 'PENDING_REVIEW' },
+      _sum: { amount: true },
+    })
+    return r._sum.amount ?? 0n
+  },
+
   async refundedFor(tx: Tx, paymentId: string): Promise<Cents> {
     const r = await tx.refund.aggregate({
       where: { paymentId, status: 'POSTED' },

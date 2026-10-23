@@ -11,6 +11,7 @@ import {
   indicators,
   minDeposit,
   refundAvailable,
+  reviewAmount,
   type Balance,
   type Indicators,
 } from './domain/balance'
@@ -97,6 +98,7 @@ export const paymentsQueries = {
       prisma.settings.findUniqueOrThrow({ where: { id: 1 } }),
     ])
     const contractedNow = contracted(event.lines)
+    const inReviewNow = reviewAmount(rows)
     const balance = balanceOf({
       status: event.status,
       cancellationChargeAmount: event.cancellationChargeAmount,
@@ -121,7 +123,7 @@ export const paymentsQueries = {
           settlementDaysBefore: settings.settlementDaysBefore,
           today: instantToLocal(now, event.timeZone).date,
           now,
-          inReview: 0n,
+          inReview: inReviewNow,
         }),
       },
       payments: rows.map((r) => ({
@@ -195,5 +197,16 @@ export const paymentsQueries = {
     const out = new Map(paid.map((r) => [r.eventId, r._sum.amount ?? 0n]))
     for (const r of returned) out.set(r.eventId, (out.get(r.eventId) ?? 0n) - (r._sum.amount ?? 0n))
     return out
+  },
+
+  /** Interna (worker `holds.expire` y expiración en línea): dinero en revisión por evento (V6a). */
+  async inReviewByEvents(eventIds: string[]): Promise<Map<string, Cents>> {
+    if (eventIds.length === 0) return new Map()
+    const rows = await prisma.payment.groupBy({
+      by: ['eventId'],
+      where: { eventId: { in: eventIds }, status: 'PENDING_REVIEW' },
+      _sum: { amount: true },
+    })
+    return new Map(rows.map((r) => [r.eventId, r._sum.amount ?? 0n]))
   },
 }
