@@ -22,3 +22,4 @@ Sirve a salones, jardines y espacios de eventos: una sola empresa por instalaci�
 
 - [Módulos](modulos.md) — qué puedes hacer en cada área y en qué punto va
 - [Lo que no hace](lo-que-no-hace.md) — exclusiones, lo diferido y los límites de hoy
+- [Casos de uso: caja, gastos y comisiones](casos-de-uso.md) — situaciones reales del salón y cómo las resolverá Cita Ágil (en el plan)

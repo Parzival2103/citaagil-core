@@ -16,7 +16,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 
 | Pieza | Estado |
 |---|---|
-| Spec | r6 (parche de la entrega de documentación, 2026-10-22; antes r5 con las precisiones de V5) |
+| Spec | r7 (2026-10-24: decisiones de V6a ya en `main` y alcance de V6b; propuesta `2026-10-24-v6-propuesta-parche-spec-r7.md`). Antes r6 (2026-10-22) |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |

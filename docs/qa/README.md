@@ -30,6 +30,8 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)         | 2 (`QA-REC`)  |
 | [Citas](casos/citas.md)                                             | Disponible (V5)         | 18 (`QA-CIT`) |
 | [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5)         | 21 (`QA-MSG`) |
+| [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Planeado (V6b): no ejecutar | 12 (`QA-CAJ`) |
+| [Comisiones](casos/comisiones.md)                                   | Planeado (V6b): no ejecutar | 9 (`QA-COM`)  |
 
 ## Cómo usar los casos
 
