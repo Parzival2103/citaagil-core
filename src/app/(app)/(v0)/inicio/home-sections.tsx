@@ -1,9 +1,10 @@
 import Link from 'next/link'
+import { ChevronRight, Clock } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
-import { formatLongDate } from '@/lib/calendar-format'
 import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL } from '@/modules/appointments/domain/labels'
 import type { AppointmentListRow } from '@/modules/appointments/queries'
@@ -14,7 +15,8 @@ import type { HomeKpi } from './home-kpis'
 
 type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 
-const ACTION_LINK = 'inline-flex min-h-11 items-center font-semibold text-primary-on-page'
+const ACTION_LINK = 'inline-flex min-h-11 items-center gap-0.5 font-semibold text-primary-on-page'
+const SECTION_PANEL = 'rounded-3xl bg-muted/50 p-3 sm:p-4'
 
 export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
   // Una sola cifra no merece una celda de 1/5: se pinta como banda a lo ancho. Cuando V6/V7
@@ -60,9 +62,11 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
     <Section
       id="proximas-citas"
       title="Próximas citas"
+      className={SECTION_PANEL}
       action={
         <Link href="/citas" className={ACTION_LINK}>
           Ver todas
+          <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       }
     >
@@ -76,23 +80,19 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
           }
         />
       ) : (
-        <ul>
+        <ul className="grid gap-2">
           {rows.map((a) => {
             const at = instantToLocal(a.startsAt, a.timeZone)
             return (
-              <li key={a.id} className="border-t border-border">
-                <Link href={`/citas/${a.id}`} className="block min-h-11 py-3">
-                  <span className="block font-semibold [overflow-wrap:anywhere]">
-                    {a.customer.name}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {formatLongDate(at.date)} · {at.time} · {KIND_LABEL[a.kind]}
-                  </span>
-                  <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {[a.seller.name, a.venue?.name].filter(Boolean).join(' · ')}
-                  </span>
-                </Link>
-              </li>
+              <ScheduleRow
+                key={a.id}
+                href={`/citas/${a.id}`}
+                date={at.date}
+                title={a.customer.name}
+                meta={`${at.time} · ${KIND_LABEL[a.kind]}`}
+                metaIcon={<Clock />}
+                detail={[a.seller.name, a.venue?.name].filter(Boolean).join(' · ')}
+              />
             )
           })}
         </ul>
@@ -106,9 +106,11 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
     <Section
       id="proximos-eventos"
       title="Próximos eventos"
+      className={SECTION_PANEL}
       action={
         <Link href="/calendario?vista=agenda" className={ACTION_LINK}>
           Ver todos
+          <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       }
     >
@@ -122,24 +124,18 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
           }
         />
       ) : (
-        <ul>
+        <ul className="grid gap-2">
           {rows.map((e) => {
             const kind = calendarKindOf(e.status)
             return (
-              <li key={e.id} className="border-t border-border">
-                <Link href={`/eventos/${e.id}`} className="block min-h-11 py-3">
-                  <span className="block font-semibold [overflow-wrap:anywhere]">
-                    {e.customer.name}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {formatLongDate(e.eventDate)}
-                    {kind ? ` · ${CALENDAR_PAINT[kind].label}` : ''}
-                  </span>
-                  <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {e.venue.name}
-                  </span>
-                </Link>
-              </li>
+              <ScheduleRow
+                key={e.id}
+                href={`/eventos/${e.id}`}
+                date={e.eventDate}
+                title={e.customer.name}
+                {...(kind ? { meta: CALENDAR_PAINT[kind].label } : {})}
+                detail={e.venue.name}
+              />
             )
           })}
         </ul>

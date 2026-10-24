@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react'
+import { cn } from 'cn'
 
 export function Section({
   id,
   title,
   action,
   children,
+  className,
 }: {
   id: string
   title: string
   action?: ReactNode
   children: ReactNode
+  className?: string
 }) {
   return (
-    <section aria-labelledby={id} className="grid gap-3">
+    <section aria-labelledby={id} className={cn('grid gap-3', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-lg font-semibold">
           {title}

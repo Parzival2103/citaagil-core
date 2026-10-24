@@ -2,9 +2,9 @@
 
 > **Documento de trabajo.** No sustituye al plan de V6a: anota y analiza los problemas que aparecen al probar la entrega, uno por uno, antes de tocar código. Cada arreglo irá en su propio commit y actualizará su sección aquí.
 >
-> **Estado:** **implementado** en la rama `v6a-ajustes` (H-01 y H-02). Verificación automática en verde y revisión renderizada P hecha; revisión A/V y iPhone físico pendientes.
-> **Ámbito:** worktree `.worktrees/v6a-ajustes`, rama `v6a-ajustes`, creada desde `main` (`e00d5f7`) para un **único PR** con H-01 y H-02. El worktree `.worktrees/v6a-comprobantes` (código de V6a ya fusionado en `main`; su único commit sin fusionar es este documento) no se toca.
-> **Última actualización:** 2026-10-23.
+> **Estado:** H-01 y H-02 **implementados** en `main` (merge de `v6a-ajustes`). H-03 (profundidad del mes) y H-04 (filas de citas y eventos) están en el checkout local de `main`, para entrar juntos antes del merge.
+> **Ámbito:** H-01 y H-02 se hicieron en la rama `v6a-ajustes`. H-03 y H-04 se documentan aquí para seguir el mismo archivo de hallazgos visuales; no reabren H-01 ni H-02.
+> **Última actualización:** 2026-10-24.
 
 ## Cómo se documenta cada hallazgo
 
@@ -20,6 +20,8 @@
 |---|---|---|---|
 | H-01 | Los formularios con campo de fecha se desplazan en horizontal solo en iPhone | iOS/WebKit fuerza `box-sizing: content-box` en `input[type=date]` y `[type=time]`; el `width: 100%` no descuenta padding ni borde | **Implementado** con la opción 1 (`appearance: none` solo en iOS + icono propio). **No verificado en iPhone físico**. Opción 2 sin usar |
 | H-02 | Inicio repite fecha y alcance en una frase y el KPI carga una explicación que le quita jerarquía | La cabecera usa `formatLongDate` + alcance en una sola línea; el alcance ya está en el selector del shell. El KPI pinta un `hint` largo junto a la cifra | **Implementado.** Unitarias y e2e en verde; revisión renderizada P/A/V pendiente |
+| H-03 | El mes del calendario se lee plano: título, leyenda, días y acciones comparten la misma superficie | El contenido va directo sobre el fondo de página. La retícula es una tabla de líneas, no celdas. La leyenda y el nombre del mes no tienen superficie propia | **Implementado** y revisado en Chromium a 390 y 1280 (claro). Oscuro e iPhone pendientes. El shell no se toca |
+| H-04 | En Inicio y en la agenda, la fecha, el nombre y el salón se leen al mismo tamaño | La fila es un bloque de texto: la fecha larga va en la misma línea que la hora o el estado, y el nombre no tiene un ancla visual | **Implementado** en Inicio y en la agenda. La fecha pasa a un bloque (mes, día, día de la semana); el nombre queda como texto principal |
 
 ---
 
@@ -482,3 +484,121 @@ Rama `v6a-ajustes`, worktree `.worktrees/v6a-ajustes`.
 | `pnpm test:db` | No ejecutado: no hay cambios de esquema, migraciones ni servicios |
 
 **Implementado, no verificado en esta sesión:** H-01 en iPhone físico (Safari y Chrome, claro y oscuro, cada formulario) y la revisión renderizada A/V de H-02, además del caso largo `miércoles 30 de septiembre de 2026` en pantalla. La revisión P a 390/1280 en claro, oscuro y primario amarillo está hecha (`.superpowers/v6a-ajustes/render/`). Sin las comprobaciones pendientes no se declara el PR cerrado.
+
+---
+
+## H-03 — Profundidad del calendario
+
+### Síntoma
+
+En el mes, el título, las acciones, la leyenda y los días se leen como una sola capa. No hay una superficie principal que agrupe el calendario, ni celdas que se distingan del fondo. La referencia (imagen generada del 2026-10-24) separa tres niveles: fondo de la aplicación, tarjeta del mes, y piezas internas (carril Mes/Agenda, píldora del mes, leyenda, día).
+
+### Causa raíz
+
+`/calendario` pintaba el contenido directo sobre `Page`, sin superficie. `MonthGrid` era una retícula de bordes (`border-t` / `border-l`), la leyenda era texto suelto y el nombre del mes era un `h2` sin fondo. El primario de relleno (Mes, Nueva reserva) sí destaca, pero no hay escala de elevación.
+
+No es un fallo de datos ni de ocupación. Es jerarquía visual.
+
+### Evidencia
+
+Captura del producto en el teléfono (2026-10-24) frente a la imagen de referencia. La captura real muestra el shell de siempre (iniciales de la empresa, salón, «Todos», «Salir» y la barra inferior). La referencia además inventa una cabecera de producto «Cita Ágil» y pinta la barra inferior con el azul de relleno; eso no forma parte de este hallazgo.
+
+### Alcance
+
+Solo la vista de calendario (mes y agenda), en el checkout local de `main`.
+
+- Nivel 0: el fondo de página que ya existe (`--background`).
+- Nivel 1: `Surface` (`src/components/ui/surface.tsx`), radio `rounded-3xl` (~22 px), `bg-card`, sombra suave y anillo. Envuelve la cabecera, el mes y la agenda.
+- Nivel 2: celdas del día y leyenda con `bg-background`; carril Mes/Agenda con `bg-muted` (`appearance="soft"`, solo en esta pantalla); nombre del mes en píldora.
+- Nivel 3: segmento activo y «Nueva reserva» con `bg-primary` y sombra corta. Iconos de Mes, Agenda y el más de la reserva.
+
+El día de hoy lleva un tinte `bg-primary/10`. El día abierto lleva anillo interior `ring-primary-on-page`, para no usar un contorno que sobresalga y vuelva a provocar arrastre horizontal.
+
+`SegmentedControl` gana `appearance` e `icon` opcionales. Citas y Mensajes siguen en `outline` y no cambian de aspecto.
+
+### Por qué no se detectó
+
+La revisión de V5.5 midió estructura, foco y 44 px, no la escala de superficies. El calendario nunca pasó por una superficie de nivel 1.
+
+### Propuesta
+
+Aprobada por el usuario el 2026-10-24 con la imagen de referencia: que el mes se vea con esa jerarquía de profundidades.
+
+No se copia de la imagen:
+
+- La cabecera centrada «Cita Ágil» ni el botón circular: el shell ya identifica a la empresa.
+- Un chevron en «Octubre 2026»: no hay selector de mes; el mes se mueve con anterior, siguiente y Hoy.
+- El color de la barra inferior. El indicador usa `primary-on-page` para seguir leyéndose cuando el primario de relleno no contrasta sobre el fondo. Cambiarlo es otro hallazgo, de todo el shell.
+
+Tampoco se migra el resto de pantallas. `Surface` queda como pieza reutilizable para cuando se estandarice el mismo lenguaje.
+
+### Verificación
+
+En esta sesión, con la app en local (`next dev`, empresa en esquema claro):
+
+| Vista | Ancho | Arrastre horizontal | Notas |
+|---|---:|---|---|
+| Mes | 390 | no (`scrollWidth` = `clientWidth`) | celda del día de hoy: 44.3 px de ancho |
+| Mes | 1280 | no | la retícula y el resumen del día comparten la superficie; en `lg` se ven los nombres |
+| Agenda | 390 | no | el segmento Agenda queda elevado sobre el carril |
+| Día libre (`?dia=2026-10-23`) | 390 | no | abre la captura; Cerrar, Guardar borrador y Bloquear siguen ahí |
+
+No verificado: esquema oscuro (haría falta cambiar el esquema de la empresa), iPhone físico, ni la revisión con primario alternativo.
+
+### Estado
+
+**Implementado** en el checkout local de `main` y **revisado en Chromium** a 390 y 1280 en claro. Sin cambio de spec, permisos, rutas ni esquema. El shell no se tocó.
+
+---
+
+## H-04 — Jerarquía de las filas de citas y eventos
+
+### Síntoma
+
+En Inicio, «Próximas citas» y «Próximos eventos» ponen el nombre, la fecha larga, la hora o el estado y el salón en líneas del mismo cuerpo. En la agenda del calendario el encabezado del día («Lunes 2 De Noviembre De 2026») compite con el nombre: `capitalize` vuelve mayúscula cada palabra, incluida «De». No se distingue de un vistazo qué texto es el que hay que leer.
+
+### Causa raíz
+
+La fila es un enlace de tres líneas de texto, sin diferencia de tamaño ni de superficie. La fecha completa (`formatLongDate`) ocupa la línea secundaria junto con la hora o el estado. En la agenda, el día es un `h3` con `capitalize` encima de filas planas.
+
+No cambia quién aparece ni a dónde lleva el enlace. Es jerarquía visual.
+
+### Evidencia
+
+Capturas del 2026-10-24: agenda en el teléfono, Inicio con citas y eventos, y la imagen de referencia (bloque de fecha, nombre grande, línea secundaria, salón, chevron).
+
+### Alcance
+
+`ScheduleRow` (`src/components/ui/schedule-row.tsx`), usado en:
+
+- Inicio: próximas citas y próximos eventos. Cada sección va en un panel (`bg-muted/50`) y cada fila es una tarjeta. «Ver todas» y «Ver todos» llevan chevron.
+- Agenda del calendario: las filas van hundidas dentro de la superficie del mes (H-03). Se quita el encabezado con `capitalize`.
+
+El bloque de fecha muestra mes (`OCT`), día grande y día de la semana (`VIE`). Es decorativo (`aria-hidden`). La fecha completa sigue en un texto solo para lectores. La cita conserva hora, tipo, vendedor y salón. El evento conserva estado y salón. El nombre del cliente es el texto principal.
+
+No se tocan Pendientes, la lista de Citas ni la ficha del cliente.
+
+### Por qué no se detectó
+
+H-02 ordenó la cabecera de Inicio y el KPI. Las listas de abajo se quedaron como texto corrido. La agenda no se revisó como lista escaneable.
+
+### Propuesta
+
+Aprobada por el usuario el 2026-10-24 con la imagen de referencia, para entrar en el mismo cambio que H-03 antes del merge.
+
+### Verificación
+
+Unitaria `tests/unit/schedule-row.test.ts`: 1/1. La fecha completa queda en texto de lector; el bloque muestra `OCT`, el día y `VIE`.
+
+En Chromium, empresa en claro, sin arrastre horizontal (`scrollWidth` = `clientWidth`):
+
+| Vista | Ancho |
+|---|---:|
+| `/inicio` | 390 y 1280 |
+| `/calendario?vista=agenda` | 390 |
+
+El nombre largo de la agenda parte en varias líneas dentro de la fila. No verificado en oscuro ni en iPhone.
+
+### Estado
+
+**Implementado** y revisado en Chromium en esta sesión. Entra junto con H-03, antes del merge. Sin cambio de spec, permisos, rutas ni esquema.

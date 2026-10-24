@@ -28,9 +28,12 @@ export function MonthGrid({
 }) {
   return (
     <div className="lg:max-w-[46rem]">
-      <ul className="mb-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[0.8125rem]">
+      <ul className="mb-3 flex list-none flex-wrap gap-2 p-0 text-[0.8125rem]">
         {legend.map((item) => (
-          <li key={item.label} className="flex items-center gap-1.5">
+          <li
+            key={item.label}
+            className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1"
+          >
             <span
               className={`size-1.5 shrink-0 rounded-full ${item.className}`}
               aria-hidden="true"
@@ -39,22 +42,18 @@ export function MonthGrid({
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-7">
+      <div className="mb-1 grid grid-cols-7 gap-1">
         {WEEKDAYS.map((name) => (
-          <span key={name} className="px-0.5 pb-1 text-xs text-muted-foreground">
+          <span key={name} className="text-center text-xs text-muted-foreground">
             {name}
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: leadingBlanks }, (_, index) => (
-          <span
-            key={`blank-${index}`}
-            className={cn('border-t border-border', index > 0 && 'border-l')}
-          />
+          <span key={`blank-${index}`} aria-hidden="true" />
         ))}
-        {days.map((day, index) => {
-          const column = (leadingBlanks + index) % 7
+        {days.map((day) => {
           return (
             <Link
               key={day.iso}
@@ -62,9 +61,12 @@ export function MonthGrid({
               aria-label={day.ariaLabel}
               aria-current={day.today ? 'date' : undefined}
               className={cn(
-                'flex min-h-12 min-w-0 flex-col items-center gap-1 border-t border-border px-0.5 py-1 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
-                column !== 0 && 'border-l',
-                day.selected && 'outline outline-2 -outline-offset-2 outline-primary-on-page',
+                'flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
+                day.selected
+                  ? 'bg-primary/15 ring-2 ring-primary-on-page ring-inset'
+                  : day.today
+                    ? 'bg-primary/10'
+                    : 'bg-background',
               )}
             >
               <span
@@ -88,8 +90,8 @@ export function MonthGrid({
                   className="hidden min-w-0 flex-col gap-0.5 text-left text-xs text-muted-foreground lg:flex"
                   aria-hidden="true"
                 >
-                  {day.labels.map((label) => (
-                    <span key={label} className="truncate">
+                  {day.labels.map((label, index) => (
+                    <span key={`${day.iso}-${index}`} className="truncate">
                       {label}
                     </span>
                   ))}

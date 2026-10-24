@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { CalendarDays, List, Plus } from 'lucide-react'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import {
@@ -17,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Surface } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
@@ -145,26 +147,33 @@ export default async function CalendarioPage({
       title="Calendario"
       description="Mes y agenda de tus salones"
       actions={
-        <>
+        <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
           <SegmentedControl
             label="Vista"
+            appearance="soft"
             items={[
               {
                 href: withQuery(PATH, { ...viewQuery, vista: undefined }),
                 label: 'Mes',
                 active: vista === 'mes',
+                icon: <CalendarDays aria-hidden="true" />,
               },
               {
                 href: withQuery(PATH, { ...viewQuery, vista: 'agenda' }),
                 label: 'Agenda',
                 active: vista === 'agenda',
+                icon: <List aria-hidden="true" />,
               },
             ]}
           />
-          <Link href={reserveHref} className={buttonVariants()}>
+          <Link
+            href={reserveHref}
+            className={cn(buttonVariants(), 'min-w-0 flex-1 justify-center shadow-sm md:flex-none')}
+          >
+            <Plus aria-hidden="true" />
             Nueva reserva
           </Link>
-        </>
+        </div>
       }
     />
   )
@@ -174,17 +183,17 @@ export default async function CalendarioPage({
       <Link
         href={monthLink(prevMonth)}
         aria-label={`Mes anterior, ${formatMonthTitle(prevMonth)}`}
-        className={monthNavClass}
+        className={cn(monthNavClass, 'rounded-full')}
       >
         ‹
       </Link>
-      <h2 className="min-w-0 flex-1 text-center text-lg font-semibold sm:flex-none sm:px-4">
+      <h2 className="inline-flex min-h-11 min-w-0 items-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
         {formatMonthTitle(monthStart)}
       </h2>
       <Link
         href={monthLink(nextMonth)}
         aria-label={`Mes siguiente, ${formatMonthTitle(nextMonth)}`}
-        className={monthNavClass}
+        className={cn(monthNavClass, 'rounded-full')}
       >
         ›
       </Link>
@@ -198,7 +207,11 @@ export default async function CalendarioPage({
     </div>
   )
 
-  const frame = (children: ReactNode) => <Page>{children}</Page>
+  const frame = (children: ReactNode) => (
+    <Page>
+      <Surface>{children}</Surface>
+    </Page>
+  )
 
   const panel =
     showBlockForm && dia ? (
@@ -397,9 +410,9 @@ export default async function CalendarioPage({
       id: row.id,
       href: `/eventos/${row.id}`,
       day: row.eventDate,
-      dateLabel: formatLongDate(row.eventDate as LocalDate),
       title: row.customer.name,
-      detail: `${CALENDAR_PAINT[kind].label} · ${row.venue.name}`,
+      meta: CALENDAR_PAINT[kind].label,
+      detail: row.venue.name,
     })
   }
 
