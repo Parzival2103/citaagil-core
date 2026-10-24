@@ -2,6 +2,8 @@ import { queueHref } from '@/app/(app)/cobros/skip'
 import { can, type Ctx } from '@/lib/authz'
 import { formatShortDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
+import { commissionsQueries } from '@/modules/commissions/queries'
+import { notificationsQueries } from '@/modules/notifications/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import type { HomePending } from './home-kpis'
 
@@ -11,9 +13,15 @@ import type { HomePending } from './home-kpis'
  */
 export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomePending[]> {
   if (!can(ctx, 'payment.review')) return []
-  const [count, stuck] = await Promise.all([
+  const [count, stuck, overBase, uncertain] = await Promise.all([
     reviewQueries.count(ctx, venueId),
     reviewQueries.holdsExpiredInReview(ctx, venueId),
+    can(ctx, 'commission.manage')
+      ? commissionsQueries.countOverBaseEvents(ctx, venueId)
+      : Promise.resolve(0),
+    can(ctx, 'message.manage')
+      ? notificationsQueries.countUncertain(ctx).catch(() => 0)
+      : Promise.resolve(0),
   ])
   const items: HomePending[] = []
   if (count > 0) {
@@ -32,6 +40,24 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
       detail: `${event.customerName} · ${formatShortDate(event.eventDate as LocalDate)}`,
       href: `/eventos/${event.eventId}`,
       tone: 'danger',
+    })
+  }
+  if (overBase > 0) {
+    items.push({
+      id: 'comision-sobre-base',
+      title: `Eventos con comisión sobre la base (${overBase})`,
+      detail: 'El contratado bajó de lo ya comisionado.',
+      href: '/comisiones',
+      tone: 'warning',
+    })
+  }
+  if (uncertain > 0) {
+    items.push({
+      id: 'mensajes-inciertos',
+      title: `Mensajes inciertos (${uncertain})`,
+      detail: 'No se sabe si el WhatsApp llegó.',
+      href: '/mensajes?estado=inciertos',
+      tone: 'warning',
     })
   }
   return items

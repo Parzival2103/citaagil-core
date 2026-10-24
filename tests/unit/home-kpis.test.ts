@@ -20,6 +20,19 @@ describe('tarjetas de Inicio', () => {
     expect(kpis[0]).not.toHaveProperty('hint')
     expect(JSON.stringify(kpis[0])).not.toMatch(/borradores|cotizados|apartados/i)
   })
+
+  it('suma las cifras solo cuando se le pasan', () => {
+    const only = buildHomeKpis({ monthEvents: 2, monthHref: '/calendario' })
+    expect(only.map((k) => k.id)).toEqual(['eventos-mes'])
+    const full = buildHomeKpis({
+      monthEvents: 2,
+      monthHref: '/calendario',
+      collectedLabel: '$2,000.00',
+      netLabel: '$1,500.00',
+    })
+    expect(full.map((k) => k.label)).toContain('Cobros del mes')
+    expect(full.map((k) => k.label)).toContain('Flujo neto del mes')
+  })
 })
 
 describe('alcance de Inicio (CA-1)', () => {

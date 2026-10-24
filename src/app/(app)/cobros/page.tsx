@@ -43,8 +43,7 @@ export default async function CobrosPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const ctx = await requireCtx()
-  // §4.3 y decisión 16: sin permiso de revisar, la pantalla no existe (V6b la abrirá a todos).
-  if (!can(ctx, 'payment.review')) notFound()
+  if (!can(ctx, 'cash.read')) notFound()
   const q = await searchParams
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
   const mes = typeof q.mes === 'string' ? q.mes : undefined

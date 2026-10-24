@@ -57,6 +57,17 @@ async function assertOn(): Promise<void> {
 
 export const notificationsQueries = {
   /** §7.2 Mensajes (P/A, módulo encendido), con el alcance de la cita. */
+  async countUncertain(ctx: Ctx): Promise<number> {
+    authorize(ctx, 'message.manage')
+    await assertOn()
+    return prisma.outboundMessage.count({
+      where: {
+        status: 'UNCERTAIN',
+        appointment: appointmentScopeWhere(ctx),
+      },
+    })
+  },
+
   async list(ctx: Ctx, tab: MessageTab) {
     authorize(ctx, 'message.manage')
     await assertOn()

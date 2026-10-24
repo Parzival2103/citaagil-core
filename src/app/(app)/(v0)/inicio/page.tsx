@@ -1,10 +1,14 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { monthRange } from '@/app/(app)/cobros/month'
 import { Page } from '@/components/layout/page'
 import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
-import type { Ctx } from '@/lib/authz'
+import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { formatMoney } from '@/lib/money'
+import { collectedInPeriod, monthTotals } from '@/modules/reports/domain/cash'
+import { reportsQueries } from '@/modules/reports/queries'
 import { cn } from 'cn'
 import {
   loadHomeScope,
@@ -92,17 +96,32 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
 }
 
 async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
-  const [{ venue, venues, monthStart }, events] = await Promise.all([
+  const [{ company, venue, venues, monthStart }, events] = await Promise.all([
     loadHomeScope(ctx, salon),
     loadMonthEvents(ctx, salon),
   ])
   const params = new URLSearchParams({ mes: monthStart })
   if (venue !== 'todos' && venues.length > 1) params.set('salon', venue)
+  let collectedLabel: string | undefined
+  let netLabel: string | undefined
+  if (can(ctx, 'cash.read')) {
+    const mes = monthStart.slice(0, 7)
+    const range = monthRange(mes, company.timeZone, new Date())
+    const movementRange =
+      venue !== 'todos' && venues.length > 1
+        ? { from: range.from, to: range.to, venueId: venue }
+        : { from: range.from, to: range.to }
+    const rows = await reportsQueries.movements(ctx, movementRange)
+    collectedLabel = formatMoney(collectedInPeriod(rows))
+    netLabel = formatMoney(monthTotals(rows).net)
+  }
   return (
     <HomeKpis
       kpis={buildHomeKpis({
         monthEvents: events.length,
         monthHref: `/calendario?${params.toString()}`,
+        ...(collectedLabel !== undefined ? { collectedLabel } : {}),
+        ...(netLabel !== undefined ? { netLabel } : {}),
       })}
     />
   )

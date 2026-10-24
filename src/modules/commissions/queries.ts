@@ -6,6 +6,13 @@ import type { CommissionEntryKind, CommissionSourceType } from '@/generated/pris
 import { isOverBase } from './domain/entries'
 import { commissionsService } from './service'
 
+function eventScope(ctx: Ctx, venueId?: string) {
+  const scope = scopeFilter(ctx)
+  if (!venueId) return scope
+  if (ctx.venueIds === 'ALL') return { venueId }
+  return { venueId: { in: ctx.venueIds.filter((id) => id === venueId) } }
+}
+
 export type CommissionEntryRow = {
   id: string
   kind: CommissionEntryKind
@@ -29,6 +36,34 @@ export type CommissionPaymentRow = {
 
 export const commissionsQueries = {
   /** §5.6 `comisionSobreBase` para P/A: base ya comisionada contra el contratado vigente. */
+  /** Eventos en alcance cuyo contratado vigente quedó por debajo de la base ya comisionada. */
+  async countOverBaseEvents(ctx: Ctx, venueId?: string): Promise<number> {
+    authorize(ctx, 'commission.manage')
+    const events = await prisma.event.findMany({
+      where: eventScope(ctx, venueId),
+      select: {
+        id: true,
+        lines: { where: { removedAt: null }, select: { amount: true } },
+      },
+    })
+    if (events.length === 0) return 0
+    const sums = await prisma.commissionEntry.groupBy({
+      by: ['eventId'],
+      where: { eventId: { in: events.map((e) => e.id) } },
+      _sum: { baseAmount: true },
+    })
+    const consumedByEvent = new Map(
+      sums.map((s) => [s.eventId, s._sum.baseAmount ?? 0n] as const),
+    )
+    let count = 0
+    for (const event of events) {
+      const contracted = event.lines.reduce((sum, line) => sum + line.amount, 0n)
+      const consumed = consumedByEvent.get(event.id) ?? 0n
+      if (isOverBase(contracted, consumed)) count++
+    }
+    return count
+  },
+
   async forEvent(ctx: Ctx, eventId: string): Promise<{ consumedBase: Cents; overBase: boolean }> {
     const event = await prisma.event.findUnique({
       where: { id: eventId },

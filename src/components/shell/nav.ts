@@ -6,7 +6,7 @@ const NAV: readonly NavItem[] = [
   { id: 'inicio', href: '/inicio', label: 'Inicio', enabled: true },
   { id: 'calendario', href: '/calendario', label: 'Calendario', enabled: true },
   { id: 'clientes', href: '/clientes', label: 'Clientes', enabled: true },
-  // V6a lo enciende para quien revisa abonos (`payment.review`); V6b, para todos. Mientras esté
+  // V6b lo enciende con `cash.read` (P/A); el vendedor lo ve apagado. Mientras esté
   // apagado se pinta deshabilitado: no es enlace, aria-disabled, «(pronto)» / «(próximamente)».
   { id: 'cobros', href: '/cobros', label: 'Cobros', enabled: false },
   { id: 'mas', href: null, label: 'Más', enabled: true },

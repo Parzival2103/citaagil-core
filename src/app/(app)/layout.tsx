@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
       venues={venues.map(({ id, name }) => ({ id, name }))}
       more={moreItems(ctx, modules)}
-      cobros={can(ctx, 'payment.review')}
+      cobros={can(ctx, 'cash.read')}
     >
       {children}
     </AppShell>

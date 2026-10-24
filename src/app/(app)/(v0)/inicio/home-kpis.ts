@@ -1,6 +1,7 @@
 export type HomeKpiId =
   | 'eventos-mes'
   | 'cobros-periodo' // V6
+  | 'flujo-neto' // V6b
   | 'pendiente-7-30' // V6.5/V7
 
 export type HomeKpi = {
@@ -19,8 +20,13 @@ export type HomePending = {
 }
 
 /** Solo métricas con fuente hoy. Un 0 es un dato; una métrica sin consulta no aparece. */
-export function buildHomeKpis(input: { monthEvents: number; monthHref: string }): HomeKpi[] {
-  return [
+export function buildHomeKpis(input: {
+  monthEvents: number
+  monthHref: string
+  collectedLabel?: string
+  netLabel?: string
+}): HomeKpi[] {
+  const kpis: HomeKpi[] = [
     {
       id: 'eventos-mes',
       label: 'Eventos del mes',
@@ -30,6 +36,23 @@ export function buildHomeKpis(input: { monthEvents: number; monthHref: string })
       href: input.monthHref,
     },
   ]
+  if (input.collectedLabel !== undefined) {
+    kpis.push({
+      id: 'cobros-periodo',
+      label: 'Cobros del mes',
+      value: input.collectedLabel,
+      href: '/cobros?tab=movimientos',
+    })
+  }
+  if (input.netLabel !== undefined) {
+    kpis.push({
+      id: 'flujo-neto',
+      label: 'Flujo neto del mes',
+      value: input.netLabel,
+      href: '/cobros?tab=movimientos',
+    })
+  }
+  return kpis
 }
 
 /** El salón de la URL nunca se confía (CA-1): solo si está en el alcance de `listForCtx`. */
