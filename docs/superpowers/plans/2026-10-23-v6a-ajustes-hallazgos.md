@@ -2,7 +2,7 @@
 
 > **Documento de trabajo.** No sustituye al plan de V6a: anota y analiza los problemas que aparecen al probar la entrega, uno por uno, antes de tocar código. Cada arreglo irá en su propio commit y actualizará su sección aquí.
 >
-> **Estado:** **implementado** en la rama `v6a-ajustes` (H-01 y H-02). Verificación automática en verde; revisión renderizada y iPhone físico pendientes.
+> **Estado:** **implementado** en la rama `v6a-ajustes` (H-01 y H-02). Verificación automática en verde y revisión renderizada P hecha; revisión A/V y iPhone físico pendientes.
 > **Ámbito:** worktree `.worktrees/v6a-ajustes`, rama `v6a-ajustes`, creada desde `main` (`e00d5f7`) para un **único PR** con H-01 y H-02. El worktree `.worktrees/v6a-comprobantes` (código de V6a ya fusionado en `main`; su único commit sin fusionar es este documento) no se toca.
 > **Última actualización:** 2026-10-23.
 
@@ -196,7 +196,7 @@ La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy es
 
 ### Estado
 
-Diseño objetivo aprobado por el usuario en la captura. Análisis cerrado y **decisiones de borde resueltas e implementadas**. Unitarias de formato, tarjeta y KPI, y e2e de Inicio en verde. **Revisión renderizada P/A/V pendiente** (incluye el caso largo y el primario alternativo).
+Diseño objetivo aprobado por el usuario en la captura. Análisis cerrado y **decisiones de borde resueltas e implementadas**. Unitarias de formato, tarjeta y KPI, y e2e de Inicio en verde. **Revisión renderizada P hecha** a 390/1280 en claro, oscuro y primario amarillo (`.superpowers/v6a-ajustes/render/`); faltan A/V y el caso largo en pantalla.
 
 ---
 
@@ -479,6 +479,7 @@ Rama `v6a-ajustes`, worktree `.worktrees/v6a-ajustes`.
 | `pnpm docs:check` | OK |
 | `pnpm build` | exit 0 (dentro del `webServer` de Playwright) |
 | `pnpm test:e2e` | **59/59** (incluye build). La BD de pruebas se restauró antes con `prisma migrate reset` en `TEST_DATABASE_URL` porque tenía las plantillas sembradas vacías; no era un fallo de H-01/H-02 |
+| Revisión renderizada P | 390/1280, claro, oscuro y primario amarillo; sin desborde horizontal y tarjeta dentro del viewport (`.superpowers/v6a-ajustes/render/`) |
 | `pnpm test:db` | No ejecutado: no hay cambios de esquema, migraciones ni servicios |
 
-**Implementado, no verificado en esta sesión:** H-01 en iPhone físico (Safari y Chrome, claro y oscuro, cada formulario) y la revisión renderizada P/A/V de H-02 (390/1280, oscuro, primario alternativo, textos largos y esqueleto). Sin esas comprobaciones no se declara el PR cerrado.
+**Implementado, no verificado en esta sesión:** H-01 en iPhone físico (Safari y Chrome, claro y oscuro, cada formulario) y la revisión renderizada A/V de H-02, además del caso largo `miércoles 30 de septiembre de 2026` en pantalla. La revisión P a 390/1280 en claro, oscuro y primario amarillo está hecha (`.superpowers/v6a-ajustes/render/`). Sin las comprobaciones pendientes no se declara el PR cerrado.
