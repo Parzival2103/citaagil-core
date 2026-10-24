@@ -18,8 +18,8 @@ export const commissionsService = {
       sourceId: string
       reason?: string | null
     },
-  ): Promise<void> {
-    await tx.commissionEntry.create({
+  ): Promise<{ id: string }> {
+    const row = await tx.commissionEntry.create({
       data: {
         eventId: e.eventId,
         beneficiaryUserId: e.beneficiaryUserId,
@@ -31,7 +31,9 @@ export const commissionsService = {
         sourceId: e.sourceId,
         reason: e.reason ?? null,
       },
+      select: { id: true },
     })
+    return { id: row.id }
   },
 
   findAccrual(tx: Tx, paymentId: string) {
