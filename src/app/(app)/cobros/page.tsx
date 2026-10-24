@@ -8,7 +8,10 @@ import { PageHeader } from '@/components/ui/page-header'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { reviewQueries } from '@/modules/payments/review-queries'
+import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { CobrosTabs, type CobrosTabId } from './cobros-tabs'
+import { CobrosMovements } from './movements'
 import { ReviewCard } from './review-card'
 import { ReviewNotice } from './review-notice'
 import { currentItem, parseSkipped, restartHref, skipHref, skippedCount } from './skip'
@@ -16,6 +19,20 @@ import { currentItem, parseSkipped, restartHref, skipHref, skippedCount } from '
 export const instant = false
 
 export const metadata = { title: 'Cobros' }
+
+const PATH = '/cobros'
+
+function withQuery(path: string, values: Record<string, string | undefined>): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(values)) if (value) params.set(key, value)
+  const query = params.toString()
+  return query ? `${path}?${query}` : path
+}
+
+function parseTab(raw: string | undefined): CobrosTabId {
+  if (raw === 'dia' || raw === 'revisar') return raw
+  return 'movimientos'
+}
 
 export default async function CobrosPage({
   searchParams,
@@ -26,49 +43,75 @@ export default async function CobrosPage({
   // §4.3 y decisión 16: sin permiso de revisar, la pantalla no existe (V6b la abrirá a todos).
   if (!can(ctx, 'payment.review')) notFound()
   const q = await searchParams
-  const venues = await venuesQueries.listForCtx(ctx)
+  const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
+  const mes = typeof q.mes === 'string' ? q.mes : undefined
+  const [company, venues] = await Promise.all([
+    settingsQueries.getCompany(),
+    venuesQueries.listForCtx(ctx),
+  ])
   const venue = resolveVenue(typeof q.salon === 'string' ? q.salon : undefined, venues)
+  const salon = venue !== 'todos' ? venue : undefined
   const skipped = parseSkipped(typeof q.omitidos === 'string' ? q.omitidos : undefined)
   const queue = await reviewQueries.queue(ctx, venue === 'todos' ? undefined : venue)
   const current = currentItem(queue, skipped)
   const skippedNow = skippedCount(queue, skipped)
   const left = queue.length - skippedNow
 
+  const hrefForTab = (next: CobrosTabId) =>
+    withQuery(PATH, {
+      tab: next === 'movimientos' ? undefined : next,
+      mes,
+      salon,
+      omitidos: typeof q.omitidos === 'string' ? q.omitidos : undefined,
+    })
+
   return (
     <Page>
       <PageHeader
         title="Cobros"
-        description="Abonos por revisar: transferencias y depósitos con comprobante"
+        description="Movimientos de caja y abonos por revisar"
       />
-      <ReviewNotice>
-      {queue.length === 0 ? (
-        <EmptyState
-          title="No hay abonos por revisar."
-          description="Cuando alguien registre una transferencia o un depósito con comprobante, aparecerá aquí."
-        />
-      ) : !current ? (
-        <EmptyState
-          title={queue.length === 1 ? 'Saltaste el abono. Sigue en la cola.' : `Saltaste los ${queue.length} abonos. Siguen en la cola.`}
-          action={
-            <Link href={restartHref(venue)} className={buttonVariants()}>
-              Volver a empezar
-            </Link>
-          }
-        />
-      ) : (
-        <div className="grid gap-3">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            Por revisar: {queue.length}
-            {skippedNow > 0 ? ` · saltados en esta sesión: ${skippedNow}` : ''}
-          </p>
-          <ReviewCard
-            key={current.id}
-            item={current}
-            skipHref={left > 1 ? skipHref({ skipped, currentId: current.id, venue }) : null}
-          />
-        </div>
-      )}
-      </ReviewNotice>
+      <CobrosTabs tab={tab} reviewCount={queue.length} hrefForTab={hrefForTab}>
+        {tab === 'movimientos' ? (
+          <CobrosMovements ctx={ctx} mes={mes} timeZone={company.timeZone} salon={salon} />
+        ) : tab === 'dia' ? (
+          <p className="text-muted-foreground">Por día</p>
+        ) : (
+          <ReviewNotice>
+            {queue.length === 0 ? (
+              <EmptyState
+                title="No hay abonos por revisar."
+                description="Cuando alguien registre una transferencia o un depósito con comprobante, aparecerá aquí."
+              />
+            ) : !current ? (
+              <EmptyState
+                title={
+                  queue.length === 1
+                    ? 'Saltaste el abono. Sigue en la cola.'
+                    : `Saltaste los ${queue.length} abonos. Siguen en la cola.`
+                }
+                action={
+                  <Link href={restartHref(venue)} className={buttonVariants()}>
+                    Volver a empezar
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="grid gap-3">
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  Por revisar: {queue.length}
+                  {skippedNow > 0 ? ` · saltados en esta sesión: ${skippedNow}` : ''}
+                </p>
+                <ReviewCard
+                  key={current.id}
+                  item={current}
+                  skipHref={left > 1 ? skipHref({ skipped, currentId: current.id, venue }) : null}
+                />
+              </div>
+            )}
+          </ReviewNotice>
+        )}
+      </CobrosTabs>
     </Page>
   )
 }
