@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { Page } from '@/components/layout/page'
 import { requireCtx } from '@/lib/authz/server'
 import { can } from '@/lib/authz'
+import { prisma } from '@/lib/db'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
 import { formatMoney } from '@/lib/money'
@@ -19,6 +20,9 @@ import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import type { DocumentView } from './documents-tab'
 import { EventDetailView } from './event-detail-view'
+import { canRegisterEventExpense } from '@/modules/expenses/domain'
+import { EXPENSE_CATEGORY_LABEL } from '@/modules/reports/domain/cash'
+import type { EventExpensesView } from './payments-tab'
 
 export const instant = false
 
@@ -104,6 +108,53 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
   })
   const dataFields = nonMonetaryFields(role, event.status)
   const tz = company.timeZone
+  const today = localDay(now)
+
+  const showEventExpenses = modules.expenses && can(ctx, 'expense.venue')
+  let eventExpenses: EventExpensesView | null = null
+  if (showEventExpenses) {
+    if (event.status === 'DRAFT' || event.status === 'QUOTED') {
+      eventExpenses = { kind: 'pending' }
+    } else if (canRegisterEventExpense(event.status)) {
+      const expenseRows = await prisma.expense.findMany({
+        where: { eventId: event.id },
+        orderBy: { spentAt: 'desc' },
+        select: { id: true, amount: true, category: true, concept: true, status: true },
+      })
+      eventExpenses = {
+        kind: 'active',
+        expenses: expenseRows.map((row) => ({
+          id: row.id,
+          amount: row.amount.toString(),
+          categoryLabel: EXPENSE_CATEGORY_LABEL[row.category],
+          concept: row.concept,
+          status: row.status,
+        })),
+        canBackdate: role !== 'SELLER',
+        today,
+      }
+    }
+  }
+
+  const showCommissionAdjust =
+    canManage && can(ctx, 'commission.manage') && modules.commissions
+  let commissionAdjust: { beneficiaries: { id: string; name: string }[] } | null = null
+  if (showCommissionAdjust) {
+    const beneficiaryMap = new Map<string, string>()
+    beneficiaryMap.set(event.sellerId, event.seller.name)
+    const entryBeneficiaries = await prisma.commissionEntry.findMany({
+      where: { eventId: event.id },
+      distinct: ['beneficiaryUserId'],
+      select: { beneficiaryUserId: true, beneficiary: { select: { name: true } } },
+    })
+    for (const row of entryBeneficiaries) {
+      beneficiaryMap.set(row.beneficiaryUserId, row.beneficiary.name)
+    }
+    commissionAdjust = {
+      beneficiaries: [...beneficiaryMap.entries()].map(([id, name]) => ({ id, name })),
+    }
+  }
+  const showCommissionActions = commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
 
   return (
     <Page>
@@ -222,7 +273,10 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           event.status,
         )}
         overBase={commission?.overBase ?? false}
-        today={localDay(now)}
+        today={today}
+        eventExpenses={eventExpenses}
+        commissionAdjust={commissionAdjust}
+        showCommissionActions={showCommissionActions}
         pricePolicy={
           addPolicy.allowed
             ? {

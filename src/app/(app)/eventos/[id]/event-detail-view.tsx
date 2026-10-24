@@ -14,6 +14,7 @@ import {
   type AvailabilityView,
   type DocumentsView,
   type MoneyView,
+  type EventExpensesView,
   type PaymentView,
 } from './payments-tab'
 import { DocumentsTab, type DocumentsTabView } from './documents-tab'
@@ -52,6 +53,9 @@ export function EventDetailView({
   today,
   pricePolicy,
   dataFields,
+  eventExpenses,
+  commissionAdjust,
+  showCommissionActions,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -81,6 +85,9 @@ export function EventDetailView({
     message: string | null
   }
   dataFields: { editable: boolean; date: boolean; type: boolean }
+  eventExpenses: EventExpensesView | null
+  commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
+  showCommissionActions: boolean
 }) {
   const [tab, setTab] = useState<TabId>('datos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
@@ -90,7 +97,7 @@ export function EventDetailView({
   const visibleTabs = TABS.filter(
     (t) =>
       (t.id !== 'documentos' || documents.enabled) &&
-      (t.id !== 'acciones' || hasEventActions(event.status, canManage)),
+      (t.id !== 'acciones' || hasEventActions(event.status, canManage, { commissionAdjust: showCommissionActions })),
   )
   // Si la pestaña elegida desaparece (p. ej. al cancelar el evento), se vuelve a Datos.
   const current: TabId = visibleTabs.some((t) => t.id === tab) ? tab : 'datos'
@@ -162,6 +169,7 @@ export function EventDetailView({
             canRefund={canRefund}
             refundAllowed={refundAllowed}
             today={today}
+            eventExpenses={eventExpenses}
           />
         ) : null}
         {current === 'documentos' && documents.enabled ? (
@@ -174,6 +182,7 @@ export function EventDetailView({
             canManage={canManage}
             sellers={sellers}
             maxCharge={money.contracted}
+            commissionAdjust={commissionAdjust}
           />
         ) : null}
       </Tabs>

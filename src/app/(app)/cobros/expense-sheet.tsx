@@ -20,11 +20,13 @@ export function ExpenseSheet({
   allowGeneral,
   canBackdate,
   today,
+  eventId,
 }: {
   venues: readonly { id: string; name: string }[]
   allowGeneral: boolean
   canBackdate: boolean
   today: string
+  eventId?: string
 }) {
   const [open, setOpen] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState('')
@@ -52,6 +54,7 @@ export function ExpenseSheet({
       >
         <form onSubmit={onSubmit} className="grid gap-3">
           <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+          {eventId ? <input type="hidden" name="eventId" value={eventId} /> : null}
           <Field label="Importe" htmlFor="exp-amount">
             <input
               id="exp-amount"
@@ -100,24 +103,26 @@ export function ExpenseSheet({
           <Field label="Nota" htmlFor="exp-note">
             <input id="exp-note" name="note" maxLength={500} className={controlClass} />
           </Field>
-          <Field label="Destino" htmlFor="exp-venue">
-            <select
-              id="exp-venue"
-              name="venueId"
-              required={!allowGeneral}
-              className={controlClass}
-              defaultValue={
-                allowGeneral ? '' : venues.length > 0 ? venues[0]!.id : ''
-              }
-            >
-              {allowGeneral ? <option value="">General</option> : null}
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {eventId ? null : (
+            <Field label="Destino" htmlFor="exp-venue">
+              <select
+                id="exp-venue"
+                name="venueId"
+                required={!allowGeneral}
+                className={controlClass}
+                defaultValue={
+                  allowGeneral ? '' : venues.length > 0 ? venues[0]!.id : ''
+                }
+              >
+                {allowGeneral ? <option value="">General</option> : null}
+                {venues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <FormAlert tone="error" message={error} />
           <Button type="submit" disabled={pending || !idempotencyKey}>
             {pending ? 'Guardando…' : 'Guardar gasto'}

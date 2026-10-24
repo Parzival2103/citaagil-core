@@ -87,6 +87,9 @@ function markup(status: EventStatus): string {
             message: policy.message,
           },
       dataFields: nonMonetaryFields('ADMIN', status),
+      eventExpenses: null,
+      commissionAdjust: null,
+      showCommissionActions: false,
     }),
   )
 }

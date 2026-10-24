@@ -18,6 +18,7 @@ import { retryRender } from '@/usecases/document-access'
 import { issueContract, reissueContract } from '@/usecases/issue-contract'
 import { issueStatement } from '@/usecases/issue-statement'
 import { voidRefund } from '@/usecases/void-refund'
+import { adjustCommission } from '@/usecases/adjust-commission'
 import type { PostedPayment } from '@/usecases/post-payment'
 import { formError } from '../../form-error'
 import { readPaymentFields } from '../../payment-form'
@@ -370,6 +371,25 @@ export async function issueStatementAction(
     })
     revalidateEvent(result.eventId)
     return ok({ documentId: result.documentId, folio: result.folio })
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function adjustCommissionAction(
+  eventId: string,
+  fd: FormData,
+): Promise<Result<{ entryId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await adjustCommission(ctx, eventId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      beneficiaryUserId: String(fd.get('beneficiaryUserId') ?? ''),
+      amount: String(fd.get('amount') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+    })
+    revalidateEvent(eventId)
+    return ok(result)
   } catch (e) {
     return formError(e)
   }

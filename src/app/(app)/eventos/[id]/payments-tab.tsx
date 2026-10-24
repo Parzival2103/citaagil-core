@@ -22,6 +22,8 @@ import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
+import { ExpenseSheet } from '@/app/(app)/cobros/expense-sheet'
+import { EXPENSE_STATUS_LABEL } from '@/modules/expenses/labels'
 
 export type { DocumentsView, ReceiptView }
 
@@ -74,6 +76,23 @@ export type PaymentView = {
 }
 
 export type AvailabilityView = { allowed: true } | { allowed: false; message: string }
+
+export type ExpenseView = {
+  id: string
+  amount: string
+  categoryLabel: string
+  concept: string
+  status: 'POSTED' | 'VOIDED'
+}
+
+export type EventExpensesView =
+  | { kind: 'pending' }
+  | {
+      kind: 'active'
+      expenses: ExpenseView[]
+      canBackdate: boolean
+      today: string
+    }
 
 /** Importe escrito en centavos, o 0 si todavía no es un importe válido (solo para la vista previa). */
 function typedCents(text: string): bigint {
@@ -329,6 +348,63 @@ function RegisterPaymentForm({
   )
 }
 
+function EventExpensesSection({
+  eventId,
+  view,
+}: {
+  eventId: string
+  view: EventExpensesView
+}) {
+  if (view.kind === 'pending') {
+    return (
+      <section className="mt-8 border-t border-border pt-6">
+        <h2 className="text-sm font-semibold">Gastos del evento</h2>
+        <p className="mt-2 text-muted-foreground">
+          Los gastos se registran cuando la fecha está apartada.
+        </p>
+      </section>
+    )
+  }
+  return (
+    <section className="mt-8 border-t border-border pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Gastos del evento</h2>
+        <ExpenseSheet
+          venues={[]}
+          allowGeneral={false}
+          canBackdate={view.canBackdate}
+          today={view.today}
+          eventId={eventId}
+        />
+      </div>
+      {view.expenses.length === 0 ? (
+        <p className="mt-2 text-muted-foreground">Todavía no hay gastos en este evento.</p>
+      ) : (
+        <ul className={`mt-3 ${listStackClass}`}>
+          {view.expenses.map((expense) => {
+            const voided = expense.status === 'VOIDED'
+            return (
+              <li key={expense.id} className={raisedStackClass}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-semibold [overflow-wrap:anywhere]">{expense.concept}</p>
+                  <p
+                    className={`whitespace-nowrap tabular-nums ${voided ? 'line-through' : ''}`}
+                  >
+                    {formatMoney(BigInt(expense.amount))}
+                  </p>
+                </div>
+                <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 /** §7.2: pagos del evento, registrar abono y anular (P/A). Cada abono muestra su recibo (V4a). */
 export function PaymentsTab({
   eventId,
@@ -342,6 +418,7 @@ export function PaymentsTab({
   canRefund,
   refundAllowed,
   today,
+  eventExpenses,
 }: {
   eventId: string
   status: EventStatus
@@ -354,6 +431,7 @@ export function PaymentsTab({
   canRefund: boolean
   refundAllowed: boolean
   today: string
+  eventExpenses: EventExpensesView | null
 }) {
   const waiting =
     documents.enabled &&
@@ -399,6 +477,7 @@ export function PaymentsTab({
       ) : (
         <p className="mt-6 text-muted-foreground">{availability.message}</p>
       )}
+      {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>
   )
 }

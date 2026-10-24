@@ -5,10 +5,63 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import { Section } from '@/components/ui/section'
-import { changeSellerAction } from './actions'
+import { adjustCommissionAction, changeSellerAction } from './actions'
+import { useSubmit } from '../../use-submit'
 import { CANCELLABLE, SELLER_CHANGEABLE } from './event-action-rules'
 import type { EventDetail, SellerOption } from './event-types'
 import { CancelForm } from './scheduling-actions'
+
+function AdjustCommissionForm({
+  eventId,
+  beneficiaries,
+  defaultBeneficiaryId,
+}: {
+  eventId: string
+  beneficiaries: readonly { id: string; name: string }[]
+  defaultBeneficiaryId: string
+}) {
+  const { onSubmit, pending, error } = useSubmit((fd) => adjustCommissionAction(eventId, fd), {
+    idempotent: true,
+  })
+  return (
+    <form onSubmit={onSubmit} className="grid gap-3">
+      <h3 className="font-semibold">Ajustar comisión</h3>
+      <Field label="Beneficiario" htmlFor="ajuste-beneficiario">
+        <select
+          id="ajuste-beneficiario"
+          name="beneficiaryUserId"
+          defaultValue={defaultBeneficiaryId}
+          required
+          className={controlClass}
+        >
+          {beneficiaries.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Importe" htmlFor="ajuste-importe">
+        <input
+          id="ajuste-importe"
+          name="amount"
+          type="text"
+          inputMode="decimal"
+          required
+          placeholder="0.00 o -0.00"
+          className={controlClass}
+        />
+      </Field>
+      <Field label="Motivo" htmlFor="ajuste-motivo">
+        <input id="ajuste-motivo" name="reason" required minLength={3} maxLength={500} className={controlClass} />
+      </Field>
+      <FormError message={error} />
+      <Button type="submit" loading={pending} className="w-fit">
+        {pending ? 'Guardando…' : 'Registrar ajuste'}
+      </Button>
+    </form>
+  )
+}
 
 function ChangeSellerForm({
   eventId,
@@ -62,18 +115,28 @@ export function EventActions({
   canManage,
   sellers,
   maxCharge,
+  commissionAdjust,
 }: {
   event: EventDetail
   canManage: boolean
   sellers: SellerOption[]
   maxCharge: string
+  commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
 }) {
   const showSeller = canManage && SELLER_CHANGEABLE.includes(event.status)
   const showCancel = canManage && CANCELLABLE.includes(event.status)
-  if (!showSeller && !showCancel) return null
+  const showCommission = commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
+  if (!showSeller && !showCancel && !showCommission) return null
   return (
     <Section id="acciones-reserva" title="Acciones de la reserva">
       <div className="grid gap-6">
+        {showCommission ? (
+          <AdjustCommissionForm
+            eventId={event.id}
+            beneficiaries={commissionAdjust!.beneficiaries}
+            defaultBeneficiaryId={event.seller.id}
+          />
+        ) : null}
         {showSeller ? (
           <ChangeSellerForm
             key={event.seller.id}

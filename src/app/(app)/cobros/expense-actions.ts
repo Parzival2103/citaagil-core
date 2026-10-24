@@ -13,6 +13,7 @@ export async function registerExpenseAction(
 ): Promise<Result<{ expenseId: string }>> {
   try {
     const ctx = await requireCtx()
+    const eventRaw = String(fd.get('eventId') ?? '').trim()
     const venueRaw = String(fd.get('venueId') ?? '').trim()
     const spentRaw = String(fd.get('spentOn') ?? '').trim()
     const supplierRaw = String(fd.get('supplierName') ?? '').trim()
@@ -26,11 +27,13 @@ export async function registerExpenseAction(
       concept: String(fd.get('concept') ?? ''),
       ...(supplierRaw ? { supplierName: supplierRaw } : {}),
       ...(noteRaw ? { note: noteRaw } : {}),
+      ...(eventRaw ? { eventId: eventRaw } : {}),
       ...(venueRaw ? { venueId: venueRaw } : {}),
     }
     const result = await registerExpense(ctx, raw as RegisterExpenseInput)
     revalidatePath('/cobros')
     revalidatePath('/inicio')
+    if (eventRaw) revalidatePath(`/eventos/${eventRaw}`)
     return ok(result)
   } catch (e) {
     return formError(e)
