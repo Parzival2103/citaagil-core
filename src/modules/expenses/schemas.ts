@@ -34,6 +34,7 @@ export const registerExpenseSchema = z.object({
     .optional()
     .transform((v) => v || undefined),
   venueId: z.string().min(1).optional(),
+  eventId: z.string().min(1).optional(),
 })
 
 export type RegisterExpenseInput = z.input<typeof registerExpenseSchema>

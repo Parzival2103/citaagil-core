@@ -12,7 +12,7 @@ export const expensesService = {
       method: 'CASH' | 'TRANSFER' | 'OTHER'
       spentAt: Date
       venueId: string | null
-      eventId: null
+      eventId: string | null
       concept: string
       supplierName: string | null
       note: string | null

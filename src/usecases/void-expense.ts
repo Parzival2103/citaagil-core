@@ -1,10 +1,11 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
-import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { voidExpenseSchema, type VoidExpenseInput } from '@/modules/expenses/schemas'
 import { expensesService } from '@/modules/expenses/service'
+import { lockEventInScope } from '@/modules/events/lock'
 import { parseInput } from '@/modules/scheduling/schemas'
 
 export async function voidExpense(
@@ -21,17 +22,20 @@ export async function voidExpense(
     select: { venueId: true, eventId: true },
   })
   if (!head) throw new NotFoundError('Gasto')
-  if (head.eventId !== null) {
-    throw new ValidationError('El gasto de un evento se anula desde el evento', 'eventId')
-  }
 
-  if (head.venueId === null) {
+  if (head.eventId !== null) {
+    authorize(ctx, 'expense.venue')
+  } else if (head.venueId === null) {
     authorize(ctx, 'expense.general')
   } else {
     authorize(ctx, 'expense.venue', head.venueId)
   }
 
   return withTx(async (tx) => {
+    if (head.eventId !== null) {
+      const locked = await lockEventInScope(tx, ctx, head.eventId)
+      authorize(ctx, 'expense.venue', locked.venueId)
+    }
     const { data } = await withIdempotency(
       tx,
       {
