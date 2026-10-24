@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
+import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -130,9 +131,9 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
               {messages.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sin avisos para esta cita.</p>
               ) : (
-                <ul>
+                <ul className={listStackClass}>
                   {messages.map((m) => (
-                    <li key={m.id} className="border-t border-border py-3">
+                    <li key={m.id} className={raisedStackClass}>
                       <MessageLine message={m} />
                     </li>
                   ))}

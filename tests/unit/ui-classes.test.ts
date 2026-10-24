@@ -19,7 +19,7 @@ describe('clases de interfaz', () => {
   })
 
   it('opción A (contorno suave): esquinas redondas, borde de 1.5 px y anillo de foco', () => {
-    expect(controlClass).toContain('rounded-[10px]')
+    expect(controlClass).toContain('rounded-control')
     expect(controlClass).toContain('border-[1.5px]')
     expect(controlClass).toContain('focus-visible:border-primary-on-page')
     expect(controlClass).toMatch(/focus-visible:ring-\[3px\]/)

@@ -55,6 +55,17 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Escala con nombre (H-05). No uses px sueltos en pantallas nuevas. */
+  --radius-surface: 1.5rem;
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --radius-tile: 0.75rem;
+  --spacing-tight: 0.25rem;
+  --spacing-related: 0.5rem;
+  --spacing-inset: 0.75rem;
+  --spacing-card: 1rem;
+  --spacing-section: 1.5rem;
+  --spacing-page: 2rem;
 }
 
 :root,

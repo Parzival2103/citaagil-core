@@ -1,4 +1,5 @@
 import type { LocalDate } from '@/lib/time'
+import { listStackClass } from '@/components/ui/surface'
 import { ScheduleRow } from '@/components/ui/schedule-row'
 
 export type AgendaItem = {
@@ -14,7 +15,7 @@ export type AgendaItem = {
 export function AgendaList({ items, note }: { items: AgendaItem[]; note: string }) {
   return (
     <div>
-      <ul className="grid gap-2">
+      <ul className={listStackClass}>
         {items.map((item) => (
           <ScheduleRow
             key={item.id}

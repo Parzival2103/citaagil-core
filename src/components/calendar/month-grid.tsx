@@ -61,7 +61,7 @@ export function MonthGrid({
               aria-label={day.ariaLabel}
               aria-current={day.today ? 'date' : undefined}
               className={cn(
-                'flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
+                'flex min-h-12 min-w-0 flex-col items-center gap-tight rounded-tile px-0.5 py-1.5 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
                 day.selected
                   ? 'bg-primary/15 ring-2 ring-primary-on-page ring-inset'
                   : day.today

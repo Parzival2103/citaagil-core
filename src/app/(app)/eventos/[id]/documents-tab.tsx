@@ -13,6 +13,7 @@ import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 
 export type DocumentView = {
   id: string
@@ -56,7 +57,7 @@ function DocumentItem({
         ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
         : `${TITLE[doc.kind]} ${doc.folio}`
   return (
-    <li className="grid gap-1 border-t border-border py-3">
+    <li className={raisedStackClass}>
       <p className="font-semibold [overflow-wrap:anywhere]">{heading}</p>
       <p className="text-sm text-muted-foreground">Emitido el {doc.issuedLabel}</p>
       {doc.reason ? <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p> : null}
@@ -182,7 +183,7 @@ export function DocumentsTab({
       <section>
         <h2 className="text-sm font-semibold">Contrato</h2>
         {current ? (
-          <ul>
+          <ul className={listStackClass}>
             <DocumentItem eventId={eventId} doc={current} share={share} />
           </ul>
         ) : (
@@ -199,7 +200,7 @@ export function DocumentsTab({
             <summary className="min-h-11 cursor-pointer py-2">
               Versiones anteriores ({previous.length})
             </summary>
-            <ul>
+            <ul className={listStackClass}>
               {previous.map((doc) => (
                 <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
               ))}
@@ -211,7 +212,7 @@ export function DocumentsTab({
       <section>
         <h2 className="text-sm font-semibold">Estados de cuenta</h2>
         {statements.length > 0 ? (
-          <ul>
+          <ul className={listStackClass}>
             {statements.map((doc) => (
               <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
             ))}
@@ -225,7 +226,7 @@ export function DocumentsTab({
       <section>
         <h2 className="text-sm font-semibold">Recibos</h2>
         {receipts.length > 0 ? (
-          <ul>
+          <ul className={listStackClass}>
             {receipts.map((doc) => (
               <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
             ))}

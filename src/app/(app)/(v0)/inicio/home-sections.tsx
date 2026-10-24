@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
+import { listStackClass, surfacePanelClass } from '@/components/ui/surface'
 import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL } from '@/modules/appointments/domain/labels'
 import type { AppointmentListRow } from '@/modules/appointments/queries'
@@ -15,8 +16,7 @@ import type { HomeKpi } from './home-kpis'
 
 type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 
-const ACTION_LINK = 'inline-flex min-h-11 items-center gap-0.5 font-semibold text-primary-on-page'
-const SECTION_PANEL = 'rounded-3xl bg-muted/50 p-3 sm:p-4'
+const ACTION_LINK = 'inline-flex min-h-11 items-center gap-tight font-semibold text-primary-on-page'
 
 export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
   // Una sola cifra no merece una celda de 1/5: se pinta como banda a lo ancho. Cuando V6/V7
@@ -62,7 +62,7 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
     <Section
       id="proximas-citas"
       title="Próximas citas"
-      className={SECTION_PANEL}
+      className={surfacePanelClass}
       action={
         <Link href="/citas" className={ACTION_LINK}>
           Ver todas
@@ -80,7 +80,7 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
           }
         />
       ) : (
-        <ul className="grid gap-2">
+        <ul className={listStackClass}>
           {rows.map((a) => {
             const at = instantToLocal(a.startsAt, a.timeZone)
             return (
@@ -106,7 +106,7 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
     <Section
       id="proximos-eventos"
       title="Próximos eventos"
-      className={SECTION_PANEL}
+      className={surfacePanelClass}
       action={
         <Link href="/calendario?vista=agenda" className={ACTION_LINK}>
           Ver todos
@@ -124,7 +124,7 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
           }
         />
       ) : (
-        <ul className="grid gap-2">
+        <ul className={listStackClass}>
           {rows.map((e) => {
             const kind = calendarKindOf(e.status)
             return (

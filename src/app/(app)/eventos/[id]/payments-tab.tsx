@@ -20,6 +20,7 @@ import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
+import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 
 export type { DocumentsView, ReceiptView }
@@ -60,7 +61,12 @@ export type PaymentView = {
   note: string | null
   registeredByName: string
   reversal: { on: string; reason: string } | null
-  review: { decision: 'ACCEPTED' | 'REJECTED'; on: string; reason: string | null; byName: string } | null
+  review: {
+    decision: 'ACCEPTED' | 'REJECTED'
+    on: string
+    reason: string | null
+    byName: string
+  } | null
   hasProof: boolean
   available: string
   refunds: RefundView[]
@@ -249,7 +255,7 @@ function PaymentItem({
   const pendingReview = payment.status === 'PENDING_REVIEW'
   const rejected = payment.status === 'REJECTED'
   return (
-    <li className="border-t border-border py-3">
+    <li className={raisedStackClass}>
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-semibold [overflow-wrap:anywhere]">
           {formatShortDate(payment.paidOn as LocalDate)}
@@ -407,8 +413,8 @@ function RegisterPaymentForm({
       ) : (
         <div aria-live="polite" className="grid gap-1">
           <p className="font-semibold">
-            Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta
-            que un administrador lo acepte.
+            Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que
+            un administrador lo acepte.
           </p>
           <p className="text-sm">
             Si se acepta, el saldo queda: pendiente {formatMoney(pendingAfter)} · a favor{' '}
@@ -462,7 +468,7 @@ export function PaymentsTab({
       {payments.length === 0 ? (
         <p className="text-muted-foreground">Todavía no hay abonos.</p>
       ) : (
-        <ul>
+        <ul className={listStackClass}>
           {payments.map((payment) => (
             <PaymentItem
               key={payment.id}

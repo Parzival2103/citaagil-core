@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
+import { insetRowClass, listStackClass } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { PanelEscape } from './panel-escape'
 
@@ -8,7 +9,7 @@ import { PanelEscape } from './panel-escape'
 export const panelFrame =
   'fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-30 max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border-t border-border-control bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
 
-const rowLink = 'block min-h-11 py-3'
+const rowLink = insetRowClass
 
 export type DaySheetEvent = { id: string; href: string; title: string; detail: string }
 export type DaySheetBlock = { id: string; title: string; detail: string; action: ReactNode }
@@ -52,9 +53,9 @@ export function DaySheet({
       <h2 id="dia-titulo" className="text-lg font-semibold [overflow-wrap:anywhere]">
         {title}
       </h2>
-      <ul className="mt-2">
+      <ul className={cn('mt-related', listStackClass)}>
         {events.map((event) => (
-          <li key={event.id} className="border-t border-border">
+          <li key={event.id}>
             <Link href={event.href} className={rowLink}>
               <span className="block font-semibold [overflow-wrap:anywhere]">{event.title}</span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{event.detail}</span>
@@ -62,7 +63,7 @@ export function DaySheet({
           </li>
         ))}
         {blocks.map((block) => (
-          <li key={block.id} className="border-t border-border py-3">
+          <li key={block.id} className={insetRowClass}>
             <span className="block font-semibold [overflow-wrap:anywhere]">{block.title}</span>
             <span className="mt-0.5 block text-sm text-muted-foreground">{block.detail}</span>
             {block.action}

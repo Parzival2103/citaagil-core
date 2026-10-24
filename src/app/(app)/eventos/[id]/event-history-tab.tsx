@@ -1,4 +1,5 @@
 import type { HistoryRow } from './event-types'
+import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 
 const ACTION_LABEL: Record<string, string> = {
   'event.createDraft': 'Creado como borrador',
@@ -29,9 +30,9 @@ export function EventHistoryTab({ rows }: { rows: HistoryRow[] }) {
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Sin hechos registrados.</p>
       ) : (
-        <ul>
+        <ul className={listStackClass}>
           {rows.map((row) => (
-            <li key={row.id} className="border-t border-border py-3">
+            <li key={row.id} className={raisedStackClass}>
               <p className="text-sm text-muted-foreground">{row.atLabel}</p>
               <p className="[overflow-wrap:anywhere]">
                 {ACTION_LABEL[row.action] ?? row.action} · {row.actorName}

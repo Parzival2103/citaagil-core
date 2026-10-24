@@ -32,7 +32,7 @@ export function ScheduleRow({
       <Link
         href={href}
         className={cn(
-          'flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2.5',
+          'flex min-h-11 items-center gap-inset rounded-card px-inset py-related',
           tone === 'raised' ? 'bg-card shadow-sm ring-1 ring-foreground/10' : 'bg-background',
         )}
       >
@@ -40,7 +40,7 @@ export function ScheduleRow({
         <span
           aria-hidden="true"
           className={cn(
-            'grid size-14 shrink-0 content-center justify-items-center gap-0.5 rounded-xl leading-none',
+            'grid size-14 shrink-0 content-center justify-items-center gap-tight rounded-tile leading-none',
             tone === 'raised' ? 'bg-muted' : 'bg-card',
           )}
         >

@@ -2,8 +2,8 @@
 
 > **Documento de trabajo.** No sustituye al plan de V6a: anota y analiza los problemas que aparecen al probar la entrega, uno por uno, antes de tocar código. Cada arreglo irá en su propio commit y actualizará su sección aquí.
 >
-> **Estado:** H-01 y H-02 **implementados** en `main` (merge de `v6a-ajustes`). H-03 (profundidad del mes) y H-04 (filas de citas y eventos) están en el checkout local de `main`, para entrar juntos antes del merge.
-> **Ámbito:** H-01 y H-02 se hicieron en la rama `v6a-ajustes`. H-03 y H-04 se documentan aquí para seguir el mismo archivo de hallazgos visuales; no reabren H-01 ni H-02.
+> **Estado:** H-01 a H-04 están en `main` publicado (`ee0a975`). H-05 (escala única) está aplicado en el checkout local para revisión visual; no está en staging.
+> **Ámbito:** H-01 y H-02 se hicieron en la rama `v6a-ajustes`. H-03 a H-05 siguen en este archivo.
 > **Última actualización:** 2026-10-24.
 
 ## Cómo se documenta cada hallazgo
@@ -21,7 +21,8 @@
 | H-01 | Los formularios con campo de fecha se desplazan en horizontal solo en iPhone | iOS/WebKit fuerza `box-sizing: content-box` en `input[type=date]` y `[type=time]`; el `width: 100%` no descuenta padding ni borde | **Implementado** con la opción 1 (`appearance: none` solo en iOS + icono propio). **No verificado en iPhone físico**. Opción 2 sin usar |
 | H-02 | Inicio repite fecha y alcance en una frase y el KPI carga una explicación que le quita jerarquía | La cabecera usa `formatLongDate` + alcance en una sola línea; el alcance ya está en el selector del shell. El KPI pinta un `hint` largo junto a la cifra | **Implementado.** Unitarias y e2e en verde; revisión renderizada P/A/V pendiente |
 | H-03 | El mes del calendario se lee plano: título, leyenda, días y acciones comparten la misma superficie | El contenido va directo sobre el fondo de página. La retícula es una tabla de líneas, no celdas. La leyenda y el nombre del mes no tienen superficie propia | **Implementado** y revisado en Chromium a 390 y 1280 (claro). Oscuro e iPhone pendientes. El shell no se toca |
-| H-04 | En Inicio y en la agenda, la fecha, el nombre y el salón se leen al mismo tamaño | La fila es un bloque de texto: la fecha larga va en la misma línea que la hora o el estado, y el nombre no tiene un ancla visual | **Implementado** en Inicio y en la agenda. La fecha pasa a un bloque (mes, día, día de la semana); el nombre queda como texto principal |
+| H-04 | En Inicio y en la agenda, la fecha, el nombre y el salón se leen al mismo tamaño | La fila es un bloque de texto: la fecha larga va en la misma línea que la hora o el estado, y el nombre no tiene un ancla visual | **En `main` y en staging** (`ee0a975`). Bloque de fecha; el nombre es el texto principal |
+| H-05 | El resto de listas y tarjetas no usa la misma escala de radio, espacio y elevación | Cada pantalla elige `rounded-*`, `gap-*` y `border-t` por su cuenta | **Implementado en local** para revisión. Tokens en `globals.css`. Pendientes, Citas, `DataList`, pestañas del evento, avisos y el resumen del día usan la misma tarjeta. Shell y plantillas sin cambiar |
 
 ---
 
@@ -601,4 +602,64 @@ El nombre largo de la agenda parte en varias líneas dentro de la fila. No verif
 
 ### Estado
 
-**Implementado** y revisado en Chromium en esta sesión. Entra junto con H-03, antes del merge. Sin cambio de spec, permisos, rutas ni esquema.
+**Implementado** y revisado en Chromium. Publicado en `main` (`ee0a975`) y en staging. Sin cambio de spec, permisos, rutas ni esquema.
+
+---
+
+## H-05 — Escala única de radio, espacio y elevación
+
+### Síntoma
+
+Inicio y el calendario ya separan fondo, tarjeta y fila. El resto de la app sigue en listas de línea (`border-t`) y en `Card` de 10 px sin sombra. En la misma Inicio, Pendientes queda con el estilo viejo al lado de las filas nuevas.
+
+### Causa raíz
+
+No hay tokens con nombre para radio ni para el ritmo. `--radius` vale 10 px y de ahí salen `rounded-lg` (10), `rounded-xl` (~14), `rounded-2xl` (~18) y `rounded-3xl` (~22). El espacio es la escala de Tailwind (múltiplos de 4), pero cada pantalla elige `gap-2`, `gap-3`, `gap-6`, `p-3` o `px-4` sin una regla. La separación se hace de tres maneras: línea, anillo o sombra.
+
+### Dónde se ve desalineado
+
+| Pantalla | Qué se ve | Pieza |
+|---|---|---|
+| Inicio, Pendientes | Lista de línea junto a las tarjetas nuevas | `home-pending.tsx` |
+| Inicio, KPI y fecha de hoy | `Card` de 10 px, sin la sombra de `Surface` | `home-sections.tsx`, `home-date.tsx` |
+| Citas | Fecha larga como título y fila de línea; la hora y el nombre van juntos | `citas/page.tsx` |
+| Clientes (móvil) | Nombre y teléfono en fila de línea, sin tarjeta | `data-list.tsx` |
+| Detalle del evento | Pagos, precio, historial y documentos en filas de línea | `payments-tab.tsx`, `event-price-tab.tsx`, `event-history-tab.tsx`, `documents-tab.tsx` |
+| Cita, avisos | Misma fila de línea | `citas/[id]/page.tsx` |
+| Configuración, plantillas | Secciones separadas por línea | `template-form.tsx` |
+| Calendario, mes | Ya usa `Surface` y celdas; el resumen del día y la captura siguen en texto plano | `day-sheet.tsx` |
+
+El shell (cabecera, filtros, barra inferior) y las secciones de plantillas de WhatsApp siguen con línea. Los campos ya usan `rounded-control` (12 px), igual que el botón.
+
+### Escala
+
+Los tokens viven en `src/app/globals.css` (`@theme`): `rounded-surface|card|control|tile` y `gap|p|m-tight|related|inset|card|section|page`.
+
+| Token | px | Uso |
+|---|---:|---|
+| `surface` | 24 | Panel de página (`Surface`, secciones de Inicio) |
+| `card` | 16 | Fila, `Card`, carril del segmento |
+| `control` | 12 | Botón, campo, segmento |
+| `tile` | 12 | Bloque de fecha y celda del mes |
+| `pill` | completo | Leyenda, «Hoy», píldoras |
+
+| Espacio | px | Uso |
+|---|---:|---|
+| `tight` | 4 | Icono y texto |
+| `related` | 8 | Entre filas |
+| `inset` | 12 | Padding horizontal de `Surface` en móvil (la celda del mes se queda en 44 px) y de la fila |
+| `card` | 16 | Padding de panel |
+| `section` | 24 | Entre secciones; padding de `Surface` desde `md` |
+| `page` | 32 | Entre bloques de Inicio en escritorio |
+
+Clases compartidas en `surface.tsx`: `surfacePanelClass`, `listStackClass`, `raisedRowClass`, `raisedStackClass`, `insetRowClass`.
+
+Aplicado en Pendientes, Citas (misma fila que Inicio), `DataList` (Clientes y Salones en móvil; la tabla de escritorio no cambia), Pagos, Precio, Historial, Documentos, avisos de la cita y el resumen del día.
+
+### Verificación
+
+Pendiente de la revisión en el servidor local. Unitarias de clases y de la fila de agenda.
+
+### Estado
+
+**Implementado en el checkout local**, para ver si se lee uniforme. No está en staging. Sin cambio de rutas ni de datos.

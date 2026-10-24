@@ -1,13 +1,16 @@
 import Link from 'next/link'
+import { Clock } from 'lucide-react'
 import { Page } from '@/components/layout/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field, controlClass } from '@/components/ui/field'
 import { PageHeader } from '@/components/ui/page-header'
+import { ScheduleRow } from '@/components/ui/schedule-row'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { listStackClass } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { requireCtx } from '@/lib/authz/server'
-import { formatLongDate, mondayOffset } from '@/lib/calendar-format'
+import { mondayOffset } from '@/lib/calendar-format'
 import {
   addLocalDays,
   instantToLocal,
@@ -63,7 +66,6 @@ export default async function CitasPage({
     }),
     manage ? appointmentsQueries.sellerOptions(ctx, null) : Promise.resolve([]),
   ])
-  const dayList = Array.from({ length: days }, (_, i) => addLocalDays(start, i))
   const href = (p: Record<string, string>) => {
     const params = new URLSearchParams({
       vista,
@@ -135,35 +137,28 @@ export default async function CitasPage({
           }
         />
       ) : (
-        <div className="grid gap-4">
-          {dayList.map((day) => {
-            const ofDay = rows.filter((r) => instantToLocal(r.startsAt, r.timeZone).date === day)
-            if (ofDay.length === 0) return null
+        <ul className={listStackClass}>
+          {rows.map((r) => {
+            const at = instantToLocal(r.startsAt, r.timeZone)
             return (
-              <section key={day} aria-labelledby={`dia-${day}`}>
-                <h2 id={`dia-${day}`} className="text-lg font-semibold">
-                  {formatLongDate(day)}
-                </h2>
-                <ul>
-                  {ofDay.map((r) => (
-                    <li key={r.id} className="border-t border-border">
-                      <Link href={`/citas/${r.id}`} className="block min-h-11 py-3">
-                        <span className="block font-semibold [overflow-wrap:anywhere]">
-                          {instantToLocal(r.startsAt, r.timeZone).time} · {r.customer.name}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          {KIND_LABEL[r.kind]} · {r.venue?.name ?? 'Sin salón'} ·{' '}
-                          {STATUS_LABEL[r.status]}
-                          {manage ? ` · ${r.seller.name}` : ''}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <ScheduleRow
+                key={r.id}
+                href={`/citas/${r.id}`}
+                date={at.date}
+                title={r.customer.name}
+                meta={`${at.time} · ${KIND_LABEL[r.kind]}`}
+                metaIcon={<Clock />}
+                detail={[
+                  r.venue?.name ?? 'Sin salón',
+                  STATUS_LABEL[r.status],
+                  manage ? r.seller.name : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
             )
           })}
-        </div>
+        </ul>
       )}
     </Page>
   )

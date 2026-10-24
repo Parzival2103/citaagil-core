@@ -136,7 +136,7 @@ function AppearanceFields({
             type="color"
             value={color}
             onChange={(event) => setColor(event.target.value)}
-            className="h-11 w-20 cursor-pointer rounded-[10px] border-[1.5px] border-border-control bg-card p-1"
+            className="h-11 w-20 cursor-pointer rounded-control border-[1.5px] border-border-control bg-card p-1"
           />
         </div>
 

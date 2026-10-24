@@ -1,10 +1,12 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { cn } from 'cn'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
+import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { formatMoney } from '@/lib/money'
 import { addLineAction, removeLineAction } from './actions'
 import type { CatalogOption, EventDetail } from './event-types'
@@ -91,9 +93,9 @@ export function EventPriceTab({
         </div>
       ) : null}
       <div>
-        <ul>
+        <ul className={listStackClass}>
           {event.lines.map((line) => (
-            <li key={line.id} className="border-t border-border py-3">
+            <li key={line.id} className={raisedStackClass}>
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {line.description} {line.quantity > 1 ? `× ${line.quantity}` : ''}
@@ -146,9 +148,7 @@ export function EventPriceTab({
             </li>
           ))}
           {event.lines.length === 0 ? (
-            <li className="border-t border-border py-3 text-muted-foreground">
-              Sin líneas todavía
-            </li>
+            <li className={cn(raisedStackClass, 'text-muted-foreground')}>Sin líneas todavía</li>
           ) : null}
         </ul>
         <FormError message={removeError} />

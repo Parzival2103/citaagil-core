@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { cn } from 'cn'
 import { Table, TBody, Td, Th, THead, Tr } from './table'
+import { listStackClass, raisedRowClass } from './surface'
 
 export type DataListItem = {
   id: string
@@ -25,25 +28,31 @@ export function DataList({
   if (items.length === 0) return <>{empty ?? null}</>
 
   const list = (
-    <ul className={columns ? 'lg:hidden' : undefined}>
+    <ul className={cn(listStackClass, columns && 'lg:hidden')}>
       {items.map((item) => {
         const body = (
-          <>
-            <span className="block font-semibold [overflow-wrap:anywhere]">{item.title}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold [overflow-wrap:anywhere]">
+              {item.title}
+            </span>
             {item.meta ? (
               <span className="block text-sm text-muted-foreground">{item.meta}</span>
             ) : null}
             {item.trailing}
-          </>
+          </span>
         )
         return (
-          <li key={item.id} className="border-t border-border">
+          <li key={item.id}>
             {item.href ? (
-              <Link href={item.href} className="block min-h-11 py-3">
+              <Link href={item.href} className={raisedRowClass}>
                 {body}
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </Link>
             ) : (
-              <div className="min-h-11 py-3">{body}</div>
+              <div className={raisedRowClass}>{body}</div>
             )}
           </li>
         )

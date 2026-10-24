@@ -7,7 +7,7 @@ import { cn } from 'cn'
  * Los `<select>` reciben su chevron en `globals.css`.
  */
 export const controlClass =
-  'min-h-11 w-full rounded-[10px] border-[1.5px] border-border-control bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary-on-page focus-visible:ring-[3px] focus-visible:ring-primary-on-page/40 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/25 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground'
+  'min-h-11 w-full rounded-control border-[1.5px] border-border-control bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary-on-page focus-visible:ring-[3px] focus-visible:ring-primary-on-page/40 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/25 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground'
 
 export function Field({
   label,

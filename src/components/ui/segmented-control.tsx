@@ -18,7 +18,9 @@ export function SegmentedControl({
       <ul
         className={cn(
           'inline-flex gap-0.5 p-0.5',
-          soft ? 'rounded-xl bg-muted p-1' : 'flex-wrap rounded-md border border-border-control',
+          soft
+            ? 'rounded-card bg-muted p-tight'
+            : 'flex-wrap rounded-control border border-border-control',
         )}
       >
         {items.map((item) => (
@@ -27,8 +29,7 @@ export function SegmentedControl({
               href={item.href}
               aria-current={item.active ? 'true' : undefined}
               className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 px-3 [&_svg]:size-4',
-                soft ? 'rounded-lg' : 'rounded',
+                'inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 [&_svg]:size-4',
                 item.active
                   ? cn('bg-primary font-semibold text-primary-foreground', soft && 'shadow-sm')
                   : soft
