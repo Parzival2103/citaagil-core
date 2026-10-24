@@ -1,6 +1,7 @@
 import { queueHref } from '@/app/(app)/cobros/skip'
 import { can, type Ctx } from '@/lib/authz'
 import { formatShortDate } from '@/lib/calendar-format'
+import { ForbiddenError } from '@/lib/errors'
 import type { LocalDate } from '@/lib/time'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { notificationsQueries } from '@/modules/notifications/queries'
@@ -20,7 +21,7 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
       ? commissionsQueries.countOverBaseEvents(ctx, venueId)
       : Promise.resolve(0),
     can(ctx, 'message.manage')
-      ? notificationsQueries.countUncertain(ctx).catch(() => 0)
+      ? countUncertainOrZero(ctx)
       : Promise.resolve(0),
   ])
   const items: HomePending[] = []
@@ -61,4 +62,13 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
     })
   }
   return items
+}
+
+async function countUncertainOrZero(ctx: Ctx): Promise<number> {
+  try {
+    return await notificationsQueries.countUncertain(ctx)
+  } catch (e) {
+    if (e instanceof ForbiddenError) return 0
+    throw e
+  }
 }
