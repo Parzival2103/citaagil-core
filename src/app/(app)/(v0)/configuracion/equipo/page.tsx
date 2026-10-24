@@ -6,6 +6,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { authAccessQueries } from '@/modules/auth-access/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { NewUser } from './user-form'
+import { UserCommissionForm } from './user-commission-form'
 import { UserPhoneForm } from './user-phone-form'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -49,6 +50,7 @@ async function TeamSettings({ ctx }: { ctx: Ctx }) {
                 ? 'Todos los salones'
                 : u.venueAssignments.map((a) => a.venue.name).join(', ') || 'Sin salones asignados'}
             </div>
+            <UserCommissionForm userId={u.id} defaultCommissionBps={u.defaultCommissionBps} />
             <UserPhoneForm userId={u.id} name={u.name} phone={u.phone} />
           </li>
         ))}

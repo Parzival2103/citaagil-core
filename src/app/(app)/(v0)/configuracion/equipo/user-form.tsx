@@ -44,6 +44,19 @@ export function NewUser({ venues }: { venues: { id: string; name: string }[] }) 
               <option value="OWNER">Propietario</option>
             </select>
           </Field>
+          <Field label="% de comisión por defecto" htmlFor="usuario-comision">
+            <input
+              id="usuario-comision"
+              name="defaultCommissionPercent"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              defaultValue={10}
+              required
+              className={controlClass}
+            />
+          </Field>
           <fieldset className="grid gap-2">
             <legend className="text-sm font-medium">
               Salones asignados (no aplica a propietario)

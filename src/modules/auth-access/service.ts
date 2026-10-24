@@ -12,6 +12,27 @@ async function assertVenuesExist(venueIds: string[]): Promise<void> {
     throw new AppError('VENUE_NOT_FOUND', 'Algún salón no existe', 422, 'venueIds')
 }
 
+export async function updateUserCommission(ctx: Ctx, userId: string, bps: number): Promise<void> {
+  authorize(ctx, 'user.manage')
+  if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) {
+    throw new ValidationError('La comisión debe ser un entero entre 0 y 100 %', 'defaultCommissionBps')
+  }
+  await withTx(async (tx) => {
+    const u = await tx.user.findUnique({ where: { id: userId } })
+    if (!u) throw new NotFoundError('Usuario')
+    await tx.user.update({ where: { id: userId }, data: { defaultCommissionBps: bps } })
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'user.commission',
+      entity: 'User',
+      entityId: userId,
+      before: u.defaultCommissionBps,
+      after: bps,
+    })
+  })
+}
+
 export const authAccess = {
   async createUser(ctx: Ctx, raw: CreateUserInput): Promise<{ id: string }> {
     authorize(ctx, 'user.manage')

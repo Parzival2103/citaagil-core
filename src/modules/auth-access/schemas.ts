@@ -11,7 +11,7 @@ export const createUserSchema = z.object({
   role: z.enum(ROLES),
   venueIds: z.array(z.string().min(1)).default([]),
   phone: z.string().trim().min(8).max(20).optional(),
-  defaultCommissionBps: z.number().int().min(0).max(10_000).default(0),
+  defaultCommissionBps: z.number().int().min(0).max(10_000).default(1000),
 })
 /** Entrada de `parse`: los `.default()` hacen opcionales `venueIds` y `defaultCommissionBps`. */
 export type CreateUserInput = z.input<typeof createUserSchema>

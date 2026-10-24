@@ -13,6 +13,7 @@ export const authAccessQueries = {
         email: true,
         role: true,
         phone: true,
+        defaultCommissionBps: true,
         venueAssignments: { select: { venueId: true, venue: { select: { name: true } } } },
       },
     })

@@ -5,7 +5,8 @@ import { isRole } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formError } from '../../../form-error'
 import { ok, type Result } from '@/lib/result'
-import { authAccess } from '@/modules/auth-access/service'
+import { authAccess, updateUserCommission } from '@/modules/auth-access/service'
+import { commissionPercentFromForm } from './commission-percent'
 
 export async function createUserAction(
   _prev: Result<{ id: string }> | null,
@@ -20,10 +21,24 @@ export async function createUserAction(
       password: String(fd.get('password') ?? ''),
       role: isRole(role) ? role : 'SELLER',
       venueIds: fd.getAll('venueIds').map(String),
-      defaultCommissionBps: 0,
+      defaultCommissionBps: commissionPercentFromForm(fd),
     })
     revalidatePath('/configuracion/equipo')
     return ok(r)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function updateUserCommissionAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await updateUserCommission(ctx, String(fd.get('userId') ?? ''), commissionPercentFromForm(fd))
+    revalidatePath('/configuracion/equipo')
+    return ok(null)
   } catch (e) {
     return formError(e)
   }
