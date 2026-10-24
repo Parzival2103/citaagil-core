@@ -6,7 +6,8 @@ const ctx = (role: 'OWNER' | 'ADMIN' | 'SELLER'): Ctx => ({
   actor: { kind: 'user', id: 'u', role, name: 'U' },
   venueIds: role === 'OWNER' ? 'ALL' : ['v1'],
 })
-const labels = (c: Ctx, notifications: boolean) => moreItems(c, { notifications }).map((i) => i.label)
+const labels = (c: Ctx, notifications: boolean, commissions = false) =>
+  moreItems(c, { notifications, commissions }).map((i) => i.label)
 
 describe('opciones de «Más»', () => {
   it('P: Citas, Mensajes y Configuración', () => {
@@ -21,5 +22,13 @@ describe('opciones de «Más»', () => {
   it('con Notificaciones apagado no hay Mensajes (D-24)', () => {
     expect(labels(ctx('OWNER'), false)).toEqual(['Citas', 'Configuración'])
     expect(labels(ctx('ADMIN'), false)).toEqual(['Citas'])
+  })
+  it('con Comisiones encendido, P/A/V ven el enlace', () => {
+    expect(labels(ctx('OWNER'), true, true)).toContain('Comisiones')
+    expect(labels(ctx('ADMIN'), true, true)).toContain('Comisiones')
+    expect(labels(ctx('SELLER'), true, true)).toEqual(['Citas', 'Comisiones'])
+  })
+  it('con Comisiones apagado no hay enlace', () => {
+    expect(labels(ctx('OWNER'), true, false)).not.toContain('Comisiones')
   })
 })

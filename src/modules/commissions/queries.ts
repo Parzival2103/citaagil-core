@@ -1,8 +1,31 @@
-import { authorize, inScope, type Ctx } from '@/lib/authz'
-import { prisma } from '@/lib/db'
+import { authorize, can, inScope, scopeFilter, type Ctx } from '@/lib/authz'
+import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
+import type { CommissionEntryKind, CommissionSourceType } from '@/generated/prisma/enums'
 import { isOverBase } from './domain/entries'
+import { commissionsService } from './service'
+
+export type CommissionEntryRow = {
+  id: string
+  kind: CommissionEntryKind
+  sourceType: CommissionSourceType
+  amount: Cents
+  createdAt: Date
+  eventId: string | null
+  eventDate: string | null
+  eventLabel: string | null
+  venueName: string | null
+}
+
+export type CommissionPaymentRow = {
+  id: string
+  amount: Cents
+  method: string
+  paidAt: Date
+  status: string
+  note: string | null
+}
 
 export const commissionsQueries = {
   /** §5.6 `comisionSobreBase` para P/A: base ya comisionada contra el contratado vigente. */
@@ -23,4 +46,172 @@ export const commissionsQueries = {
     const contracted = event.lines.reduce((s, l) => s + l.amount, 0n)
     return { consumedBase, overBase: isOverBase(contracted, consumedBase) }
   },
+
+  async balances(ctx: Ctx): Promise<{ userId: string; name: string; balance: Cents }[]> {
+    authorize(ctx, 'commission.pay')
+    const grouped = await prisma.commissionEntry.groupBy({
+      by: ['beneficiaryUserId'],
+      _sum: { amount: true },
+    })
+    if (grouped.length === 0) return []
+    const users = await prisma.user.findMany({
+      where: {
+        id: { in: grouped.map((g) => g.beneficiaryUserId) },
+        archivedAt: null,
+      },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    })
+    const sumByUser = new Map(grouped.map((g) => [g.beneficiaryUserId, g._sum.amount ?? 0n]))
+    return users.map((u) => ({
+      userId: u.id,
+      name: u.name,
+      balance: sumByUser.get(u.id) ?? 0n,
+    }))
+  },
+
+  async generated(
+    ctx: Ctx,
+    range: { from: Date; to: Date },
+  ): Promise<{ userId: string; name: string; amount: Cents }[]> {
+    const scope = scopeFilter(ctx)
+    const rows = await prisma.commissionEntry.findMany({
+      where: {
+        eventId: { not: null },
+        kind: { not: 'PAYOUT' },
+        createdAt: { gte: range.from, lt: range.to },
+        event: scope,
+      },
+      select: { beneficiaryUserId: true, amount: true },
+    })
+    const sumByUser = new Map<string, Cents>()
+    for (const row of rows) {
+      sumByUser.set(row.beneficiaryUserId, (sumByUser.get(row.beneficiaryUserId) ?? 0n) + row.amount)
+    }
+    if (sumByUser.size === 0) return []
+    const users = await prisma.user.findMany({
+      where: { id: { in: [...sumByUser.keys()] }, archivedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    })
+    return users.map((u) => ({
+      userId: u.id,
+      name: u.name,
+      amount: sumByUser.get(u.id) ?? 0n,
+    }))
+  },
+
+  async own(ctx: Ctx): Promise<{
+    balance: Cents
+    entries: CommissionEntryRow[]
+    payments: CommissionPaymentRow[]
+  }> {
+    authorize(ctx, 'commission.read.own')
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    const userId = ctx.actor.id
+    const [entries, payments, balance] = await Promise.all([
+      loadEntryRows({ beneficiaryUserId: userId }),
+      loadPayments(userId),
+      withTx((tx) => commissionsService.balance(tx, userId)),
+    ])
+    return { balance, entries, payments }
+  },
+
+  async entriesForBeneficiary(
+    ctx: Ctx,
+    userId: string,
+    venueIds: string[],
+  ): Promise<{ balance: Cents; entries: CommissionEntryRow[]; payments: CommissionPaymentRow[] }> {
+    if (can(ctx, 'commission.pay')) {
+      authorize(ctx, 'commission.pay')
+    } else {
+      authorize(ctx, 'commission.manage')
+    }
+    const user = await prisma.user.findFirst({
+      where: { id: userId, archivedAt: null },
+      select: { id: true },
+    })
+    if (!user) throw new NotFoundError('Usuario')
+
+    const eventFilter = entryEventFilter(ctx, venueIds)
+    const [entries, payments, balance] = await Promise.all([
+      loadEntryRows({ beneficiaryUserId: userId, ...eventFilter }),
+      can(ctx, 'commission.pay') ? loadPayments(userId) : Promise.resolve([]),
+      withTx((tx) => commissionsService.balance(tx, userId)),
+    ])
+    return { balance, entries, payments }
+  },
+}
+
+function entryEventFilter(
+  ctx: Ctx,
+  venueIds: string[],
+): { OR: object[] } | Record<string, never> {
+  const venueIn = venueIds.length > 0 ? { venueId: { in: venueIds } } : {}
+  if (can(ctx, 'commission.pay')) {
+    if (venueIds.length === 0) return {}
+    return {
+      OR: [{ eventId: null }, { event: venueIn }],
+    }
+  }
+  const scope = scopeFilter(ctx)
+  return {
+    OR: [{ event: { ...scope, ...venueIn } }],
+  }
+}
+
+async function loadEntryRows(where: object): Promise<CommissionEntryRow[]> {
+  const rows = await prisma.commissionEntry.findMany({
+    where,
+    orderBy: [{ createdAt: 'desc' }],
+    select: {
+      id: true,
+      kind: true,
+      sourceType: true,
+      amount: true,
+      createdAt: true,
+      eventId: true,
+      event: {
+        select: {
+          eventDate: true,
+          venue: { select: { name: true } },
+          customer: { select: { name: true } },
+        },
+      },
+    },
+  })
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    sourceType: r.sourceType,
+    amount: r.amount,
+    createdAt: r.createdAt,
+    eventId: r.eventId,
+    eventDate: r.event?.eventDate ?? null,
+    eventLabel: r.event?.customer.name ?? null,
+    venueName: r.event?.venue.name ?? null,
+  }))
+}
+
+async function loadPayments(beneficiaryUserId: string): Promise<CommissionPaymentRow[]> {
+  const rows = await prisma.commissionPayment.findMany({
+    where: { beneficiaryUserId },
+    orderBy: { paidAt: 'desc' },
+    select: {
+      id: true,
+      amount: true,
+      method: true,
+      paidAt: true,
+      status: true,
+      note: true,
+    },
+  })
+  return rows.map((r) => ({
+    id: r.id,
+    amount: r.amount,
+    method: r.method,
+    paidAt: r.paidAt,
+    status: r.status,
+    note: r.note,
+  }))
 }
