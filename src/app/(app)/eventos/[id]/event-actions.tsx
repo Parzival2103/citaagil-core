@@ -7,7 +7,7 @@ import { FormError } from '@/components/ui/form-alert'
 import { Section } from '@/components/ui/section'
 import { adjustCommissionAction, changeSellerAction } from './actions'
 import { useSubmit } from '../../use-submit'
-import { CANCELLABLE, SELLER_CHANGEABLE } from './event-action-rules'
+import { CANCELLABLE, SELLER_CHANGEABLE, TERMINAL } from './event-action-rules'
 import type { EventDetail, SellerOption } from './event-types'
 import { CancelForm } from './scheduling-actions'
 
@@ -125,7 +125,10 @@ export function EventActions({
 }) {
   const showSeller = canManage && SELLER_CHANGEABLE.includes(event.status)
   const showCancel = canManage && CANCELLABLE.includes(event.status)
-  const showCommission = commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
+  const showCommission =
+    commissionAdjust !== null &&
+    commissionAdjust.beneficiaries.length > 0 &&
+    !TERMINAL.includes(event.status)
   if (!showSeller && !showCancel && !showCommission) return null
   return (
     <Section id="acciones-reserva" title="Acciones de la reserva">

@@ -109,7 +109,7 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
   expect(proof.headers()['cache-control']).toContain('no-store')
   expect((await proof.body()).length).toBeGreaterThan(0)
 
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cobros' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cliente Revisión' })).toBeVisible()
   await expect(page.getByRole('img', { name: /Comprobante del abono de Cliente Revisión/ })).toBeVisible()
@@ -149,7 +149,7 @@ test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apar
   const eventUrl = page.url()
   await registerTransfer(page, '1000.00', '6645550852')
 
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Rechazo' })).toBeVisible()
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
   await page.getByLabel('Motivo del rechazo').fill(REJECT_REASON)
@@ -189,12 +189,12 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
   await registerTransfer(page, '800.00', '6645550854')
 
   // Dos revisores abren la misma tarjeta (es el único abono de la cola).
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Doble Revisión' })).toBeVisible()
   const other = await browser.newContext({ storageState: await page.context().storageState() })
   try {
     const second = await other.newPage()
-    await second.goto('http://127.0.0.1:3100/cobros')
+    await second.goto('http://127.0.0.1:3100/cobros?tab=revisar')
     await second.getByRole('button', { name: 'Aceptar', exact: true }).click()
     await second.getByRole('button', { name: 'Confirmar aceptación' }).click()
     await expect(second.getByRole('heading', { name: 'Cliente Doble Revisión' })).toHaveCount(0)
@@ -220,7 +220,7 @@ test('V6a: el comprobante en PDF se puede abrir o descargar', async ({ page }) =
   // Dos enlaces a la misma ruta autenticada; «Descargar» lleva el atributo `download`.
   await heldEventOnPayments(page, { name: 'Cliente Comprobante Pdf', phone: '6645550855', date: '2027-03-24' })
   await registerTransfer(page, '600.00', '6645550855', attachPdfProof)
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Comprobante Pdf' })).toBeVisible()
   const open = page.getByRole('link', { name: 'Abrir el comprobante (PDF)' })
   const download = page.getByRole('link', { name: 'Descargar el PDF' })
@@ -240,13 +240,13 @@ test('V6a: la imagen del comprobante que no carga lo dice con palabras', async (
   await heldEventOnPayments(page, { name: 'Cliente Imagen Rota', phone: '6645550856', date: '2027-03-25' })
   await registerTransfer(page, '700.00', '6645550856')
   await page.route(/\/api\/payment-proofs\/[0-9a-f-]{36}$/, (route) => route.abort())
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Imagen Rota' })).toBeVisible()
   await expect(page.getByText(/No se pudo cargar el comprobante/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Abrir la imagen completa' })).toBeVisible()
   // Con la red de vuelta, la imagen carga y no hay mensaje; se deja la cola limpia.
   await page.unroute(/\/api\/payment-proofs\/[0-9a-f-]{36}$/)
-  await page.goto('/cobros')
+  await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('img', { name: /Comprobante del abono de Cliente Imagen Rota/ })).toBeVisible()
   await expect(page.getByText(/No se pudo cargar el comprobante/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click()

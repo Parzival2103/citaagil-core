@@ -15,7 +15,7 @@ test('desde la ficha: nueva cita → aparece en Citas y en Próximas citas de In
   })
   await expect(page.getByText('Estado: Programada')).toBeVisible()
   await page.goto(`/citas?vista=semana&fecha=${date}`)
-  await expect(page.getByRole('link', { name: /17:00 · Cliente Cita Uno/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Cliente Cita Uno.*17:00/ })).toBeVisible()
   await page.goto('/inicio')
   await expect(
     page.getByRole('region', { name: 'Próximas citas' }).getByText('Cliente Cita Uno'),
