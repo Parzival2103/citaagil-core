@@ -9,12 +9,12 @@ export type CobrosTabId = 'movimientos' | 'dia' | 'revisar'
 export function CobrosTabs({
   tab,
   reviewCount,
-  hrefForTab,
+  hrefs,
   children,
 }: {
   tab: CobrosTabId
   reviewCount: number
-  hrefForTab: (tab: CobrosTabId) => string
+  hrefs: Record<CobrosTabId, string>
   children: ReactNode
 }) {
   const router = useRouter()
@@ -28,7 +28,7 @@ export function CobrosTabs({
       label="Secciones de Cobros"
       tabs={tabs}
       value={tab}
-      onValueChange={(next) => router.push(hrefForTab(next as CobrosTabId))}
+      onValueChange={(next) => router.push(hrefs[next as CobrosTabId])}
     >
       {children}
     </Tabs>

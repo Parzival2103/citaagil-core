@@ -36,12 +36,26 @@ export const test = base.extend<object, WorkerFixtures>({
   ],
 })
 
+export const E2E_ADMIN_EMAIL = 'e2e-admin@citaagil.local'
+export const E2E_SELLER_EMAIL = 'e2e-seller@citaagil.local'
+
 /** Entra solo si esta página no tiene sesión. Con la storageState del worker no gasta otro intento. */
 export async function login(page: Page): Promise<void> {
   await page.goto('/inicio')
   if (new URL(page.url()).pathname === '/inicio') return
   await page.getByLabel('Correo').fill(E2E_EMAIL)
   await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page).toHaveURL(/\/inicio/)
+}
+
+/** Cambia de usuario (limpia cookies y vuelve a entrar). */
+export async function loginAs(page: Page, email: string, password = E2E_PASSWORD): Promise<void> {
+  await page.context().clearCookies()
+  await page.goto('/inicio')
+  if (new URL(page.url()).pathname === '/inicio') return
+  await page.getByLabel('Correo').fill(email)
+  await page.getByLabel('Contraseña').fill(password)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/inicio/)
 }

@@ -83,7 +83,15 @@ export default async function CobrosPage({
         title="Cobros"
         description="Movimientos de caja y abonos por revisar"
       />
-      <CobrosTabs tab={tab} reviewCount={queue.length} hrefForTab={hrefForTab}>
+      <CobrosTabs
+        tab={tab}
+        reviewCount={queue.length}
+        hrefs={{
+          movimientos: hrefForTab('movimientos'),
+          dia: hrefForTab('dia'),
+          revisar: hrefForTab('revisar'),
+        }}
+      >
         {tab === 'movimientos' ? (
           <CobrosMovements
             ctx={ctx}
