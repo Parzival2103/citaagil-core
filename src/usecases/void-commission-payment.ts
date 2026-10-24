@@ -1,9 +1,10 @@
-import { actorId, authorize, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { parseEnabledModules } from '@/modules/appearance/schemas'
 import { assertModule } from '@/modules/appearance/service'
+import { audit } from '@/modules/audit/service'
 import { inverseOf, payoutEntry } from '@/modules/commissions/domain/entries'
 import { lockBeneficiary } from '@/modules/commissions/lock'
 import {
@@ -80,6 +81,16 @@ export async function voidCommissionPayment(
           eventId: null,
           sourceType: 'COMMISSION_PAYMENT_VOID',
           sourceId: voidRow.id,
+        })
+
+        await audit.record(tx, {
+          actorId: actorId(ctx),
+          actorLabel: actorLabel(ctx),
+          action: 'commission.payment.void',
+          entity: 'User',
+          entityId: payment.beneficiaryUserId,
+          after: { paymentId, voidId: voidRow.id, status: 'VOIDED' },
+          reason: input.reason,
         })
 
         return { voidId: voidRow.id }

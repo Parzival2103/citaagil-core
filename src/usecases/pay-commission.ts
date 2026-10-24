@@ -1,9 +1,10 @@
-import { actorId, authorize, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ConflictError, ForbiddenError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { parseEnabledModules } from '@/modules/appearance/schemas'
 import { assertModule } from '@/modules/appearance/service'
+import { audit } from '@/modules/audit/service'
 import { payoutEntry } from '@/modules/commissions/domain/entries'
 import { lockBeneficiary } from '@/modules/commissions/lock'
 import { payCommissionSchema, type PayCommissionInput } from '@/modules/commissions/schemas'
@@ -82,7 +83,16 @@ export async function payCommission(
         })
 
         const after = balance - amount
-        return { paymentId: payment.id, balance: after.toString() }
+        const balanceStr = after.toString()
+        await audit.record(tx, {
+          actorId: actorId(ctx),
+          actorLabel: actorLabel(ctx),
+          action: 'commission.pay',
+          entity: 'User',
+          entityId: input.beneficiaryUserId,
+          after: { paymentId: payment.id, amount: amount.toString(), balance: balanceStr },
+        })
+        return { paymentId: payment.id, balance: balanceStr }
       },
     )
     return data
