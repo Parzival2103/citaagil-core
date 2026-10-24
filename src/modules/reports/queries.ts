@@ -63,6 +63,13 @@ function venueClause(ctx: Ctx): Prisma.Sql {
   return Prisma.sql`AND venue_id = ANY(ARRAY[${Prisma.join(ctx.venueIds)}]::text[])`
 }
 
+/** Filtro de salón de la URL: solo un id en alcance; excluye filas con salón nulo. */
+function selectedVenueClause(ctx: Ctx, venueId: string | undefined): Prisma.Sql {
+  if (!venueId) return Prisma.empty
+  if (ctx.venueIds !== 'ALL' && !ctx.venueIds.includes(venueId)) return Prisma.sql`AND false`
+  return Prisma.sql`AND venue_id = ${venueId}`
+}
+
 async function fetchMovements(
   ctx: Ctx,
   range: {
@@ -70,6 +77,7 @@ async function fetchMovements(
     to: Date
     method?: 'CASH' | 'TRANSFER' | 'OTHER'
     source?: CashSource
+    venueId?: string
   },
 ): Promise<CashMovement[]> {
   authorize(ctx, 'cash.read')
@@ -83,6 +91,7 @@ async function fetchMovements(
       AND (${method}::text IS NULL OR method = ${method})
       AND (${source}::text IS NULL OR source = ${source})
       ${venueClause(ctx)}
+      ${selectedVenueClause(ctx, range.venueId)}
     ORDER BY effective_at ASC, source_id ASC`
   return rows.map(mapRow)
 }

@@ -39,7 +39,12 @@ export async function CobrosMovements({
 }) {
   const now = new Date()
   const range = monthRange(mes, timeZone, now)
-  const rows = await reportsQueries.movements(ctx, { from: range.from, to: range.to })
+  const rows = await reportsQueries.movements(
+    ctx,
+    salon
+      ? { from: range.from, to: range.to, venueId: salon }
+      : { from: range.from, to: range.to },
+  )
   const totals = monthTotals(rows)
 
   const eventIds = [...new Set(rows.map((r) => r.eventId).filter((id): id is string => id !== null))]
