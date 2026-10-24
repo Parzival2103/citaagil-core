@@ -5,6 +5,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { ok, type Result } from '@/lib/result'
 import type { RegisterExpenseInput } from '@/modules/expenses/schemas'
 import { registerExpense } from '@/usecases/register-expense'
+import { voidExpense } from '@/usecases/void-expense'
 import { formError } from '../form-error'
 
 export async function registerExpenseAction(
@@ -28,6 +29,24 @@ export async function registerExpenseAction(
       ...(venueRaw ? { venueId: venueRaw } : {}),
     }
     const result = await registerExpense(ctx, raw as RegisterExpenseInput)
+    revalidatePath('/cobros')
+    revalidatePath('/inicio')
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function voidExpenseAction(
+  expenseId: string,
+  fd: FormData,
+): Promise<Result<{ expenseId: string; voidId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const result = await voidExpense(ctx, expenseId, {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      reason: String(fd.get('reason') ?? ''),
+    })
     revalidatePath('/cobros')
     revalidatePath('/inicio')
     return ok(result)

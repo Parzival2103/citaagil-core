@@ -92,6 +92,8 @@ export default async function CobrosPage({
             timeZone={company.timeZone}
             salon={salon}
             showExpensesFilter={expensesOn}
+            canBackdate={canBackdate}
+            today={today}
           />
         ) : tab === 'dia' ? (
           <CobrosDayPanel

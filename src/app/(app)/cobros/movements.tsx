@@ -1,14 +1,22 @@
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from 'cn'
-import { scopeFilter, type Ctx } from '@/lib/authz'
+import { can, inScope, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { formatMoney } from '@/lib/money'
+import { refundAvailable } from '@/modules/payments/domain/balance'
 import { monthTotals } from '@/modules/reports/domain/cash'
-import { reportsQueries } from '@/modules/reports/queries'
+import { reportsQueries, type CashMovement } from '@/modules/reports/queries'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { monthRange } from './month'
 import { MovementsView } from './movements-view'
+
+function canVoidExpenseRow(ctx: Ctx, row: CashMovement): boolean {
+  if (row.source !== 'EXPENSE' || row.factStatus !== 'POSTED') return false
+  if (row.eventId !== null) return can(ctx, 'expense.venue')
+  if (row.venueId === null) return can(ctx, 'expense.general')
+  return can(ctx, 'expense.venue') && inScope(ctx, row.venueId)
+}
 
 const PATH = '/cobros'
 
@@ -25,12 +33,16 @@ export async function CobrosMovements({
   timeZone,
   salon,
   showExpensesFilter,
+  canBackdate,
+  today,
 }: {
   ctx: Ctx
   mes: string | undefined
   timeZone: string
   salon: string | undefined
   showExpensesFilter: boolean
+  canBackdate: boolean
+  today: string
 }) {
   const now = new Date()
   const range = monthRange(mes, timeZone, now)
@@ -51,18 +63,62 @@ export async function CobrosMovements({
         })
       : []
   const customerByEvent = Object.fromEntries(events.map((e) => [e.id, e.customer.name]))
-  const rowViews = rows.map((row) => ({
-    source: row.source,
-    sourceId: row.sourceId,
-    signedAmount: row.signedAmount.toString(),
-    effectiveAt: row.effectiveAt.toISOString(),
-    recordedAt: row.recordedAt.toISOString(),
-    method: row.method,
-    eventId: row.eventId,
-    category: row.category,
-    concept: row.concept,
-    beneficiaryName: row.beneficiaryName,
-  }))
+
+  const byIds = [...new Set(rows.map((r) => r.byId))]
+  const users =
+    byIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: byIds } },
+          select: { id: true, name: true },
+        })
+      : []
+  const nameByUserId = Object.fromEntries(users.map((u) => [u.id, u.name]))
+
+  const paymentIds = rows
+    .filter((r) => r.source === 'PAYMENT' && r.factStatus === 'POSTED')
+    .map((r) => r.sourceId)
+  const payments =
+    paymentIds.length > 0
+      ? await prisma.payment.findMany({
+          where: { id: { in: paymentIds } },
+          select: {
+            id: true,
+            amount: true,
+            status: true,
+            refunds: { select: { amount: true, status: true } },
+          },
+        })
+      : []
+  const paymentById = Object.fromEntries(
+    payments.map((p) => [
+      p.id,
+      {
+        amount: p.amount.toString(),
+        available: refundAvailable(p, p.refunds).toString(),
+      },
+    ]),
+  )
+
+  const rowViews = rows.map((row) => {
+    const payment = row.source === 'PAYMENT' ? paymentById[row.sourceId] : undefined
+    return {
+      source: row.source,
+      sourceId: row.sourceId,
+      signedAmount: row.signedAmount.toString(),
+      effectiveAt: row.effectiveAt.toISOString(),
+      recordedAt: row.recordedAt.toISOString(),
+      method: row.method,
+      eventId: row.eventId,
+      category: row.category,
+      concept: row.concept,
+      beneficiaryName: row.beneficiaryName,
+      factStatus: row.factStatus,
+      registeredByName: nameByUserId[row.byId] ?? null,
+      paymentAmount: payment?.amount ?? null,
+      paymentAvailable: payment?.available ?? null,
+      canVoidExpense: canVoidExpenseRow(ctx, row),
+    }
+  })
 
   const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
   const monthLink = (targetMes: string) =>
@@ -123,6 +179,9 @@ export async function CobrosMovements({
         monthName={monthName}
         customerByEvent={customerByEvent}
         showExpensesFilter={showExpensesFilter}
+        canReverse={can(ctx, 'payment.reverse')}
+        canBackdate={canBackdate}
+        today={today}
       />
     </div>
   )

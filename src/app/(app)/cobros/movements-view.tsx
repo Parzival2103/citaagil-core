@@ -7,6 +7,7 @@ import { instantToLocal, type LocalDate } from '@/lib/time'
 import { movementLabel, type CashSource, type ExpenseCategory } from '@/modules/reports/domain/cash'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { filterMovementsByType, MovementsTypeFilter, type MovementTypeFilter } from './movements-filter'
+import { MovementDetail } from './movement-detail'
 
 export type MovementRowView = {
   source: CashSource
@@ -19,6 +20,11 @@ export type MovementRowView = {
   category: ExpenseCategory | null
   concept: string | null
   beneficiaryName: string | null
+  factStatus: string
+  registeredByName: string | null
+  paymentAmount: string | null
+  paymentAvailable: string | null
+  canVoidExpense: boolean
 }
 
 function formatSignedAmount(cents: bigint): string {
@@ -33,14 +39,21 @@ export function MovementsView({
   monthName,
   customerByEvent,
   showExpensesFilter,
+  canReverse,
+  canBackdate,
+  today,
 }: {
   rows: MovementRowView[]
   timeZone: string
   monthName: string
   customerByEvent: Record<string, string>
   showExpensesFilter: boolean
+  canReverse: boolean
+  canBackdate: boolean
+  today: string
 }) {
   const [tipo, setTipo] = useState<MovementTypeFilter>('all')
+  const [selected, setSelected] = useState<MovementRowView | null>(null)
   const filtered = useMemo(() => filterMovementsByType(rows, tipo), [rows, tipo])
 
   const byDay = new Map<string, MovementRowView[]>()
@@ -54,6 +67,21 @@ export function MovementsView({
 
   return (
     <div className="grid gap-4">
+      <MovementDetail
+        row={selected}
+        registeredByName={selected?.registeredByName ?? null}
+        timeZone={timeZone}
+        open={selected !== null}
+        onOpenChange={(next) => {
+          if (!next) setSelected(null)
+        }}
+        canReverse={canReverse}
+        canVoidExpense={selected?.canVoidExpense ?? false}
+        canBackdate={canBackdate}
+        today={today}
+        paymentAmount={selected?.paymentAmount ?? null}
+        paymentAvailable={selected?.paymentAvailable ?? null}
+      />
       <MovementsTypeFilter showExpenses={showExpensesFilter} value={tipo} onChange={setTipo} />
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Sin movimientos en {monthName}.</p>
@@ -76,10 +104,12 @@ export function MovementsView({
                     ''
                   const signedAmount = BigInt(row.signedAmount)
                   return (
-                    <li
-                      key={`${row.source}-${row.sourceId}`}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2"
-                    >
+                    <li key={`${row.source}-${row.sourceId}`}>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(row)}
+                        className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2 text-left min-h-11"
+                      >
                       <div className="min-w-0">
                         <p className="font-medium">
                           {movementLabel({
@@ -101,6 +131,7 @@ export function MovementsView({
                         <p className="text-muted-foreground">{PAYMENT_METHOD_LABEL[row.method]}</p>
                         <p className="font-semibold tabular-nums">{formatSignedAmount(signedAmount)}</p>
                       </div>
+                      </button>
                     </li>
                   )
                 })}
