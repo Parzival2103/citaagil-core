@@ -1,4 +1,3 @@
-import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { AppError, ForbiddenError, ValidationError } from '@/lib/errors'
@@ -7,20 +6,13 @@ import { parseMoney } from '@/lib/money'
 import { parseEnabledModules } from '@/modules/appearance/schemas'
 import { assertModule } from '@/modules/appearance/service'
 import { audit } from '@/modules/audit/service'
+import { canRegisterEventExpense } from '@/modules/expenses/domain'
 import { registerExpenseSchema, type RegisterExpenseInput } from '@/modules/expenses/schemas'
 import { expensesService } from '@/modules/expenses/service'
 import { lockEventInScope } from '@/modules/events/lock'
 import { resolveEffectiveDate } from '@/modules/payments/domain/movements'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
-
-const EXPENSE_EVENT_STATUSES: readonly EventStatus[] = [
-  'HOLD',
-  'CONFIRMED',
-  'COMPLETED',
-  'CANCELLED',
-  'EXPIRED',
-]
 
 function mapSpentOnError(e: unknown): never {
   if (e instanceof AppError && e.code === 'PAID_AT_INVALID') {
@@ -52,7 +44,7 @@ export async function registerExpense(
     return withTx(async (tx) => {
       const locked = await lockEventInScope(tx, ctx, eventId)
       authorize(ctx, 'expense.venue', locked.venueId)
-      if (!EXPENSE_EVENT_STATUSES.includes(locked.status)) {
+      if (!canRegisterEventExpense(locked.status)) {
         throw new AppError(
           'EXPENSE_NOT_ALLOWED_IN_STATE',
           'Este evento no admite gastos en su estado actual',
