@@ -147,13 +147,12 @@ Capturas de referencia: `inicio-fecha-seccion-kpis-antes.png` (actual) e `inicio
 | Mes | Etiqueta secundaria | Abreviatura en mayúsculas: `OCT` |
 | Día | **El más grande** | `23` |
 | Día de la semana corto | Etiqueta secundaria | `VIE` |
-| «Hoy es» | Leyenda pequeña | Texto atenuado |
-| Día de la semana largo | Grande, junto al día | `viernes` |
-| Año | Terciario | `'26` |
+| «Hoy» | Leyenda pequeña | Texto atenuado |
+| Día de la semana largo | Grande, junto al día | `Viernes` |
 | Icono | Decorativo | Calendario en un círculo tenue, a la derecha |
 | KPI | — | Solo «Eventos del mes», el número y un botón «Ver» |
 
-La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy es»/día largo/año · icono), no en una frase que se envuelve. Debajo quedan «Nueva reserva» y «Agendar cita». «Próximas citas» y «Próximos eventos» **no se tocan** en este hallazgo.
+La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy»/día largo · icono), no en una frase que se envuelve. Ajuste posterior del usuario (2026-10-23): el texto visible dice «Hoy» y el día de la semana capitalizado («Viernes»), sin año. Debajo quedan «Nueva reserva» y «Agendar cita». «Próximas citas» y «Próximos eventos» **no se tocan** en este hallazgo.
 
 ### Causa
 
@@ -166,7 +165,7 @@ La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy es
 
 - `page.tsx`: quitar la descripción del `PageHeader` y renderizar la tarjeta de fecha.
 - Nuevo componente de servidor para la fecha (por ejemplo `home-date.tsx`), sin estado ni cliente.
-- `calendar-format.ts`: helpers de mes corto, día de semana corto y año corto; pruebas unitarias.
+- `calendar-format.ts`: helpers de mes corto y día de semana corto; pruebas unitarias.
 - `home-kpis.ts` y `home-sections.tsx`: quitar el `hint` de «Eventos del mes» y dejar el «Ver» como botón.
 - `tests/unit/home-kpis.test.ts` y la prueba nueva de formato; e2e de Inicio.
 - `HeaderSkeleton`: ajustar el esqueleto si la cabecera deja de tener dos líneas.
@@ -174,7 +173,7 @@ La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy es
 ### Decisiones resueltas para el plan
 
 1. **Un solo salón, varios o ninguno.** La línea de alcance no vuelve a la cabecera. Se resuelve así: con **un** salón, debajo del título aparece su nombre en una línea atenuada (`description` del `PageHeader`); con **cero** salones, «Sin salones asignados»; con **más de uno**, no aparece línea y el alcance lo dice el selector del shell (que ya se muestra en Inicio). No se repite «Todos tus salones» en la cabecera.
-2. **Accesibilidad.** La tarjeta contiene un `<time dateTime={today} className="sr-only">Hoy es {formatLongDate(today)}</time>`; el bloque visual (mes/día/día corto, «Hoy es», día largo, año e icono) va dentro de un contenedor `aria-hidden="true"`. Así el lector anuncia una sola frase completa y no «OCT 23 VIE…». El icono lleva `aria-hidden` y no es focusable.
+2. **Accesibilidad.** La tarjeta contiene un `<time dateTime={today} className="sr-only">Hoy es {formatLongDate(today)}</time>`; el bloque visual (mes/día/día corto, «Hoy», día largo e icono) va dentro de un contenedor `aria-hidden="true"`. Así el lector anuncia una sola frase completa y no «OCT 23 VIE…». El icono lleva `aria-hidden` y no es focusable.
 3. **Tokens y tema.** La tarjeta usa `Card` (fondo, borde y radio del tema), el círculo del icono `bg-primary/10 text-primary-on-page` y los textos `text-foreground` / `text-muted-foreground`. El botón «Ver» usa `buttonVariants({ variant: 'secondary', size: 'sm', className: 'rounded-full' })` (píldora tenue, 44 px). Nada de hex de marca en el componente; debe verse con primario amarillo y en oscuro (D-25).
 4. **Textos largos.** El caso extremo es `miércoles 30 de septiembre de 2026`. La fila no trunca la fecha: el bloque derecho usa `min-w-0` y, si no cabe, la fila crece en alto antes que desbordar en ancho. Se comprueba a 390 px con ese caso en la prueba unitaria de render y en la revisión renderizada.
 5. **El `hint` que se quita.** Se elimina el campo `hint` del contrato `HomeKpi` y su rama de render: no queda código muerto. La explicación de qué estados suman sigue en el catálogo y en el spec; si hiciera falta ayuda, será un recurso de ayuda, nunca un párrafo dentro de la tarjeta.
@@ -183,7 +182,7 @@ La tarjeta de fecha va en una fila (mes/día/día corto · separador · «Hoy es
 
 ### Verificación
 
-- Unitarias: helpers de fecha (12 meses, 7 días, año corto) y `buildHomeKpis` sin `hint`.
+- Unitarias: helpers de fecha (12 meses, 7 días) y `buildHomeKpis` sin `hint`.
 - E2E a 390 y 1280: «Inicio» visible; ya no aparece la frase «Hoy es … · Todos tus salones»; la tarjeta expone la fecha completa de forma accesible; el KPI no muestra la explicación; «Ver» conserva su destino; próximas citas y eventos siguen igual.
 - Revisión renderizada como P, A y V, en claro y oscuro, con primario alternativo y textos largos; comprobar el esqueleto de carga.
 - `pnpm test`, `pnpm test:e2e`, `typecheck`, `lint`, `build` y `pnpm docs:check` en verde.
@@ -230,13 +229,13 @@ Preparación:
 | Archivo | Cambio | Hallazgo |
 |---|---|---|
 | `src/app/globals.css` | bloque `@supports` de iOS para `date`/`time` e iconos | H-01 |
-| `src/lib/calendar-format.ts` | `monthAbbrOf`, `weekdayAbbrOf`, `shortYearOf` | H-02 |
+| `src/lib/calendar-format.ts` | `monthAbbrOf` y `weekdayAbbrOf` | H-02 |
 | `src/app/(app)/(v0)/inicio/home-date.tsx` | nuevo componente de servidor de la tarjeta | H-02 |
 | `src/app/(app)/(v0)/inicio/page.tsx` | título solo, línea de alcance 0/1 salón y `meta` | H-02 |
 | `src/components/ui/page-header.tsx` | prop opcional `meta?: ReactNode` | H-02 |
 | `src/app/(app)/(v0)/inicio/home-kpis.ts` | quitar `hint` | H-02 |
 | `src/app/(app)/(v0)/inicio/home-sections.tsx` | KPI sin `hint`, «Ver» en píldora y `HeaderSkeleton` | H-02 |
-| `tests/unit/calendar-format.test.ts` | abreviaturas y año corto | H-02 |
+| `tests/unit/calendar-format.test.ts` | abreviaturas de mes y día | H-02 |
 | `tests/unit/home-date.test.ts` | render accesible y fecha larga | H-02 |
 | `tests/unit/home-kpis.test.ts` | sin `hint` | H-02 |
 | `tests/e2e/v5.5-front.spec.ts` | Inicio: fecha, alcance, KPI y «Ver» | H-02 |
@@ -300,7 +299,6 @@ Añadir sin cambiar los helpers existentes:
 
 - `monthAbbrOf(date): string` → `monthNameOf(date).slice(0, 3).toUpperCase()` → `OCT`, `SEP`.
 - `weekdayAbbrOf(date): string` → `weekdayOf(date).slice(0, 3).toUpperCase()` → `LUN`, `MIÉ`, `SÁB`.
-- `shortYearOf(date): string` → `'` + dos últimos dígitos (`2026` → `'26`, `2000` → `'00`, `1999` → `'99`).
 
 Pruebas:
 
@@ -321,6 +319,8 @@ Pasos:
 1. **`PageHeader`**: añadir `meta?: ReactNode` y renderizarlo después de `description`, dentro de la columna izquierda, con `mt-3 min-w-0`. No cambia ningún llamador existente.
 2. **`HomeDate`** (servidor, sin estado):
 ```tsx
+const weekday = weekdayOf(today)
+const weekdayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}`
 <Card className="w-full max-w-sm flex-row items-center gap-3 px-4">
   <time dateTime={today} className="sr-only">Hoy es {formatLongDate(today)}</time>
   <div aria-hidden="true" className="flex w-full min-w-0 items-center gap-3">
@@ -331,10 +331,9 @@ Pasos:
     </div>
     <span aria-hidden="true" className="h-10 w-px shrink-0 bg-border" />
     <div className="min-w-0 flex-1">
-      <p className="text-xs text-muted-foreground">Hoy es</p>
+      <p className="text-xs text-muted-foreground">Hoy</p>
       <p className="flex flex-wrap items-baseline gap-1">
-        <span className="text-lg font-semibold leading-tight">{weekdayOf(today)}</span>
-        <span className="text-sm text-muted-foreground">{shortYearOf(today)}</span>
+        <span className="text-lg font-semibold leading-tight">{weekdayLabel}</span>
       </p>
     </div>
     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-on-page">
@@ -343,7 +342,7 @@ Pasos:
   </div>
 </Card>
 ```
-   - `weekdayOf` ya devuelve minúsculas («viernes»); no aplicar `capitalize`.
+   - `weekdayOf` devuelve minúsculas; `weekdayLabel` capitaliza el día visible («Viernes») y el `<time>` conserva la frase completa con minúsculas.
    - El icono es `CalendarDays` de `lucide-react` (verificado en 1.55.0); si el nombre cambia, usar `Calendar`.
 3. **`page.tsx`**:
 ```tsx
@@ -362,7 +361,7 @@ const scopeLine =
    - `HomeKpis`: eliminar la rama `hint`; con una sola cifra, `Card` `flex-row items-center justify-between gap-4 px-4`; el enlace «Ver» usa `buttonVariants({ variant: 'secondary', size: 'sm', className: 'rounded-full' })` y conserva `<span className="sr-only"> {kpi.label}</span>`.
    - `HeaderSkeleton`: título + bloque de tarjeta (`h-20 w-full max-w-sm rounded-lg`), sin la línea de descripción vieja. No se añaden placeholders de acciones (hoy tampoco los hay).
 6. **Pruebas unitarias:**
-   - `tests/unit/home-date.test.ts`: `renderToStaticMarkup(createElement(HomeDate, { today }))` con `2026-09-30`; comprobar `datetime="2026-09-30"`, la frase completa `Hoy es miércoles 30 de septiembre de 2026`, `SEP`, `MIÉ` y que el bloque visual está en `aria-hidden="true"`. Repetir con `2026-10-23` (`OCT`, `VIE`).
+   - `tests/unit/home-date.test.ts`: `renderToStaticMarkup(createElement(HomeDate, { today }))` con `2026-09-30`; comprobar `datetime="2026-09-30"`, la frase completa `Hoy es miércoles 30 de septiembre de 2026`, `SEP`, `MIÉ` y que el bloque visual está en `aria-hidden="true"`. Repetir con `2026-10-23` (`OCT`, `VIE`, `>Viernes<`).
    - `tests/unit/home-kpis.test.ts`: `expect(kpis[0]).not.toHaveProperty('hint')`; conservar valor, etiqueta y href.
 7. **E2E** (`tests/e2e/v5.5-front.spec.ts`, prueba de Inicio; el fixture tiene un solo salón, «Salón E2E»):
    - `main h1 + p` dice «Salón E2E» (línea de un solo salón).
@@ -475,7 +474,7 @@ Rama `v6a-ajustes`, worktree `.worktrees/v6a-ajustes`.
 | `pnpm check:versions` | OK (sin cambios de dependencias) |
 | `pnpm typecheck` | exit 0 |
 | `pnpm lint` | 0 errores, 4 warnings previos (`prettier.config.mjs` y `alt-text` en los 3 layouts de PDF) |
-| `pnpm test` | 333/333 en 60 archivos |
+| `pnpm test` | 332/332 en 60 archivos |
 | `pnpm docs:check` | OK |
 | `pnpm build` | exit 0 (dentro del `webServer` de Playwright) |
 | `pnpm test:e2e` | **59/59** (incluye build). La BD de pruebas se restauró antes con `prisma migrate reset` en `TEST_DATABASE_URL` porque tenía las plantillas sembradas vacías; no era un fallo de H-01/H-02 |

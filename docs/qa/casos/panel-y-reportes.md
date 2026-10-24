@@ -1,6 +1,6 @@
 # Casos de QA: panel y reportes
 
-> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `d8cf1de` · Fuente: spec §4.2, §7.2 (Inicio); catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos para lo único que hoy existe de esta área: la pantalla Inicio (tarjeta de fecha, «Eventos del mes», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes») y el menú que ve cada rol. Las demás cifras, el resto de los pendientes y los reportes están Planeados (V7) y no tienen caso; QA-REP-05 comprueba lo que hoy sí aparece y lo que no. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
 
@@ -23,7 +23,7 @@ Casos para lo único que hoy existe de esta área: la pantalla Inicio (tarjeta d
 3. Lee el título, la línea de debajo y la tarjeta de fecha.
 4. Lee el menú.
 
-**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, «Salón Jardín Demo» (único salón); una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy es», el día largo, el año corto y un icono; no aparece la frase «Hoy es … · Todos tus salones» ni «Salones a tu alcance». La cifra «Eventos del mes», su número y el botón «Ver»; no aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: el menú trae «Inicio», «Calendario» y «Clientes» y «Salir»; no trae «Empresa», «Apariencia», «Salones» ni «Equipo».
+**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, «Salón Jardín Demo» (único salón); una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy», el día largo y un icono; no aparece la frase «Hoy es … · Todos tus salones» ni «Salones a tu alcance». La cifra «Eventos del mes», su número y el botón «Ver»; no aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: el menú trae «Inicio», «Calendario» y «Clientes» y «Salir»; no trae «Empresa», «Apariencia», «Salones» ni «Equipo».
 
 **Negativos:**
 
