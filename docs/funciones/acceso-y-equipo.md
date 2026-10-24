@@ -1,6 +1,6 @@
 # Acceso y equipo
 
-> Estado: Disponible (V0) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §1.2, §4.1–§4.4, §10
+> Estado: Disponible (V0; V6b: % de comisión en Equipo) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §1.2, §4.1–§4.4, §10
 
 ## Qué resuelve
 
@@ -30,7 +30,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - **ACC-RN-04** Si un Administrador o un Vendedor abre por URL directa un evento de un salón que no tiene asignado, no ve ningún dato: la pantalla responde como si el evento no existiera, así que tampoco revela que existe. Las acciones sobre ese salón se rechazan con «Este salón está fuera de tu alcance». El alcance se calcula en el servidor con la sesión; lo que mande el navegador se ignora. Fuente: spec §4.1, D-20, CA-1.
 - **ACC-RN-05** El rol y los salones asignados se leen de nuevo en cada solicitud. Un cambio de salones o de rol vale desde la siguiente pantalla que abre esa persona, sin cerrar sesión. Fuente: spec §4.1.
 - **ACC-RN-06** Solo el Propietario gestiona el equipo. El menú Equipo (junto con Empresa, Apariencia y Salones) aparece solo para él. Si un Administrador o un Vendedor abre `/configuracion/equipo` por URL, ve «No tienes permiso para ver esto». Fuente: spec §4.3, D-05.
-- **ACC-RN-07** El Propietario da de alta a un usuario desde Equipo con nombre, correo, contraseña temporal de al menos 10 caracteres, rol (Vendedor de inicio; también Administrador o Propietario) y salones asignados. Al terminar, la pantalla dice «Usuario creado». El correo se guarda en minúsculas. Si el correo ya existe, no se crea nada y dice «Ese correo ya está registrado». Si falta algo válido, dice, por ejemplo, «La contraseña debe tener al menos 10 caracteres.» o «El correo no es válido.». Si algún salón elegido ya no existe, dice «Algún salón no existe». El alta queda en el registro de auditoría. Fuente: spec §4.3, §10, CA-22.
+- **ACC-RN-07** El Propietario da de alta a un usuario desde Equipo con nombre, correo, contraseña temporal de al menos 10 caracteres, rol (Vendedor de inicio; también Administrador o Propietario), salones asignados y porcentaje de comisión por defecto (10 % si no se cambia). Al terminar, la pantalla dice «Usuario creado». El correo se guarda en minúsculas. Si el correo ya existe, no se crea nada y dice «Ese correo ya está registrado». Si falta algo válido, dice, por ejemplo, «La contraseña debe tener al menos 10 caracteres.» o «El correo no es válido.». Si algún salón elegido ya no existe, dice «Algún salón no existe». El alta queda en el registro de auditoría. Fuente: spec §4.3, §10, CA-22. Ver COM-RN-15.
 - **ACC-RN-08** El primer Propietario de una instalación lo crea el operador por consola con el comando `create-owner`; no hay registro desde la pantalla. Mientras haya un propietario activo, el comando responde «Ya existe un propietario; usa --allow-additional para crear otro» salvo que el operador pida otro propietario de forma expresa. Un correo ya registrado nunca se convierte en propietario: responde «Ese correo ya está registrado». Fuente: spec §4.4, §10, CA-23.
 - **ACC-RN-09** Nadie puede crearse una cuenta por su cuenta: el registro público está deshabilitado y no existe contraseña por defecto ni cuenta de servicio con acceso web. Fuente: spec §10, CA-22.
 - **ACC-RN-10** Para entrar se piden correo y contraseña. Si cualquiera de los dos falla, la pantalla dice «Correo o contraseña incorrectos» sin indicar cuál. En producción el sistema limita los intentos a 5 por minuto, y la pantalla sigue mostrando el mismo aviso. Quien ya tiene sesión y abre el acceso pasa directo a Inicio. La sesión dura 7 días. Fuente: spec §10 (seguridad).
@@ -43,7 +43,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 ## Límites actuales
 
 - Equipo solo lista a los usuarios activos y da de alta a uno nuevo. No se puede cambiar el rol, reasignar salones ni archivar desde la pantalla (H-16).
-- El formulario de alta no pide teléfono ni porcentaje de comisión por defecto: el usuario nace con comisión 0 y sin teléfono. Editar el teléfono de cada usuario en Equipo: En construcción (V5).
+- Editar el teléfono de cada usuario en Equipo: Disponible (V5). El porcentaje de comisión por defecto se edita al crear y en la ficha de cada usuario (V6b); ver [Comisiones](comisiones.md) (COM-RN-15).
 - El Propietario no genera enlaces de recuperación y no hay recuperación por correo; todo pasa por el operador (H-17).
 - No hay pantalla para que cada persona cambie su propia contraseña ni vea su perfil; el menú «Más» con Perfil es de una entrega posterior (H-43).
 - La consulta de la auditoría por pantalla no existe en Equipo; hoy se ve el historial de cada evento en su pestaña Historial.

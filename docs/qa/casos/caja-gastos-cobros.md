@@ -1,8 +1,8 @@
 # Casos de QA: caja, gastos y cobros
 
-> Estado: Planeado (V6b: movimientos, reporte por día y gastos) · Revisado: 2026-10-24 contra `3330586` · Fuente: spec §4.2, §4.3, §7.2 (Cobros, Inicio), §8.5, D-18, D-24, CA-1, CA-8, CA-13, CA-18; catálogo de [caja, gastos y cobros](../../funciones/caja-gastos-cobros.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
+> Estado: Disponible (V6b) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.2, §4.3, §7.2 (Cobros, Inicio), §8.5, D-18, D-24, CA-1, CA-8, CA-13, CA-18; catálogo de [caja, gastos y cobros](../../funciones/caja-gastos-cobros.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
 
-**No ejecutar todavía.** Estos casos describen lo aprobado para V6b, que aún no está programado. Cuentan qué debe pasar en lenguaje llano. Los textos exactos de botones y mensajes se fijan al implementar y se ajustan aquí antes de la primera ejecución. La cola «Por revisar» (V6a) ya está disponible y sus casos están en [Pagos y saldo](pagos-y-saldo.md).
+La cola «Por revisar» (V6a) tiene sus casos en [Pagos y saldo](pagos-y-saldo.md).
 
 Datos comunes: los de [Preparación](../preparacion.md), con «Ana Ejemplo», «Salón Jardín Demo» (asignado al Administrador y al Vendedor de prueba) y un segundo salón que el Administrador no tiene asignado. Salvo que el caso diga otra cosa, el evento es de «Ana Ejemplo» en «Salón Jardín Demo», con contratado `$15,000.00`. «El mes» es el mes en curso.
 
@@ -16,7 +16,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-01](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-13](../../funciones/caja-gastos-cobros.md#reglas) · CA-13 |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                       |
 | Dispositivo  | Ambos                                                                                                                   |
-| Automatizado | no (Planeado)                                                                                                           |
+| Automatizado | parcial (`tests/e2e/v6b-caja-comisiones.spec.ts`; no cubre el abono único)                                            |
 
 **Precondición:** un evento Apartado sin abonos y el módulo Documentos encendido.
 
@@ -39,7 +39,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-02](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-03](../../funciones/caja-gastos-cobros.md#reglas) · CA-18 |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                       |
 | Dispositivo  | Escritorio ≥1280                                                                                                        |
-| Automatizado | no (Planeado)                                                                                                           |
+| Automatizado | no                                                                                                           |
 
 **Precondición:** requiere datos preparados: un abono en efectivo de `2000` con fecha efectiva de un día del mes anterior.
 
@@ -64,7 +64,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-03](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-12](../../funciones/caja-gastos-cobros.md#reglas) · CA-18 |
 | Rol          | Administrador (Salón Jardín Demo)                                                        |
 | Dispositivo  | Ambos                                                                                    |
-| Automatizado | no (Planeado)                                                                            |
+| Automatizado | no                                                                            |
 
 **Precondición:** un evento Confirmado.
 
@@ -87,7 +87,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-08](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-02](../../funciones/caja-gastos-cobros.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 3) |
 | Rol          | Vendedor (Salón Jardín Demo) y Administrador (Salón Jardín Demo)                                                                                                          |
 | Dispositivo  | Ambos                                                                                                                                                                     |
-| Automatizado | no (Planeado)                                                                                                                                                             |
+| Automatizado | no                                                                                                                                                             |
 
 **Precondición:** un evento Apartado.
 
@@ -112,7 +112,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-06](../../funciones/caja-gastos-cobros.md#reglas) · CA-13 · CA-8                                                |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                       |
 | Dispositivo  | Ambos                                                                                                                   |
-| Automatizado | no (Planeado)                                                                                                           |
+| Automatizado | no                                                                                                           |
 
 **Precondición:** hoy, en «Salón Jardín Demo», un abono en efectivo de `2000`, una transferencia aceptada de `3000` y un gasto en efectivo de `500`.
 
@@ -134,15 +134,15 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-04](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-13](../../funciones/caja-gastos-cobros.md#reglas) |
 | Rol          | Administrador (Salón Jardín Demo)                                                        |
 | Dispositivo  | Ambos                                                                                    |
-| Automatizado | no (Planeado)                                                                            |
+| Automatizado | sí (`tests/e2e/v6b-caja-comisiones.spec.ts`)                                             |
 
 **Precondición:** el módulo Gastos encendido.
 
 **Pasos:**
 
 1. En «Cobros», toca «Registrar gasto».
-2. Escribe importe `850`, categoría «Mantenimiento», forma de pago «Efectivo», concepto `Reparación del aire acondicionado`, proveedor `Clima Norte`. El destino es «Salón Jardín Demo». Deja la fecha de hoy.
-3. Guarda.
+2. Escribe importe `850`, categoría «Mantenimiento», método «Efectivo», concepto `Reparación del aire acondicionado`, proveedor `Clima Norte`. El destino es «Salón Jardín Demo». Deja la fecha de hoy.
+3. Toca «Guardar gasto».
 
 **Resultado esperado:** Paso 2: como Administrador, el destino solo ofrece sus salones; no aparece «General». Paso 3: mientras se guarda, el botón no se puede volver a tocar. El gasto aparece en Movimientos como salida de `$850.00`, «Gasto · Mantenimiento», con el concepto. El neto del mes baja `$850.00`.
 
@@ -159,7 +159,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-04](../../funciones/caja-gastos-cobros.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 7) |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                                                           |
 | Dispositivo  | Ambos                                                                                                                                                       |
-| Automatizado | no (Planeado)                                                                                                                                               |
+| Automatizado | no                                                                                                                                               |
 
 **Precondición:** un evento Confirmado.
 
@@ -184,7 +184,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-04](../../funciones/caja-gastos-cobros.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 5) · CA-1 |
 | Rol          | Propietario y Administrador (Salón Jardín Demo)                                                                                                                       |
 | Dispositivo  | Ambos                                                                                                                                                                 |
-| Automatizado | no (Planeado)                                                                                                                                                         |
+| Automatizado | no                                                                                                                                                         |
 
 **Pasos:**
 
@@ -206,7 +206,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-05](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-02](../../funciones/caja-gastos-cobros.md#reglas) |
 | Rol          | Administrador (Salón Jardín Demo)                                                        |
 | Dispositivo  | Ambos                                                                                    |
-| Automatizado | no (Planeado)                                                                            |
+| Automatizado | no                                                                            |
 
 **Precondición:** el gasto de QA-CAJ-06.
 
@@ -231,7 +231,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 5) · CA-1                                                |
 | Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                |
 | Dispositivo  | Ambos                                                                                                                                                       |
-| Automatizado | no (Planeado)                                                                                                                                               |
+| Automatizado | no                                                                                                                                               |
 
 **Pasos:**
 
@@ -248,7 +248,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 15) |
 | Rol          | Propietario                                                                                                                                                            |
 | Dispositivo  | Escritorio ≥1280                                                                                                                                                       |
-| Automatizado | no (Planeado)                                                                                                                                                          |
+| Automatizado | no                                                                                                                                                          |
 
 **Precondición:** al menos un gasto registrado en el mes.
 
@@ -268,7 +268,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Cubre        | [REP-RN-04](../../funciones/panel-y-reportes.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 16) |
 | Rol          | Administrador (Salón Jardín Demo) y Vendedor (Salón Jardín Demo)                                                                                            |
 | Dispositivo  | Ambos                                                                                                                                                       |
-| Automatizado | no (Planeado)                                                                                                                                               |
+| Automatizado | no                                                                                                                                               |
 
 **Precondición:** los movimientos de QA-CAJ-05, un evento con comisión por encima de lo contratado y un mensaje de WhatsApp en estado incierto.
 

@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V5, V6a); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V6b); onboarding: Planeado (V8); reportes CSV: Planeado (V7) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -140,7 +140,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Toca «Guardar».
 
 **Al terminar ves:** «Guardado». Con «Documentos» apagado, el evento oculta la pestaña «Documentos» y los recibos de «Pagos», y no se pueden descargar PDF (dice «Módulo apagado»); los recibos y contratos se siguen emitiendo y se guardan. Al volver a encenderlo, todo reaparece. Con «Notificaciones» apagado, desaparecen «Mensajes» y «Plantillas WhatsApp», las citas nuevas no generan avisos y los avisos pendientes que despiertan se cancelan; la pantalla «Citas» sigue igual.
-**Si algo sale mal:** apagar «Comisiones» o «Gastos» no cambia nada visible hoy, porque esas pantallas aún no existen; el interruptor queda guardado ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
+**Si algo sale mal:** con «Comisiones» o «Gastos» apagados, desaparecen sus pantallas y acciones, pero los asientos automáticos y los gastos ya registrados en la caja siguen visibles donde corresponda ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
 
 ## Equipo
 
@@ -165,8 +165,9 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 4. Escribe la «Contraseña temporal (mínimo 10)». Se ve mientras la escribes. Elige una contraseña de prueba, distinta en cada persona, que no uses en ningún otro lugar.
 5. En «Rol» elige Vendedor, Administrador o Propietario. Vendedor es la opción inicial.
 6. En «Salones asignados (no aplica a propietario)» marca los salones de esa persona. Un propietario ve todos sin marcar ninguno.
-7. Toca «Crear usuario».
-8. Entrega la contraseña temporal a la persona por un medio privado.
+7. Si es vendedor o administrador, revisa el «% de comisión por defecto» (empieza en 10 %).
+8. Toca «Crear usuario».
+9. Entrega la contraseña temporal a la persona por un medio privado.
 
 **Al terminar ves:** «Usuario creado». La persona ya puede entrar en la pantalla «Cita Ágil» con su correo y esa contraseña.
 **Si algo sale mal:**
@@ -239,13 +240,22 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 - Cambiar el rol o los salones de un usuario, y archivarlo (hallazgo H-16).
 - Fusionar clientes duplicados: la pantalla solo avisa del duplicado ([Clientes](../funciones/clientes.md)).
 - Consultar la auditoría completa: no tiene pantalla. Cada evento muestra su historial en la pestaña «Historial».
-- Definir el porcentaje de comisión por defecto de cada usuario (hallazgo H-34).
+
+## Caja, gastos y comisiones
+
+**Para qué:** ver el dinero del mes, registrar gastos (incluso generales) y pagar comisiones a tu equipo.
+**Quién:** Propietario, en todos los salones.
+
+1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento.
+2. **Comisiones** (Más → Comisiones): lista de vendedores con saldo; entras a cada uno para ver asientos, **Pagar** (total o parcial) o **Anular** un pago con motivo. También ves «Mis comisiones» si te asignas ventas.
+3. En **Equipo**, al crear o editar un usuario, cambias su «% de comisión por defecto» (los eventos nuevos heredan ese valor al asignar vendedor).
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes» y pendientes de comisión sobre la base y mensajes inciertos.
+
+Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 
 ## Próximamente
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Ver y ajustar comisiones y pagar comisiones al vendedor: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
-- Gastos, movimientos de caja y reporte diario: `Planeado (V6b)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
-- Inicio con cifras y pendientes, reportes y exportación a archivo CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
+- Reportes descargables y exportación CSV de movimientos: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
 - Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md)).

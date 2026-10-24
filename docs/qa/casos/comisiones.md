@@ -1,8 +1,6 @@
 # Casos de QA: comisiones
 
-> Estado: Planeado (V6b: pantallas, ajustes, pagos y porcentaje por defecto) · Revisado: 2026-10-24 contra `3330586` · Fuente: spec §4.2, §4.3, §5.6, D-19, D-24, CA-1, CA-12, CA-16; catálogo de [comisiones](../../funciones/comisiones.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
-
-**No ejecutar todavía.** Estos casos describen lo aprobado para V6b, que aún no está programado. Cuentan qué debe pasar en lenguaje llano. Los textos exactos de botones y mensajes se fijan al implementar y se ajustan aquí antes de la primera ejecución.
+> Estado: Disponible (V6b) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.2, §4.3, §5.6, D-19, D-24, CA-1, CA-12, CA-16; catálogo de [comisiones](../../funciones/comisiones.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
 
 Datos comunes: los de [Preparación](../preparacion.md). «Vendedor Prueba» tiene 10 % de comisión por defecto **antes** de crear los eventos del caso (la tasa se congela al asignar al vendedor). Salvo que el caso diga otra cosa, el evento es de «Ana Ejemplo» en «Salón Jardín Demo», con contratado `$15,000.00` y vendedor «Vendedor Prueba». Un abono de `$4,500.00` deja una comisión de `$450.00`.
 
@@ -16,7 +14,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-15](../../funciones/comisiones.md#reglas) · [COM-RN-02](../../funciones/comisiones.md#reglas) |
 | Rol          | Propietario                                              |
 | Dispositivo  | Ambos                                                    |
-| Automatizado | no (Planeado)                                            |
+| Automatizado | no                                            |
 
 **Pasos:**
 
@@ -41,7 +39,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-14](../../funciones/comisiones.md#reglas) · [COM-RN-12](../../funciones/comisiones.md#reglas) |
 | Rol          | Vendedor (Salón Jardín Demo)                             |
 | Dispositivo  | Ambos                                                    |
-| Automatizado | no (Planeado)                                            |
+| Automatizado | no                                            |
 
 **Precondición:** un evento con un abono en efectivo de `4500`.
 
@@ -63,7 +61,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · [COM-RN-12](../../funciones/comisiones.md#reglas) · CA-12 |
 | Rol          | Propietario                                                        |
 | Dispositivo  | Ambos                                                              |
-| Automatizado | no (Planeado)                                                      |
+| Automatizado | sí (`tests/e2e/v6b-caja-comisiones.spec.ts`)                       |
 
 **Precondición:** el saldo de «Vendedor Prueba» es `$450.00`.
 
@@ -71,7 +69,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 1. En «Más» → «Comisiones», abre a «Vendedor Prueba».
 2. Toca «Pagar». Mira el importe propuesto.
-3. Cambia el importe a `300`, elige «Efectivo», deja la fecha de hoy y confirma.
+3. Cambia el importe a `300`, elige «Efectivo», deja la fecha de hoy y toca «Registrar pago».
 4. Abre «Cobros» → «Movimientos».
 
 **Resultado esperado:** Paso 1: la lista muestra a cada vendedor con su saldo. Paso 2: el importe propuesto es el saldo, `$450.00`. Paso 3: mientras se guarda, el botón no se puede volver a tocar; el saldo queda en `$150.00` y el pago aparece en la lista de pagos y en los asientos como «Pago». Paso 4: hay una salida «Pago de comisión · Vendedor Prueba» de `$300.00`. Como Vendedor, «Mis comisiones» muestra el pago recibido y el saldo de `$150.00`.
@@ -88,7 +86,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · CA-12 |
 | Rol          | Propietario                                              |
 | Dispositivo  | Ambos                                                    |
-| Automatizado | no (Planeado)                                            |
+| Automatizado | no                                            |
 
 **Precondición:** el saldo de «Vendedor Prueba» es `$150.00`.
 
@@ -113,7 +111,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 9) |
 | Rol          | Propietario                                                                                                                                               |
 | Dispositivo  | Ambos                                                                                                                                                     |
-| Automatizado | no (Planeado)                                                                                                                                             |
+| Automatizado | no                                                                                                                                             |
 
 **Precondición:** el pago de `$300.00` de QA-COM-03.
 
@@ -138,7 +136,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-11](../../funciones/comisiones.md#reglas) · [COM-RN-09](../../funciones/comisiones.md#reglas) |
 | Rol          | Administrador (Salón Jardín Demo)                        |
 | Dispositivo  | Ambos                                                    |
-| Automatizado | no (Planeado)                                            |
+| Automatizado | no                                            |
 
 **Precondición:** un evento Confirmado con un abono de `4500` (comisión `$450.00`) al que luego se le quitó precio, de modo que muestra el aviso de comisión sobre la base.
 
@@ -165,7 +163,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-14](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 13) · CA-1 |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                                                                 |
 | Dispositivo  | Ambos                                                                                                                                                             |
-| Automatizado | no (Planeado)                                                                                                                                                     |
+| Automatizado | no                                                                                                                                                     |
 
 **Precondición:** «Vendedor Prueba» tiene comisión en «Salón Jardín Demo» y también en el segundo salón (preparado por el Propietario).
 
@@ -188,7 +186,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-12](../../funciones/comisiones.md#reglas) · [COM-RN-13](../../funciones/comisiones.md#reglas) · [COM-RN-05](../../funciones/comisiones.md#reglas) · CA-12 |
 | Rol          | Propietario                                              |
 | Dispositivo  | Escritorio ≥1280                                         |
-| Automatizado | no (Planeado)                                            |
+| Automatizado | no                                            |
 
 **Precondición:** un evento con un abono de `4500`; el Propietario ya pagó los `$450.00` y el saldo está en `$0.00`.
 
@@ -211,7 +209,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-10](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 15) |
 | Rol          | Propietario                                                                                                                                                |
 | Dispositivo  | Escritorio ≥1280                                                                                                                                           |
-| Automatizado | no (Planeado)                                                                                                                                              |
+| Automatizado | no                                                                                                                                              |
 
 **Pasos:**
 

@@ -2,7 +2,7 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-23 contra `d02af66` (V6a).
+Revisado: 2026-10-24 contra `4bf9087` (V6b).
 
 ## Diagrama
 
@@ -89,7 +89,11 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`PaymentProof`** (`payment_proofs`): el comprobante de un abono (tipo imagen o PDF, ruta en `FILES_DIR/proofs`, hash SHA-256, tamaño, quién lo subió). En espera tiene `payment_id` nulo y se puede borrar; adjunto es histórico (I-10): un disparador impide borrarlo, editarlo o reasignarlo.
 - **`Refund`**: devolución de dinero asignada a un abono, con estado `POSTED` o `VOIDED`.
 - **`RefundVoid`**: la anulación de una devolución, con motivo. Una por devolución.
-- **`CommissionEntry`**: asiento de comisión con signo (acumulación, reversa, ajuste por devolución, ajuste manual o pago), con beneficiario, tasa y base propios. Un asiento por fuente y tipo.
+- **`CommissionEntry`**: asiento de comisión con signo (acumulación, reversa, ajuste por devolución, ajuste manual o pago), con beneficiario, tasa y base propios. Un asiento por fuente y tipo. Los asientos de pago de comisión pueden llevar `event_id` nulo.
+- **`Expense`** (`expenses`): gasto con importe, categoría fija, método de pago, fecha efectiva (`spentAt`), fecha de captura, salón y evento opcionales, concepto, proveedor y nota opcionales, quién lo registró y estado `POSTED` o `VOIDED`.
+- **`ExpenseVoid`** (`expense_voids`): anulación de un gasto, con motivo, quién y cuándo. Una por gasto.
+- **`CommissionPayment`** (`commission_payments`): pago de comisión a un vendedor (importe, método, fecha efectiva, nota, quién lo registró, estado `POSTED` o `VOIDED`).
+- **`CommissionPaymentVoid`** (`commission_payment_voids`): anulación de un pago de comisión, con motivo, quién y cuándo. Una por pago.
 
 ### Documentos
 
@@ -119,6 +123,7 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Importes positivos en `payments` y `refunds`, y disparadores (`triggers`) que impiden actualizar los campos inmutables o borrar pagos, anulaciones, devoluciones, asientos de comisión, plantillas y documentos emitidos.
 - El disparador `payments_guard` solo deja pasar `PENDING_REVIEW → POSTED | REJECTED` y `POSTED → REVERSED` (I-03); `payment_reviews` no se edita ni se borra, y un rechazo exige motivo; `payment_proofs_guard` protege el comprobante adjunto (I-10).
 - Tres secuencias de folio (contrato, recibo y estado de cuenta) que usa `documentsService.insertIssued`.
+- Vista **`cash_movements`**: unión de abonos, anulaciones, devoluciones, gastos y pagos de comisión con signo y fechas; se crea en la migración de V6b y **no está declarada en `schema.prisma`**. La lee `src/modules/reports/` con `$queryRaw`.
 
 ## Convenciones
 
@@ -127,4 +132,3 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Fechas locales del evento (`eventDate`, `startLocal`, `endLocal`) son texto; los instantes (`paidAt`, `Occupancy.period`, `recordedAt`) se guardan en UTC. Ver [arquitectura](arquitectura.md#tiempo).
 - Una migración por tarea, solo hacia adelante; no se editan las ya aplicadas ([AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea)).
 - Los datos del módulo de trabajos viven en el esquema `pgboss` de la misma base, creado por pg-boss; no está en `schema.prisma`. Ver [trabajos](trabajos.md).
-- Entidades que el spec prevé y todavía no existen: pagos de comisión, gastos y anulaciones de gastos (Planeado). `Appointment`, `MessageTemplate`, `OutboundMessage` y `FakeWhatsAppMessage` están en el esquema desde la migración `20261021010147_v5_appointments_messages`.

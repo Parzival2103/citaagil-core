@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V5, V6a); comisiones, caja, panel y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V6b); reportes CSV: Planeado (V7) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -315,8 +315,8 @@ Lo que cambia para ti respecto al vendedor:
 1. Abre el evento y mira la cabecera, debajo de las cifras.
 2. Si baja el precio de un evento y lo contratado queda por debajo de lo que ya se había comisionado, aparece: «Comisión sobre la base: el contratado bajó de lo ya comisionado. Se ajusta con un asiento manual (comisiones, V6).».
 
-**Al terminar ves:** solo el aviso; no hay nada que pulsar. Hoy no hay pantalla de comisiones: el ajuste llegará con la entrega de comisiones (ver «Próximamente»).
-**Si algo sale mal:** el aviso no es un error y no bloquea nada. Si te preguntan por una comisión, dilo tal cual: todavía no se puede ver ni ajustar desde la pantalla ([regla COM-RN-09](../funciones/comisiones.md#reglas)).
+**Al terminar ves:** solo el aviso hasta que registres un ajuste manual.
+**Si algo sale mal:** el aviso no es un error. En la pestaña **Acciones** del evento, «Ajustar comisión» corrige el saldo con motivo ([regla COM-RN-09](../funciones/comisiones.md#reglas) y [COM-RN-11](../funciones/comisiones.md#reglas)).
 
 ### Archivar un cliente
 
@@ -406,10 +406,18 @@ Lo que cambia para ti respecto al vendedor:
 **Al terminar ves:** la hoja del día sin el bloqueo. Queda constancia de quién y cuándo lo quitó. No se toca ninguna reserva.
 **Si algo sale mal:** «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión; repite el paso 4 ([regla CAL-RN-21](../funciones/calendario-y-disponibilidad.md#reglas)).
 
+## Caja, gastos y comisiones
+
+**Para qué:** cuadrar el día, registrar gastos de tu salón o de un evento y revisar comisiones generadas (sin pagar).
+**Quién:** Administrador, solo en los salones que te asignaron.
+
+1. **Cobros**: «Movimientos» y «Por día» del mes, más «Por revisar». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
+2. En el **evento**, pestaña Pagos: gastos del evento; pestaña Acciones: «Ajustar comisión» con motivo.
+3. **Comisiones** (Más): por cada vendedor ves lo generado este mes en tus salones y sus asientos; no hay saldo global ni botón «Pagar».
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes» y los pendientes de tu alcance.
+
+Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
+
 ## Próximamente
 
-Esto aún no está disponible. Puede cambiar antes de entregarse.
-
-- Ver y ajustar las comisiones de tus salones, con motivo: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
-- Gastos de evento y de salón, movimientos de caja y reporte diario: `Planeado (V6b)` ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)).
-- Inicio con cifras y pendientes (por ejemplo, apartados vencidos con abono), reportes y exportación: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
+- Reportes y exportación CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).

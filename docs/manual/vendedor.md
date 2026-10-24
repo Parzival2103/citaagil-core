@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V5, V6a); comisiones, movimientos y gastos, y panel: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
+> Estado: Disponible (V0–V6b); panel propio en Inicio: Planeado (V7) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -359,12 +359,19 @@ La pestaña «Documentos» del evento existe solo si el propietario dejó encend
 **Al terminar ves:** un estado de cuenta nuevo con folio propio (E-…), con las líneas de precio, los movimientos y los totales. Cada vez que lo generas sale uno nuevo con la información de ese momento.
 **Si algo sale mal:** «Agrega el precio del evento antes de emitir el estado de cuenta» significa que la reserva todavía no tiene líneas de precio ([regla DCM-RN-10](../funciones/documentos.md#reglas)).
 
+## Mis comisiones
+
+**Para qué:** saber cuánto te corresponde por cobrar y qué pagos ya recibiste.
+**Quién:** Vendedor.
+
+1. Abre **Más → Comisiones** (si el módulo está encendido). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
+2. No ves a otros vendedores ni puedes pagar comisiones.
+3. **Cobros** no está en tu menú: el estado de tus abonos lo ves en cada evento. No registras gastos ni ves movimientos de caja.
+
+Detalle: [Comisiones](../funciones/comisiones.md) · [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
+
 ## Próximamente
 
-Esto aún no está disponible. Puede cambiar antes de entregarse.
-
-- Ver tus propias comisiones: `Planeado (V6b)` ([Comisiones](../funciones/comisiones.md)).
-- Cobros con movimientos y gastos: `Planeado (V6b)`. Hoy «Cobros» en el menú está apagado para ti: ahí solo revisan abonos el propietario y el administrador, y tú ves el estado de tus abonos en el evento ([Caja, gastos y cobros](../funciones/caja-gastos-cobros.md)). ⚠ Si el vendedor verá la pantalla de movimientos está por definir (hallazgo H-36).
-- Un panel propio en Inicio con tus cifras: `Planeado (V7)`. ⚠ Qué cifras ve el vendedor está por definir (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).
+- Un panel propio en Inicio con tus cifras: `Planeado (V7)` (hallazgo H-37) ([Panel y reportes](../funciones/panel-y-reportes.md)).
 
 Los avisos de WhatsApp de tus citas salen solos si tienes teléfono en Equipo y Notificaciones está encendido; tú no ves la pantalla «Mensajes» (la revisa un administrador).

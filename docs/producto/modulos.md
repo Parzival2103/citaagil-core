@@ -117,23 +117,22 @@ Detalle: [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md).
 
 ## Comisiones
 
-**Etiqueta:** Disponible en parte · pantallas, ajustes y pagos En el plan
+**Etiqueta:** Disponible
 
 - Con cada abono, anulación o devolución el sistema anota la comisión del vendedor.
 - La tasa se congela al asignar al vendedor; lo cobrado de más sobre lo contratado no genera comisión.
-- Hoy casi no hay pantalla: solo un aviso en el evento cuando el contratado baja de lo ya comisionado.
-- Ver comisiones, ajustarlas y pagarlas está En el plan.
+- Pantalla por rol: mis comisiones, saldos, ajustes manuales y pago al vendedor (solo el Propietario paga y anula pagos).
+- El Propietario fija el porcentaje por defecto de cada usuario en Equipo (un usuario nuevo nace al 10 %).
 
 Detalle: [Comisiones](../funciones/comisiones.md).
 
 ## Caja, gastos y cobros
 
-**Etiqueta:** En el plan
+**Etiqueta:** Disponible en parte · revisión de abonos desde V6a; movimientos, día y gastos desde V6b
 
-- Lista de movimientos de dinero del día (abonos, anulaciones, devoluciones y gastos).
-- Registro de gastos del salón o de un evento.
-- Reporte diario por método de pago.
-- Comprobante de transferencia o depósito y cola de revisión antes de que cuenten como cobrados.
+- Lista de movimientos del mes y reporte por día, separado por forma de pago.
+- Registro y anulación de gastos del salón, de un evento o generales (según el rol).
+- Comprobante de transferencia o depósito y cola «Por revisar» antes de que cuenten como cobrados.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
 
