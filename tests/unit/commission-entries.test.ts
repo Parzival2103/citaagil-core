@@ -4,8 +4,11 @@ import {
   consumedBase,
   inverseOf,
   isOverBase,
+  manualAdj,
+  payoutEntry,
   refundAdjFor,
   reversalOf,
+  sellerBalance,
   type EntryDraft,
 } from '@/modules/commissions/domain/entries'
 
@@ -79,4 +82,19 @@ describe('devoluciones (§5.6 REFUND_ADJ)', () => {
     const adj = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: 0n })!
     expect(inverseOf(adj)).toEqual({ kind: 'REFUND_ADJ', beneficiaryUserId: 's2', rateBps: 800, baseAmount: 200_000n, amount: 16_000n })
   })
+})
+
+it('el ajuste manual no consume base y el pago resta el saldo', () => {
+  const adj = manualAdj({ beneficiaryUserId: 'u', rateBps: 1000, amount: -10_000n })
+  expect(adj).toMatchObject({ kind: 'MANUAL_ADJ', baseAmount: 0n, amount: -10_000n })
+  expect(() => manualAdj({ beneficiaryUserId: 'u', rateBps: 1000, amount: 0n })).toThrow(/distinto de cero/)
+  const pay = payoutEntry({ beneficiaryUserId: 'u', amount: 24_000n })
+  expect(pay).toEqual({
+    kind: 'PAYOUT',
+    beneficiaryUserId: 'u',
+    rateBps: 0,
+    amount: -24_000n,
+    baseAmount: 0n,
+  })
+  expect(sellerBalance([{ amount: 45_000n }, pay, { amount: 24_000n }])).toBe(45_000n)
 })

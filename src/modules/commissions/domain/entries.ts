@@ -1,7 +1,8 @@
+import { ValidationError } from '@/lib/errors'
 import { applyBps, type Cents } from '@/lib/money'
 
 /** V3 produce estos tres; `MANUAL_ADJ` y `PAYOUT` llegan con V6. */
-export type EntryKind = 'ACCRUAL' | 'REVERSAL' | 'REFUND_ADJ'
+export type EntryKind = 'ACCRUAL' | 'REVERSAL' | 'REFUND_ADJ' | 'MANUAL_ADJ' | 'PAYOUT'
 
 export type EntryDraft = {
   kind: EntryKind
@@ -85,4 +86,35 @@ export function refundAdjFor(p: {
 /** `RefundVoid` (§5.6): el inverso exacto del ajuste, con el mismo tipo, beneficiario y tasa. */
 export function inverseOf(entry: EntryDraft): EntryDraft {
   return { ...entry, amount: -entry.amount, baseAmount: -entry.baseAmount }
+}
+
+export function manualAdj(p: {
+  beneficiaryUserId: string
+  rateBps: number
+  amount: Cents
+}): EntryDraft {
+  if (p.amount === 0n) {
+    throw new ValidationError('El importe debe ser distinto de cero', 'amount')
+  }
+  return {
+    kind: 'MANUAL_ADJ',
+    beneficiaryUserId: p.beneficiaryUserId,
+    rateBps: p.rateBps,
+    amount: p.amount,
+    baseAmount: 0n,
+  }
+}
+
+export function payoutEntry(p: { beneficiaryUserId: string; amount: Cents }): EntryDraft {
+  return {
+    kind: 'PAYOUT',
+    beneficiaryUserId: p.beneficiaryUserId,
+    rateBps: 0,
+    amount: -p.amount,
+    baseAmount: 0n,
+  }
+}
+
+export function sellerBalance(entries: readonly { amount: Cents }[]): Cents {
+  return entries.reduce((sum, e) => sum + e.amount, 0n)
 }
