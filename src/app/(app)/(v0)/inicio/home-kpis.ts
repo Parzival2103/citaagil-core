@@ -7,7 +7,6 @@ export type HomeKpi = {
   id: HomeKpiId
   label: string
   value: string
-  hint?: string
   href?: string
 }
 
@@ -26,7 +25,8 @@ export function buildHomeKpis(input: { monthEvents: number; monthHref: string })
       id: 'eventos-mes',
       label: 'Eventos del mes',
       value: String(input.monthEvents),
-      hint: 'Borradores, cotizados, apartados, confirmados y realizados',
+      // La explicación de qué estados suman vive en el catálogo y en el spec (REP-RN-01);
+      // si hace falta ayuda, va en un recurso de ayuda, no en un párrafo dentro de la tarjeta.
       href: input.monthHref,
     },
   ]

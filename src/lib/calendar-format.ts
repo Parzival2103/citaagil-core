@@ -45,6 +45,22 @@ export function formatShortDate(date: LocalDate): string {
   return `${dayOf(date)} ${monthNameOf(date).slice(0, 3)}`
 }
 
+/** Abreviatura de mes para la tarjeta de fecha: `OCT`, `SEP`. */
+export function monthAbbrOf(date: LocalDate): string {
+  return monthNameOf(date).slice(0, 3).toUpperCase()
+}
+
+/** Abreviatura del día de la semana: `LUN`, `MIÉ`, `SÁB`. */
+export function weekdayAbbrOf(date: LocalDate): string {
+  return weekdayOf(date).slice(0, 3).toUpperCase()
+}
+
+/** Año corto con apóstrofo: `'26`. */
+export function shortYearOf(date: LocalDate): string {
+  const { year } = parts(date)
+  return `'${String(year % 100).padStart(2, '0')}`
+}
+
 export function formatMonthTitle(date: LocalDate): string {
   const { year } = parts(date)
   const month = monthNameOf(date)

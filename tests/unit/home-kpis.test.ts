@@ -14,6 +14,12 @@ describe('tarjetas de Inicio', () => {
     expect(kpis[0]).toMatchObject({ value: '4', href: '/calendario?mes=2026-10-01' })
     expect(kpis[0]?.label).toMatch(/eventos del mes/i)
   })
+
+  it('la tarjeta no lleva la explicación de los estados', () => {
+    const kpis = buildHomeKpis({ monthEvents: 4, monthHref: '/calendario' })
+    expect(kpis[0]).not.toHaveProperty('hint')
+    expect(JSON.stringify(kpis[0])).not.toMatch(/borradores|cotizados|apartados/i)
+  })
 })
 
 describe('alcance de Inicio (CA-1)', () => {
