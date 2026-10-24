@@ -4,6 +4,7 @@ import {
   PROOF_ACCEPT,
   PROOF_MAX_PDF_BYTES,
   PROOF_MAX_UPLOAD_BYTES,
+  PROOF_TOO_LARGE_MESSAGE,
   sniffProof,
 } from '@/modules/payments/domain/proof-file'
 
@@ -41,7 +42,9 @@ describe('tipo del comprobante por sus primeros bytes (decisión 12 de V6a)', ()
     expect(sniffProof(enc('hola'))).toBeNull()
     expect(sniffProof(new Uint8Array(0))).toBeNull()
     // RIFF que no es WebP (por ejemplo, un WAV)
-    expect(sniffProof(new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]))).toBeNull()
+    expect(
+      sniffProof(new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45])),
+    ).toBeNull()
   })
 
   it('el selector del navegador anuncia solo los cuatro tipos', () => {
@@ -50,12 +53,12 @@ describe('tipo del comprobante por sus primeros bytes (decisión 12 de V6a)', ()
 })
 
 describe('límites del comprobante', () => {
-  it('acepta una imagen y un PDF dentro del límite', () => {
-    expect(assertProofBytes(withHeader(JPEG, 6 * 1024 * 1024))).toBe('IMAGE')
+  it('acepta una imagen por encima de 10 MB y un PDF dentro del límite', () => {
+    expect(assertProofBytes(withHeader(JPEG, 11 * 1024 * 1024))).toBe('IMAGE')
     expect(assertProofBytes(withHeader(PDF, PROOF_MAX_PDF_BYTES))).toBe('PDF')
   })
 
-  it('rechaza vacío, más de 10 MB, PDF de más de 5 MB y tipos desconocidos', () => {
+  it('rechaza vacío, más de 25 MB, PDF de más de 5 MB y tipos desconocidos', () => {
     expect(rejection(() => assertProofBytes(new Uint8Array(0)))).toMatchObject({
       code: 'VALIDATION',
       field: 'proof',
@@ -63,11 +66,13 @@ describe('límites del comprobante', () => {
     })
     expect(
       rejection(() => assertProofBytes(withHeader(PDF, PROOF_MAX_UPLOAD_BYTES + 1))),
-    ).toMatchObject({ code: 'VALIDATION', message: 'El comprobante no puede pasar de 10 MB' })
+    ).toMatchObject({ code: 'VALIDATION', message: PROOF_TOO_LARGE_MESSAGE })
     expect(
       rejection(() => assertProofBytes(withHeader(PDF, PROOF_MAX_PDF_BYTES + 1))),
     ).toMatchObject({ code: 'VALIDATION', message: 'El PDF no puede pasar de 5 MB' })
-    expect(rejection(() => assertProofBytes(new TextEncoder().encode('no soy imagen')))).toMatchObject({
+    expect(
+      rejection(() => assertProofBytes(new TextEncoder().encode('no soy imagen'))),
+    ).toMatchObject({
       code: 'VALIDATION',
       field: 'proof',
     })

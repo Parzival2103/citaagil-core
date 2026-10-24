@@ -243,7 +243,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 1. Abre el evento y toca la pestaña «Pagos».
 2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
 3. Elige el «Método»: Efectivo, Transferencia o Depósito u otro.
-4. Con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 10 MB). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía.
+4. Con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 25 MB; la imagen se reduce al guardarla). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía.
 5. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
 6. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)».
 7. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.».
@@ -256,7 +256,7 @@ Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta com
 - «Escribe el importe», «Importe inválido», «Máximo 2 decimales», «El importe no puede ser negativo» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
 - «Elige un método» aparece si falta el método ([regla PAG-RN-05](../funciones/pagos-y-saldo.md#reglas)).
 - «Adjunta el comprobante del abono» significa que falta el comprobante ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
-- «El PDF no puede pasar de 5 MB» (un PDF pesa a lo más 5 MB; lo dice el servidor), «El comprobante no puede pasar de 10 MB», «Usa una imagen JPEG, PNG o WebP, o un PDF» y «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF» te dicen qué archivo cambiar (las dos últimas son la misma idea; la segunda la dice el servidor y termina con «No se guardó nada.»); la foto de algunos teléfonos (HEIC) no sirve ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
+- «El PDF no puede pasar de 5 MB» (un PDF pesa a lo más 5 MB; lo dice el servidor), «El comprobante no puede pasar de 25 MB», «Usa una imagen JPEG, PNG o WebP, o un PDF» y «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF» te dicen qué archivo cambiar (las dos últimas son la misma idea; la segunda la dice el servidor y termina con «No se guardó nada.»); la foto de algunos teléfonos (HEIC) no sirve ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
 - «No se pudo leer la imagen. Prueba con otra foto o con un PDF. No se guardó nada.» significa que el archivo no es una imagen válida ([regla PAG-RN-31](../funciones/pagos-y-saldo.md#reglas)).
 - «No se pudo subir el comprobante. Revisa tu conexión. No se guardó nada.» (o «La subida tardó demasiado. Inténtalo de nuevo. No se guardó nada.») significa que la subida se cortó; vuelve a elegir el archivo ([regla PAG-RN-31](../funciones/pagos-y-saldo.md#reglas)).
 - «Aparta la fecha y registra el abono en el mismo paso.» significa que el evento es Borrador, Cotizado o Vencido: primero hay que apartar la fecha, con «Apartar y abonar» ([regla PAG-RN-01](../funciones/pagos-y-saldo.md#reglas)).

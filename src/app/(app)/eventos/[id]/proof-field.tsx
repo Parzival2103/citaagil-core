@@ -98,10 +98,16 @@ export function ProofField({ prefix }: { prefix: '' | 'pay' }) {
       <Field
         label="Comprobante (imagen o PDF)"
         htmlFor={`proof-${id}`}
-        hint="Foto o captura de la transferencia o de la ficha de depósito. Hasta 10 MB."
+        hint="Foto o captura de la transferencia o de la ficha de depósito. Hasta 25 MB; la imagen se reduce al guardarla."
         error={state.kind === 'error' ? state.message : null}
       >
-        <input ref={input} type="file" accept={PROOF_ACCEPT} onChange={onChange} className={controlClass} />
+        <input
+          ref={input}
+          type="file"
+          accept={PROOF_ACCEPT}
+          onChange={onChange}
+          className={controlClass}
+        />
       </Field>
       <input
         type="hidden"

@@ -29,7 +29,7 @@ El nombre del proyecto Compose de cada instalación es el de su directorio (lo f
 
 ## Proxy inverso y tamaño de los comprobantes
 
-`web` solo escucha en `127.0.0.1`; delante va el proxy del host (por ejemplo nginx con CloudPanel). `POST /api/payment-proofs` recibe la foto del comprobante: la aplicación acepta hasta 10 MB de archivo más el cuerpo multipart (`PROOF_MAX_UPLOAD_BYTES` y `MULTIPART_OVERHEAD` en `src/modules/payments/domain/`), así que el proxy debe permitir cuerpos de **al menos 11 MB** en esa ruta. El valor por defecto de nginx (`client_max_body_size 1m`) corta la subida con un 413 en HTML que la aplicación no genera; la pantalla lo muestra como «No se guardó nada.» y las fotos de celular nunca se guardan.
+`web` solo escucha en `127.0.0.1`; delante va el proxy del host (por ejemplo nginx con CloudPanel). `POST /api/payment-proofs` recibe la foto del comprobante: la aplicación acepta hasta 25 MB de archivo más el cuerpo multipart (`PROOF_MAX_UPLOAD_BYTES` y `MULTIPART_OVERHEAD` en `src/modules/payments/domain/`), así que el proxy debe permitir cuerpos de **al menos 26 MB** en esa ruta. El valor por defecto de nginx (`client_max_body_size 1m`) corta la subida con un 413 en HTML que la aplicación no genera; la pantalla lo muestra como «No se guardó nada.» y las fotos de celular nunca se guardan. La imagen se compacta después de aceptarla.
 
 Después de cada despliegue que toque el proxy o cambie de servidor, sube un comprobante real desde un abono por transferencia, pasando por el proxy (no por `127.0.0.1`), y comprueba que se guarda.
 

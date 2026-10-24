@@ -1,11 +1,14 @@
-import { PROOF_MAX_UPLOAD_BYTES } from '@/modules/payments/domain/proof-file'
+import {
+  PROOF_MAX_UPLOAD_BYTES,
+  PROOF_TOO_LARGE_MESSAGE,
+} from '@/modules/payments/domain/proof-file'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 
-/** Aviso temprano para no subir 10 MB que el servidor va a rechazar; el servidor decide por los bytes. */
+/** Aviso temprano para no subir un archivo que el servidor va a rechazar; el servidor decide por los bytes. */
 export function checkProofFile(file: { size: number; type: string }): string | null {
   if (file.size === 0) return 'El archivo está vacío'
-  if (file.size > PROOF_MAX_UPLOAD_BYTES) return 'El comprobante no puede pasar de 10 MB'
+  if (file.size > PROOF_MAX_UPLOAD_BYTES) return PROOF_TOO_LARGE_MESSAGE
   if (!ALLOWED_TYPES.includes(file.type)) return 'Usa una imagen JPEG, PNG o WebP, o un PDF'
   return null
 }

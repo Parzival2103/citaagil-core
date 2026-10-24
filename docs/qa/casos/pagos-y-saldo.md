@@ -564,7 +564,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Móvil 390×844 y escritorio ≥1280                                                                                                                                          |
 | Automatizado | parcial: `tests/e2e/v6a-comprobantes.spec.ts` (como Propietario)                                                                                                          |
 
-**Precondición:** un evento Apartado vigente en el Salón A, contratado $15,000.00, sin abonos. Una foto JPEG de menos de 10 MB.
+**Precondición:** un evento Apartado vigente en el Salón A, contratado $15,000.00, sin abonos. Una foto JPEG de menos de 25 MB.
 
 **Pasos:**
 
@@ -580,8 +580,8 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 - Elige «Efectivo»: el comprobante desaparece y el abono cuenta al momento.
 - Un archivo de texto renombrado `.jpg` → «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF. No se guardó nada.» (lo dice el servidor al terminar la subida).
-- Un archivo de más de 10 MB → «El comprobante no puede pasar de 10 MB».
-- Un PDF de más de 5 MB (y menos de 10 MB) → «El PDF no puede pasar de 5 MB. No se guardó nada.» (lo dice el servidor).
+- Un archivo de más de 25 MB → «El comprobante no puede pasar de 25 MB».
+- Un PDF de más de 5 MB (y menos de 25 MB) → «El PDF no puede pasar de 5 MB. No se guardó nada.» (lo dice el servidor).
 - Un `.heic` → «Usa una imagen JPEG, PNG o WebP, o un PDF».
 - Sin conexión durante la subida → «No se pudo subir el comprobante. Revisa tu conexión. No se guardó nada.» y la lista sigue sin abonos.
 

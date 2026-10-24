@@ -62,7 +62,7 @@ La opción «Turnos» no se puede elegir y un salón por turnos no admite aparta
 
 **Un paquete en el catálogo.** Aquí la interfaz no alcanza: **no hay pantalla ni comando para crear un paquete o un servicio** (H-12). Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.», el Vendedor no puede cotizar nada y el Propietario y el Administrador solo cotizan con «Importe libre» (EVT-RN-08). Por eso los casos que cotizan con un paquete o como Vendedor quedan como **requiere datos preparados**. Para prepararlos, un programador carga el paquete en la base local, por ejemplo llamando a `catalogService.createPackage` desde un script o insertando una fila en la tabla `packages` (nombre y precio en centavos; la tabla también pide `id` y `updated_at`, que Prisma genera y la base no). No hay semilla ni comando documentado para esto.
 
-Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 10 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 10 MB.
+Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 25 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 25 MB.
 
 ## 4. Forzar un vencimiento
 

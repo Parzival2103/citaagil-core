@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
 import { checkDeclaredSize } from '@/modules/payments/domain/proof-upload-size'
+import { PROOF_TOO_LARGE_MESSAGE } from '@/modules/payments/domain/proof-file'
 import { stagePaymentProof } from '@/usecases/stage-payment-proof'
 
 /**
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
             { status: 411 },
           )
         : NextResponse.json(
-            { error: 'VALIDATION', message: 'El comprobante no puede pasar de 10 MB' },
+            { error: 'VALIDATION', message: PROOF_TOO_LARGE_MESSAGE },
             { status: 413 },
           )
     }
@@ -44,7 +45,10 @@ export async function POST(request: Request) {
     return NextResponse.json(staged, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (isAppError(error)) {
-      return NextResponse.json({ error: error.code, message: error.message }, { status: error.status })
+      return NextResponse.json(
+        { error: error.code, message: error.message },
+        { status: error.status },
+      )
     }
     throw error
   }
