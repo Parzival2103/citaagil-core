@@ -26,6 +26,11 @@ describe('authz', () => {
     expect(can(owner, 'template.manage')).toBe(true)
     expect(can(systemCtx('worker:reminders'), 'appointment.write')).toBe(false)
   })
+  it('la caja la ven el propietario y el administrador, no el vendedor', () => {
+    expect(can(owner, 'cash.read')).toBe(true)
+    expect(can(admin, 'cash.read')).toBe(true)
+    expect(can(seller, 'cash.read')).toBe(false)
+  })
   it('V6a: solo P y A revisan abonos; V y el sistema no', () => {
     expect(can(owner, 'payment.review')).toBe(true)
     expect(can(admin, 'payment.review')).toBe(true)

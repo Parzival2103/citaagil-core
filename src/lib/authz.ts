@@ -40,6 +40,7 @@ export type Action =
   | 'document.issue'
   | 'document.reissue'
   | 'report.read'
+  | 'cash.read'
   | 'message.manage'
   | 'system.expireHold'
   | 'system.completeEvent'
@@ -75,6 +76,7 @@ const ADMIN_PLUS: Action[] = [
   'expense.venue',
   'document.reissue',
   'report.read',
+  'cash.read',
   'message.manage',
 ]
 const SELLER_PLUS: Action[] = [
