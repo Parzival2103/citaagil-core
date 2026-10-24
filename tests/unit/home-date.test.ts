@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { HomeDate } from '@/app/(app)/(v0)/inicio/home-date'
 
 function render(today: string): string {
-  // React escapa el apóstrofo del año corto en el HTML estático; se normaliza para leerlo.
-  return renderToStaticMarkup(createElement(HomeDate, { today })).replace(/&#x27;/g, "'")
+  return renderToStaticMarkup(createElement(HomeDate, { today }))
 }
 
 describe('tarjeta de fecha de Inicio', () => {
@@ -16,16 +15,18 @@ describe('tarjeta de fecha de Inicio', () => {
     expect(html).toContain('aria-hidden="true"')
     expect(html).toContain('SEP')
     expect(html).toContain('MIÉ')
-    expect(html).toContain("'26")
+    expect(html).toContain('>Hoy<')
+    expect(html).toContain('>Miércoles<')
+    expect(html).not.toContain("'26")
   })
 
-  it('pinta el día grande y el año corto de la fecha recibida', () => {
+  it('pinta el día grande y el día de la semana, sin año', () => {
     const html = render('2026-10-23')
     expect(html).toContain('OCT')
     expect(html).toContain('>23<')
     expect(html).toContain('VIE')
-    expect(html).toContain('viernes')
-    expect(html).toContain("'26")
+    expect(html).toContain('>Viernes<')
+    expect(html).not.toContain("'26")
   })
 
   it('no incluye la explicación de estados del KPI', () => {

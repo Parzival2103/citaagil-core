@@ -4,7 +4,6 @@ import {
   dayOf,
   formatLongDate,
   monthAbbrOf,
-  shortYearOf,
   weekdayAbbrOf,
   weekdayOf,
 } from '@/lib/calendar-format'
@@ -15,6 +14,8 @@ import type { LocalDate } from '@/lib/time'
  * decorativo; el texto completo vive en un `<time>` solo para lectores. Ver REP-RN-01 y D-25.
  */
 export function HomeDate({ today }: { today: LocalDate }) {
+  const weekday = weekdayOf(today)
+  const weekdayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}`
   return (
     <Card className="w-full max-w-sm flex-row items-center gap-3 px-4">
       <time dateTime={today} className="sr-only">
@@ -32,12 +33,9 @@ export function HomeDate({ today }: { today: LocalDate }) {
         </div>
         <span className="h-10 w-px shrink-0 bg-border" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">Hoy es</p>
-          <p className="flex flex-wrap items-baseline gap-1">
-            <span className="text-lg font-semibold leading-tight [overflow-wrap:anywhere]">
-              {weekdayOf(today)}
-            </span>
-            <span className="text-sm text-muted-foreground">{shortYearOf(today)}</span>
+          <p className="text-xs text-muted-foreground">Hoy</p>
+          <p className="text-lg font-semibold leading-tight [overflow-wrap:anywhere]">
+            {weekdayLabel}
           </p>
         </div>
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-on-page">

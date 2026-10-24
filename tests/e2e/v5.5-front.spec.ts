@@ -170,6 +170,8 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
     /^\/calendario\?mes=\d{4}-\d{2}-01$/,
   )
   const card = page.locator('main time[datetime]').locator('..')
+  await expect(card.getByText('Hoy', { exact: true })).toBeVisible()
+  await expect(card).not.toContainText("'26")
   const box = await card.boundingBox()
   const viewport = page.viewportSize()
   expect(box).not.toBeNull()

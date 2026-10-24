@@ -55,12 +55,6 @@ export function weekdayAbbrOf(date: LocalDate): string {
   return weekdayOf(date).slice(0, 3).toUpperCase()
 }
 
-/** Año corto con apóstrofo: `'26`. */
-export function shortYearOf(date: LocalDate): string {
-  const { year } = parts(date)
-  return `'${String(year % 100).padStart(2, '0')}`
-}
-
 export function formatMonthTitle(date: LocalDate): string {
   const { year } = parts(date)
   const month = monthNameOf(date)

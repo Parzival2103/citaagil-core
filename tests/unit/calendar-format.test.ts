@@ -8,7 +8,6 @@ import {
   mondayOffset,
   monthAbbrOf,
   monthNameOf,
-  shortYearOf,
   weekdayAbbrOf,
   weekdayOf,
 } from '@/lib/calendar-format'
@@ -64,14 +63,8 @@ describe('calendar-format', () => {
       ),
     ).toEqual(['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'])
   })
-  it('año corto con apóstrofo, también en el cambio de siglo', () => {
-    expect(shortYearOf('2026-10-23')).toBe("'26")
-    expect(shortYearOf('2000-01-01')).toBe("'00")
-    expect(shortYearOf('1999-12-31')).toBe("'99")
-  })
   it('las abreviaturas rechazan una fecha mal formada', () => {
     expect(() => monthAbbrOf('18-10-2026')).toThrow()
     expect(() => weekdayAbbrOf('2026-10')).toThrow()
-    expect(() => shortYearOf('2026-10')).toThrow()
   })
 })
