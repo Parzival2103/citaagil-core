@@ -31,7 +31,7 @@ export function moreItems(
           {
             href: '/comisiones',
             label: 'Comisiones',
-            hint: 'Saldos, devengos y pagos de comisión por vendedor',
+            hint: 'Devengos y pagos de comisión por vendedor',
           },
         ]
       : []),

@@ -41,7 +41,7 @@ export function EntriesDetail({
 
   return (
     <div className="grid gap-6">
-      {showVoidPayments && payments.length > 0 ? (
+      {payments.length > 0 ? (
         <section className="grid gap-2">
           <h2 className="text-sm font-medium">Pagos registrados</h2>
           <ul className="divide-y rounded-lg border">

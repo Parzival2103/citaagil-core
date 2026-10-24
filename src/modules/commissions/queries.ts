@@ -74,6 +74,7 @@ export const commissionsQueries = {
     ctx: Ctx,
     range: { from: Date; to: Date },
   ): Promise<{ userId: string; name: string; amount: Cents }[]> {
+    authorize(ctx, 'commission.manage')
     const scope = scopeFilter(ctx)
     const rows = await prisma.commissionEntry.findMany({
       where: {
@@ -133,11 +134,12 @@ export const commissionsQueries = {
     })
     if (!user) throw new NotFoundError('Usuario')
 
+    const canPay = can(ctx, 'commission.pay')
     const eventFilter = entryEventFilter(ctx, venueIds)
     const [entries, payments, balance] = await Promise.all([
       loadEntryRows({ beneficiaryUserId: userId, ...eventFilter }),
-      can(ctx, 'commission.pay') ? loadPayments(userId) : Promise.resolve([]),
-      withTx((tx) => commissionsService.balance(tx, userId)),
+      canPay ? loadPayments(userId) : Promise.resolve([]),
+      canPay ? withTx((tx) => commissionsService.balance(tx, userId)) : Promise.resolve(0n),
     ])
     return { balance, entries, payments }
   },
