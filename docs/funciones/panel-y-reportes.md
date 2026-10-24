@@ -1,6 +1,6 @@
 # Panel y reportes
 
-> Estado: Disponible en parte (V0: Inicio; V6a: pendientes de abonos por revisar) · Planeado (V7: cifras, pendientes, reportes y CSV; V8: lista de arranque) · Revisado: 2026-10-23 contra `d23f404` · Fuente: spec §2.1 (fila Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, D-14, D-20, CA-8
+> Estado: Disponible en parte (V0: Inicio; V6a: pendientes de abonos por revisar) · Planeado (V7: cifras, pendientes, reportes y CSV; V8: lista de arranque) · Revisado: 2026-10-23 contra `d8cf1de` · Fuente: spec §2.1 (fila Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, D-14, D-20, CA-8
 
 ## Qué resuelve
 
@@ -12,7 +12,7 @@ Una parte de esta función ya está disponible y otra aún no. Hoy Inicio muestr
 
 | Acción                                                                                                                                  | Propietario           | Administrador      | Vendedor                            |
 | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------ | ----------------------------------- |
-| Ver Inicio: fecha, alcance, atajos, «Eventos del mes» y próximas citas y eventos (Disponible, V0 a V5.5)                                | Sí, todos los salones | Sí, en sus salones | Sí, en sus salones                  |
+| Ver Inicio: tarjeta de fecha, atajos, «Eventos del mes» y próximas citas y eventos (Disponible, V0 a V6a)                                  | Sí, todos los salones | Sí, en sus salones | Sí, en sus salones                  |
 | Ver las tarjetas de cifras de Inicio (Planeado, V7)                                                                                     | Sí                    | Sí, en sus salones | Un panel propio (por definir, H-37) |
 | Ver ventas por vendedor y flujo neto en Inicio (Planeado, V7)                                                                           | Sí                    | Sí, en sus salones | No                                  |
 | Ver los pendientes de Inicio: abonos por revisar y apartados vencidos con abono en revisión (Disponible, V6a); los demás (Planeado, V7) | Sí                    | Sí, en sus salones | No                                  |
@@ -24,7 +24,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Reglas
 
-- **REP-RN-01** Disponible (V0; ampliada en V5.5 y V6a). Inicio es la pantalla a la que se llega al entrar (la raíz del sitio redirige a ella). Dice «Inicio» y «Hoy es » con la fecha y el alcance («Todos tus salones» o el salón elegido), ofrece «Nueva reserva» y «Agendar cita» y muestra la cifra «Eventos del mes», «Próximas citas» y «Próximos eventos»; con más de un salón aparece el selector de salón. El Propietario ve todos los salones; el Administrador y el Vendedor, solo los asignados. El Propietario y el Administrador ven además «Pendientes» (REP-RN-04); el Vendedor no. Fuente: spec §4.2, §7.2 (Inicio). Ver ACC-RN-03.
+- **REP-RN-01** Disponible (V0; ampliada en V5.5, V6a y los ajustes de la prueba en dispositivo de 2026-10-23). Inicio es la pantalla a la que se llega al entrar (la raíz del sitio redirige a ella). Muestra el título «Inicio», una tarjeta con la fecha de hoy (mes y día de la semana abreviados, el día grande, «Hoy» con el día largo y un icono de calendario), ofrece «Nueva reserva» y «Agendar cita» y muestra la cifra «Eventos del mes» con un botón «Ver», «Próximas citas» y «Próximos eventos». El alcance no se repite en la cabecera: con más de un salón lo dice el selector del shell; con un solo salón, su nombre aparece bajo el título; sin salones, «Sin salones asignados». La tarjeta no explica qué estados suman la cifra; esa explicación vive en este catálogo y en el spec. El Propietario ve todos los salones; el Administrador y el Vendedor, solo los asignados. El Propietario y el Administrador ven además «Pendientes» (REP-RN-04); el Vendedor no. Fuente: spec §4.2, §7.2 (Inicio). Ver ACC-RN-03.
 - **REP-RN-02** Planeado (V7). Inicio mostrará tarjetas, cada una con una etiqueta de texto y un número: eventos del mes, próximas 5 citas, próximos 5 eventos, cobros del periodo y pendiente a 7 y a 30 días. El Propietario y el Administrador verán además ventas por vendedor y flujo neto. No habrá gráficas en la primera versión. Puede cambiar. Fuente: spec §2.1, §2.2, §7.2 (Inicio).
 - **REP-RN-03** Planeado (V7). Cada cifra y cada reporte tendrá una fórmula explícita y una definición de una línea, para que dos pantallas no den números distintos del mismo dato. Las cifras se calculan al abrir la pantalla con los movimientos ya registrados; no se guardan. Puede cambiar. Fuente: spec §2.1, §5.2 (I-04), §7.2 (Reportes).
 - **REP-RN-04** Disponible en parte (V6a) · Planeado (V7). Los pendientes de Inicio son solo del Propietario y el Administrador. Desde V6a hay dos: «Abonos por revisar (n)», que lleva a Cobros, en el mismo salón si Inicio tiene uno elegido (CAJ-RN-18), y «Apartado vencido con abono en revisión», que lleva al evento (PAG-RN-35); sin ellos la sección no aparece. Los demás (apartados vencidos con abono cobrado, confirmados con anticipo insuficiente, eventos con comisión sobre la base, mensajes inciertos y PDF fallidos) siguen apareciendo únicamente en la cabecera de cada evento o en su pestaña Documentos (H-23) y son Planeado (V7). Puede cambiar. Fuente: spec §7.2 (Inicio), D-14, CA-3; alcance de V6a (decisión 5). Ver CAL-RN-11, PAG-RN-14, COM-RN-09 y DCM-RN-14.
@@ -48,7 +48,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Dónde se ve
 
-- Inicio (`/inicio`): fecha y alcance, «Nueva reserva» y «Agendar cita», «Eventos del mes», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes» (abonos por revisar y apartados vencidos con abono en revisión). Planeado (V7): las demás cifras y pendientes.
+- Inicio (`/inicio`): tarjeta de fecha, «Nueva reserva» y «Agendar cita», «Eventos del mes» con «Ver», próximas citas y eventos y, para el Propietario y el Administrador, «Pendientes» (abonos por revisar y apartados vencidos con abono en revisión). El alcance va en el selector del shell (o en el nombre del único salón). Planeado (V7): las demás cifras y pendientes.
 - Menú «Más» → Reportes: Planeado (V7). Hoy «Más» está deshabilitado en Calendario y Clientes.
 - Exportación: `GET /api/exports/{report}` con rango de fechas y salón. Planeado (V7); no existe.
 - Propuesta visual (no producto): `/prototipo/inicio`, solo Propietario y solo en `dev` o `rehearsal`.
@@ -58,4 +58,4 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - Spec del producto §2.1, §2.2, §4.2, §4.3, §5.2, §7.2, §8.4, §8.5; decisiones D-14, D-20 (en [docs/decisions.md](../decisions.md)); criterios CA-3, CA-8, CA-18.
 - Plan maestro: [V7 Panel y reportes](../superpowers/plans/2026-10-12-cita-agil-master-plan.md). V7 todavía no tiene alcance propio.
 - Páginas relacionadas: [Caja, gastos y cobros](caja-gastos-cobros.md), [Pagos y saldo](pagos-y-saldo.md), [Calendario y disponibilidad](calendario-y-disponibilidad.md), [Acceso y equipo](acceso-y-equipo.md).
-- Pruebas: Inicio no tiene prueba propia; `tests/e2e/layout-mobile.spec.ts` recorre `/inicio` en móvil para revisar el diseño. Las cifras de la propuesta visual se prueban en `tests/unit/prototype-kpis.test.ts`. Lo Planeado no tiene prueba porque no existe.
+- Pruebas: `tests/unit/calendar-format.test.ts` (abreviaturas de mes y día), `tests/unit/home-date.test.ts` (tarjeta accesible y fecha larga), `tests/unit/home-kpis.test.ts` (cifra sin explicación) y `tests/e2e/v5.5-front.spec.ts` (Inicio); `tests/e2e/layout-mobile.spec.ts` recorre `/inicio` a 390 px. Las cifras de la propuesta visual se prueban en `tests/unit/prototype-kpis.test.ts`. Lo Planeado no tiene prueba porque no existe.

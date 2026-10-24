@@ -1,6 +1,6 @@
 # Acceso y equipo
 
-> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §1.2, §4.1–§4.4, §10
+> Estado: Disponible (V0) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §1.2, §4.1–§4.4, §10
 
 ## Qué resuelve
 
@@ -26,7 +26,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 - **ACC-RN-01** Cada usuario tiene un solo rol: Propietario, Administrador o Vendedor. Las acciones que cada rol puede hacer salen de una lista fija; ninguna se configura por usuario. Fuente: spec §1.2, §4.3, D-05.
 - **ACC-RN-02** El Propietario ve todos los salones sin que se le asigne ninguno, y también los salones que se creen después. Fuente: spec §4.2, D-05.
-- **ACC-RN-03** El Administrador y el Vendedor solo ven los salones que se les asignaron. Sin ningún salón asignado no ven actividad de ningún salón: Inicio dice «Salones a tu alcance: ninguno todavía» y la ficha de un cliente dice «No tienes salones asignados para crear una reserva.». Fuente: spec §4.2, D-05.
+- **ACC-RN-03** El Administrador y el Vendedor solo ven los salones que se les asignaron. Sin ningún salón asignado no ven actividad de ningún salón: Inicio dice «Sin salones asignados» y la ficha de un cliente dice «No tienes salones asignados para crear una reserva.». Fuente: spec §4.2, D-05.
 - **ACC-RN-04** Si un Administrador o un Vendedor abre por URL directa un evento de un salón que no tiene asignado, no ve ningún dato: la pantalla responde como si el evento no existiera, así que tampoco revela que existe. Las acciones sobre ese salón se rechazan con «Este salón está fuera de tu alcance». El alcance se calcula en el servidor con la sesión; lo que mande el navegador se ignora. Fuente: spec §4.1, D-20, CA-1.
 - **ACC-RN-05** El rol y los salones asignados se leen de nuevo en cada solicitud. Un cambio de salones o de rol vale desde la siguiente pantalla que abre esa persona, sin cerrar sesión. Fuente: spec §4.1.
 - **ACC-RN-06** Solo el Propietario gestiona el equipo. El menú Equipo (junto con Empresa, Apariencia y Salones) aparece solo para él. Si un Administrador o un Vendedor abre `/configuracion/equipo` por URL, ve «No tienes permiso para ver esto». Fuente: spec §4.3, D-05.

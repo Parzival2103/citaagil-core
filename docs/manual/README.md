@@ -37,7 +37,7 @@ Cada página de rol enlaza las tareas que comparte con el rol anterior en lugar 
 
 ## Qué ves según tu rol
 
-Hay tres roles: Propietario, Administrador y Vendedor. El rol decide **qué** puedes hacer; los salones que te asignaron deciden **dónde**. El propietario ve todos los salones, incluidos los que se creen después. El administrador y el vendedor ven solo los suyos; si no te asignaron ninguno, Inicio dice «Salones a tu alcance: ninguno todavía» y no verás actividad de ningún salón ([reglas ACC-RN-02 y ACC-RN-03](../funciones/acceso-y-equipo.md#reglas)).
+Hay tres roles: Propietario, Administrador y Vendedor. El rol decide **qué** puedes hacer; los salones que te asignaron deciden **dónde**. El propietario ve todos los salones, incluidos los que se creen después. El administrador y el vendedor ven solo los suyos; si no te asignaron ninguno, Inicio dice «Sin salones asignados» y no verás actividad de ningún salón ([reglas ACC-RN-02 y ACC-RN-03](../funciones/acceso-y-equipo.md#reglas)).
 
 ### El menú
 

@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V5, V6a); comisiones, movimientos y gastos, y panel: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
+> Estado: Disponible (V0–V5, V6a); comisiones, movimientos y gastos, y panel: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -58,7 +58,7 @@ Lo que no ves en tu pantalla no es para tu rol: lo hace un administrador. Al fin
 **Para qué:** saber qué fechas están libres, cuáles solo interesan a un cliente y cuáles están ocupadas.
 **Quién:** Vendedor, Administrador y Propietario; tú ves solo tus salones.
 
-Al entrar, Inicio te saluda («Hola, …») y lista «Salones a tu alcance». Para ver el calendario:
+Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance: si tienes un solo salón, su nombre debajo del título; si tienes varios, el selector de arriba. Para ver el calendario:
 
 1. En el menú, toca «Calendario». Abre en la vista «Mes» del mes actual.
 2. Si tienes más de un salón, elige uno en el selector «Salón», o deja «Todos».

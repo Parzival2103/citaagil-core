@@ -1,6 +1,6 @@
 # Casos de QA: acceso y equipo
 
-> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §4.1–§4.4, §10; catálogo de [acceso y equipo](../../funciones/acceso-y-equipo.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.1–§4.4, §10; catálogo de [acceso y equipo](../../funciones/acceso-y-equipo.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos para entrar, salir, recuperar la contraseña, dar de alta a las personas del equipo y comprobar que cada una ve solo sus salones. Antes de empezar, prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», y el Vendedor Prueba asignado solo al Jardín. Las contraseñas las eliges tú, de 10 o más caracteres y que no uses en otro lugar; no se anotan en ningún caso.
 
@@ -26,7 +26,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 4. En Inicio, al final del menú (abajo en móvil, a la izquierda en escritorio), toca «Salir».
 5. Vuelve a entrar y abre «Calendario». Toca «Salir» en la barra de arriba, a la derecha.
 
-**Resultado esperado:** Mientras se envía, el botón dice «Entrando…». Después ves «Hola, Vendedor Prueba» y «Salones a tu alcance: Salón Jardín Demo». Al tocar «Salir» (en Inicio y en Calendario) llegas otra vez a la pantalla «Cita Ágil».
+**Resultado esperado:** Mientras se envía, el botón dice «Entrando…». Después ves Inicio con el título «Inicio», la tarjeta de fecha y, debajo, «Salón Jardín Demo». Al tocar «Salir» (en Inicio y en Calendario) llegas otra vez a la pantalla «Cita Ágil».
 
 **Negativos:**
 
@@ -95,7 +95,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 
 1. Escribe `/login` en la barra de direcciones y abre la página.
 
-**Resultado esperado:** No ves el formulario; pasas directo a Inicio con «Hola, Vendedor Prueba».
+**Resultado esperado:** No ves el formulario; pasas directo a Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título.
 
 ### QA-ACC-05 — Nadie se crea una cuenta por su cuenta
 
@@ -159,7 +159,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 5. Toca «Crear usuario».
 6. En la ventana privada, entra en `/login` con `vendedor.dos@ejemplo.test` (en minúsculas) y esa contraseña.
 
-**Resultado esperado:** Al terminar dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y ve «Hola, Vendedor Dos» y «Salones a tu alcance: Salón Jardín Demo»; no ve «Equipo» en el menú.
+**Resultado esperado:** Al terminar dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y ve Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título; no ve «Equipo» en el menú.
 
 **Negativos:**
 
@@ -210,7 +210,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 4. Abre «Clientes», busca «Ana Ejemplo» y abre su ficha.
 5. Abre «Calendario», toca un día libre, escribe «Nombre» `Carla Ejemplo` y «Teléfono» `5500000004` en «Nueva reserva» y toca «Guardar borrador».
 
-**Resultado esperado:** Inicio dice «Salones a tu alcance: ninguno todavía». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos en tus salones.», «Sin abonos en tus salones.» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.». Paso 5: dice «Elige un salón» y no se crea ningún borrador ni cliente.
+**Resultado esperado:** Inicio dice «Sin salones asignados». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos en tus salones.», «Sin abonos en tus salones.» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.». Paso 5: dice «Elige un salón» y no se crea ningún borrador ni cliente.
 
 ### QA-ACC-10 — Vendedor abre por URL directa un evento de un salón no asignado (CA-1)
 
@@ -365,7 +365,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 2. En el navegador, activa la limitación de red («3G lenta» en las herramientas del navegador) y abre «Equipo». Quita la limitación.
 3. En móvil (390×844) y en escritorio (1280 o más), revisa Inicio y «Equipo». Haz lo mismo entrando como el usuario de nombre largo.
 
-**Resultado esperado:** Con la red lenta, antes de la lista se ve «Cargando…». Con los nombres largos no hay desplazamiento horizontal de la página en ninguno de los dos tamaños; los textos se parten en líneas. «Hola, Vendedor Con Un Nombre Largo…» se lee completo. Todo se puede tocar (alto mínimo de 44 px) y las etiquetas siguen visibles.
+**Resultado esperado:** Con la red lenta, antes de la lista se ve el esqueleto de carga. Con los nombres largos no hay desplazamiento horizontal de la página en ninguno de los dos tamaños; los textos se parten en líneas. El título «Inicio» y el nombre largo del salón se leen completos. Todo se puede tocar (alto mínimo de 44 px) y las etiquetas siguen visibles.
 
 **Negativos:**
 

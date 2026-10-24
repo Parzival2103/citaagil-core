@@ -6,7 +6,9 @@ import {
   formatMonthTitle,
   formatShortDate,
   mondayOffset,
+  monthAbbrOf,
   monthNameOf,
+  weekdayAbbrOf,
   weekdayOf,
 } from '@/lib/calendar-format'
 
@@ -46,5 +48,23 @@ describe('calendar-format', () => {
   it('rechaza un desfase o un mes mal formado', () => {
     expect(() => mondayOffset('18-10-2026')).toThrow()
     expect(() => daysInMonth('2026-10')).toThrow()
+  })
+  it('abrevia los 12 meses en mayúsculas', () => {
+    expect(
+      Array.from({ length: 12 }, (_, i) =>
+        monthAbbrOf(`2026-${String(i + 1).padStart(2, '0')}-01`),
+      ),
+    ).toEqual(['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'])
+  })
+  it('abrevia los 7 días de la semana en mayúsculas', () => {
+    expect(
+      Array.from({ length: 7 }, (_, i) =>
+        weekdayAbbrOf(`2026-10-${String(12 + i).padStart(2, '0')}`),
+      ),
+    ).toEqual(['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'])
+  })
+  it('las abreviaturas rechazan una fecha mal formada', () => {
+    expect(() => monthAbbrOf('18-10-2026')).toThrow()
+    expect(() => weekdayAbbrOf('2026-10')).toThrow()
   })
 })

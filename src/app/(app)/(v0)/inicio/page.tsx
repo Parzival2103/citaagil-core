@@ -5,7 +5,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import type { Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { formatLongDate } from '@/lib/calendar-format'
 import { cn } from 'cn'
 import {
   loadHomeScope,
@@ -13,6 +12,7 @@ import {
   loadUpcomingAppointments,
   loadUpcomingEvents,
 } from './data'
+import { HomeDate } from './home-date'
 import { buildHomeKpis } from './home-kpis'
 import { HomePendingPanel } from './home-pending'
 import {
@@ -62,8 +62,12 @@ export default async function InicioPage({
 
 async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
   const { venues, venue, today } = await loadHomeScope(ctx, salon)
-  const scope =
-    venue === 'todos' ? 'Todos tus salones' : (venues.find((v) => v.id === venue)?.name ?? '')
+  const scopeLine =
+    venues.length === 0
+      ? 'Sin salones asignados'
+      : venues.length === 1
+        ? venues[0]?.name
+        : undefined
   const reserveHref =
     venue === 'todos' || venues.length < 2
       ? '/calendario?reserva=1'
@@ -71,7 +75,8 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
   return (
     <PageHeader
       title="Inicio"
-      description={`Hoy es ${formatLongDate(today)} · ${scope}`}
+      {...(scopeLine ? { description: scopeLine } : {})}
+      meta={<HomeDate today={today} />}
       actions={
         <>
           <Link href={reserveHref} className={buttonVariants()}>
@@ -113,5 +118,7 @@ async function UpcomingEvents({ ctx, salon }: { ctx: Ctx; salon: string | undefi
 
 async function PendingSection({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
   const { venue } = await loadHomeScope(ctx, salon)
-  return <HomePendingPanel items={await loadHomePending(ctx, venue === 'todos' ? undefined : venue)} />
+  return (
+    <HomePendingPanel items={await loadHomePending(ctx, venue === 'todos' ? undefined : venue)} />
+  )
 }

@@ -29,19 +29,21 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
         {kpis.map((kpi) => (
           <Card
             key={kpi.id}
-            className={cn('px-4', solo && 'flex-row flex-wrap items-center gap-x-6 gap-y-1')}
+            className={cn('px-4', solo && 'flex-row items-center justify-between gap-4')}
           >
             <dl className="grid gap-1">
               <dt className="text-sm text-muted-foreground">{kpi.label}</dt>
               <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>
             </dl>
-            {kpi.hint ? (
-              <p className={cn('text-sm text-muted-foreground', solo && 'min-w-0 flex-1 basis-56')}>
-                {kpi.hint}
-              </p>
-            ) : null}
             {kpi.href ? (
-              <Link href={kpi.href} className={cn(ACTION_LINK, solo && 'ml-auto')}>
+              <Link
+                href={kpi.href}
+                className={buttonVariants({
+                  variant: 'secondary',
+                  size: 'sm',
+                  className: 'rounded-full',
+                })}
+              >
                 Ver
                 <span className="sr-only"> {kpi.label}</span>
               </Link>
@@ -157,16 +159,14 @@ export function SectionSkeleton() {
 }
 
 export function KpisSkeleton() {
-  return (
-    <div aria-hidden="true" className="h-20 animate-pulse rounded-lg bg-muted" />
-  )
+  return <div aria-hidden="true" className="h-20 animate-pulse rounded-lg bg-muted" />
 }
 
 export function HeaderSkeleton() {
   return (
-    <div aria-hidden="true" className="mb-4 grid gap-2 md:mb-6">
+    <div aria-hidden="true" className="mb-4 grid gap-3 md:mb-6">
       <div className="h-8 w-32 animate-pulse rounded-md bg-muted" />
-      <div className="h-5 w-64 max-w-full animate-pulse rounded-md bg-muted" />
+      <div className="h-20 w-full max-w-sm animate-pulse rounded-lg bg-muted" />
     </div>
   )
 }

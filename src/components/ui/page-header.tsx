@@ -4,12 +4,15 @@ import type { ReactNode } from 'react'
 export function PageHeader({
   title,
   description,
+  meta,
   backHref,
   backLabel = 'Volver',
   actions,
 }: {
   title: string
   description?: string
+  /** Contenido adicional bajo la descripción, por ejemplo la tarjeta de fecha de Inicio. */
+  meta?: ReactNode
   backHref?: string
   backLabel?: string
   actions?: ReactNode
@@ -27,6 +30,7 @@ export function PageHeader({
         ) : null}
         <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
         {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
+        {meta ? <div className="mt-3 min-w-0">{meta}</div> : null}
       </div>
       {actions ? (
         <div role="group" aria-label="Acciones" className="flex flex-wrap gap-2">

@@ -154,7 +154,31 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
   await login(page)
   await page.goto('/inicio')
   await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Resumen' })).toContainText(/Eventos del mes\s*\d+/)
+  // El fixture tiene un solo salón: su nombre va bajo el título y no se repite en la fecha.
+  await expect(page.locator('main h1 + p')).toHaveText('Salón E2E')
+  const time = page.locator('main time[datetime]')
+  await expect(time).toHaveCount(1)
+  await expect(time).toHaveText(/^Hoy es /)
+  await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)
+  await expect(page.getByText(/^Hoy es .* · /)).toHaveCount(0)
+
+  const resumen = page.getByRole('region', { name: 'Resumen' })
+  await expect(resumen).toContainText(/Eventos del mes\s*\d+/)
+  await expect(resumen).not.toContainText('Borradores')
+  await expect(resumen.getByRole('link', { name: /ver eventos del mes/i })).toHaveAttribute(
+    'href',
+    /^\/calendario\?mes=\d{4}-\d{2}-01$/,
+  )
+  const card = page.locator('main time[datetime]').locator('..')
+  await expect(card.getByText('Hoy', { exact: true })).toBeVisible()
+  await expect(card).not.toContainText("'26")
+  const box = await card.boundingBox()
+  const viewport = page.viewportSize()
+  expect(box).not.toBeNull()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width)
+  expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+
   await expect(page.getByRole('region', { name: 'Próximas citas' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Próximos eventos' })).toBeVisible()
   const actions = page.getByRole('group', { name: 'Acciones' })
