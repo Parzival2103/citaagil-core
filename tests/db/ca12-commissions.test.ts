@@ -1,13 +1,17 @@
 import { randomUUID } from 'node:crypto'
+import pg from 'pg'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { eventsService } from '@/modules/events/service'
 import { quoteEventLine } from '@/usecases/quote-event-line'
+import { payCommission } from '@/usecases/pay-commission'
 import { registerPayment } from '@/usecases/register-payment'
 import { registerRefund } from '@/usecases/register-refund'
 import { reversePayment } from '@/usecases/reverse-payment'
+import { testDatabaseUrl } from '../helpers/db'
 import { owner, resetScheduling, seedHeldEvent, seedVenue } from '../helpers/scheduling-seed'
+import { waitForLockWait } from '../helpers/sync'
 
 const k = () => randomUUID()
 const pay = (eventId: string, amount: string) =>
@@ -20,7 +24,7 @@ const refund = (paymentId: string, amount: string) =>
     reason: 'Devolución CA-12',
   })
 
-describe('CA-12 completo (salvo payCommission, V6)', () => {
+describe('CA-12 completo', () => {
   beforeEach(resetScheduling)
 
   it('asientos con beneficiario y tasa de origen, base limitada al contratado y comisionSobreBase', async () => {
@@ -54,7 +58,7 @@ describe('CA-12 completo (salvo payCommission, V6)', () => {
     ).toBe(800)
     const p2 = await pay(event.id, '7000.00')
     await reversePayment(owner, p1.paymentId, { idempotencyKey: k(), reason: 'Error' })
-    await pay(event.id, '3000.00')
+    const p3 = await pay(event.id, '3000.00')
     await refund(p2.paymentId, '2000.00')
     await refund(p2.paymentId, '2000.00')
     await refund(p2.paymentId, '3000.00')
@@ -89,5 +93,87 @@ describe('CA-12 completo (salvo payCommission, V6)', () => {
       consumedBase: 300_000n,
       overBase: true,
     })
+
+    const ca12PayKey = k()
+    const paid = await payCommission(owner, {
+      idempotencyKey: ca12PayKey,
+      beneficiaryUserId: 's2',
+      amount: '240.00',
+      method: 'CASH',
+    })
+    expect(paid.balance).toBe('0')
+    const replay = await payCommission(owner, {
+      idempotencyKey: ca12PayKey,
+      beneficiaryUserId: 's2',
+      amount: '240.00',
+      method: 'CASH',
+    })
+    expect(replay.paymentId).toBe(paid.paymentId)
+    await expect(
+      payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 's2',
+        amount: '1.00',
+        method: 'CASH',
+      }),
+    ).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' })
+    await reversePayment(owner, p3.paymentId, { idempotencyKey: k(), reason: 'Anula el tercero' })
+    const after = await prisma.commissionEntry.aggregate({
+      where: { beneficiaryUserId: 's2' },
+      _sum: { amount: true },
+    })
+    expect(after._sum.amount).toBe(-24_000n)
+    expect(await prisma.commissionPayment.count({ where: { beneficiaryUserId: 's2' } })).toBe(1)
+  })
+
+  it('CA-16 (g): dos payCommission simultáneos por el saldo total → uno commitea y el otro excede', async () => {
+    const venue = await seedVenue({ name: 'CA-16g' })
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
+    await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 1000 } })
+    await prisma.eventLine.create({
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_500_000n,
+        amount: 1_500_000n,
+      },
+    })
+    await pay(event.id, '3000.00')
+
+    const holder = new pg.Client({ connectionString: testDatabaseUrl })
+    const observer = new pg.Client({ connectionString: testDatabaseUrl })
+    await holder.connect()
+    await observer.connect()
+    try {
+      await holder.query('BEGIN')
+      await holder.query('SELECT id FROM "user" WHERE id = $1 FOR UPDATE', ['u-seller'])
+      const a = payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '300.00',
+        method: 'CASH',
+      })
+      await waitForLockWait(observer, 1)
+      const b = payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '300.00',
+        method: 'CASH',
+      })
+      await waitForLockWait(observer, 2)
+      await holder.query('COMMIT')
+      const results = await Promise.allSettled([a, b])
+      const ok = results.filter((r) => r.status === 'fulfilled')
+      const bad = results.filter((r) => r.status === 'rejected')
+      expect(ok).toHaveLength(1)
+      expect(bad).toHaveLength(1)
+      expect((bad[0] as PromiseRejectedResult).reason).toMatchObject({
+        code: 'INSUFFICIENT_BALANCE',
+      })
+    } finally {
+      await holder.end()
+      await observer.end()
+    }
   })
 })

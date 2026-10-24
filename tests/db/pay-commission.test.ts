@@ -1,0 +1,101 @@
+import { randomUUID } from 'node:crypto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { prisma, withTx } from '@/lib/db'
+import { commissionsService } from '@/modules/commissions/service'
+import { payCommission } from '@/usecases/pay-commission'
+import { voidCommissionPayment } from '@/usecases/void-commission-payment'
+import {
+  adminOf,
+  owner,
+  resetScheduling,
+  seedEvent,
+  seedVenue,
+} from '../helpers/scheduling-seed'
+
+const k = () => randomUUID()
+
+async function seedAccrual(amount: bigint) {
+  const venue = await seedVenue()
+  const event = await seedEvent(venue.id, { status: 'CONFIRMED' })
+  await prisma.commissionEntry.create({
+    data: {
+      eventId: event.id,
+      beneficiaryUserId: 'u-seller',
+      rateBps: 800,
+      kind: 'ACCRUAL',
+      amount,
+      baseAmount: 300_000n,
+      sourceType: 'PAYMENT',
+      sourceId: randomUUID(),
+    },
+  })
+}
+
+describe('payCommission', () => {
+  beforeEach(resetScheduling)
+
+  it('paga una parte, rechaza el exceso y la misma clave no duplica', async () => {
+    await seedAccrual(24_000n)
+    const p1 = k()
+    const paid = await payCommission(owner, {
+      idempotencyKey: p1,
+      beneficiaryUserId: 'u-seller',
+      amount: '200',
+      method: 'CASH',
+    })
+    expect(paid.balance).toBe('4000')
+    const again = await payCommission(owner, {
+      idempotencyKey: p1,
+      beneficiaryUserId: 'u-seller',
+      amount: '200',
+      method: 'CASH',
+    })
+    expect(again.paymentId).toBe(paid.paymentId)
+    await expect(
+      payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '40',
+        method: 'CASH',
+      }),
+    ).resolves.toMatchObject({ balance: '0' })
+    await expect(
+      payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '1',
+        method: 'CASH',
+      }),
+    ).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' })
+  })
+
+  it('anular el pago devuelve el saldo y deja el pago', async () => {
+    await seedAccrual(24_000n)
+    const paid = await payCommission(owner, {
+      idempotencyKey: k(),
+      beneficiaryUserId: 'u-seller',
+      amount: '240',
+      method: 'CASH',
+    })
+    await voidCommissionPayment(owner, paid.paymentId, {
+      idempotencyKey: k(),
+      reason: 'Se pagó a otra persona',
+    })
+    expect(await withTx((tx) => commissionsService.balance(tx, 'u-seller'))).toBe(24_000n)
+    const row = await prisma.commissionPayment.findUniqueOrThrow({ where: { id: paid.paymentId } })
+    expect(row.status).toBe('VOIDED')
+  })
+
+  it('el administrador no puede pagar comisión', async () => {
+    await seedAccrual(24_000n)
+    const venue = await seedVenue({ name: 'Admin venue' })
+    await expect(
+      payCommission(adminOf(venue.id), {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '100',
+        method: 'CASH',
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+})

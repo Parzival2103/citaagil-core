@@ -10,10 +10,18 @@ export const commissionsService = {
     return r._sum.baseAmount ?? 0n
   },
 
+  async balance(tx: Tx, beneficiaryUserId: string): Promise<Cents> {
+    const r = await tx.commissionEntry.aggregate({
+      where: { beneficiaryUserId },
+      _sum: { amount: true },
+    })
+    return r._sum.amount ?? 0n
+  },
+
   async insert(
     tx: Tx,
     e: EntryDraft & {
-      eventId: string
+      eventId: string | null
       sourceType: CommissionSourceType
       sourceId: string
       reason?: string | null
