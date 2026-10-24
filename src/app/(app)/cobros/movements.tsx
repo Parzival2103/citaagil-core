@@ -2,14 +2,13 @@ import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from 'cn'
 import { scopeFilter, type Ctx } from '@/lib/authz'
-import { formatLongDate } from '@/lib/calendar-format'
 import { prisma } from '@/lib/db'
 import { formatMoney } from '@/lib/money'
-import { instantToLocal } from '@/lib/time'
-import { movementLabel, monthTotals } from '@/modules/reports/domain/cash'
+import { monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries } from '@/modules/reports/queries'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { monthRange } from './month'
+import { MovementsView } from './movements-view'
 
 const PATH = '/cobros'
 
@@ -20,22 +19,18 @@ function withQuery(path: string, values: Record<string, string | undefined>): st
   return query ? `${path}?${query}` : path
 }
 
-function formatSignedAmount(cents: bigint): string {
-  const sign = cents >= 0n ? '+' : '−'
-  const abs = cents < 0n ? -cents : cents
-  return `${sign}${formatMoney(abs)}`
-}
-
 export async function CobrosMovements({
   ctx,
   mes,
   timeZone,
   salon,
+  showExpensesFilter,
 }: {
   ctx: Ctx
   mes: string | undefined
   timeZone: string
   salon: string | undefined
+  showExpensesFilter: boolean
 }) {
   const now = new Date()
   const range = monthRange(mes, timeZone, now)
@@ -55,16 +50,19 @@ export async function CobrosMovements({
           select: { id: true, customer: { select: { name: true } } },
         })
       : []
-  const customerByEvent = new Map(events.map((e) => [e.id, e.customer.name]))
-
-  const byDay = new Map<string, typeof rows>()
-  for (const row of rows) {
-    const day = instantToLocal(row.effectiveAt, timeZone).date
-    const bucket = byDay.get(day)
-    if (bucket) bucket.push(row)
-    else byDay.set(day, [row])
-  }
-  const days = [...byDay.keys()].sort()
+  const customerByEvent = Object.fromEntries(events.map((e) => [e.id, e.customer.name]))
+  const rowViews = rows.map((row) => ({
+    source: row.source,
+    sourceId: row.sourceId,
+    signedAmount: row.signedAmount.toString(),
+    effectiveAt: row.effectiveAt.toISOString(),
+    recordedAt: row.recordedAt.toISOString(),
+    method: row.method,
+    eventId: row.eventId,
+    category: row.category,
+    concept: row.concept,
+    beneficiaryName: row.beneficiaryName,
+  }))
 
   const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
   const monthLink = (targetMes: string) =>
@@ -119,53 +117,13 @@ export async function CobrosMovements({
         </ul>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground">Sin movimientos en {monthName}.</p>
-      ) : (
-        <div className="grid gap-6">
-          {days.map((day) => (
-            <section key={day}>
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{formatLongDate(day)}</h3>
-              <ul className="grid gap-2">
-                {byDay.get(day)!.map((row) => {
-                  const effectiveDay = instantToLocal(row.effectiveAt, timeZone).date
-                  const recordedDay = instantToLocal(row.recordedAt, timeZone).date
-                  const detail =
-                    row.concept ??
-                    (row.eventId ? customerByEvent.get(row.eventId) : null) ??
-                    ''
-                  return (
-                    <li
-                      key={`${row.source}-${row.sourceId}`}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium">
-                          {movementLabel({
-                            source: row.source,
-                            category: row.category,
-                            beneficiaryName: row.beneficiaryName,
-                          })}
-                        </p>
-                        {detail ? <p className="truncate text-sm text-muted-foreground">{detail}</p> : null}
-                        {recordedDay !== effectiveDay ? (
-                          <p className="text-xs text-muted-foreground">
-                            Capturado el {formatLongDate(recordedDay)}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="text-right text-sm">
-                        <p className="text-muted-foreground">{PAYMENT_METHOD_LABEL[row.method]}</p>
-                        <p className="font-semibold tabular-nums">{formatSignedAmount(row.signedAmount)}</p>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      <MovementsView
+        rows={rowViews}
+        timeZone={timeZone}
+        monthName={monthName}
+        customerByEvent={customerByEvent}
+        showExpensesFilter={showExpensesFilter}
+      />
     </div>
   )
 }

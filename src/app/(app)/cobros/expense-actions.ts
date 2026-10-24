@@ -1,0 +1,37 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { requireCtx } from '@/lib/authz/server'
+import { ok, type Result } from '@/lib/result'
+import type { RegisterExpenseInput } from '@/modules/expenses/schemas'
+import { registerExpense } from '@/usecases/register-expense'
+import { formError } from '../form-error'
+
+export async function registerExpenseAction(
+  fd: FormData,
+): Promise<Result<{ expenseId: string }>> {
+  try {
+    const ctx = await requireCtx()
+    const venueRaw = String(fd.get('venueId') ?? '').trim()
+    const spentRaw = String(fd.get('spentOn') ?? '').trim()
+    const supplierRaw = String(fd.get('supplierName') ?? '').trim()
+    const noteRaw = String(fd.get('note') ?? '').trim()
+    const raw = {
+      idempotencyKey: String(fd.get('idempotencyKey') ?? ''),
+      amount: String(fd.get('amount') ?? ''),
+      category: String(fd.get('category') ?? ''),
+      method: String(fd.get('method') ?? ''),
+      ...(spentRaw ? { spentOn: spentRaw } : {}),
+      concept: String(fd.get('concept') ?? ''),
+      ...(supplierRaw ? { supplierName: supplierRaw } : {}),
+      ...(noteRaw ? { note: noteRaw } : {}),
+      ...(venueRaw ? { venueId: venueRaw } : {}),
+    }
+    const result = await registerExpense(ctx, raw as RegisterExpenseInput)
+    revalidatePath('/cobros')
+    revalidatePath('/inicio')
+    return ok(result)
+  } catch (e) {
+    return formError(e)
+  }
+}

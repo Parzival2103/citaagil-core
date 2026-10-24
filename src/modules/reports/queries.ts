@@ -99,7 +99,10 @@ async function fetchMovements(
 export const reportsQueries = {
   movements: fetchMovements,
 
-  daily(ctx: Ctx, day: { from: Date; to: Date }): Promise<CashMovement[]> {
+  daily(
+    ctx: Ctx,
+    day: { from: Date; to: Date; venueId?: string },
+  ): Promise<CashMovement[]> {
     return fetchMovements(ctx, day)
   },
 

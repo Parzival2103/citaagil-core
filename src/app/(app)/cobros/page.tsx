@@ -7,10 +7,13 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { instantToLocal } from '@/lib/time'
+import { appearanceQueries } from '@/modules/appearance/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { CobrosTabs, type CobrosTabId } from './cobros-tabs'
+import { CobrosDayPanel } from './day-panel'
 import { CobrosMovements } from './movements'
 import { ReviewCard } from './review-card'
 import { ReviewNotice } from './review-notice'
@@ -45,10 +48,19 @@ export default async function CobrosPage({
   const q = await searchParams
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
   const mes = typeof q.mes === 'string' ? q.mes : undefined
-  const [company, venues] = await Promise.all([
+  const dia = typeof q.dia === 'string' ? q.dia : undefined
+  const [company, venues, enabledModules] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
+    appearanceQueries.getModules(ctx),
   ])
+  const now = new Date()
+  const today = instantToLocal(now, company.timeZone).date
+  const expensesOn = enabledModules.expenses
+  const canRegisterExpense =
+    expensesOn && (can(ctx, 'expense.general') || can(ctx, 'expense.venue'))
+  const allowGeneralDestination = can(ctx, 'expense.general')
+  const canBackdate = ctx.actor.kind === 'user' && ctx.actor.role !== 'SELLER'
   const venue = resolveVenue(typeof q.salon === 'string' ? q.salon : undefined, venues)
   const salon = venue !== 'todos' ? venue : undefined
   const skipped = parseSkipped(typeof q.omitidos === 'string' ? q.omitidos : undefined)
@@ -61,6 +73,7 @@ export default async function CobrosPage({
     withQuery(PATH, {
       tab: next === 'movimientos' ? undefined : next,
       mes,
+      dia: next === 'dia' ? dia : undefined,
       salon,
       omitidos: typeof q.omitidos === 'string' ? q.omitidos : undefined,
     })
@@ -73,9 +86,25 @@ export default async function CobrosPage({
       />
       <CobrosTabs tab={tab} reviewCount={queue.length} hrefForTab={hrefForTab}>
         {tab === 'movimientos' ? (
-          <CobrosMovements ctx={ctx} mes={mes} timeZone={company.timeZone} salon={salon} />
+          <CobrosMovements
+            ctx={ctx}
+            mes={mes}
+            timeZone={company.timeZone}
+            salon={salon}
+            showExpensesFilter={expensesOn}
+          />
         ) : tab === 'dia' ? (
-          <p className="text-muted-foreground">Por día</p>
+          <CobrosDayPanel
+            ctx={ctx}
+            dia={dia}
+            timeZone={company.timeZone}
+            salon={salon}
+            venues={venues}
+            showExpenseRegister={canRegisterExpense}
+            allowGeneralDestination={allowGeneralDestination}
+            canBackdate={canBackdate}
+            today={today}
+          />
         ) : (
           <ReviewNotice>
             {queue.length === 0 ? (
