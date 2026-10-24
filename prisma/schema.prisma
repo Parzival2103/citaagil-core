@@ -18,7 +18,7 @@ model User {
   updatedAt            DateTime  @updatedAt
   role                 String    @default("SELLER")
   phone                String?
-  defaultCommissionBps Int       @default(0)
+  defaultCommissionBps Int       @default(1000)
   archivedAt           DateTime?
   sessions             Session[]
   accounts             Account[]
@@ -31,6 +31,11 @@ model User {
   refundsIssued        Refund[]          @relation("RefundBy")
   refundVoids          RefundVoid[]      @relation("RefundVoidBy")
   commissionEntries    CommissionEntry[] @relation("CommissionBeneficiary")
+  expensesBy           Expense[]         @relation("ExpenseBy")
+  expenseVoidsBy       ExpenseVoid[]     @relation("ExpenseVoidBy")
+  commissionPaymentsAsBeneficiary CommissionPayment[] @relation("CommissionPaymentBeneficiary")
+  commissionPaymentsBy CommissionPayment[] @relation("CommissionPaymentBy")
+  commissionPaymentVoidsBy CommissionPaymentVoid[] @relation("CommissionPaymentVoidBy")
   documentsIssued      IssuedDocument[]  @relation("DocumentIssuedBy")
   appointmentsAsSeller Appointment[]     @relation("AppointmentSeller")
   appointmentsCreated  Appointment[]     @relation("AppointmentCreatedBy")
@@ -160,6 +165,7 @@ model Venue {
   occupancies      Occupancy[]
   events           Event[]
   appointments     Appointment[]
+  expenses         Expense[]
 
   @@map("venues")
 }
@@ -290,6 +296,7 @@ model Event {
   refunds                  Refund[]
   commissionEntries        CommissionEntry[]
   documents                IssuedDocument[]
+  expenses                 Expense[]
 
   @@unique([id, venueId])
   @@index([venueId, eventDate])
@@ -357,6 +364,7 @@ model Payment {
   proof          PaymentProof?
 
   @@index([eventId])
+  @@index([paidAt])
   @@index([status, recordedAt])
   @@map("payments")
 }
@@ -370,6 +378,7 @@ model PaymentReversal {
   payment   Payment  @relation(fields: [paymentId], references: [id])
   by        User     @relation("PaymentReversalBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  @@index([at])
   @@map("payment_reversals")
 }
 
@@ -439,6 +448,7 @@ model Refund {
 
   @@index([paymentId])
   @@index([eventId])
+  @@index([refundedAt])
   @@map("refunds")
 }
 
@@ -451,7 +461,99 @@ model RefundVoid {
   refund   Refund   @relation(fields: [refundId], references: [id])
   by       User     @relation("RefundVoidBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  @@index([at])
   @@map("refund_voids")
+}
+
+// ---------- Caja: gastos y pagos de comisión (V6b; I-03, I-10) ----------
+enum ExpenseCategory {
+  STAFF
+  EVENT_SUPPLIERS
+  MAINTENANCE
+  UTILITIES
+  SUPPLIES
+  RENT
+  ADVERTISING
+  OTHER
+}
+
+enum ExpenseStatus {
+  POSTED
+  VOIDED
+}
+
+enum CommissionPaymentStatus {
+  POSTED
+  VOIDED
+}
+
+model Expense {
+  id           String          @id @default(uuid(7))
+  amount       BigInt
+  category     ExpenseCategory
+  method       PaymentMethod
+  spentAt      DateTime        @map("spent_at")
+  recordedAt   DateTime        @default(now()) @map("recorded_at")
+  venueId      String?         @map("venue_id")
+  eventId      String?         @map("event_id")
+  concept      String
+  supplierName String?         @map("supplier_name")
+  note         String?
+  byId         String          @map("by_id")
+  status       ExpenseStatus   @default(POSTED)
+  venue        Venue?          @relation(fields: [venueId], references: [id])
+  event        Event?          @relation(fields: [eventId, venueId], references: [id, venueId])
+  by           User            @relation("ExpenseBy", fields: [byId], references: [id])
+  void         ExpenseVoid?
+
+  @@index([spentAt])
+  @@index([eventId])
+  @@map("expenses")
+}
+
+model ExpenseVoid {
+  id        String   @id @default(uuid(7))
+  expenseId String   @unique @map("expense_id")
+  reason    String
+  byId      String   @map("by_id")
+  at        DateTime @default(now())
+  expense   Expense  @relation(fields: [expenseId], references: [id])
+  by        User     @relation("ExpenseVoidBy", fields: [byId], references: [id])
+
+  @@index([at])
+  @@map("expense_voids")
+}
+
+model CommissionPayment {
+  id                String                  @id @default(uuid(7))
+  beneficiaryUserId String                  @map("beneficiary_user_id")
+  amount            BigInt
+  method            PaymentMethod
+  paidAt            DateTime                @map("paid_at")
+  recordedAt        DateTime                @default(now()) @map("recorded_at")
+  note              String?
+  byId              String                  @map("by_id")
+  status            CommissionPaymentStatus @default(POSTED)
+  beneficiary       User                    @relation("CommissionPaymentBeneficiary", fields: [beneficiaryUserId], references: [id])
+  by                User                    @relation("CommissionPaymentBy", fields: [byId], references: [id])
+  void              CommissionPaymentVoid?
+
+  @@index([paidAt])
+  @@index([beneficiaryUserId])
+  @@map("commission_payments")
+}
+
+model CommissionPaymentVoid {
+  id                  String            @id @default(uuid(7))
+  commissionPaymentId String            @unique @map("commission_payment_id")
+  reason              String
+  byId                String            @map("by_id")
+  at                  DateTime          @default(now())
+  payment             CommissionPayment @relation(fields: [commissionPaymentId], references: [id])
+  by                  User              @relation("CommissionPaymentVoidBy", fields: [byId], references: [id])
+
+  @@index([at])
+  @@map("commission_payment_voids")
 }
 
 // ---------- Comisiones (asientos desde V3a; D-19, I-07, I-07b, I-07c) ----------
@@ -468,11 +570,14 @@ enum CommissionSourceType {
   REVERSAL
   REFUND
   REFUND_VOID
+  MANUAL
+  COMMISSION_PAYMENT
+  COMMISSION_PAYMENT_VOID
 }
 
 model CommissionEntry {
   id                String               @id @default(uuid(7))
-  eventId           String               @map("event_id")
+  eventId           String?              @map("event_id")
   beneficiaryUserId String               @map("beneficiary_user_id")
   rateBps           Int                  @map("rate_bps")
   kind              CommissionEntryKind
@@ -482,7 +587,7 @@ model CommissionEntry {
   sourceId          String               @map("source_id")
   reason            String?
   createdAt         DateTime             @default(now()) @map("created_at")
-  event             Event                @relation(fields: [eventId], references: [id])
+  event             Event?               @relation(fields: [eventId], references: [id])
   beneficiary       User                 @relation("CommissionBeneficiary", fields: [beneficiaryUserId], references: [id])
 
   @@unique([sourceType, sourceId, kind, beneficiaryUserId])
