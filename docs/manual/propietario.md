@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V5, V6a); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
+> Estado: Disponible (V0–V5, V6a); onboarding: Planeado (V8); comisiones, caja y reportes: Planeado (V6b, V7) · Revisado: 2026-10-23 contra `4fef89d` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -174,7 +174,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 - «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
 - «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
-- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Salones a tu alcance: ninguno todavía». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
+- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Sin salones asignados». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
 - ⚠ Una vez creado, **no se puede cambiar el rol ni los salones de un usuario, ni archivarlo** desde la pantalla (hallazgo H-16). Si te equivocas, crea otro usuario con otro correo. ⚠ Tampoco hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43).
 
 ### Guardar el teléfono de un usuario
@@ -222,7 +222,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Para qué:** supervisar todo el negocio sin que te asignen salones.
 **Quién:** Propietario.
 
-1. En Inicio ves «Salones a tu alcance:» con todos los salones, incluidos los que se creen después.
+1. En Inicio, el selector de salón de arriba incluye todos los salones, también los que se creen después.
 2. En «Calendario», el selector «Salón» trae «Todos» y cada salón.
 3. Abre cualquier evento o cliente: tú no ves páginas «no encontradas» por falta de alcance.
 
