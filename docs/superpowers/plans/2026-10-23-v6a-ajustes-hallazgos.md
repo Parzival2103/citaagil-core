@@ -478,7 +478,7 @@ Rama `v6a-ajustes`, worktree `.worktrees/v6a-ajustes`.
 | `pnpm test` | 333/333 en 60 archivos |
 | `pnpm docs:check` | OK |
 | `pnpm build` | exit 0 (dentro del `webServer` de Playwright) |
-| Suite e2e completa | **59/59** con un servidor ya levantado y la BD de pruebas limpia (`playwright.local.config.ts`, eliminado después). El comando `pnpm test:e2e` estándar falló por el setup duplicado (`globalSetup` + `webServer`) y por la BD de pruebas con `document_templates`/`message_templates` vacías; se restauraron con `prisma migrate reset` en `TEST_DATABASE_URL`. No son fallos del código de H-01/H-02 |
+| `pnpm test:e2e` | **59/59** (incluye build). La BD de pruebas se restauró antes con `prisma migrate reset` en `TEST_DATABASE_URL` porque tenía las plantillas sembradas vacías; no era un fallo de H-01/H-02 |
 | `pnpm test:db` | No ejecutado: no hay cambios de esquema, migraciones ni servicios |
 
 **Implementado, no verificado en esta sesión:** H-01 en iPhone físico (Safari y Chrome, claro y oscuro, cada formulario) y la revisión renderizada P/A/V de H-02 (390/1280, oscuro, primario alternativo, textos largos y esqueleto). Sin esas comprobaciones no se declara el PR cerrado.
