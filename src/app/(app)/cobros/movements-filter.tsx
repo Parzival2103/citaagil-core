@@ -1,6 +1,7 @@
 'use client'
 
 import { controlClass } from '@/components/ui/field'
+import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import type { CashSource } from '@/modules/reports/domain/cash'
 
 export type MovementTypeFilter = 'all' | 'payments' | 'refunds' | 'expenses' | 'commissions'
@@ -19,6 +20,40 @@ export function filterMovementsByType<T extends { source: CashSource }>(
   if (tipo === 'all') return [...rows]
   const allowed = new Set(SOURCE_GROUPS[tipo])
   return rows.filter((r) => allowed.has(r.source))
+}
+
+export type MovementMethodFilter = 'all' | 'CASH' | 'TRANSFER' | 'OTHER'
+
+export function filterMovementsByMethod<T extends { method: 'CASH' | 'TRANSFER' | 'OTHER' }>(
+  rows: readonly T[],
+  method: MovementMethodFilter,
+): T[] {
+  if (method === 'all') return [...rows]
+  return rows.filter((row) => row.method === method)
+}
+
+export function MovementsMethodFilter({
+  value,
+  onChange,
+}: {
+  value: MovementMethodFilter
+  onChange: (next: MovementMethodFilter) => void
+}) {
+  return (
+    <label className="grid gap-1 text-sm">
+      <span className="text-muted-foreground">Método</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as MovementMethodFilter)}
+        className={controlClass}
+      >
+        <option value="all">Todos</option>
+        <option value="CASH">{PAYMENT_METHOD_LABEL.CASH}</option>
+        <option value="TRANSFER">{PAYMENT_METHOD_LABEL.TRANSFER}</option>
+        <option value="OTHER">{PAYMENT_METHOD_LABEL.OTHER}</option>
+      </select>
+    </label>
+  )
 }
 
 export function MovementsTypeFilter({

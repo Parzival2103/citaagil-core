@@ -86,6 +86,26 @@ describe('payCommission', () => {
     expect(row.status).toBe('VOIDED')
   })
 
+  it('misma clave y otro importe → IDEMPOTENCY_MISMATCH y no inserta otro pago', async () => {
+    await seedAccrual(24_000n)
+    const key = k()
+    await payCommission(owner, {
+      idempotencyKey: key,
+      beneficiaryUserId: 'u-seller',
+      amount: '100',
+      method: 'CASH',
+    })
+    await expect(
+      payCommission(owner, {
+        idempotencyKey: key,
+        beneficiaryUserId: 'u-seller',
+        amount: '200',
+        method: 'CASH',
+      }),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' })
+    expect(await prisma.commissionPayment.count()).toBe(1)
+  })
+
   it('el administrador no puede pagar comisión', async () => {
     await seedAccrual(24_000n)
     const venue = await seedVenue({ name: 'Admin venue' })

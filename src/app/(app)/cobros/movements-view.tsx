@@ -6,7 +6,14 @@ import { formatMoney } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { movementLabel, type CashSource, type ExpenseCategory } from '@/modules/reports/domain/cash'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
-import { filterMovementsByType, MovementsTypeFilter, type MovementTypeFilter } from './movements-filter'
+import {
+  filterMovementsByMethod,
+  filterMovementsByType,
+  MovementsMethodFilter,
+  MovementsTypeFilter,
+  type MovementMethodFilter,
+  type MovementTypeFilter,
+} from './movements-filter'
 import { MovementDetail } from './movement-detail'
 
 export type MovementRowView = {
@@ -53,8 +60,12 @@ export function MovementsView({
   today: string
 }) {
   const [tipo, setTipo] = useState<MovementTypeFilter>('all')
+  const [metodo, setMetodo] = useState<MovementMethodFilter>('all')
   const [selected, setSelected] = useState<MovementRowView | null>(null)
-  const filtered = useMemo(() => filterMovementsByType(rows, tipo), [rows, tipo])
+  const filtered = useMemo(
+    () => filterMovementsByMethod(filterMovementsByType(rows, tipo), metodo),
+    [rows, tipo, metodo],
+  )
 
   const byDay = new Map<string, MovementRowView[]>()
   for (const row of filtered) {
@@ -82,11 +93,14 @@ export function MovementsView({
         paymentAmount={selected?.paymentAmount ?? null}
         paymentAvailable={selected?.paymentAvailable ?? null}
       />
-      <MovementsTypeFilter showExpenses={showExpensesFilter} value={tipo} onChange={setTipo} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <MovementsTypeFilter showExpenses={showExpensesFilter} value={tipo} onChange={setTipo} />
+        <MovementsMethodFilter value={metodo} onChange={setMetodo} />
+      </div>
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Sin movimientos en {monthName}.</p>
       ) : filtered.length === 0 ? (
-        <p className="text-muted-foreground">Sin movimientos de este tipo en {monthName}.</p>
+        <p className="text-muted-foreground">Sin movimientos con estos filtros en {monthName}.</p>
       ) : (
         <div className="grid gap-6">
           {days.map((day) => (

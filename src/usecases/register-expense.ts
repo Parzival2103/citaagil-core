@@ -131,14 +131,14 @@ export async function registerExpense(
   const venueId = input.venueId ?? null
   if (venueId === null) {
     authorize(ctx, 'expense.general')
-    const settings = await prisma.settings.findUniqueOrThrow({
-      where: { id: 1 },
-      select: { enabledModules: true },
-    })
-    assertModule(parseEnabledModules(settings.enabledModules), 'expenses')
   } else {
     authorize(ctx, 'expense.venue', venueId)
   }
+  const settings = await prisma.settings.findUniqueOrThrow({
+    where: { id: 1 },
+    select: { enabledModules: true },
+  })
+  assertModule(parseEnabledModules(settings.enabledModules), 'expenses')
 
   const company = await settingsQueries.getCompany()
   let spentAt: Date

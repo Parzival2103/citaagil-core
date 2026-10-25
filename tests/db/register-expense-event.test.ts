@@ -74,6 +74,46 @@ describe('registerExpense (evento)', { concurrent: false }, () => {
     expect(await prisma.expense.count()).toBe(0)
   })
 
+  it('con el módulo apagado rechaza anular un gasto de evento y uno de salón, y no inserta', async () => {
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id, { status: 'CONFIRMED' })
+    const eventExpense = await registerExpense(owner, {
+      idempotencyKey: '00000000-0000-4000-8000-0000000000a4',
+      amount: '100',
+      category: 'OTHER',
+      method: 'CASH',
+      concept: 'Del evento',
+      eventId: event.id,
+    })
+    const venueExpense = await registerExpense(owner, {
+      idempotencyKey: '00000000-0000-4000-8000-0000000000a5',
+      amount: '80',
+      category: 'SUPPLIES',
+      method: 'CASH',
+      concept: 'Del salón',
+      venueId: venue.id,
+    })
+    await prisma.settings.update({
+      where: { id: 1 },
+      data: { enabledModules: { ...ALL_MODULES_ON, expenses: false } },
+    })
+    await expect(
+      voidExpense(owner, eventExpense.expenseId, {
+        idempotencyKey: '00000000-0000-4000-8000-0000000000a6',
+        reason: 'Módulo apagado',
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'Módulo apagado' })
+    await expect(
+      voidExpense(owner, venueExpense.expenseId, {
+        idempotencyKey: '00000000-0000-4000-8000-0000000000a7',
+        reason: 'Módulo apagado',
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'Módulo apagado' })
+    expect(await prisma.expenseVoid.count()).toBe(0)
+    const rows = await prisma.expense.findMany()
+    expect(rows.map((row) => row.status)).toEqual(['POSTED', 'POSTED'])
+  })
+
   it('anula un gasto de salón y no permite repetir', async () => {
     const venue = await seedVenue()
     const { expenseId } = await registerExpense(adminOf(venue.id), {

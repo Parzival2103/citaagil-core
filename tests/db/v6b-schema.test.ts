@@ -54,6 +54,33 @@ describe('esquema V6b caja (gastos, pagos de comisión, I-03, I-10)', () => {
     ).rejects.toThrow(/commission_entries_event_required/)
   })
 
+  it('rechaza editar el importe de un pago de comisión y borrar su anulación', async () => {
+    const payment = await prisma.commissionPayment.create({
+      data: {
+        beneficiaryUserId: 'u-seller',
+        amount: 100n,
+        method: 'CASH',
+        paidAt: new Date(),
+        byId: 'u-owner',
+      },
+    })
+    await expect(
+      prisma.$executeRaw`UPDATE commission_payments SET amount = 1 WHERE id = ${payment.id}`,
+    ).rejects.toThrow(/I-03/)
+    expect(
+      (await prisma.commissionPayment.findUniqueOrThrow({ where: { id: payment.id } })).amount,
+    ).toBe(100n)
+    await prisma.commissionPaymentVoid.create({
+      data: { commissionPaymentId: payment.id, reason: 'error de captura', byId: 'u-owner' },
+    })
+    await expect(
+      prisma.$executeRaw`DELETE FROM commission_payment_voids WHERE commission_payment_id = ${payment.id}`,
+    ).rejects.toThrow(/I-10/)
+    expect(await prisma.commissionPaymentVoid.count({ where: { commissionPaymentId: payment.id } })).toBe(
+      1,
+    )
+  })
+
   it('permite un PAYOUT de comisión sin evento', async () => {
     await expect(
       prisma.commissionEntry.create({
