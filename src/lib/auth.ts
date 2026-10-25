@@ -36,7 +36,7 @@ export const auth = betterAuth({
   },
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
   rateLimit: {
-    enabled: env.NODE_ENV === 'production' && env.APP_MODE === 'production',
+    enabled: env.NODE_ENV === 'production' && env.APP_MODE !== 'dev',
     window: 60,
     max: 30,
     customRules: {

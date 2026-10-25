@@ -304,7 +304,7 @@ test('detalle: las pestañas caben sin desplazarse (móvil) y «Acciones» es un
   await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(0)
 })
 
-test('detalle: al cancelar el evento la pestaña «Acciones» desaparece', async ({ page }) => {
+test('detalle: al cancelar el evento en Acciones solo queda «Ajustar comisión»', async ({ page }) => {
   await login(page)
   await createDraftAndOpen(page, {
     name: 'Cliente Cancela Tab',
@@ -314,8 +314,10 @@ test('detalle: al cancelar el evento la pestaña «Acciones» desaparece', async
   await page.getByRole('tab', { name: 'Acciones' }).click()
   await page.getByLabel('Motivo de cancelación').fill('Prueba de pestaña')
   await page.getByRole('button', { name: 'Cancelar evento' }).click()
-  await expect(page.getByRole('tab', { name: 'Acciones' })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: 'Datos' })).toHaveAttribute('aria-selected', 'true')
+  const acciones = page.getByRole('region', { name: 'Acciones de la reserva' })
+  await expect(acciones.getByRole('button', { name: 'Cancelar evento' })).toHaveCount(0)
+  await expect(acciones.getByRole('button', { name: 'Cambiar vendedor' })).toHaveCount(0)
+  await expect(acciones.getByRole('heading', { name: 'Ajustar comisión' })).toBeVisible()
 })
 
 test.describe('detalle en escritorio', () => {
