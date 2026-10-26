@@ -108,6 +108,7 @@ export type ContractedSale = {
   eventDate: LocalDate
   venueName: string
   customerName: string
+  sellerId: string | null
   sellerName: string | null
   contracted: Cents
 }
@@ -131,6 +132,7 @@ type ContractedRow = {
   event_date: string
   venue_name: string
   customer_name: string
+  seller_id: string | null
   seller_name: string | null
   contracted: bigint
 }
@@ -163,7 +165,7 @@ async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<Contra
   authorize(ctx, 'report.read', range.venueId)
   const rows = await prisma.$queryRaw<ContractedRow[]>`
     SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
-           u.name AS seller_name,
+           e.seller_id AS seller_id, u.name AS seller_name,
            COALESCE(SUM(l.amount) FILTER (WHERE l.removed_at IS NULL), 0)::bigint AS contracted
     FROM events e
     JOIN venues v ON v.id = e.venue_id
@@ -171,13 +173,14 @@ async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<Contra
     LEFT JOIN "user" u ON u.id = e.seller_id
     LEFT JOIN event_lines l ON l.event_id = e.id
     WHERE ${confirmedInRange(ctx, range)}
-    GROUP BY e.id, e.event_date, v.name, c.name, u.name
+    GROUP BY e.id, e.event_date, v.name, c.name, e.seller_id, u.name
     ORDER BY e.event_date ASC, c.name ASC`
   return rows.map((r) => ({
     eventId: r.event_id,
     eventDate: r.event_date,
     venueName: r.venue_name,
     customerName: r.customer_name,
+    sellerId: r.seller_id,
     sellerName: r.seller_name,
     contracted: r.contracted,
   }))
@@ -392,7 +395,7 @@ export const reportsQueries = {
 
   async monthTotals(
     ctx: Ctx,
-    range: { from: Date; to: Date },
+    range: { from: Date; to: Date; venueId?: string },
   ): Promise<ReturnType<typeof totalsOf>> {
     return totalsOf(await fetchMovements(ctx, range))
   },

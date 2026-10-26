@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { addLocalDays, localToInstant, startOfLocalDay } from '@/lib/time'
-import { operatingResult } from '@/modules/reports/domain/sales'
+import { operatingResult, salesBySeller } from '@/modules/reports/domain/sales'
+import { buildExport } from '@/modules/reports/export'
 import { reportsQueries } from '@/modules/reports/queries'
 import { payCommission } from '@/usecases/pay-commission'
 import { registerExpense } from '@/usecases/register-expense'
@@ -65,6 +66,7 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
         eventDate: '2026-11-20',
         venueName: venue.name,
         customerName: customer.name,
+        sellerId: 'u-seller',
         sellerName: 'Vendedora',
         contracted: 1_500_000n,
       },
@@ -188,5 +190,54 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
         venueId: venue.id,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('dos usuarias llamadas Ana son dos filas y el CSV no lleva sus ids', async () => {
+    const venue = await seedVenue()
+    await prisma.user.createMany({
+      data: [
+        { id: 'u-ana-1', name: 'Ana', email: 'ana1@x.test', role: 'SELLER' },
+        { id: 'u-ana-2', name: 'Ana', email: 'ana2@x.test', role: 'SELLER' },
+      ],
+    })
+    const first = await seedEvent(venue.id, { status: 'CONFIRMED', eventDate: '2026-11-10' })
+    const second = await seedEvent(venue.id, { status: 'CONFIRMED', eventDate: '2026-11-12' })
+    await prisma.event.update({ where: { id: first.id }, data: { sellerId: 'u-ana-1' } })
+    await prisma.event.update({ where: { id: second.id }, data: { sellerId: 'u-ana-2' } })
+    await prisma.eventLine.create({
+      data: {
+        eventId: first.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 100_00n,
+        amount: 100_00n,
+      },
+    })
+    await prisma.eventLine.create({
+      data: {
+        eventId: second.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 200_00n,
+        amount: 200_00n,
+      },
+    })
+
+    const sales = await reportsQueries.contractedSales(owner, { from: novStart, to: decStart })
+    expect(sales.map((row) => row.sellerId).sort()).toEqual(['u-ana-1', 'u-ana-2'])
+    expect(salesBySeller(sales)).toEqual([
+      { sellerId: 'u-ana-2', sellerName: 'Ana', events: 1, contracted: 200_00n },
+      { sellerId: 'u-ana-1', sellerName: 'Ana', events: 1, contracted: 100_00n },
+    ])
+
+    const file = await buildExport(owner, 'ventas-por-vendedor', {
+      from: '2026-11-01',
+      to: '2026-11-30',
+      today: '2026-10-26',
+      timeZone: TZ,
+    })
+    expect(file.body).not.toContain('u-ana-1')
+    expect(file.body).not.toContain('u-ana-2')
+    expect(file.body.split('\r\n').filter((line) => line.startsWith('Ana;'))).toHaveLength(2)
   })
 })

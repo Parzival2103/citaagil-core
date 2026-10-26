@@ -5,22 +5,30 @@ export function contractedTotal(events: readonly { contracted: Cents }[]): Cents
 }
 
 export function salesBySeller(
-  events: readonly { sellerName: string | null; contracted: Cents }[],
-): { sellerName: string; events: number; contracted: Cents }[] {
-  const bySeller = new Map<string, { events: number; contracted: Cents }>()
+  events: readonly { sellerId: string | null; sellerName: string | null; contracted: Cents }[],
+): { sellerId: string | null; sellerName: string; events: number; contracted: Cents }[] {
+  const bySeller = new Map<
+    string | null,
+    { sellerId: string | null; sellerName: string; events: number; contracted: Cents }
+  >()
   for (const event of events) {
-    const key = event.sellerName ?? 'Sin vendedor'
-    const row = bySeller.get(key) ?? { events: 0, contracted: 0n }
+    const key = event.sellerId
+    const row = bySeller.get(key) ?? {
+      sellerId: event.sellerId,
+      sellerName: event.sellerName ?? 'Sin vendedor',
+      events: 0,
+      contracted: 0n,
+    }
     row.events += 1
     row.contracted += event.contracted
     bySeller.set(key, row)
   }
-  return [...bySeller.entries()]
-    .map(([sellerName, row]) => ({ sellerName, ...row }))
-    .sort((a, b) => {
-      if (a.contracted !== b.contracted) return a.contracted > b.contracted ? -1 : 1
-      return a.sellerName.localeCompare(b.sellerName)
-    })
+  return [...bySeller.values()].sort((a, b) => {
+    if (a.contracted !== b.contracted) return a.contracted > b.contracted ? -1 : 1
+    const byName = a.sellerName.localeCompare(b.sellerName)
+    if (byName !== 0) return byName
+    return (a.sellerId ?? '').localeCompare(b.sellerId ?? '')
+  })
 }
 
 export function operatingResult(row: {

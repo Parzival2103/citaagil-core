@@ -19,8 +19,21 @@ export function csvMoney(cents: Cents): string {
   return `${sign}${whole},${fracStr}`
 }
 
+const FORMULA_START = new Set(['=', '+', '-', '@', '\t', '\r'])
+const MUST_QUOTE = /[;"\r\n]/
+const MONEY_CELL = /^-?\d+,\d{2}$/
+
+function csvCell(value: string): string {
+  const text =
+    !MONEY_CELL.test(value) && value.length > 0 && FORMULA_START.has(value[0]!)
+      ? `'${value}`
+      : value
+  if (!MUST_QUOTE.test(text)) return text
+  return `"${text.replaceAll('"', '""')}"`
+}
+
 export function csvFile(headers: readonly string[], rows: readonly (readonly string[])[]): string {
-  const lines = [headers.join(';'), ...rows.map((row) => row.join(';'))]
+  const lines = [headers, ...rows].map((row) => row.map(csvCell).join(';'))
   return `\uFEFF${lines.join('\r\n')}\r\n`
 }
 

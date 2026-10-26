@@ -63,6 +63,19 @@ export type CustomerPaymentRow = {
   refunded: Cents
 }
 
+export type HomeBalancePending = {
+  id: string
+  customerName: string
+  eventDate: string
+}
+
+function eventScope(ctx: Ctx, venueId: string | undefined) {
+  const scope = scopeFilter(ctx)
+  if (!venueId) return scope
+  if (ctx.venueIds === 'ALL') return { venueId }
+  return { venueId: { in: ctx.venueIds.filter((id) => id === venueId) } }
+}
+
 export type EventMoney = {
   balance: Balance
   minDeposit: Cents | null
@@ -235,5 +248,67 @@ export const paymentsQueries = {
       _sum: { amount: true },
     })
     return new Map(rows.map((r) => [r.eventId, r._sum.amount ?? 0n]))
+  },
+
+  /** Inicio: apartado vencido con abono y confirmado con anticipo corto, en alcance. */
+  async homeBalancePendings(
+    ctx: Ctx,
+    venueId?: string,
+  ): Promise<{ apartadosConAbono: HomeBalancePending[]; anticiposCortos: HomeBalancePending[] }> {
+    authorize(ctx, 'payment.review', venueId)
+    const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
+    const now = new Date()
+    const events = await prisma.event.findMany({
+      where: { status: { in: ['HOLD', 'CONFIRMED'] }, ...eventScope(ctx, venueId) },
+      orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        status: true,
+        holdExpiresAt: true,
+        eventDate: true,
+        timeZone: true,
+        cancellationChargeAmount: true,
+        customer: { select: { name: true } },
+        venue: { select: { depositRuleType: true, depositRuleValue: true } },
+        lines: { where: { removedAt: null }, select: { amount: true } },
+        payments: {
+          select: {
+            amount: true,
+            status: true,
+            refunds: { select: { amount: true, status: true } },
+          },
+        },
+      },
+    })
+    const apartadosConAbono: HomeBalancePending[] = []
+    const anticiposCortos: HomeBalancePending[] = []
+    for (const event of events) {
+      const contractedNow = contracted(event.lines)
+      const inReview = reviewAmount(event.payments)
+      const balance = balanceOf({
+        status: event.status,
+        cancellationChargeAmount: event.cancellationChargeAmount,
+        contracted: contractedNow,
+        collected: collected(
+          event.payments,
+          event.payments.flatMap((payment) => payment.refunds),
+        ),
+      })
+      const flags = indicators({
+        status: event.status,
+        holdExpiresAt: event.holdExpiresAt,
+        eventDate: event.eventDate,
+        balance,
+        minDeposit: minDeposit(depositRuleFor(event.venue, settings), contractedNow),
+        settlementDaysBefore: settings.settlementDaysBefore,
+        today: instantToLocal(now, event.timeZone).date,
+        now,
+        inReview,
+      })
+      const row = { id: event.id, customerName: event.customer.name, eventDate: event.eventDate }
+      if (flags.apartadoVencidoConAbono) apartadosConAbono.push(row)
+      if (flags.anticipoInsuficiente) anticiposCortos.push(row)
+    }
+    return { apartadosConAbono, anticiposCortos }
   },
 }

@@ -1,23 +1,16 @@
 import type { DocumentKind } from '@/generated/prisma/enums'
 import { queueHref } from '@/app/(app)/cobros/skip'
-import { can, scopeFilter, type Ctx } from '@/lib/authz'
+import { can, type Ctx } from '@/lib/authz'
 import { formatShortDate } from '@/lib/calendar-format'
 import { prisma } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
-import { instantToLocal, type LocalDate } from '@/lib/time'
+import type { LocalDate } from '@/lib/time'
 import { parseEnabledModules } from '@/modules/appearance/schemas'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { DOCUMENT_TITLE } from '@/modules/documents/domain/labels'
+import { documentsQueries } from '@/modules/documents/queries'
 import { notificationsQueries } from '@/modules/notifications/queries'
-import {
-  balanceOf,
-  collected,
-  contracted,
-  depositRuleFor,
-  indicators,
-  minDeposit,
-  reviewAmount,
-} from '@/modules/payments/domain/balance'
+import { paymentsQueries } from '@/modules/payments/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import type { HomePending } from './home-kpis'
 
@@ -66,13 +59,6 @@ export function describeHomePendings(input: {
       tone: 'warning' as const,
     })),
   ]
-}
-
-function eventScope(ctx: Ctx, venueId: string | undefined) {
-  const scope = scopeFilter(ctx)
-  if (!venueId) return scope
-  if (ctx.venueIds === 'ALL') return { venueId }
-  return { venueId: { in: ctx.venueIds.filter((id) => id === venueId) } }
 }
 
 /**
@@ -132,79 +118,12 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
 async function collectHomePendings(ctx: Ctx, venueId?: string) {
   const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
   const modules = parseEnabledModules(settings.enabledModules)
-  const now = new Date()
-  const scope = eventScope(ctx, venueId)
-  const events = await prisma.event.findMany({
-    where: { status: { in: ['HOLD', 'CONFIRMED'] }, ...scope },
-    orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
-    select: {
-      id: true,
-      status: true,
-      holdExpiresAt: true,
-      eventDate: true,
-      timeZone: true,
-      cancellationChargeAmount: true,
-      customer: { select: { name: true } },
-      venue: { select: { depositRuleType: true, depositRuleValue: true } },
-      lines: { where: { removedAt: null }, select: { amount: true } },
-      payments: {
-        select: {
-          amount: true,
-          status: true,
-          refunds: { select: { amount: true, status: true } },
-        },
-      },
-    },
-  })
-  const apartadosConAbono: HomePendingEvent[] = []
-  const anticiposCortos: HomePendingEvent[] = []
-  for (const event of events) {
-    const contractedNow = contracted(event.lines)
-    const inReview = reviewAmount(event.payments)
-    const balance = balanceOf({
-      status: event.status,
-      cancellationChargeAmount: event.cancellationChargeAmount,
-      contracted: contractedNow,
-      collected: collected(
-        event.payments,
-        event.payments.flatMap((payment) => payment.refunds),
-      ),
-    })
-    const flags = indicators({
-      status: event.status,
-      holdExpiresAt: event.holdExpiresAt,
-      eventDate: event.eventDate,
-      balance,
-      minDeposit: minDeposit(depositRuleFor(event.venue, settings), contractedNow),
-      settlementDaysBefore: settings.settlementDaysBefore,
-      today: instantToLocal(now, event.timeZone).date,
-      now,
-      inReview,
-    })
-    const row = { id: event.id, customerName: event.customer.name, eventDate: event.eventDate }
-    if (flags.apartadoVencidoConAbono) apartadosConAbono.push(row)
-    if (flags.anticipoInsuficiente) anticiposCortos.push(row)
-  }
+  const { apartadosConAbono, anticiposCortos } = await paymentsQueries.homeBalancePendings(
+    ctx,
+    venueId,
+  )
   const documentosFallidos = modules.documents
-    ? (
-        await prisma.issuedDocument.findMany({
-          where: { renderStatus: 'FAILED', event: scope },
-          orderBy: [{ issuedAt: 'asc' }, { id: 'asc' }],
-          select: {
-            id: true,
-            kind: true,
-            event: {
-              select: { id: true, eventDate: true, customer: { select: { name: true } } },
-            },
-          },
-        })
-      ).map((doc) => ({
-        id: doc.id,
-        kind: doc.kind,
-        eventId: doc.event.id,
-        customerName: doc.event.customer.name,
-        eventDate: doc.event.eventDate,
-      }))
+    ? await documentsQueries.failedForHome(ctx, venueId)
     : []
   return { apartadosConAbono, anticiposCortos, documentosFallidos }
 }

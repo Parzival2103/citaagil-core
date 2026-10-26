@@ -33,9 +33,54 @@ const nov = {
   timeZone: TZ,
 } as const
 
+/** El `;` dentro de comillas no parte la celda; `""` es una comilla escapada. */
 function csvRows(body: string): string[][] {
-  const text = body.replace(/^\uFEFF/, '').replace(/\r\n$/, '')
-  return text.split('\r\n').map((line) => line.split(';'))
+  const text = body.replace(/^\uFEFF/, '')
+  const rows: string[][] = []
+  let row: string[] = []
+  let current = ''
+  let inQuotes = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          current += '"'
+          i++
+        } else {
+          inQuotes = false
+        }
+      } else {
+        current += ch
+      }
+      continue
+    }
+    if (ch === '"') {
+      inQuotes = true
+      continue
+    }
+    if (ch === ';') {
+      row.push(current)
+      current = ''
+      continue
+    }
+    if (ch === '\r' && text[i + 1] === '\n') {
+      row.push(current)
+      rows.push(row)
+      row = []
+      current = ''
+      i++
+      continue
+    }
+    current += ch
+  }
+  if (current.length > 0 || row.length > 0) {
+    row.push(current)
+    rows.push(row)
+  }
+  const last = rows[rows.length - 1]
+  if (last?.length === 1 && last[0] === '') rows.pop()
+  return rows
 }
 
 describe('buildExport', { concurrent: false }, () => {
@@ -78,6 +123,24 @@ describe('buildExport', { concurrent: false }, () => {
     expect(file.body).toContain('15000,00')
     expect(file.body).not.toContain('2000,00')
     expect(csvRows(file.body)[0]).toEqual(['fecha', 'salón', 'cliente', 'vendedor', 'contratado'])
+  })
+
+  it('cita el cliente cuando el nombre trae punto y coma y empieza como fórmula', async () => {
+    const event = await prisma.event.findFirstOrThrow({
+      where: { status: 'CONFIRMED', eventDate: '2026-11-20' },
+    })
+    await prisma.customer.update({
+      where: { id: event.customerId },
+      data: { name: '=1+1;Ana' },
+    })
+
+    const file = await buildExport(owner, 'venta-contratada', nov)
+    const rows = csvRows(file.body)
+    expect(file.body).toContain('"\'=1+1;Ana"')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toHaveLength(5)
+    expect(rows[1]?.[2]).toBe("'=1+1;Ana")
+    expect(rows[1]?.[4]).toBe('15000,00')
   })
 
   it('el flujo de octubre separa el abono y el gasto, y el neto coincide con el total', async () => {

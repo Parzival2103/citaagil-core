@@ -193,7 +193,7 @@ export function SellersBlock({
 }) {
   const sellers = salesBySeller(sales)
   const items: DataListItem[] = sellers.map((row) => ({
-    id: row.sellerName,
+    id: row.sellerId ?? 'sin-vendedor',
     title: row.sellerName,
     meta: eventsLabel(row.events),
     trailing: <span className="tabular-nums">{formatMoney(row.contracted)}</span>,

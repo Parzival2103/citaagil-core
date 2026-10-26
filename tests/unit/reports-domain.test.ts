@@ -36,15 +36,26 @@ describe('ocupación', () => {
 describe('venta', () => {
   it('agrupa por el vendedor actual y separa al que no tiene', () => {
     const rows = salesBySeller([
-      { sellerName: 'Ana', contracted: 100n },
-      { sellerName: null, contracted: 50n },
-      { sellerName: 'Ana', contracted: 20n },
+      { sellerId: 'u-ana', sellerName: 'Ana', contracted: 100n },
+      { sellerId: null, sellerName: null, contracted: 50n },
+      { sellerId: 'u-ana', sellerName: 'Ana', contracted: 20n },
     ])
     expect(rows).toEqual([
-      { sellerName: 'Ana', events: 2, contracted: 120n },
-      { sellerName: 'Sin vendedor', events: 1, contracted: 50n },
+      { sellerId: 'u-ana', sellerName: 'Ana', events: 2, contracted: 120n },
+      { sellerId: null, sellerName: 'Sin vendedor', events: 1, contracted: 50n },
     ])
     expect(contractedTotal([{ contracted: 100n }, { contracted: 50n }])).toBe(150n)
+  })
+
+  it('dos vendedoras con el mismo nombre son dos filas', () => {
+    const rows = salesBySeller([
+      { sellerId: 'u-1', sellerName: 'Ana', contracted: 80n },
+      { sellerId: 'u-2', sellerName: 'Ana', contracted: 80n },
+    ])
+    expect(rows).toEqual([
+      { sellerId: 'u-1', sellerName: 'Ana', events: 1, contracted: 80n },
+      { sellerId: 'u-2', sellerName: 'Ana', events: 1, contracted: 80n },
+    ])
   })
 
   it('el resultado puede ser negativo', () => {
@@ -64,5 +75,49 @@ describe('csv', () => {
     expect(() => parseExportRange('2026-11-01', '2026-10-01', 'America/Tijuana')).toThrow(
       'Indica un rango de fechas válido',
     )
+  })
+
+  it('entrecomilla el punto y coma', () => {
+    expect(csvFile(['n'], [['Ana;Luis']])).toBe('\uFEFFn\r\n"Ana;Luis"\r\n')
+  })
+
+  it('duplica las comillas internas', () => {
+    expect(csvFile(['n'], [['di "hola"']])).toBe('\uFEFFn\r\n"di ""hola"""\r\n')
+  })
+
+  it('entrecomilla el retorno de carro', () => {
+    expect(csvFile(['n'], [['a\rb']])).toBe('\uFEFFn\r\n"a\rb"\r\n')
+  })
+
+  it('entrecomilla el salto de línea', () => {
+    expect(csvFile(['n'], [['a\nb']])).toBe('\uFEFFn\r\n"a\nb"\r\n')
+  })
+
+  it('antepone apóstrofo si el texto empieza por igual', () => {
+    expect(csvFile(['n'], [['=1+1']])).toBe("\uFEFFn\r\n'=1+1\r\n")
+  })
+
+  it('antepone apóstrofo si el texto empieza por más', () => {
+    expect(csvFile(['n'], [['+1']])).toBe("\uFEFFn\r\n'+1\r\n")
+  })
+
+  it('antepone apóstrofo si el texto empieza por menos y no es un importe', () => {
+    expect(csvFile(['n'], [['-nota']])).toBe("\uFEFFn\r\n'-nota\r\n")
+  })
+
+  it('antepone apóstrofo si el texto empieza por arroba', () => {
+    expect(csvFile(['n'], [['@cmd']])).toBe("\uFEFFn\r\n'@cmd\r\n")
+  })
+
+  it('antepone apóstrofo si el texto empieza por tabulación', () => {
+    expect(csvFile(['n'], [['\tcmd']])).toBe("\uFEFFn\r\n'\tcmd\r\n")
+  })
+
+  it('antepone apóstrofo si el texto empieza por retorno de carro', () => {
+    expect(csvFile(['n'], [['\r=1']])).toBe('\uFEFFn\r\n"\'\r=1"\r\n')
+  })
+
+  it('no antepone apóstrofo al importe negativo', () => {
+    expect(csvFile(['importe'], [[csvMoney(-1_250_000n)]])).toBe('\uFEFFimporte\r\n-12500,00\r\n')
   })
 })

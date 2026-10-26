@@ -1,7 +1,8 @@
-import { authorize, type Ctx } from '@/lib/authz'
+import { authorize, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
 import type { DocumentKind } from '@/generated/prisma/enums'
+import type { LocalDate } from '@/lib/time'
 import type { RenderStatusName } from './domain/labels'
 
 export type ReceiptRow = { id: string; folio: string; renderStatus: RenderStatusName }
@@ -15,6 +16,21 @@ export type DocumentRow = {
   reason: string | null
   supersededByFolio: string | null
   paymentId: string | null
+}
+
+export type FailedHomeDocument = {
+  id: string
+  kind: DocumentKind
+  eventId: string
+  customerName: string
+  eventDate: LocalDate
+}
+
+function eventScope(ctx: Ctx, venueId: string | undefined) {
+  const scope = scopeFilter(ctx)
+  if (!venueId) return scope
+  if (ctx.venueIds === 'ALL') return { venueId }
+  return { venueId: { in: ctx.venueIds.filter((id) => id === venueId) } }
 }
 
 export const documentsQueries = {
@@ -68,5 +84,28 @@ export const documentsQueries = {
       select: { id: true },
     })
     return rows.map((r) => r.id)
+  },
+
+  /** Inicio: documentos FAILED del alcance, del más antiguo al más nuevo. */
+  async failedForHome(ctx: Ctx, venueId?: string): Promise<FailedHomeDocument[]> {
+    authorize(ctx, 'payment.review', venueId)
+    const rows = await prisma.issuedDocument.findMany({
+      where: { renderStatus: 'FAILED', event: eventScope(ctx, venueId) },
+      orderBy: [{ issuedAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        kind: true,
+        event: {
+          select: { id: true, eventDate: true, customer: { select: { name: true } } },
+        },
+      },
+    })
+    return rows.map((doc) => ({
+      id: doc.id,
+      kind: doc.kind,
+      eventId: doc.event.id,
+      customerName: doc.event.customer.name,
+      eventDate: doc.event.eventDate,
+    }))
   },
 }
