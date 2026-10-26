@@ -191,7 +191,28 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
     '/citas/nueva',
   )
   await expect(page.getByRole('main').getByText('—', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Pendientes' })).toHaveCount(0)
+
+  // La suite comparte la base. V3a deja un confirmado con anticipo corto: es un
+  // pendiente real y sigue en su salón. Esta comprobación usa un salón sin
+  // eventos, abonos ni documentos; si ahí aparece Pendientes, el producto falla.
+  const emptyId = randomUUID()
+  await withPgClient((c) =>
+    c.query('INSERT INTO venues (id, name, updated_at) VALUES ($1, $2, NOW())', [
+      emptyId,
+      'Salón Sin Pendientes',
+    ]),
+  )
+  try {
+    await page.goto(`/inicio?salon=${emptyId}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
+    await expect(venueSelect(page)).toHaveValue(emptyId)
+    await expect(page.getByText('Cliente Abonos')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Pendientes' })).toHaveCount(0)
+  } finally {
+    await withPgClient((c) =>
+      c.query('UPDATE venues SET archived_at = NOW() WHERE id = $1', [emptyId]),
+    )
+  }
 })
 
 test('calendario: el panel del día no oculta la retícula y Escape lo cierra', async ({ page }) => {
