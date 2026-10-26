@@ -18,7 +18,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 
 | Pieza | Estado |
 |---|---|
-| Spec | r7 (2026-10-24: decisiones de V6a ya en `main` y alcance de V6b; propuesta `2026-10-24-v6-propuesta-parche-spec-r7.md`). Antes r6 (2026-10-22) |
+| Spec | r8 (2026-10-26: fórmulas de V7 en §7.2, §8.4, §8.5 y CA-8; diseño `2026-10-26-v7-panel-reportes-design.md`). Antes r7 (2026-10-24) |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
@@ -49,7 +49,7 @@ Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migració
 
 ## Siguiente tarea
 
-Planear V7 (panel y reportes, incluido el CSV de movimientos). V6.5 sigue pendiente y no bloquea V7. Hallazgos de documentación abiertos: `docs/superpowers/plans/2026-10-21-documentacion-hallazgos.md`.
+Ejecutar V7 (panel y reportes). Plan `docs/superpowers/plans/2026-10-26-v7-panel-reportes-implementation.md`. Alcance `docs/superpowers/specs/2026-10-26-v7-panel-reportes-design.md`. Spec r8 aplicado; el código de V7 todavía no existe. V6.5 sigue pendiente y no bloquea V7. Hallazgos de documentación abiertos: `docs/superpowers/plans/2026-10-21-documentacion-hallazgos.md`.
 
 Follow-ups no bloqueantes de V5 (detalle en el informe de la sesión y en `.superpowers/sdd/2026-10-20-v5-citas-whatsapp-implementation/progress.md`, git-ignorado): selector de salón del shell que borra filtros y no filtra Mensajes; Día/Semana sin indicador del activo; rutas prohibidas responden 500 en vez de 403 (Equipo, Plantillas); validación nativa en inglés en la nota de conciliar; sin texto de confirmación tras reintentar/conciliar; el resumen del aviso no dice si es del Vendedor o del Cliente; `forAppointment` usa `findUniqueOrThrow` (INTERNAL en vez de NOT_FOUND); `getForView` distingue FORBIDDEN de NOT_FOUND (patrón de eventos); `overlapOverrideReason` viejo se conserva al reprogramar sin choque; `CUSTOMER_PHONE_EXISTS` no es atómico (no hay unique en `customers.phone`); `retryAfterSec` de Lebytek no se respeta (backoff de pg-boss); SENDING huérfano si la cita cambia entre reintentos; regex `WELL_FORMED` duplica `MARKER` del dominio de plantillas; sin prueba real de DLQ; no cubierto en la revisión renderizada: escrituras de Nueva cita como P/A, reprogramar y cierres a 390, WebKit, modo oscuro y lectores de pantalla.
 

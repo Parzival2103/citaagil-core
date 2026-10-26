@@ -1,6 +1,6 @@
 # V7 Panel y reportes — alcance y diseño
 
-> **For agentic workers:** este documento fija alcance, fórmulas y pantallas de V7. El plan ejecutable se escribe aparte (`writing-plans`) una vez aprobado este documento y aplicado el parche r8 al spec de producto. **Un solo plan**, una rama, una puerta y un merge. REQUIRED SUB-SKILL al implementar: `superpowers:subagent-driven-development` o `superpowers:executing-plans`.
+> **For agentic workers:** este documento fija alcance, fórmulas y pantallas de V7. Aprobado por el usuario el 2026-10-26. El parche r8 ya está en el spec de producto. El plan ejecutable es `docs/superpowers/plans/2026-10-26-v7-panel-reportes-implementation.md`. **Un solo plan**, una rama, una puerta y un merge. REQUIRED SUB-SKILL al implementar: `superpowers:subagent-driven-development` o `superpowers:executing-plans`.
 
 **Goal:** El Propietario y el Administrador abren Reportes, eligen un mes y ven siete cifras que no se contradicen entre sí, cada una con su definición y su CSV. Inicio suma lo que falta cobrar a 7 y a 30 días y tres pendientes que hoy solo viven en el evento.
 
@@ -8,11 +8,11 @@
 
 **Tech Stack:** El de V0–V6b. Sin dependencias nuevas. Sin migración.
 
-**Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r7) §2.1 (Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, §9.2 (CA-1, CA-8, CA-13, CA-18, CA-25). Catálogo: `docs/funciones/panel-y-reportes.md`. Depende de V6b (en `main`).
+**Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r8, aplicado el 2026-10-26) §2.1 (Panel y reportes), §4.2, §4.3, §7.2 (Inicio, Reportes), §8.4, §8.5, §9.2 (CA-1, CA-8, CA-13, CA-18, CA-25). Catálogo: `docs/funciones/panel-y-reportes.md`. Depende de V6b (en `main`).
 
 ## Decisiones de alcance (acordadas con el usuario el 2026-10-26)
 
-Las marcadas **[spec]** precisan §7.2, §8.4 u §8.5. Entran en el parche r8, que el usuario aprueba antes de escribir el plan.
+Las marcadas **[spec]** precisan §7.2, §8.4 u §8.5. Quedaron en el parche r8, aplicado el 2026-10-26.
 
 1. **Una sola entrega.** Los siete reportes, el CSV de cada uno, el CSV de movimientos y lo de Inicio descrito abajo. El panel propio del Vendedor queda fuera (H-37).
 2. **Una pantalla, siete bloques.** `/reportes`, dentro de «Más», para quien tiene `report.read`. Arriba, el mes (anterior y siguiente; abre en el mes en curso) y el salón de la cabecera. Cada bloque tiene una definición de una línea, la cifra y «Exportar CSV». El detalle que cabe en el mes se ve en la página. El archivo repite esas filas.
@@ -105,13 +105,14 @@ Recorrido de punta a punta: el Propietario abre Reportes, ve los siete bloques y
 
 Al cerrar, según `docs/agent/playbook.md` → «Documentar una entrega»: `docs/funciones/panel-y-reportes.md` pasa las reglas de V7 a Disponible con las definiciones de este documento; manual, QA y guía de producto enlazan ahí, en lenguaje llano, a partir de los casos de uso. El plan maestro marca V7 al integrarla. `docs/status.md` se actualiza en el cierre, no en este documento.
 
-## Cambios al spec (r8), solo con aprobación del usuario
+## Cambios al spec (r8), aplicados el 2026-10-26
 
-Precisar, sin reescribir el resto de §8.5:
+Precisiones ya volcadas en el spec, sin reescribir el resto de §8.5:
 
 - §7.2 Inicio: la tarjeta de pendiente a 7 y 30 días y los tres pendientes de la decisión 11. «Ventas por vendedor» queda en Reportes.
 - §8.4: separador `;`, coma decimal, sin separador de miles, además de UTF-8 con BOM y fechas ISO.
 - §8.5: venta contratada = contratado de `CONFIRMED`/`COMPLETED`; ventas por vendedor = ese importe por `sellerId` actual; pendiente = `HOLD` y `CONFIRMED`, 7 y 30 fechas desde hoy inclusive; resultado operativo = la vida del evento (`cobrado` − gastos del evento − comisión generada); ocupación por fechas, con la regla de bloqueo de día completo y sin cifra en `SHIFTS`.
+- CA-8: la venta de noviembre es el contratado; el pendiente a 30 días suma solo apartado y confirmado en la ventana; anular en noviembre no mueve octubre.
 - El CSV de movimientos es el reporte `movimientos`, distinto del resumen `flujo`.
 
 ## Riesgos

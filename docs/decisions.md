@@ -52,6 +52,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4)
 | D-12 | Pagos inmutables: anulación o devolución asignada. | Corregir un registro ≠ devolver dinero. | §5.5 |
 | D-08 | Precio en líneas congeladas; descuento = línea negativa. | El catálogo puede cambiar; el evento no. | §5.1 |
 | D-18 | Caja = vista de hechos fechados; cierre/arqueo en v1.1 (B-05). | El reporte diario basta para v1; un periodo bloqueado es otro producto. | §8.5 |
+| — | Reportes de V7 (r8): venta = contratado de confirmados y realizados, por el vendedor actual; pendiente = apartado y confirmado, 7 y 30 fechas desde hoy; resultado operativo = vida del evento; ocupación por fechas, sin cifra en turnos; CSV con `;` y coma decimal. | Dos pantallas no pueden dar números distintos del mismo dato. | §7.2, §8.4, §8.5 |
 | D-19 | Tasa del evento congelada y no editable en v1; base comisionable ≤ contratado (B-06). | El sobrepago no genera comisión. El usuario exigió el tope (no era la recomendación inicial). | §5.6, CA-12 |
 | D-09 | Lanzamiento: núcleo + comisiones + gastos/caja + onboarding. | Alcance cerrado en brainstorming. | §2 |
 
