@@ -17,6 +17,15 @@ export function moreItems(
 ): MoreItem[] {
   return [
     { href: '/citas', label: 'Citas', hint: 'Visitas y llamadas con clientes' },
+    ...(can(ctx, 'report.read')
+      ? [
+          {
+            href: '/reportes',
+            label: 'Reportes',
+            hint: 'Cifras del mes y archivos CSV',
+          },
+        ]
+      : []),
     ...(modules.notifications && can(ctx, 'message.manage')
       ? [
           {

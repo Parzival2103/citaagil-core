@@ -11,21 +11,27 @@ const labels = (c: Ctx, notifications: boolean, commissions = false) =>
 
 describe('opciones de «Más»', () => {
   it('P: Citas, Mensajes y Configuración', () => {
-    expect(labels(ctx('OWNER'), true)).toEqual(['Citas', 'Mensajes', 'Configuración'])
+    expect(labels(ctx('OWNER'), true)).toEqual(['Citas', 'Reportes', 'Mensajes', 'Configuración'])
   })
   it('A: Citas y Mensajes; sin Configuración', () => {
-    expect(labels(ctx('ADMIN'), true)).toEqual(['Citas', 'Mensajes'])
+    expect(labels(ctx('ADMIN'), true)).toEqual(['Citas', 'Reportes', 'Mensajes'])
   })
   it('V: solo Citas', () => {
     expect(labels(ctx('SELLER'), true)).toEqual(['Citas'])
   })
   it('con Notificaciones apagado no hay Mensajes (D-24)', () => {
-    expect(labels(ctx('OWNER'), false)).toEqual(['Citas', 'Configuración'])
-    expect(labels(ctx('ADMIN'), false)).toEqual(['Citas'])
+    expect(labels(ctx('OWNER'), false)).toEqual(['Citas', 'Reportes', 'Configuración'])
+    expect(labels(ctx('ADMIN'), false)).toEqual(['Citas', 'Reportes'])
   })
   it('con Comisiones encendido, P/A/V ven el enlace', () => {
-    expect(labels(ctx('OWNER'), true, true)).toContain('Comisiones')
-    expect(labels(ctx('ADMIN'), true, true)).toContain('Comisiones')
+    expect(labels(ctx('OWNER'), true, true)).toEqual([
+      'Citas',
+      'Reportes',
+      'Mensajes',
+      'Comisiones',
+      'Configuración',
+    ])
+    expect(labels(ctx('ADMIN'), true, true)).toEqual(['Citas', 'Reportes', 'Mensajes', 'Comisiones'])
     expect(labels(ctx('SELLER'), true, true)).toEqual(['Citas', 'Comisiones'])
   })
   it('con Comisiones apagado no hay enlace', () => {
