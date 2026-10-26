@@ -70,10 +70,7 @@ export default async function ReportesPage({
     ? { from: range.from, to: range.to, venueId: salon }
     : { from: range.from, to: range.to }
 
-  // movements y monthTotals reciben el mismo rango (con salón, si hay uno).
-  // monthTotals vuelve a leer la caja y es la cifra que se pinta.
-  const [, totals, sales, operating, pending, occupancy] = await Promise.all([
-    reportsQueries.movements(ctx, queryRange),
+  const [totals, sales, operating, pending, occupancy] = await Promise.all([
     reportsQueries.monthTotals(ctx, queryRange),
     reportsQueries.contractedSales(ctx, queryRange),
     reportsQueries.operatingResults(ctx, queryRange),
