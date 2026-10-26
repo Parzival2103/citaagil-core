@@ -33,8 +33,16 @@ function formatInstant(at: Date, timeZone: string): string {
   return `${formatLongDate(local.date)}, ${local.time}`
 }
 
-export default async function EventoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EventoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { id } = await params
+  const q = await searchParams
+  const requestedTab = typeof q.tab === 'string' ? q.tab : undefined
   const ctx = await requireCtx()
   const canManage = ctx.actor.kind === 'user' && ctx.actor.role !== 'SELLER'
   const [company, venueList, event, packages, services] = await Promise.all([
@@ -136,8 +144,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
     }
   }
 
-  const showCommissionAdjust =
-    canManage && can(ctx, 'commission.manage') && modules.commissions
+  const showCommissionAdjust = canManage && can(ctx, 'commission.manage') && modules.commissions
   let commissionAdjust: { beneficiaries: { id: string; name: string }[] } | null = null
   if (showCommissionAdjust) {
     const beneficiaryMap = new Map<string, string>()
@@ -154,7 +161,8 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
       beneficiaries: [...beneficiaryMap.entries()].map(([id, name]) => ({ id, name })),
     }
   }
-  const showCommissionActions = commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
+  const showCommissionActions =
+    commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
 
   return (
     <Page>
@@ -308,6 +316,7 @@ export default async function EventoPage({ params }: { params: Promise<{ id: str
           event.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
+        initialTab={requestedTab === 'documentos' && modules.documents ? 'documentos' : 'datos'}
       />
     </Page>
   )

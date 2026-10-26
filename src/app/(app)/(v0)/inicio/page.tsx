@@ -96,7 +96,7 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
 }
 
 async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
-  const [{ company, venue, venues, monthStart }, events] = await Promise.all([
+  const [{ company, venue, venues, monthStart, today }, events] = await Promise.all([
     loadHomeScope(ctx, salon),
     loadMonthEvents(ctx, salon),
   ])
@@ -104,6 +104,15 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
   if (venue !== 'todos' && venues.length > 1) params.set('salon', venue)
   let collectedLabel: string | undefined
   let netLabel: string | undefined
+  let pending: { seven: string; thirty: string } | undefined
+  if (can(ctx, 'report.read')) {
+    const collection = await reportsQueries.pendingCollection(ctx, {
+      today,
+      timeZone: company.timeZone,
+      ...(venue === 'todos' ? {} : { venueId: venue }),
+    })
+    pending = { seven: formatMoney(collection.seven), thirty: formatMoney(collection.thirty) }
+  }
   if (can(ctx, 'cash.read')) {
     const mes = monthStart.slice(0, 7)
     const range = monthRange(mes, company.timeZone, new Date())
@@ -122,6 +131,7 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
         monthHref: `/calendario?${params.toString()}`,
         ...(collectedLabel !== undefined ? { collectedLabel } : {}),
         ...(netLabel !== undefined ? { netLabel } : {}),
+        ...(pending !== undefined ? { pending } : {}),
       })}
     />
   )

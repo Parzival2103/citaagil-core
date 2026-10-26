@@ -56,6 +56,7 @@ export function EventDetailView({
   eventExpenses,
   commissionAdjust,
   showCommissionActions,
+  initialTab,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -88,8 +89,9 @@ export function EventDetailView({
   eventExpenses: EventExpensesView | null
   commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
   showCommissionActions: boolean
+  initialTab?: TabId
 }) {
-  const [tab, setTab] = useState<TabId>('datos')
+  const [tab, setTab] = useState<TabId>(initialTab ?? 'datos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
   const showSettle =
     (event.status === 'HOLD' || event.status === 'CONFIRMED') && BigInt(money.pending) > 0n
@@ -97,7 +99,8 @@ export function EventDetailView({
   const visibleTabs = TABS.filter(
     (t) =>
       (t.id !== 'documentos' || documents.enabled) &&
-      (t.id !== 'acciones' || hasEventActions(event.status, canManage, { commissionAdjust: showCommissionActions })),
+      (t.id !== 'acciones' ||
+        hasEventActions(event.status, canManage, { commissionAdjust: showCommissionActions })),
   )
   // Si la pestaña elegida desaparece (p. ej. al cancelar el evento), se vuelve a Datos.
   const current: TabId = visibleTabs.some((t) => t.id === tab) ? tab : 'datos'

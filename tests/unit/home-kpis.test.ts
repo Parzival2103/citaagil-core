@@ -33,6 +33,41 @@ describe('tarjetas de Inicio', () => {
     expect(full.map((k) => k.label)).toContain('Cobros del mes')
     expect(full.map((k) => k.label)).toContain('Flujo neto del mes')
   })
+
+  it('con pendiente a 7 y 30 días agrega la tarjeta; sin él, no', () => {
+    const withPending = buildHomeKpis({
+      monthEvents: 2,
+      monthHref: '/calendario',
+      pending: { seven: '$1.00', thirty: '$2.00' },
+    })
+    const card = withPending.find((k) => k.id === 'pendiente-7-30')
+    expect(card).toMatchObject({
+      label: 'Pendiente a 7 y 30 días',
+      href: '/reportes',
+      value: '$1.00 a 7 días, $2.00 a 30 días',
+      figures: [
+        { label: 'A 7 días', value: '$1.00' },
+        { label: 'A 30 días', value: '$2.00' },
+      ],
+    })
+    const without = buildHomeKpis({ monthEvents: 4, monthHref: '/calendario?mes=2026-10-01' })
+    expect(without.map((k) => k.id)).toEqual(['eventos-mes'])
+  })
+
+  it('en cero la tarjeta de pendiente a 7 y 30 días se incluye', () => {
+    const kpis = buildHomeKpis({
+      monthEvents: 0,
+      monthHref: '/calendario',
+      pending: { seven: '$0.00', thirty: '$0.00' },
+    })
+    expect(kpis.find((k) => k.id === 'pendiente-7-30')).toMatchObject({
+      value: '$0.00 a 7 días, $0.00 a 30 días',
+      figures: [
+        { label: 'A 7 días', value: '$0.00' },
+        { label: 'A 30 días', value: '$0.00' },
+      ],
+    })
+  })
 })
 
 describe('alcance de Inicio (CA-1)', () => {

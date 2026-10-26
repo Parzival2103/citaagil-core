@@ -35,7 +35,21 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
           >
             <dl className="grid gap-1">
               <dt className="text-sm text-muted-foreground">{kpi.label}</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>
+              {kpi.figures ? (
+                <>
+                  <dd className="sr-only">{kpi.value}</dd>
+                  <div aria-hidden="true" className="grid gap-2">
+                    {kpi.figures.map((figure) => (
+                      <div key={figure.label} className="grid gap-0.5">
+                        <span className="text-sm text-muted-foreground">{figure.label}</span>
+                        <span className="text-2xl font-semibold tabular-nums">{figure.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>
+              )}
             </dl>
             {kpi.href ? (
               <Link

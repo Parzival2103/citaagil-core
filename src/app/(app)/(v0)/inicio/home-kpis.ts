@@ -9,6 +9,8 @@ export type HomeKpi = {
   label: string
   value: string
   href?: string
+  /** Cuando existe, la tarjeta pinta estas líneas y `value` queda para el lector de pantalla. */
+  figures?: readonly { label: string; value: string }[]
 }
 
 export type HomePending = {
@@ -25,6 +27,7 @@ export function buildHomeKpis(input: {
   monthHref: string
   collectedLabel?: string
   netLabel?: string
+  pending?: { seven: string; thirty: string }
 }): HomeKpi[] {
   const kpis: HomeKpi[] = [
     {
@@ -50,6 +53,19 @@ export function buildHomeKpis(input: {
       label: 'Flujo neto del mes',
       value: input.netLabel,
       href: '/cobros?tab=movimientos',
+    })
+  }
+  if (input.pending) {
+    const { seven, thirty } = input.pending
+    kpis.push({
+      id: 'pendiente-7-30',
+      label: 'Pendiente a 7 y 30 días',
+      href: '/reportes',
+      value: `${seven} a 7 días, ${thirty} a 30 días`,
+      figures: [
+        { label: 'A 7 días', value: seven },
+        { label: 'A 30 días', value: thirty },
+      ],
     })
   }
   return kpis
