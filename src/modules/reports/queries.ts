@@ -2,15 +2,17 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import type { Cents } from '@/lib/money'
-import type { LocalDate } from '@/lib/time'
+import { addLocalDays, startOfLocalDay, type LocalDate } from '@/lib/time'
 import { balanceOf } from '@/modules/payments/domain/balance'
 import {
   type CashSource,
   type ExpenseCategory,
   monthTotals as totalsOf,
 } from '@/modules/reports/domain/cash'
+import { occupancyOf } from '@/modules/reports/domain/occupancy'
 import { operatingResult } from '@/modules/reports/domain/sales'
 import { dateInWindow, rollingWindow } from '@/modules/reports/domain/window'
+import { venuesQueries } from '@/modules/venues/queries'
 
 export type CashMovement = {
   source: CashSource
@@ -297,11 +299,92 @@ async function fetchPendingCollection(
   return { seven, thirty, rows: visible }
 }
 
+function datesOfMonth(month: string): LocalDate[] {
+  const from = `${month}-01`
+  const dates: LocalDate[] = []
+  for (let i = 0; i < 31; i++) {
+    const date = addLocalDays(from, i)
+    if (date.slice(0, 7) !== month) break
+    dates.push(date)
+  }
+  return dates
+}
+
+type OccupancyCount = { sold: number; blocked: number }
+
+async function countSellable(
+  venueId: string,
+  month: string,
+  timeZone: string,
+): Promise<{ soldDates: number; sellableDates: number }> {
+  const dates = datesOfMonth(month)
+  const from = dates[0]!
+  const toExclusive = addLocalDays(dates[dates.length - 1]!, 1)
+  const ranges = Prisma.join(
+    dates.map((date) => {
+      const start = startOfLocalDay(date, timeZone).toISOString()
+      const end = startOfLocalDay(addLocalDays(date, 1), timeZone).toISOString()
+      return Prisma.sql`(${start}::timestamptz, ${end}::timestamptz)`
+    }),
+  )
+  const rows = await prisma.$queryRaw<OccupancyCount[]>`
+    WITH days(start_at, end_at) AS (VALUES ${ranges})
+    SELECT
+      (
+        SELECT COUNT(DISTINCT e.event_date)::int
+        FROM events e
+        WHERE e.venue_id = ${venueId}
+          AND e.status::text IN ('CONFIRMED', 'COMPLETED')
+          AND e.event_date >= ${from}
+          AND e.event_date < ${toExclusive}
+      ) AS sold,
+      (
+        SELECT COUNT(*)::int
+        FROM days d
+        WHERE EXISTS (
+          SELECT 1 FROM occupancies o
+          WHERE o.venue_id = ${venueId}
+            AND o.kind = 'ADMIN_BLOCK'
+            AND o.period @> tstzrange(d.start_at, d.end_at, '[)')
+        )
+      ) AS blocked`
+  const sold = Number(rows[0]?.sold ?? 0)
+  const blocked = Number(rows[0]?.blocked ?? 0)
+  return { soldDates: sold, sellableDates: dates.length - blocked }
+}
+
+async function fetchOccupancy(
+  ctx: Ctx,
+  input: { month: string; timeZone: string; venueId?: string },
+): Promise<ReturnType<typeof occupancyOf>[]> {
+  if (input.venueId) authorize(ctx, 'report.read', input.venueId)
+  else authorize(ctx, 'report.read')
+  const venues = await venuesQueries.listForCtx(ctx)
+  const selected = input.venueId ? venues.filter((venue) => venue.id === input.venueId) : venues
+  const rows: ReturnType<typeof occupancyOf>[] = []
+  for (const venue of selected) {
+    const counts =
+      venue.occupancyMode === 'SHIFTS'
+        ? { soldDates: 0, sellableDates: 0 }
+        : await countSellable(venue.id, input.month, input.timeZone)
+    rows.push(
+      occupancyOf({
+        venueName: venue.name,
+        mode: venue.occupancyMode,
+        soldDates: counts.soldDates,
+        sellableDates: counts.sellableDates,
+      }),
+    )
+  }
+  return rows
+}
+
 export const reportsQueries = {
   movements: fetchMovements,
   contractedSales: fetchContractedSales,
   operatingResults: fetchOperatingResults,
   pendingCollection: fetchPendingCollection,
+  occupancy: fetchOccupancy,
 
   daily(ctx: Ctx, day: { from: Date; to: Date; venueId?: string }): Promise<CashMovement[]> {
     return fetchMovements(ctx, day)
