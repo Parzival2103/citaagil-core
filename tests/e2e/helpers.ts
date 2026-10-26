@@ -4,6 +4,8 @@ import path from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 
+export { expect }
+
 // Mismo origen que `playwright.config.ts`. El worker entra una vez y guarda la cookie.
 const baseURL = 'http://127.0.0.1:3100'
 
