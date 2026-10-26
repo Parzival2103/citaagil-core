@@ -11,6 +11,8 @@ export type HomeKpi = {
   href?: string
   /** Cuando existe, la tarjeta pinta estas líneas y `value` queda para el lector de pantalla. */
   figures?: readonly { label: string; value: string }[]
+  /** Línea visible bajo las cifras. No sustituye el `value` del lector de pantalla. */
+  note?: string
 }
 
 export type HomePending = {
@@ -62,6 +64,7 @@ export function buildHomeKpis(input: {
       label: 'Pendiente a 7 y 30 días',
       href: '/reportes',
       value: `${seven} a 7 días, ${thirty} a 30 días`,
+      note: 'Cuenta desde hoy',
       figures: [
         { label: 'A 7 días', value: seven },
         { label: 'A 30 días', value: thirty },

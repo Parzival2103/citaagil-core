@@ -46,6 +46,7 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
                       </div>
                     ))}
                   </div>
+                  {kpi.note ? <dd className="text-sm text-muted-foreground">{kpi.note}</dd> : null}
                 </>
               ) : (
                 <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>

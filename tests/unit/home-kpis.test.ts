@@ -45,6 +45,7 @@ describe('tarjetas de Inicio', () => {
       label: 'Pendiente a 7 y 30 días',
       href: '/reportes',
       value: '$1.00 a 7 días, $2.00 a 30 días',
+      note: 'Cuenta desde hoy',
       figures: [
         { label: 'A 7 días', value: '$1.00' },
         { label: 'A 30 días', value: '$2.00' },
@@ -62,6 +63,7 @@ describe('tarjetas de Inicio', () => {
     })
     expect(kpis.find((k) => k.id === 'pendiente-7-30')).toMatchObject({
       value: '$0.00 a 7 días, $0.00 a 30 días',
+      note: 'Cuenta desde hoy',
       figures: [
         { label: 'A 7 días', value: '$0.00' },
         { label: 'A 30 días', value: '$0.00' },
