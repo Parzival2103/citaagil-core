@@ -1,11 +1,13 @@
 import { authorize, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import type { Cents } from '@/lib/money'
+import type { LocalDate } from '@/lib/time'
 import {
   type CashSource,
   type ExpenseCategory,
   monthTotals as totalsOf,
 } from '@/modules/reports/domain/cash'
+import { operatingResult } from '@/modules/reports/domain/sales'
 
 export type CashMovement = {
   source: CashSource
@@ -96,13 +98,130 @@ async function fetchMovements(
   return rows.map(mapRow)
 }
 
+export type ContractedSale = {
+  eventId: string
+  eventDate: LocalDate
+  venueName: string
+  customerName: string
+  sellerName: string | null
+  contracted: Cents
+}
+
+export type OperatingRow = {
+  eventId: string
+  eventDate: LocalDate
+  venueName: string
+  customerName: string
+  sellerName: string | null
+  collected: Cents
+  expenses: Cents
+  commission: Cents
+  result: Cents
+}
+
+type SalesRange = { from: Date; to: Date; venueId?: string }
+
+type ContractedRow = {
+  event_id: string
+  event_date: string
+  venue_name: string
+  customer_name: string
+  seller_name: string | null
+  contracted: bigint
+}
+
+type OperatingRaw = {
+  event_id: string
+  event_date: string
+  venue_name: string
+  customer_name: string
+  seller_name: string | null
+  collected: bigint
+  expenses: bigint
+  commission: bigint
+}
+
+function localDay(instant: Date): Prisma.Sql {
+  return Prisma.sql`to_char(${instant} AT TIME ZONE (SELECT time_zone FROM company WHERE id = 1), 'YYYY-MM-DD')`
+}
+
+function confirmedInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
+  return Prisma.sql`
+    e.status::text IN ('CONFIRMED', 'COMPLETED')
+    AND e.event_date >= ${localDay(range.from)}
+    AND e.event_date < ${localDay(range.to)}
+    ${venueClause(ctx)}
+    ${selectedVenueClause(ctx, range.venueId)}`
+}
+
+async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<ContractedSale[]> {
+  authorize(ctx, 'report.read', range.venueId)
+  const rows = await prisma.$queryRaw<ContractedRow[]>`
+    SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
+           u.name AS seller_name,
+           COALESCE(SUM(l.amount) FILTER (WHERE l.removed_at IS NULL), 0)::bigint AS contracted
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    JOIN customers c ON c.id = e.customer_id
+    LEFT JOIN "user" u ON u.id = e.seller_id
+    LEFT JOIN event_lines l ON l.event_id = e.id
+    WHERE ${confirmedInRange(ctx, range)}
+    GROUP BY e.id, e.event_date, v.name, c.name, u.name
+    ORDER BY e.event_date ASC, c.name ASC`
+  return rows.map((r) => ({
+    eventId: r.event_id,
+    eventDate: r.event_date,
+    venueName: r.venue_name,
+    customerName: r.customer_name,
+    sellerName: r.seller_name,
+    contracted: r.contracted,
+  }))
+}
+
+async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<OperatingRow[]> {
+  authorize(ctx, 'report.read', range.venueId)
+  const rows = await prisma.$queryRaw<OperatingRaw[]>`
+    SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
+           u.name AS seller_name,
+           (
+             COALESCE((SELECT SUM(p.amount) FROM payments p
+                       WHERE p.event_id = e.id AND p.status::text = 'POSTED'), 0)
+             - COALESCE((SELECT SUM(f.amount) FROM refunds f
+                         WHERE f.event_id = e.id AND f.status::text = 'POSTED'), 0)
+           )::bigint AS collected,
+           COALESCE((SELECT SUM(x.amount) FROM expenses x
+                     WHERE x.event_id = e.id AND x.status::text = 'POSTED'), 0)::bigint AS expenses,
+           COALESCE((SELECT SUM(ce.amount) FROM commission_entries ce
+                     WHERE ce.event_id = e.id AND ce.kind::text <> 'PAYOUT'), 0)::bigint AS commission
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    JOIN customers c ON c.id = e.customer_id
+    LEFT JOIN "user" u ON u.id = e.seller_id
+    WHERE ${confirmedInRange(ctx, range)}
+    ORDER BY e.event_date ASC, c.name ASC`
+  return rows.map((r) => ({
+    eventId: r.event_id,
+    eventDate: r.event_date,
+    venueName: r.venue_name,
+    customerName: r.customer_name,
+    sellerName: r.seller_name,
+    collected: r.collected,
+    expenses: r.expenses,
+    commission: r.commission,
+    result: operatingResult({
+      collected: r.collected,
+      expenses: r.expenses,
+      commission: r.commission,
+    }),
+  }))
+}
+
 export const reportsQueries = {
   movements: fetchMovements,
+  contractedSales: fetchContractedSales,
+  operatingResults: fetchOperatingResults,
 
-  daily(
-    ctx: Ctx,
-    day: { from: Date; to: Date; venueId?: string },
-  ): Promise<CashMovement[]> {
+  daily(ctx: Ctx, day: { from: Date; to: Date; venueId?: string }): Promise<CashMovement[]> {
     return fetchMovements(ctx, day)
   },
 
