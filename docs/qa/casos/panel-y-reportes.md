@@ -158,13 +158,13 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 
 ### QA-REP-08 — Un evento de noviembre cobrado en octubre cae en dos meses distintos
 
-| Campo        | Valor                                                          |
-| ------------ | -------------------------------------------------------------- |
-| Prioridad    | alta                                                           |
-| Cubre        | [REP-RN-05](../../funciones/panel-y-reportes.md#reglas) · CA-8 |
-| Rol          | Propietario                                                    |
-| Dispositivo  | Escritorio ≥1280                                               |
-| Automatizado | sí: `tests/db/reports-sales.test.ts`                           |
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [REP-RN-05](../../funciones/panel-y-reportes.md#reglas) · CA-8                                              |
+| Rol          | Propietario                                                                                                 |
+| Dispositivo  | Escritorio ≥1280                                                                                            |
+| Automatizado | parcial: `tests/db/reports-sales.test.ts` (reparto octubre/noviembre; la anulación posterior solo está ahí) |
 
 **Precondición:** un evento confirmado o realizado con fecha en noviembre y un abono cuya fecha efectiva cae en octubre. Anota el nombre del cliente y el importe del abono.
 
@@ -172,9 +172,10 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 
 1. Abre «Reportes» y pasa a «octubre 2026». Lee «Flujo del periodo» y «Venta contratada».
 2. Pasa a «noviembre 2026». Lee otra vez los dos bloques.
-3. Anula ese abono con fecha efectiva en noviembre y vuelve a leer el flujo de octubre.
 
-**Resultado esperado:** El abono aparece en el flujo de octubre y no en el de noviembre. El evento aparece en la venta contratada de noviembre y no en la de octubre. La definición de la venta dice «Lo contratado de eventos confirmados o realizados cuya fecha cae en el mes.». Después de anular en noviembre, el flujo de octubre no cambia.
+**Resultado esperado:** El abono aparece en el flujo de octubre y no en el de noviembre. El evento aparece en la venta contratada de noviembre y no en la de octubre. La definición de la venta dice «Lo contratado de eventos confirmados o realizados cuya fecha cae en el mes.».
+
+Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no es un paso de esta pantalla: «Anular abono» no admite una fecha futura. Si hoy sigue siendo octubre, fechar la anulación en noviembre haría fallar el caso. Esa comprobación vive solo en `tests/db/reports-sales.test.ts`.
 
 ### QA-REP-09 — La venta del mes sigue al vendedor actual y la comisión se queda en el evento
 

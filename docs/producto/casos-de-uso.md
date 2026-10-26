@@ -1,8 +1,8 @@
-# Casos de uso: caja, gastos y comisiones
+# Casos de uso: caja, gastos, comisiones y reportes
 
 Situaciones reales de un salón y cómo las resuelve Cita Ágil. Sirven para explicar el producto con ejemplos, no como texto de venta. Las reglas exactas están en el [catálogo](../funciones/README.md): [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md), [Comisiones](../funciones/comisiones.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
 
-**Etiqueta de esta página:** Disponible (V6b). Los escenarios describen el comportamiento actual de caja, gastos y comisiones.
+**Etiqueta de esta página:** Disponible (V6b: caja, gastos y comisiones; V7: reportes). Los escenarios describen el comportamiento actual, incluidos los de Reportes.
 
 Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargado de uno de los salones (Administrador); **Sofía**, vendedora (Vendedor).
 
