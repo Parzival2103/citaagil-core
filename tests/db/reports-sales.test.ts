@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
-import { addLocalDays, instantToLocal, startOfLocalDay } from '@/lib/time'
+import { addLocalDays, localToInstant, startOfLocalDay } from '@/lib/time'
 import { operatingResult } from '@/modules/reports/domain/sales'
 import { reportsQueries } from '@/modules/reports/queries'
 import { payCommission } from '@/usecases/pay-commission'
@@ -82,6 +82,19 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
       idempotencyKey: k(),
       reason: 'Error de captura',
     })
+    const reversedAt = localToInstant('2026-11-15', '12:00', TZ)
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        'ALTER TABLE payment_reversals DISABLE TRIGGER payment_reversals_frozen',
+      )
+      await tx.paymentReversal.update({
+        where: { paymentId: posted.paymentId },
+        data: { at: reversedAt },
+      })
+      await tx.$executeRawUnsafe(
+        'ALTER TABLE payment_reversals ENABLE TRIGGER payment_reversals_frozen',
+      )
+    })
 
     const octAfter = await reportsQueries.movements(owner, { from: octStart, to: novStart })
     expect(
@@ -89,15 +102,15 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
         (m) => m.source === 'PAYMENT' && m.sourceId === posted.paymentId && m.signedAmount > 0n,
       ),
     ).toBe(true)
+    expect(octAfter.some((m) => m.source === 'PAYMENT_REVERSAL')).toBe(false)
 
-    const today = instantToLocal(new Date(), TZ).date
-    const todayStart = startOfLocalDay(today, TZ)
-    const tomorrow = startOfLocalDay(addLocalDays(today, 1), TZ)
-    const todayMoves = await reportsQueries.movements(owner, { from: todayStart, to: tomorrow })
-    expect(todayMoves.some((m) => m.source === 'PAYMENT_REVERSAL')).toBe(true)
-    // `reversePayment` fecha la anulación en ahora. Octubre la excluye solo si hoy cae fuera.
-    const todayInOctober = today >= '2026-10-01' && today < '2026-11-01'
-    expect(octAfter.some((m) => m.source === 'PAYMENT_REVERSAL')).toBe(todayInOctober)
+    const reversal = await prisma.paymentReversal.findUniqueOrThrow({
+      where: { paymentId: posted.paymentId },
+    })
+    const novMoves = await reportsQueries.movements(owner, { from: novStart, to: decStart })
+    expect(
+      novMoves.some((m) => m.source === 'PAYMENT_REVERSAL' && m.sourceId === reversal.id),
+    ).toBe(true)
 
     await prisma.event.update({ where: { id: event.id }, data: { sellerId: 'u-admin' } })
     const renamed = await reportsQueries.contractedSales(owner, { from: novStart, to: decStart })
