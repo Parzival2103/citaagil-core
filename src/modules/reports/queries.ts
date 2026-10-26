@@ -1,13 +1,16 @@
+import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import type { Cents } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
+import { balanceOf } from '@/modules/payments/domain/balance'
 import {
   type CashSource,
   type ExpenseCategory,
   monthTotals as totalsOf,
 } from '@/modules/reports/domain/cash'
 import { operatingResult } from '@/modules/reports/domain/sales'
+import { dateInWindow, rollingWindow } from '@/modules/reports/domain/window'
 
 export type CashMovement = {
   source: CashSource
@@ -216,10 +219,89 @@ async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<Opera
   }))
 }
 
+export type PendingEvent = {
+  eventId: string
+  eventDate: LocalDate
+  venueName: string
+  customerName: string
+  status: 'HOLD' | 'CONFIRMED'
+  pending: Cents
+  withinSeven: boolean
+}
+
+type PendingRaw = {
+  event_id: string
+  event_date: string
+  venue_name: string
+  customer_name: string
+  status: string
+  contracted: bigint
+  collected: bigint
+}
+
+async function fetchPendingCollection(
+  ctx: Ctx,
+  input: { today: LocalDate; timeZone: string; venueId?: string },
+): Promise<{ seven: Cents; thirty: Cents; rows: PendingEvent[] }> {
+  authorize(ctx, 'report.read', input.venueId)
+  const span = rollingWindow(input.today, 30)
+  const week = rollingWindow(input.today, 7)
+  const rows = await prisma.$queryRaw<PendingRaw[]>`
+    SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
+           e.status::text AS status,
+           COALESCE(SUM(l.amount) FILTER (WHERE l.removed_at IS NULL), 0)::bigint AS contracted,
+           (
+             COALESCE((SELECT SUM(p.amount) FROM payments p
+                       WHERE p.event_id = e.id AND p.status::text = 'POSTED'), 0)
+             - COALESCE((SELECT SUM(f.amount) FROM refunds f
+                         WHERE f.event_id = e.id AND f.status::text = 'POSTED'), 0)
+           )::bigint AS collected
+    FROM events e
+    JOIN venues v ON v.id = e.venue_id
+    JOIN customers c ON c.id = e.customer_id
+    LEFT JOIN event_lines l ON l.event_id = e.id
+    WHERE e.status::text IN ('HOLD', 'CONFIRMED')
+      AND e.event_date >= ${span.from}
+      AND e.event_date <= ${span.to}
+      ${venueClause(ctx)}
+      ${selectedVenueClause(ctx, input.venueId)}
+    GROUP BY e.id, e.event_date, v.name, c.name, e.status
+    ORDER BY e.event_date ASC, c.name ASC`
+  let seven = 0n
+  let thirty = 0n
+  const visible: PendingEvent[] = []
+  for (const row of rows) {
+    if (row.status !== 'HOLD' && row.status !== 'CONFIRMED') continue
+    const status: EventStatus = row.status
+    const pending = balanceOf({
+      status,
+      cancellationChargeAmount: null,
+      contracted: row.contracted,
+      collected: row.collected,
+    }).pending
+    thirty += pending
+    const withinSeven = dateInWindow(row.event_date, week)
+    if (withinSeven) seven += pending
+    if (pending > 0n) {
+      visible.push({
+        eventId: row.event_id,
+        eventDate: row.event_date,
+        venueName: row.venue_name,
+        customerName: row.customer_name,
+        status,
+        pending,
+        withinSeven,
+      })
+    }
+  }
+  return { seven, thirty, rows: visible }
+}
+
 export const reportsQueries = {
   movements: fetchMovements,
   contractedSales: fetchContractedSales,
   operatingResults: fetchOperatingResults,
+  pendingCollection: fetchPendingCollection,
 
   daily(ctx: Ctx, day: { from: Date; to: Date; venueId?: string }): Promise<CashMovement[]> {
     return fetchMovements(ctx, day)
