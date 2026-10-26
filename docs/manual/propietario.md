@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V6b); onboarding: Planeado (V8); reportes CSV: Planeado (V7) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones y evento
+> Estado: Disponible (V0–V7); onboarding: Planeado (V8) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -249,13 +249,25 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento.
 2. **Comisiones** (Más → Comisiones): lista de vendedores con saldo; entras a cada uno para ver asientos, **Pagar** (total o parcial) o **Anular** un pago con motivo. También ves «Mis comisiones» si te asignas ventas.
 3. En **Equipo**, al crear o editar un usuario, cambias su «% de comisión por defecto» (los eventos nuevos heredan ese valor al asignar vendedor).
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes» y pendientes de comisión sobre la base y mensajes inciertos.
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» (dice «Cuenta desde hoy») y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
+
+## Ver reportes y exportar
+
+**Para qué:** comparar un mes y bajar cada cifra a una hoja de cálculo.
+**Quién:** Propietario, en todos los salones ([permisos](../qa/permisos.md)).
+
+1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
+2. La pantalla abre en el mes en curso, con el nombre del mes y el año (por ejemplo, «octubre 2026»). Toca «Mes anterior» o «Mes siguiente» para cambiar de mes. El salón es el del selector de arriba; con «Todos» ves también los gastos generales y los pagos de comisión.
+3. Lee los siete bloques. Cada uno trae su definición y «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento, con la fecha en que se capturó.
+4. En Inicio, la tarjeta «Pendiente a 7 y 30 días» dice «Cuenta desde hoy». «Ver» abre Reportes. «Ventas por vendedor» no está en Inicio: está en Reportes.
+
+**Al terminar ves:** el archivo se descarga. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».
+**Si algo sale mal:** si la dirección del archivo trae un rango ilegible, la descarga responde «Indica un rango de fechas válido» ([regla REP-RN-10](../funciones/panel-y-reportes.md#reglas)). El pendiente no usa el mes: cuenta desde hoy ([regla REP-RN-07](../funciones/panel-y-reportes.md#reglas)).
 
 ## Próximamente
 
 Esto aún no está disponible. Puede cambiar antes de entregarse.
 
-- Reportes descargables y exportación CSV de movimientos: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
-- Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md)).
+- Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md) y [regla REP-RN-11](../funciones/panel-y-reportes.md#reglas)).

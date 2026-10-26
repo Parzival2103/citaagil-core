@@ -123,7 +123,7 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Importes positivos en `payments` y `refunds`, y disparadores (`triggers`) que impiden actualizar los campos inmutables o borrar pagos, anulaciones, devoluciones, asientos de comisión, plantillas y documentos emitidos.
 - El disparador `payments_guard` solo deja pasar `PENDING_REVIEW → POSTED | REJECTED` y `POSTED → REVERSED` (I-03); `payment_reviews` no se edita ni se borra, y un rechazo exige motivo; `payment_proofs_guard` protege el comprobante adjunto (I-10).
 - Tres secuencias de folio (contrato, recibo y estado de cuenta) que usa `documentsService.insertIssued`.
-- Vista **`cash_movements`**: unión de abonos, anulaciones, devoluciones, gastos y pagos de comisión con signo y fechas; se crea en la migración de V6b y **no está declarada en `schema.prisma`**. La lee `src/modules/reports/` con `$queryRaw`.
+- Vista **`cash_movements`**: unión de abonos, anulaciones, devoluciones, gastos y pagos de comisión con signo y fechas; se crea en la migración de V6b y **no está declarada en `schema.prisma`**. La lee `src/modules/reports/` con `$queryRaw`. V7 no agrega tablas: los reportes leen las que ya existen y la vista `cash_movements`.
 
 ## Convenciones
 

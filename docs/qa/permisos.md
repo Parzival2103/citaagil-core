@@ -1,6 +1,6 @@
 # Permisos por rol
 
-> Estado: Disponible (V0–V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, Plantillas WhatsApp y Equipo
+> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, `/reportes`, Plantillas WhatsApp y Equipo
 
 Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las Planeadas aparecen al final, sin celdas.
 
@@ -21,7 +21,7 @@ El Propietario ve todos los salones, incluidos los que se creen después. El Adm
 
 ## Matriz de acciones
 
-La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md), [Comisiones](../funciones/comisiones.md), [Citas](../funciones/citas.md) y [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md).
+La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md), [Comisiones](../funciones/comisiones.md), [Citas](../funciones/citas.md), [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
 
 ### Acceso
 
@@ -155,6 +155,18 @@ La pantalla Mensajes y las acciones de reintento existen solo si el módulo Noti
 | «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
 | Abrir `/mensajes` sin `message.manage` o con Notificaciones apagado                        | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
 
+### Reportes
+
+La pantalla vive en «Más» → «Reportes» (`/reportes`), después de Citas. El Vendedor no ve la entrada.
+
+| Acción (en palabras de la interfaz)                                                                       | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
+| Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                       | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
+| «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                     | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
+| Ver «Pendiente a 7 y 30 días» en Inicio (la nota dice «Cuenta desde hoy»)                                 | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-02, REP-RN-07 |
+| Ver «Ventas por vendedor»                                                                                 | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
+| Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar» | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
+
 ## Qué ve quien no puede cuando no hay un botón que ocultar
 
 Algunas pantallas no esconden un botón: lo reemplazan por un aviso. Para el caso negativo, el texto de abajo es el resultado esperado.
@@ -214,6 +226,6 @@ No tienen celda porque no se pueden probar. Cuando se construyan, esta matriz cr
 - Cambiar el importe unitario de una línea ya guardada: [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md) (H-25).
 - Fusionar clientes duplicados: [Clientes](../funciones/clientes.md).
 - Consultar la auditoría completa (`audit.read`, solo Propietario): no tiene pantalla.
-- Planeado (V6b y V7): [Comisiones](../funciones/comisiones.md), [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
+- [Comisiones](../funciones/comisiones.md) y [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) tienen pantalla desde V6b. [Panel y reportes](../funciones/panel-y-reportes.md) tiene pantalla desde V7 (sección Reportes, arriba). La lista de arranque sigue sin pantalla (REP-RN-11, Planeado V8).
 
 Citas y Mensajes de WhatsApp están **Disponibles (V5)** y tienen celdas arriba.

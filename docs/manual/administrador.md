@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V6b); reportes CSV: Planeado (V7) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones y evento
+> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -414,10 +414,19 @@ Lo que cambia para ti respecto al vendedor:
 1. **Cobros**: «Movimientos» y «Por día» del mes, más «Por revisar». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
 2. En el **evento**, pestaña Pagos: gastos del evento; pestaña Acciones: «Ajustar comisión» con motivo.
 3. **Comisiones** (Más): por cada vendedor ves lo generado este mes en tus salones y sus asientos; no hay saldo global ni botón «Pagar».
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes» y los pendientes de tu alcance.
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» (dice «Cuenta desde hoy») y los pendientes de tu alcance.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 
-## Próximamente
+## Ver reportes y exportar
 
-- Reportes y exportación CSV: `Planeado (V7)` ([Panel y reportes](../funciones/panel-y-reportes.md)).
+**Para qué:** comparar un mes de tus salones y bajar cada cifra a una hoja de cálculo.
+**Quién:** Administrador, solo en los salones que te asignaron ([permisos](../qa/permisos.md)).
+
+1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
+2. La pantalla abre en el mes en curso. Toca «Mes anterior» o «Mes siguiente» para cambiar de mes. El salón es el del selector de arriba.
+3. Lee los siete bloques y toca «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento.
+4. Aunque elijas «Todos», no ves gastos generales ni pagos de comisión: solo entran tus salones.
+
+**Al terminar ves:** el archivo se descarga y Excel en español lo abre por columnas. No trae salones que no te asignaron.
+**Si algo sale mal:** escribir `/reportes` de un salón que no es tuyo no amplía lo que ves. Sin permiso la página no existe ([regla REP-RN-06](../funciones/panel-y-reportes.md#reglas) y [regla REP-RN-10](../funciones/panel-y-reportes.md#reglas)).

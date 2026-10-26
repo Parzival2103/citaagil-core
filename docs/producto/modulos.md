@@ -138,11 +138,12 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
 
 ## Panel y reportes
 
-**Etiqueta:** Disponible en parte · cifras, pendientes, reportes y CSV En el plan
+**Etiqueta:** Disponible en parte · reportes y CSV desde esta versión; lista de arranque y panel del vendedor En el plan
 
-- Hoy Inicio te saluda y lista los salones a tu alcance.
-- En el plan: tarjetas con cifras del mes, pendientes que requieren atención y reportes por fecha.
-- En el plan: exportación a CSV con los mismos permisos que la pantalla.
+- Inicio muestra las cifras del mes y lo que falta cobrar a 7 y a 30 días. Esa tarjeta dice «Cuenta desde hoy».
+- Reportes deja elegir el mes y ver siete bloques. Cada uno trae su definición y un archivo para Excel.
+- Ventas por vendedor está en Reportes, no en Inicio.
+- En el plan: la lista de arranque del propietario y un panel propio del vendedor.
 
 Detalle: [Panel y reportes](../funciones/panel-y-reportes.md).
 

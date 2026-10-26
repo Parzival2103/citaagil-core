@@ -1,6 +1,6 @@
 # Casos de uso: caja, gastos y comisiones
 
-Situaciones reales de un salón y cómo las resuelve Cita Ágil. Sirven para explicar el producto con ejemplos, no como texto de venta. Las reglas exactas están en el [catálogo](../funciones/README.md): [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) y [Comisiones](../funciones/comisiones.md).
+Situaciones reales de un salón y cómo las resuelve Cita Ágil. Sirven para explicar el producto con ejemplos, no como texto de venta. Las reglas exactas están en el [catálogo](../funciones/README.md): [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md), [Comisiones](../funciones/comisiones.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
 
 **Etiqueta de esta página:** Disponible (V6b). Los escenarios describen el comportamiento actual de caja, gastos y comisiones.
 
@@ -126,12 +126,21 @@ Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargad
 
 **Quién:** Laura y Miguel.
 
-**En Cita Ágil:** al entrar ven las tarjetas «Cobros del mes» y «Flujo neto del mes», y una lista de pendientes: abonos por revisar (Disponible desde V6a), eventos con comisión por encima de lo contratado y mensajes de WhatsApp de los que no se sabe si llegaron. Cada pendiente lleva a donde se resuelve.
+**En Cita Ágil:** al entrar ven las tarjetas «Cobros del mes», «Flujo neto del mes» y «Pendiente a 7 y 30 días». Esa última dice «Cuenta desde hoy» y muestra «A 7 días» y «A 30 días». También ven una lista de pendientes: abonos por revisar, eventos con comisión por encima de lo contratado, mensajes de WhatsApp de los que no se sabe si llegaron, el apartado vencido que ya tiene dinero, el confirmado que no cubre el anticipo y el documento que no se pudo generar. Cada pendiente lleva a donde se resuelve. Las reglas están en [Panel y reportes](../funciones/panel-y-reportes.md).
+
+## Reportes del mes
+
+**Quién:** Laura y Miguel. Sofía no entra a esta pantalla.
+
+**En Cita Ágil:** en Más, «Reportes» abre el mes en curso. Con «Mes anterior» y «Mes siguiente» comparan octubre: lo que entró y salió, separado en efectivo, transferencia y depósito. Un evento de noviembre que se abonó en octubre aparece en el flujo de octubre y en la venta contratada de noviembre. La venta del mes suma lo contratado de los eventos confirmados o ya realizados; si el evento cambia de vendedor, la venta pasa al vendedor nuevo y la comisión ya anotada se queda en el evento. El resultado de cada evento es lo que el cliente ha pagado, menos lo gastado en ese evento, menos la comisión anotada: no incluye la renta del local ni el pago que ya se le hizo al vendedor. La ocupación dice cuántos días tuvieron un evento confirmado o realizado y cuántos se podían vender. Miguel ve solo sus salones: no ve los gastos generales ni los pagos de comisión. Cada bloque se exporta; el de movimientos trae también el día en que se capturó, para distinguir un registro de hoy con fecha del mes pasado. «Ventas por vendedor» está aquí, no en Inicio.
+
+**Lo que gana:** las cifras de Inicio y de Reportes coinciden, porque usan la misma definición. El detalle está en [Panel y reportes](../funciones/panel-y-reportes.md).
 
 ## Lo que todavía no hace
 
 - No hay cierre de caja con apertura, conteo y bloqueo del día: llega en una versión posterior.
-- No hay exportación a hoja de cálculo de los movimientos: llega con los reportes (entrega V7).
+- No hay gráficas ni un panel propio para el vendedor.
+- La lista de pasos para arrancar la instalación sigue En el plan.
 - Los gastos no llevan foto del ticket.
 - La tasa de comisión de un evento no se cambia a mano: se fija al asignar al vendedor.
 - El vendedor no ve la caja del salón, solo sus propias comisiones y el estado de sus abonos en cada evento.
