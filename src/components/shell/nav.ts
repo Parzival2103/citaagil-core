@@ -29,7 +29,13 @@ export function activeNav(pathname: string): NavId {
 }
 
 /** Rutas exactas cuya pantalla filtra por `?salon=` (M-6). */
-export const VENUE_FILTER_PATHS: readonly string[] = ['/inicio', '/calendario', '/citas', '/cobros']
+export const VENUE_FILTER_PATHS: readonly string[] = [
+  '/inicio',
+  '/calendario',
+  '/citas',
+  '/cobros',
+  '/reportes',
+]
 
 export function showsVenueSelect(pathname: string): boolean {
   return VENUE_FILTER_PATHS.includes(pathname)
