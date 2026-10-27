@@ -6,7 +6,7 @@ Esta página es para quien es dueño del negocio y deja listo el sistema: la emp
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
-Para llegar a Configuración, abre **Inicio** (menú con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp») o **Más → Configuración**. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre y teléfono propios están en **Más → Perfil**.
+Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre y teléfono propios están en **Más → Perfil**.
 
 ## Lo que haces igual que el administrador
 
@@ -79,7 +79,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Para qué:** fijar cuánto dura un apartado, el anticipo mínimo, cuándo se espera liquidar y el tope de descuento del vendedor.
 **Quién:** Propietario.
 
-1. En Inicio, toca «Políticas» en el menú (o abre Más → Configuración y entra a Políticas).
+1. Abre Más → Configuración y toca «Políticas».
 2. Revisa «Horas de apartado», «Anticipo mínimo», «Días para liquidar» y «Descuento máximo del vendedor». El porcentaje se escribe como 30, no como 3000.
 3. Lee el aviso arriba del botón: el anticipo y los días para liquidar también valen en eventos ya abiertos; las horas de apartado, desde el próximo apartado o extensión; el descuento máximo, desde la próxima cotización.
 4. Toca «Guardar».
@@ -92,12 +92,12 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Para qué:** dar de alta paquetes y servicios con los que el equipo cotiza.
 **Quién:** Propietario.
 
-1. En Inicio, toca «Catálogo» en el menú.
+1. Abre Más → Configuración y toca «Catálogo».
 2. En «Paquetes» o «Servicios», toca «Nuevo paquete» o «Nuevo servicio».
 3. Escribe «Nombre» (de 2 a 120 caracteres) y «Precio» en pesos.
-4. Toca «Guardar».
+4. Toca «Crear paquete» o «Crear servicio».
 
-**Al terminar ves:** «Paquete creado» o «Servicio creado» y el ítem en la lista. Para corregir, toca el nombre en la lista, cambia los datos y guarda («Paquete guardado» / «Servicio guardado»). Para dar de baja, «Archivar», confirma con el nombre y verás «Paquete archivado» o «Servicio archivado».
+**Al terminar ves:** «Paquete creado» o «Servicio creado» y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda («Paquete guardado» / «Servicio guardado»). Para dar de baja, toca «Archivar», confirma con «Sí, archivar» y el ítem sale de la lista.
 **Si algo sale mal:** una lista vacía dice «Aún no hay paquetes. Crea el primero.» (o lo mismo para servicios). Un ítem archivado ya no aparece aquí ni al cotizar ([regla CFG-RN-22](../funciones/configuracion.md#reglas)).
 
 ### Crear un salón
@@ -224,7 +224,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 1. En «Equipo», toca «Editar acceso» en la tarjeta de la persona.
 2. Elige el «Rol». Si es Administrador o Vendedor, marca sus salones (puedes dejar ninguno).
-3. Toca «Guardar».
+3. Toca «Guardar acceso».
 
 **Al terminar ves:** el rol y los salones actualizados en la lista. Si la persona es Propietario, la hoja dice que ve todos los salones y no muestra casillas.
 **Si algo sale mal:** «Tiene que quedar al menos un propietario» significa que no puedes bajar el rol del último propietario activo ([reglas ACC-RN-14 y ACC-RN-16](../funciones/acceso-y-equipo.md#reglas)). El cambio vale en la siguiente pantalla que abra esa persona, sin cerrar sesión ([regla ACC-RN-05](../funciones/acceso-y-equipo.md#reglas)).
