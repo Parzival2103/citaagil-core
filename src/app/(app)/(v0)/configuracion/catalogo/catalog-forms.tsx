@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useRef, useState } from 'react'
+import { useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
@@ -107,6 +107,8 @@ export function CatalogItemActions({
   const [editOpen, setEditOpen] = useState(false)
   const [updateState, updateAction, updatePending] = useActionState(updateCatalogItemAction, null)
   const [archiveState, archiveAction, archivePending] = useActionState(archiveCatalogItemAction, null)
+  const [confirmingArchive, setConfirmingArchive] = useState(false)
+  const archiveTitleId = useId()
   const [updateSeen, setUpdateSeen] = useState(updateState)
   const nameRef = useRef<HTMLInputElement>(null)
 
@@ -122,7 +124,6 @@ export function CatalogItemActions({
           Editar
         </Button>
         <FormAlert tone="success" message={updateState?.ok && !editOpen ? labels.saved : null} />
-        <FormAlert tone="success" message={archiveState?.ok ? labels.archived : null} />
       </div>
       <Sheet open={editOpen} onOpenChange={setEditOpen} title={name} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(updateAction)} className="grid gap-4">
@@ -157,18 +158,42 @@ export function CatalogItemActions({
           </Button>
         </form>
       </Sheet>
-      <form onSubmit={submitWithoutReset(archiveAction)} className="grid gap-2 rounded-md border border-border p-3">
-        <input type="hidden" name="kind" value={kind} />
-        <input type="hidden" name="id" value={id} />
-        <p className="font-semibold [overflow-wrap:anywhere]">{name}</p>
-        <FormAlert
-          tone="error"
-          message={archiveState && !archiveState.ok ? archiveState.error.message : null}
-        />
-        <Button type="submit" variant="destructive" loading={archivePending} className="w-fit">
-          {archivePending ? 'Archivando…' : 'Archivar'}
+      {confirmingArchive ? (
+        <div
+          role="alertdialog"
+          aria-labelledby={archiveTitleId}
+          className="grid gap-2 rounded-md border border-destructive bg-card p-3"
+        >
+          <p id={archiveTitleId} className="font-semibold [overflow-wrap:anywhere]">
+            ¿Archivar {name}?
+          </p>
+          <form onSubmit={submitWithoutReset(archiveAction)} className="grid gap-2">
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="id" value={id} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="destructive" loading={archivePending}>
+                {archivePending ? 'Archivando…' : 'Sí, archivar'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={archivePending}
+                onClick={() => setConfirmingArchive(false)}
+              >
+                No, conservar
+              </Button>
+            </div>
+            <FormAlert
+              tone="error"
+              message={archiveState && !archiveState.ok ? archiveState.error.message : null}
+            />
+          </form>
+        </div>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => setConfirmingArchive(true)}>
+          Archivar
         </Button>
-      </form>
+      )}
     </div>
   )
 }
