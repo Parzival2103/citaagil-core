@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
-import { authorize, type Ctx } from '@/lib/authz'
+import { authorize, isRole, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { authAccessQueries } from '@/modules/auth-access/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { UserAccessActions } from './access-form'
 import { NewUser } from './user-form'
 import { UserCommissionForm } from './user-commission-form'
 import { UserPhoneForm } from './user-phone-form'
@@ -52,6 +53,14 @@ async function TeamSettings({ ctx }: { ctx: Ctx }) {
             </div>
             <UserCommissionForm userId={u.id} defaultCommissionBps={u.defaultCommissionBps} />
             <UserPhoneForm userId={u.id} name={u.name} phone={u.phone} />
+            <UserAccessActions
+              userId={u.id}
+              name={u.name}
+              role={isRole(u.role) ? u.role : 'SELLER'}
+              venueIds={u.venueAssignments.map((a) => a.venueId)}
+              venues={venues.map((v) => ({ id: v.id, name: v.name }))}
+              canArchive={ctx.actor.kind === 'user' && u.id !== ctx.actor.id}
+            />
           </li>
         ))}
       </ul>
