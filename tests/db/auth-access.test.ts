@@ -3,6 +3,7 @@ import { authorize, type Ctx } from '@/lib/authz'
 import { buildUserCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
 import { AppError, ForbiddenError } from '@/lib/errors'
+import { authAccessQueries } from '@/modules/auth-access/queries'
 import { authAccess } from '@/modules/auth-access/service'
 import { truncateAll, withPgClient } from '../helpers/db'
 import { createVenue } from '../helpers/sync'
@@ -172,6 +173,46 @@ describe('auth-access', () => {
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
     const owners = await prisma.user.count({ where: { role: 'OWNER', archivedAt: null } })
     expect(owners).toBe(1)
+  })
+
+  it('el perfil solo escribe a quien tiene la sesión', async () => {
+    const seller = await authAccess.createUser(ownerCtx, {
+      email: 'vende@test.local',
+      name: 'Vende',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      phone: '6641111111',
+      venueIds: [],
+    })
+    const other = await authAccess.createUser(ownerCtx, {
+      email: 'otra@test.local',
+      name: 'Otra',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      venueIds: [],
+    })
+    const sellerCtx: Ctx = {
+      actor: { kind: 'user', id: seller.id, role: 'SELLER', name: 'Vende' },
+      venueIds: [],
+    }
+    await authAccess.updateOwnProfile(sellerCtx, { name: 'Vendedora', phone: '' })
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })
+    expect(row.name).toBe('Vendedora')
+    expect(row.phone).toBeNull()
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).name).toBe('Otra')
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'user.profile', entityId: seller.id },
+    })
+    expect(audit.before).toMatchObject({ name: 'Vende', phone: '6641111111' })
+    expect(audit.after).toMatchObject({ name: 'Vendedora', phone: null })
+    await expect(
+      authAccess.updateOwnProfile(sellerCtx, { name: '', phone: '123' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await authAccessQueries.getOwn(sellerCtx)).toMatchObject({
+      name: 'Vendedora',
+      email: 'vende@test.local',
+      phone: null,
+    })
   })
 
   it('un usuario archivado no se edita', async () => {

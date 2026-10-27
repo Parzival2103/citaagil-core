@@ -1,9 +1,9 @@
 import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
 import { prisma, type Tx, withTx } from '@/lib/db'
-import { AppError, NotFoundError, ValidationError } from '@/lib/errors'
+import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
-import { createUserSchema, setPhoneSchema, type CreateUserInput } from './schemas'
+import { createUserSchema, ownProfileSchema, setPhoneSchema, type CreateUserInput } from './schemas'
 
 async function assertVenuesExist(venueIds: string[]): Promise<void> {
   if (venueIds.length === 0) return
@@ -187,6 +187,40 @@ export const authAccess = {
         entityId: input.userId,
         before: beforeAssignments.map((b) => b.venueId),
         after: input.role === 'OWNER' ? [] : input.venueIds,
+      })
+    })
+  },
+
+  async updateOwnProfile(ctx: Ctx, raw: { name: string; phone: string }): Promise<void> {
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    const parsed = ownProfileSchema.safeParse(raw)
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', 'name')
+    }
+    const phone = parsed.data.phone === '' ? null : parsed.data.phone
+    const id = ctx.actor.id
+    await withTx(async (tx) => {
+      const rows = await tx.$queryRaw<
+        { id: string; name: string; phone: string | null; archivedAt: Date | null }[]
+      >`
+        SELECT id, name, phone, "archivedAt" AS "archivedAt"
+        FROM "user"
+        WHERE id = ${id}
+        FOR UPDATE`
+      const u = rows[0]
+      if (!u || u.archivedAt !== null) throw new NotFoundError('Usuario')
+      await tx.user.update({
+        where: { id },
+        data: { name: parsed.data.name, phone },
+      })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'user.profile',
+        entity: 'User',
+        entityId: id,
+        before: { name: u.name, phone: u.phone },
+        after: { name: parsed.data.name, phone },
       })
     })
   },
