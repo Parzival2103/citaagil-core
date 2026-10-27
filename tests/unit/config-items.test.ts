@@ -8,6 +8,7 @@ describe('CONFIG_ITEMS', () => {
       'Apariencia',
       'Políticas',
       'Salones',
+      'Catálogo',
       'Equipo',
       'Plantillas de WhatsApp',
     ])

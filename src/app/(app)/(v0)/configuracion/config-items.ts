@@ -18,6 +18,11 @@ export const CONFIG_ITEMS: ConfigItem[] = [
     hint: 'Salones, capacidad y cómo se rentan',
   },
   {
+    href: '/configuracion/catalogo',
+    label: 'Catálogo',
+    hint: 'Paquetes y servicios',
+  },
+  {
     href: '/configuracion/equipo',
     label: 'Equipo',
     hint: 'Usuarios, roles y teléfonos de aviso',
