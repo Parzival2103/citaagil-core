@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
@@ -15,7 +16,7 @@ type Profile = {
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState(updateProfileAction, null)
   return (
-    <form action={action} className="grid max-w-xl gap-4">
+    <form onSubmit={submitWithoutReset(action)} className="grid max-w-xl gap-4">
       <div className="grid gap-1.5">
         <span className="text-sm font-medium">Correo</span>
         <p className="text-sm">{profile.email}</p>

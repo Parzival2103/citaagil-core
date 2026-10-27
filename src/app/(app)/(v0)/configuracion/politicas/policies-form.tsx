@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
@@ -23,7 +24,7 @@ export function PoliciesForm({ policies }: { policies: Policies }) {
   const [depositType, setDepositType] = useState(policies.depositRuleType)
 
   return (
-    <form action={action} className="grid max-w-xl gap-4">
+    <form onSubmit={submitWithoutReset(action)} className="grid max-w-xl gap-4">
       <Field label="Horas de apartado" htmlFor="holdHours">
         <input
           id="holdHours"
