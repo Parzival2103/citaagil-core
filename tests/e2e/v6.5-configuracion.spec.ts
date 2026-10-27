@@ -1,4 +1,53 @@
+import { spawnSync } from 'node:child_process'
+import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 import { E2E_SELLER_EMAIL, expect, loginAs, test } from './helpers'
+
+function ensureSeller(): void {
+  const script = `
+import './tests/helpers/db.ts'
+import { prisma } from '@/lib/db'
+import { authAccess } from '@/modules/auth-access/service'
+
+const email = ${JSON.stringify(E2E_SELLER_EMAIL)}
+const existing = await prisma.user.findFirst({ where: { email } })
+if (!existing) {
+  const owner = await prisma.user.findFirstOrThrow({ where: { email: ${JSON.stringify(E2E_EMAIL)} } })
+  const venue = await prisma.venue.findFirstOrThrow({
+    where: { name: 'Salón E2E', archivedAt: null },
+  })
+  await authAccess.createUser(
+    {
+      actor: { kind: 'user', id: owner.id, role: 'OWNER', name: owner.name },
+      venueIds: 'ALL',
+    },
+    {
+      email,
+      name: 'Vendedora de prueba',
+      password: ${JSON.stringify(E2E_PASSWORD)},
+      role: 'SELLER',
+      venueIds: [venue.id],
+    },
+  )
+}
+await prisma.\$disconnect()
+`
+  const result = spawnSync('node', ['--import', 'tsx', '--input-type=module', '-e', script], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+      APP_URL: 'http://127.0.0.1:3100',
+      BETTER_AUTH_URL: 'http://127.0.0.1:3100',
+    },
+  })
+  if (result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || 'No se pudo preparar al vendedor')
+  }
+}
+
+test.beforeAll(() => {
+  ensureSeller()
+})
 
 test('el propietario configura y el vendedor solo ve su perfil', async ({ page }) => {
   await page.goto('/configuracion/politicas')
@@ -13,7 +62,8 @@ test('el propietario configura y el vendedor solo ve su perfil', async ({ page }
   await page.getByLabel('Precio').fill('1500.00')
   await page.getByRole('button', { name: 'Crear paquete' }).click()
   await expect(page.getByText('Paquete creado')).toBeVisible()
-  await expect(page.getByText('Paquete e2e')).toBeVisible()
+  const paquetes = page.getByRole('heading', { name: 'Paquetes' }).locator('..')
+  await expect(paquetes.locator('span.text-base.font-semibold', { hasText: 'Paquete e2e' })).toBeVisible()
 
   await page.goto('/configuracion/salones')
   await page.getByRole('button', { name: 'Nuevo salón' }).click()
