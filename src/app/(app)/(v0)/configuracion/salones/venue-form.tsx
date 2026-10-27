@@ -41,8 +41,10 @@ const NEW_VENUE_DEFAULTS: VenueFormValues = {
   depositAmount: '',
 }
 
-function emptyShift(): VenueShiftRow {
-  return { name: '', start: '', end: '', endsNextDay: false }
+type ShiftRowState = VenueShiftRow & { id: string }
+
+function newShiftRow(row: VenueShiftRow = { name: '', start: '', end: '', endsNextDay: false }): ShiftRowState {
+  return { ...row, id: crypto.randomUUID() }
 }
 
 function VenueFormBody({
@@ -64,21 +66,21 @@ function VenueFormBody({
 }) {
   const [occupancyMode, setOccupancyMode] = useState(values.occupancyMode)
   const [depositChoice, setDepositChoice] = useState(values.depositChoice)
-  const [shifts, setShifts] = useState<VenueShiftRow[]>(
-    values.shifts.length > 0 ? values.shifts : [],
+  const [shifts, setShifts] = useState<ShiftRowState[]>(() =>
+    values.shifts.map((row) => newShiftRow(row)),
   )
   const shiftsGroupId = useId()
 
   function addShift() {
-    setShifts((rows) => [...rows, emptyShift()])
+    setShifts((rows) => [...rows, newShiftRow()])
   }
 
-  function removeShift(index: number) {
-    setShifts((rows) => rows.filter((_, i) => i !== index))
+  function removeShift(id: string) {
+    setShifts((rows) => rows.filter((row) => row.id !== id))
   }
 
-  function updateShift(index: number, patch: Partial<VenueShiftRow>) {
-    setShifts((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  function updateShift(id: string, patch: Partial<VenueShiftRow>) {
+    setShifts((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)))
   }
 
   return (
@@ -126,40 +128,40 @@ function VenueFormBody({
             <p id={shiftsGroupId} className="text-sm font-medium">Turnos</p>
             {shifts.map((row, index) => (
               <div
-                key={index}
+                key={row.id}
                 className="grid gap-3 rounded-md border border-border p-3"
               >
-                <Field label="Nombre del turno" htmlFor={`${idPrefix}-turno-nombre-${index}`}>
+                <Field label="Nombre del turno" htmlFor={`${idPrefix}-turno-nombre-${row.id}`}>
                   <input
-                    id={`${idPrefix}-turno-nombre-${index}`}
+                    id={`${idPrefix}-turno-nombre-${row.id}`}
                     name="shiftName"
                     required
-                    defaultValue={row.name}
+                    value={row.name}
                     className={controlClass}
-                    onChange={(e) => updateShift(index, { name: e.target.value })}
+                    onChange={(e) => updateShift(row.id, { name: e.target.value })}
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Inicio" htmlFor={`${idPrefix}-turno-inicio-${index}`}>
+                  <Field label="Inicio" htmlFor={`${idPrefix}-turno-inicio-${row.id}`}>
                     <input
-                      id={`${idPrefix}-turno-inicio-${index}`}
+                      id={`${idPrefix}-turno-inicio-${row.id}`}
                       name="shiftStart"
                       type="time"
                       required
-                      defaultValue={row.start}
+                      value={row.start}
                       className={controlClass}
-                      onChange={(e) => updateShift(index, { start: e.target.value })}
+                      onChange={(e) => updateShift(row.id, { start: e.target.value })}
                     />
                   </Field>
-                  <Field label="Fin" htmlFor={`${idPrefix}-turno-fin-${index}`}>
+                  <Field label="Fin" htmlFor={`${idPrefix}-turno-fin-${row.id}`}>
                     <input
-                      id={`${idPrefix}-turno-fin-${index}`}
+                      id={`${idPrefix}-turno-fin-${row.id}`}
                       name="shiftEnd"
                       type="time"
                       required
-                      defaultValue={row.end}
+                      value={row.end}
                       className={controlClass}
-                      onChange={(e) => updateShift(index, { end: e.target.value })}
+                      onChange={(e) => updateShift(row.id, { end: e.target.value })}
                     />
                   </Field>
                 </div>
@@ -170,7 +172,7 @@ function VenueFormBody({
                     value={String(index)}
                     checked={row.endsNextDay}
                     className="size-5"
-                    onChange={(e) => updateShift(index, { endsNextDay: e.target.checked })}
+                    onChange={(e) => updateShift(row.id, { endsNextDay: e.target.checked })}
                   />
                   Termina al día siguiente
                 </label>
@@ -178,7 +180,7 @@ function VenueFormBody({
                   type="button"
                   variant="outline"
                   className="w-fit"
-                  onClick={() => removeShift(index)}
+                  onClick={() => removeShift(row.id)}
                 >
                   Quitar
                 </Button>
