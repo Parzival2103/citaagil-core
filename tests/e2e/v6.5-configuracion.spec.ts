@@ -41,7 +41,7 @@ test('el propietario configura y el vendedor solo ve su perfil', async ({ page }
 
   await loginAs(page, E2E_SELLER_EMAIL)
   await page.getByRole('button', { name: 'Más' }).click()
-  await page.getByRole('link', { name: 'Perfil' }).click()
+  await page.getByRole('menuitem', { name: 'Perfil' }).click()
   await expect(page.getByRole('heading', { name: 'Perfil' })).toBeVisible()
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Perfil guardado')).toBeVisible()
