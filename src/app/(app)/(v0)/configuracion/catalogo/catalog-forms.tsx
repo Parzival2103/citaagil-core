@@ -160,7 +160,7 @@ export function CatalogItemActions({
       <form onSubmit={submitWithoutReset(archiveAction)} className="grid gap-2 rounded-md border border-border p-3">
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="id" value={id} />
-        <p className="font-semibold [overflow-wrap:anywhere]">{name}</p>
+        <p className="text-sm text-muted-foreground">Archivar este {labels.item}</p>
         <FormAlert
           tone="error"
           message={archiveState && !archiveState.ok ? archiveState.error.message : null}

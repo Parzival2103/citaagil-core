@@ -27,4 +27,9 @@ export default async function globalSetup(): Promise<void> {
        ON CONFLICT (name) DO UPDATE SET last_run_at = NOW(), last_ok = EXCLUDED.last_ok`,
     )
   })
+  const baseURL = process.env.APP_URL ?? 'http://127.0.0.1:3100'
+  execSync('node --import tsx tests/helpers/v6b-e2e-seed.ts', {
+    stdio: 'inherit',
+    env: { ...env, APP_URL: baseURL, BETTER_AUTH_URL: baseURL },
+  })
 }

@@ -2,7 +2,7 @@
 
 import { Menu } from '@base-ui/react/menu'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from 'cn'
 import type { MoreItem } from './more-items'
 
@@ -46,7 +46,16 @@ export function MoreMenu({
               <Menu.LinkItem
                 key={item.href}
                 closeOnClick
-                render={<Link href={item.href} />}
+                render={(props) => {
+                  const { role: _menuRole, ...linkProps } = props
+                  return (
+                    <Link
+                      {...(linkProps as ComponentProps<typeof Link>)}
+                      href={item.href}
+                      role="link"
+                    />
+                  )
+                }}
                 className="block min-h-11 px-4 py-2.5 outline-none data-[highlighted]:bg-muted"
               >
                 <span className="block font-semibold">{item.label}</span>
