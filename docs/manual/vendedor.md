@@ -292,10 +292,10 @@ No ves los botones de estas acciones, porque las hace un administrador o el prop
 - archivar un cliente;
 - escribir una línea de «Importe libre» o quitar líneas cuando ya hay abonos.
 
-Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Salones» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)).
+Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Políticas», «Salones», «Catálogo» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)). Para corregir tu nombre o tu teléfono usa **Más → Perfil** ([regla ACC-RN-17](../funciones/acceso-y-equipo.md#reglas)).
 
 **Al terminar ves:** en la sección «Reserva» de un evento, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pasa en un evento Apartado o Confirmado y también en uno Realizado o Cancelado, donde ya no queda nada por hacer. Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
-**Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pide el cambio al propietario o a la persona responsable del sistema, porque hoy los salones de un usuario ya creado no se cambian desde ninguna pantalla (hallazgo H-16) ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
+**Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pide al propietario que te asigne ese salón en Equipo ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
 
 ## Documentos
 

@@ -1,6 +1,6 @@
 # Configuración
 
-> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §2.1 (fila Configuración), §7.1, §4.3, D-20, D-23, D-24, D-25
+> Estado: Disponible (V0, V0.5, V6.5) · Revisado: 2026-10-27 contra `fed5581` · Fuente: spec §2.1 (fila Configuración), §7.1, §4.3, D-20, D-23, D-24, D-25; diseño V6.5
 
 ## Qué resuelve
 
@@ -16,8 +16,8 @@ Cada instalación atiende a una sola empresa, así que esta configuración es de
 | Elegir si el contrato se emite solo al confirmar                   | Sí                        | No            | No       |
 | Crear y archivar salones                                           | Sí                        | No            | No       |
 | Cambiar apariencia (nombre, color, esquema, logo) y módulos        | Sí                        | No            | No       |
-| Cambiar las políticas (apartado, anticipo, descuento, liquidación) | Hoy sin pantalla (⚠ H-06) | No            | No       |
-| Crear, editar y archivar paquetes y servicios                      | Hoy sin pantalla (⚠ H-12) | No            | No       |
+| Cambiar las políticas (apartado, anticipo, descuento, liquidación) | Sí                        | No            | No       |
+| Crear, editar y archivar paquetes y servicios                      | Sí                        | No            | No       |
 | Usar el catálogo al cotizar                                        | Sí                        | Sí            | Sí       |
 | Ver el nombre y la marca de la empresa                             | Sí                        | Sí            | Sí       |
 
@@ -27,7 +27,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Quién configura**
 
-- **CFG-RN-01** Solo el Propietario configura la instalación. Los enlaces Empresa, Apariencia, Salones y Equipo aparecen en el menú solo para él. Si un Administrador o un Vendedor abre una de esas pantallas por URL, ve «No tienes permiso para ver esto»; en Apariencia ve una página no encontrada. Los intentos de guardar cambios de otro rol se rechazan. Fuente: spec §4.3, §7.2, D-25, CA-25.
+- **CFG-RN-01** Solo el Propietario configura la instalación. Los enlaces Empresa, Apariencia, Políticas, Salones, Catálogo y Equipo aparecen en el menú solo para él. Si un Administrador o un Vendedor abre una de esas pantallas por URL, ve «No tienes permiso para ver esto»; en Apariencia ve una página no encontrada. Los intentos de guardar cambios de otro rol se rechazan. Fuente: spec §4.3, §7.2, D-25, CA-25.
 
 **Empresa y documentos**
 
@@ -37,18 +37,18 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Salones**
 
-- **CFG-RN-05** En Salones, el Propietario crea un salón con nombre (de 2 a 120 caracteres), capacidad en personas, forma de rentarlo («Día completo» o «Por horario»), «Montaje (min antes)» y «Limpieza (min después)». Al terminar dice «Salón creado». Una capacidad o unos minutos negativos se rechazan, por ejemplo con «El montaje no puede ser negativo.», y el montaje o la limpieza no pueden pasar de un día. Fuente: spec §2.1, CA-9.
+- **CFG-RN-05** Disponible (V6.5). En Salones, el Propietario crea un salón con nombre (de 2 a 120 caracteres), capacidad en personas, forma de rentarlo («Día completo», «Por horario» o «Por turnos»), «Montaje (min antes)», «Limpieza (min después)» y la regla de anticipo del salón («El de la empresa» o una propia, en porcentaje o en pesos). Con «Por turnos» la hoja pide al menos un turno (nombre, inicio, fin y si termina al día siguiente). Al terminar dice «Salón creado». Una capacidad o unos minutos negativos se rechazan, por ejemplo con «El montaje no puede ser negativo.», y el montaje o la limpieza no pueden pasar de un día. Fuente: spec §2.1, CA-9; diseño V6.5.
 - **CFG-RN-06** El modo «Día completo» ocupa toda la fecha del evento; el modo «Por horario» pide hora de inicio y de fin al apartar y admite horarios que cruzan la medianoche. Los minutos de montaje y limpieza se suman a la ocupación, así que dos reservas no pueden traslaparse ni siquiera por esos minutos. Fuente: spec §2.1, §5.3, CA-2, CA-9.
-- **CFG-RN-07** ⚠ difiere del spec. El tercer modo, por turnos, existe en los datos pero no se puede elegir en la pantalla, y un salón por turnos no admite apartar ni bloquear: la persona ve «Este salón todavía no admite apartados ni bloqueos desde la app». La pantalla de salones tampoco permite editar un salón ya creado, así que no hay dónde definir turnos. El aviso «Los turnos se configuran al editar el salón (V1).» no corresponde a ninguna pantalla. Ver H-15. Fuente: spec §2.1, alcance V2.
+- **CFG-RN-07** Disponible (V6.5). El modo «Por turnos» se elige al crear o al editar el salón; la hoja pide al menos un turno y se pueden agregar o quitar filas. Dos turnos pueden cruzarse: el servicio no lo impide. Un salón en ese modo guarda los turnos, pero apartar o bloquear sigue respondiendo «Este salón todavía no admite apartados ni bloqueos desde la app». Reservar por turno queda fuera de esta versión. Fuente: spec §2.1, §5.3; diseño V6.5.
 - **CFG-RN-08** Archivar un salón se hace con «Archivar» en la lista de Salones, sin pedir confirmación. Si el salón tiene reservas apartadas o confirmadas, no se archiva y la pantalla dice, por ejemplo, «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.» (en plural: «tiene 3 reservas apartadas o confirmadas»). Si solo tiene borradores, cotizaciones o reservas que ya no ocupan fecha, se archiva. Un salón archivado deja de aparecer en listas y selectores y ya no recibe borradores nuevos. Sus eventos no se borran ni se mueven. Fuente: spec §5.2 (I-02), §2.1.
-- **CFG-RN-09** ⚠ difiere del spec. Cambiar el modo de ocupación de un salón con reservas apartadas o confirmadas se rechaza con el mismo mensaje de reprogramar o cancelar primero; cambiar solo el montaje o la limpieza sí se permite. Estas reglas viven en el servicio, pero la pantalla de Salones no tiene edición. Ver H-15. Fuente: spec §2.1, §5.2 (I-02).
+- **CFG-RN-09** Disponible (V6.5). En Salones, «Editar» abre la misma hoja que el alta. Cambiar el modo de ocupación con reservas apartadas o confirmadas se rechaza con el mensaje de reprogramar o cancelar primero; nombre, capacidad, montaje, limpieza, anticipo y la lista de turnos sí se pueden guardar con reservas vivas. El montaje, la limpieza y los turnos nuevos valen en el próximo apartado o reprogramación; el hueco ya calculado no se reinterpreta. Al guardar dice «Salón guardado». Fuente: spec §2.1, §5.2 (I-02), §5.3; diseño V6.5.
 
 **Políticas**
 
-- **CFG-RN-10** ⚠ difiere del spec. Un apartado vence 48 horas después de apartarse (`holdHours`). Al extenderlo, el Propietario o el Administrador fija un vencimiento nuevo de `ahora + holdHours` (no suma otras 48 horas sobre el vencimiento anterior; también sirve sobre un apartado ya vencido). El Vendedor no puede extender. El spec deja que el Propietario cambie esas horas en Configuración; en `main` no existe esa pantalla y las horas son fijas hasta que se construya. Ver H-06. Fuente: spec §2.1, §3.2, §4.3.
-- **CFG-RN-11** ⚠ difiere del spec. Para confirmar un apartado hay que cobrar al menos el 30 % de lo contratado. Un salón puede tener su propia regla de anticipo, como porcentaje o como importe fijo (el importe fijo nunca pasa de lo contratado, y un porcentaje no puede pasar de 100 %: «El porcentaje no puede exceder 100 %»); la del salón gana sobre la general. Ninguna de las dos reglas se cambia desde la pantalla. Ver H-06 y H-15. Fuente: spec §2.1, §3.4, D-14.
-- **CFG-RN-12** ⚠ difiere del spec. El descuento máximo que puede aplicar un Vendedor es 0 %: no puede dar descuentos. Si lo intenta, ve «El descuento excede el máximo permitido para tu rol». El Propietario y el Administrador no tienen tope. El tope no se cambia desde la pantalla. Ver H-06. Fuente: spec §4.3, D-20.
-- **CFG-RN-13** ⚠ difiere del spec. La liquidación se espera 7 días antes del evento; esa fecha sale en los documentos y en los indicadores de saldo. El valor no se cambia desde la pantalla. Ver H-06. Fuente: spec §2.1, §3.4.
+- **CFG-RN-10** Disponible (V6.5). En Políticas, el Propietario cambia las «Horas de apartado» (entero de 1 a 720; hoy 48). Un apartado vence ese número de horas después de apartarse. Al extenderlo, el Propietario o el Administrador fija un vencimiento nuevo de ahora más esas horas (no suma sobre el vencimiento anterior; también sirve sobre un apartado ya vencido). El Vendedor no puede extender. Las horas nuevas valen desde el próximo apartado o la próxima extensión; un apartado ya hecho no cambia de vencimiento. Fuente: spec §2.1, §3.2, §4.3, §5.3; diseño V6.5.
+- **CFG-RN-11** Disponible (V6.5). Para confirmar un apartado hay que cobrar al menos el anticipo mínimo de la empresa (hoy 30 % de lo contratado), que el Propietario edita en Políticas como porcentaje o importe fijo. Un salón puede tener su propia regla en Salones («El de la empresa» o una propia); la del salón gana sobre la general. Un importe fijo nunca pasa de lo contratado y un porcentaje no puede pasar de 100 % («El porcentaje no puede exceder 100 %»). El anticipo de la empresa y el de cada salón se leen al calcular el saldo, así que un cambio en Políticas o en Salones también afecta los eventos ya abiertos; los documentos ya emitidos no se reescriben (I-05). Fuente: spec §2.1, §3.4, D-14, I-04; diseño V6.5.
+- **CFG-RN-12** Disponible (V6.5). En Políticas, el Propietario fija el «Descuento máximo del vendedor» (porcentaje de 0 a 100; hoy 0 %). Si un Vendedor lo supera al cotizar, ve «El descuento excede el máximo permitido para tu rol». El Propietario y el Administrador no tienen tope. El valor nuevo vale desde la próxima cotización. Fuente: spec §4.3, D-20; diseño V6.5.
+- **CFG-RN-13** Disponible (V6.5). En Políticas, el Propietario cambia los «Días para liquidar» (entero de 0 a 365 hacia atrás desde la fecha del evento; hoy 7). Esa fecha sale en los documentos y en «Liquidar antes del …» de la cabecera del evento. El valor nuevo se usa al calcular el saldo en eventos ya abiertos. Fuente: spec §2.1, §3.4, I-04; diseño V6.5.
 
 **Apariencia**
 
@@ -66,13 +66,13 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Catálogo**
 
-- **CFG-RN-22** ⚠ difiere del spec. El catálogo de paquetes y servicios tiene solo nombre (de 2 a 120 caracteres) y precio. Solo el Propietario puede crearlos, editarlos y archivarlos; el Administrador y el Vendedor solo los usan para cotizar, al precio de catálogo. En `main` no hay pantalla de catálogo en Configuración: el servicio existe y se prueba, pero hoy no hay un botón para dar de alta un paquete. Ver H-12. Fuente: spec §4.2, §4.3, D-20.
+- **CFG-RN-22** Disponible (V6.5). En Catálogo, el Propietario mantiene dos listas — Paquetes y Servicios — con nombre (de 2 a 120 caracteres) y precio en pesos. «Nuevo paquete» o «Nuevo servicio» abre una hoja; «Archivar» pide confirmación con el nombre y saca el ítem de la lista y de los selectores al cotizar. Una línea ya capturada conserva su precio (I-06, D-08). No hay «volver a activar» ni categorías, variantes ni fotos. El éxito dice «Paquete creado», «Paquete guardado», «Paquete archivado», y lo mismo con «Servicio». El Administrador y el Vendedor solo usan el catálogo al cotizar. Fuente: spec §4.2, §4.3, D-08, D-20; diseño V6.5.
 
 ## Límites actuales
 
-- **Políticas sin pantalla** (⚠ H-06): las horas de apartado (48), el anticipo mínimo (30 %), el descuento máximo del vendedor (0 %) y los días de liquidación (7) son valores fijos. Solo cambia desde la pantalla el contrato automático.
-- **Salones sin edición** (⚠ H-15): después de crearse, un salón solo se puede archivar. No se pueden cambiar sus minutos de montaje y limpieza, ni su regla propia de anticipo, ni definir turnos.
-- **Catálogo mínimo e incompleto** (H-12): solo nombre y precio; sin categorías, variantes ni imágenes; sin pantalla de edición.
+- **Políticas**: la pantalla no incluye la tolerancia del recordatorio, la duración por defecto de la cita ni el contrato automático (este sigue en Empresa).
+- **Salones por turnos**: se pueden definir turnos, pero apartar y bloquear ese modo sigue rechazado hasta otra entrega.
+- **Catálogo**: solo nombre y precio; sin categorías, variantes ni imágenes.
 - **Módulos**: solo Documentos cambia el comportamiento hoy.
 - **El RFC de la empresa no tiene campo** en la pantalla de Empresa.
 - **Desde Calendario y Clientes no hay enlace a Configuración**: se entra desde Inicio (H-42).
@@ -82,10 +82,12 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 ## Dónde se ve
 
 - Empresa: `/configuracion/empresa`. Datos de la empresa, zona horaria y el interruptor «Emitir el contrato automáticamente al confirmar».
-- Salones: `/configuracion/salones`. Lista, «Archivar» y el formulario «Nuevo salón».
+- Políticas: `/configuracion/politicas`. Horas de apartado, anticipo mínimo, días para liquidar y descuento máximo del vendedor, con el aviso de efecto al guardar.
+- Salones: `/configuracion/salones`. Lista con «Editar» y «Archivar», y el formulario «Nuevo salón».
+- Catálogo: `/configuracion/catalogo`. Listas de paquetes y servicios vigentes.
 - Apariencia: `/configuracion/apariencia`. Nombre, color principal, esquema, logo, módulos, «Vista previa», «Guardar» y «Restablecer».
 - Equipo: `/configuracion/equipo`. Ver [acceso y equipo](acceso-y-equipo.md).
-- Menú: los cuatro enlaces aparecen junto a Inicio, Calendario y Clientes, solo para el Propietario y solo en las pantallas de Inicio y Configuración.
+- Menú: Empresa, Apariencia, Políticas, Salones, Catálogo y Equipo (y Plantillas WhatsApp si Notificaciones está encendido) aparecen junto a Inicio, Calendario y Clientes, solo para el Propietario y solo en las pantallas de Inicio y Configuración.
 
 ## Referencias
 

@@ -54,24 +54,25 @@ Se capturan en este orden, entrando como Propietario.
 | Montaje (min antes)    | 0                 | 60                 |
 | Limpieza (min después) | 0                 | 30                 |
 
-La opción «Turnos» no se puede elegir y un salón por turnos no admite apartar (CFG-RN-07, H-15). Un salón ya creado no se edita, solo se archiva: si un valor queda mal, archívalo y crea otro con otro nombre.
+Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos no admite apartar ni bloquear (CFG-RN-07). Si un valor queda mal, usa **Editar** en la lista de Salones en lugar de archivar y crear otro.
 
-**Sus políticas.** No hay pantalla para las políticas (H-06). Quedan con sus valores iniciales fijos: el apartado vence a las 48 horas, el anticipo mínimo es 30 % de lo contratado, el Vendedor no puede dar descuentos y la liquidación se espera 7 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores. El único interruptor que se cambia desde la pantalla es «Emitir el contrato automáticamente al confirmar», en Empresa; viene encendido.
+**Sus políticas.** En **Configuración → Políticas** (o Inicio → Políticas) el Propietario deja los valores iniciales o los cambia: apartado a 48 horas, anticipo mínimo 30 %, descuento máximo del vendedor 0 % y liquidación 7 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores salvo que el caso pida otro. El contrato automático sigue en **Empresa**; viene encendido.
 
 **Un cliente.** En **Clientes**, formulario **Nuevo cliente**: Nombre «Ana Ejemplo», Teléfono `5500000000` (10 dígitos seguidos, sin espacios ni guiones; con espacios la pantalla dice «Teléfono a 10 dígitos», H-21) y el Origen es opcional. Pulsa **Crear cliente**; debe decir «Cliente creado.». Para los casos del aviso de teléfono repetido necesitas intentar crear otro cliente con el mismo teléfono (CLI-RN-04).
 
-**Un paquete en el catálogo.** Aquí la interfaz no alcanza: **no hay pantalla ni comando para crear un paquete o un servicio** (H-12). Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.», el Vendedor no puede cotizar nada y el Propietario y el Administrador solo cotizan con «Importe libre» (EVT-RN-08). Por eso los casos que cotizan con un paquete o como Vendedor quedan como **requiere datos preparados**. Para prepararlos, un programador carga el paquete en la base local, por ejemplo llamando a `catalogService.createPackage` desde un script o insertando una fila en la tabla `packages` (nombre y precio en centavos; la tabla también pide `id` y `updated_at`, que Prisma genera y la base no). No hay semilla ni comando documentado para esto.
+**Un paquete en el catálogo.** En **Configuración → Catálogo**, **Nuevo paquete**: nombre (por ejemplo «Paquete básico») y precio en pesos. Debe decir «Paquete creado». Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.» y el Vendedor no puede cotizar con paquetes ni servicios (EVT-RN-08).
 
 Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 25 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 25 MB.
 
 ## 4. Forzar un vencimiento
 
-Un apartado vence 48 horas después de apartarse y esas horas no se pueden cambiar desde la aplicación: no hay pantalla de políticas (H-06 y CFG-RN-10), ni comando en la CLI, ni semilla. Poner las horas «al mínimo» tampoco ayudaría: el mínimo que acepta el sistema es 1 hora. Los casos que dependen de un apartado vencido (CAL-RN-10, CAL-RN-11, CAL-RN-12 con un vencido, CAL-RN-19, PAG-RN-04) quedan como **requiere esperar o datos preparados** (H-40).
+Por defecto un apartado vence 48 horas después de apartarse (CFG-RN-10). Para probar el vencimiento sin esperar dos días, baja las horas en **Políticas** (mínimo 1 hora) **antes** de apartar; un apartado ya hecho no cambia de vencimiento al guardar políticas.
 
-Dos caminos, en orden de preferencia:
+Tres caminos, en orden de preferencia:
 
-1. **Esperar.** Aparta la fecha, deja corriendo `pnpm worker` y vuelve pasadas las 48 horas. El worker lo vence en un par de minutos (CAL-RN-10).
-2. **Datos preparados, solo en tu base local.** Aparta la fecha desde la aplicación (sin abonos). Copia el identificador de la dirección `/eventos/<identificador>`, abre una consola de la base local de desarrollo (`docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev`, los valores del `docker-compose.yml` del repositorio) y ejecuta, para poner su vencimiento en un momento ya pasado:
+1. **Políticas.** En **Configuración → Políticas**, pon «Horas de apartado» en **1**, guarda («Políticas guardadas»), aparta una fecha nueva sin abonos y deja corriendo `pnpm worker`. En poco más de una hora el worker lo vence (CAL-RN-10). Vuelve a dejar 48 horas cuando termines si los demás casos lo asumen.
+2. **Esperar.** Con 48 horas en Políticas, aparta la fecha y vuelve pasadas las 48 horas con el worker corriendo.
+3. **Datos preparados, solo en tu base local.** Aparta la fecha desde la aplicación (sin abonos). Copia el identificador de la dirección `/eventos/<identificador>`, abre una consola de la base local de desarrollo (`docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev`, los valores del `docker-compose.yml` del repositorio) y ejecuta, para poner su vencimiento en un momento ya pasado:
 
    ```sql
    UPDATE events SET hold_expires_at = now() AT TIME ZONE 'UTC' - interval '1 minute'
