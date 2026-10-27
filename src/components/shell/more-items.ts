@@ -49,7 +49,7 @@ export function moreItems(
           {
             href: '/configuracion/empresa',
             label: 'Configuración',
-            hint: 'Empresa, apariencia, salones, equipo y plantillas',
+            hint: 'Empresa, políticas, catálogo, salones y equipo',
           },
         ]
       : []),

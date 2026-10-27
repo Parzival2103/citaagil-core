@@ -5,6 +5,9 @@ import { PageSkeleton } from '@/components/ui/skeleton'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
+import { CONFIG_ITEMS } from './config-items'
+
+const TEMPLATES_HREF = '/configuracion/plantillas-whatsapp'
 
 export const metadata = { title: 'Configuración' }
 
@@ -20,33 +23,9 @@ export default async function ConfiguracionHubPage() {
 
 async function Hub({ ctx }: { ctx: Ctx }) {
   const modules = await appearanceQueries.getModules(ctx)
-  const cards = [
-    { href: '/configuracion/empresa', label: 'Empresa', hint: 'Datos del negocio y documentos' },
-    {
-      href: '/configuracion/apariencia',
-      label: 'Apariencia',
-      hint: 'Color, logo, esquema y módulos',
-    },
-    {
-      href: '/configuracion/salones',
-      label: 'Salones',
-      hint: 'Salones, capacidad y cómo se rentan',
-    },
-    {
-      href: '/configuracion/equipo',
-      label: 'Equipo',
-      hint: 'Usuarios, roles y teléfonos de aviso',
-    },
-    ...(modules.notifications
-      ? [
-          {
-            href: '/configuracion/plantillas-whatsapp',
-            label: 'Plantillas de WhatsApp',
-            hint: 'Texto y destinatarios de cada aviso',
-          },
-        ]
-      : []),
-  ]
+  const cards = CONFIG_ITEMS.filter((item) =>
+    item.href === TEMPLATES_HREF ? modules.notifications : true,
+  )
   return (
     <>
       <PageHeader title="Configuración" description="Ajustes de tu instalación" />

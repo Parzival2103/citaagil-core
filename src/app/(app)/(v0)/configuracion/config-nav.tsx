@@ -3,22 +3,16 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from 'cn'
+import { CONFIG_ITEMS } from './config-items'
 
-const ITEMS = [
-  { href: '/configuracion/empresa', label: 'Empresa' },
-  { href: '/configuracion/apariencia', label: 'Apariencia' },
-  { href: '/configuracion/salones', label: 'Salones' },
-  { href: '/configuracion/equipo', label: 'Equipo' },
-  { href: '/configuracion/plantillas-whatsapp', label: 'Plantillas de WhatsApp' },
-] as const
+const TEMPLATES_HREF = '/configuracion/plantillas-whatsapp'
 
 export function ConfigNav({ templates }: { templates: boolean }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Configuración" className="flex gap-1 overflow-x-auto border-b border-border">
-      {ITEMS.filter((item) =>
-        item.href === '/configuracion/plantillas-whatsapp' ? templates : true,
-      ).map((item) => (
+      {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
+        (item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -32,7 +26,8 @@ export function ConfigNav({ templates }: { templates: boolean }) {
         >
           {item.label}
         </Link>
-      ))}
+        ),
+      )}
     </nav>
   )
 }
@@ -40,9 +35,8 @@ export function ConfigNav({ templates }: { templates: boolean }) {
 export function ConfigNavFallback({ templates }: { templates: boolean }) {
   return (
     <nav aria-label="Configuración" className="flex gap-1 overflow-x-auto border-b border-border">
-      {ITEMS.filter((item) =>
-        item.href === '/configuracion/plantillas-whatsapp' ? templates : true,
-      ).map((item) => (
+      {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
+        (item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -50,7 +44,8 @@ export function ConfigNavFallback({ templates }: { templates: boolean }) {
         >
           {item.label}
         </Link>
-      ))}
+        ),
+      )}
     </nav>
   )
 }
