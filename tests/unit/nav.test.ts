@@ -32,6 +32,7 @@ describe('navegación', () => {
     expect(activeNav('/citas/abc')).toBe('mas')
     expect(activeNav('/mensajes')).toBe('mas')
     expect(activeNav('/configuracion/empresa')).toBe('mas')
+    expect(activeNav('/perfil')).toBe('mas')
   })
 
   it('el selector de salón solo vive en rutas exactas que filtran por salón (M-6)', () => {

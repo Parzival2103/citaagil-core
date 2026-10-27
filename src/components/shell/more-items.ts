@@ -53,5 +53,6 @@ export function moreItems(
           },
         ]
       : []),
+    { href: '/perfil', label: 'Perfil', hint: 'Tu nombre y tu teléfono' },
   ]
 }
