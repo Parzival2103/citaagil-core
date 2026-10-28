@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { cn } from 'cn'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -36,6 +37,16 @@ const TAB_LABEL: Record<MessageTab, string> = {
   cancelados: 'Cancelados',
 }
 
+/** Orden pedido de la barra. Enviados queda al final: la pantalla sigue teniendo esa pestaña (MSG-RN-21). */
+const TAB_ORDER: MessageTab[] = [
+  'pendientes',
+  'aceptados',
+  'fallidos',
+  'cancelados',
+  'inciertos',
+  'enviados',
+]
+
 export default async function MensajesPage({
   searchParams,
 }: {
@@ -49,7 +60,10 @@ export default async function MensajesPage({
   const tab = (MESSAGE_TABS as readonly string[]).includes(String(q.estado))
     ? (q.estado as MessageTab)
     : 'pendientes'
-  const rows = await notificationsQueries.list(ctx, tab)
+  const [rows, counts] = await Promise.all([
+    notificationsQueries.list(ctx, tab),
+    notificationsQueries.tabCounts(ctx),
+  ])
   const now = new Date()
 
   return (
@@ -58,16 +72,26 @@ export default async function MensajesPage({
         title="Mensajes"
         description="Avisos de WhatsApp: pendientes, enviados y fallidos"
       />
-      <div className="mb-4">
-        <SegmentedControl
-          label="Estado de los avisos"
-          items={MESSAGE_TABS.map((t) => ({
-            href: `/mensajes?estado=${t}`,
-            label: TAB_LABEL[t],
-            active: t === tab,
-          }))}
-        />
-      </div>
+      <nav
+        aria-label="Estado de los avisos"
+        className="sticky top-0 z-10 -mx-4 mb-4 flex min-w-0 gap-1 overflow-x-auto border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      >
+        {TAB_ORDER.map((t) => (
+          <Link
+            key={t}
+            href={`/mensajes?estado=${t}`}
+            aria-current={t === tab ? 'true' : undefined}
+            className={cn(
+              'inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-[0.8125rem] whitespace-nowrap sm:text-sm',
+              t === tab
+                ? 'border-primary-on-page font-semibold text-primary-on-page'
+                : 'border-transparent text-muted-foreground',
+            )}
+          >
+            {TAB_LABEL[t]} ({counts[t]})
+          </Link>
+        ))}
+      </nav>
       <MessageFeedbackProvider>
         {rows.length === 0 ? (
           <EmptyState title="Sin avisos en esta pestaña." />
