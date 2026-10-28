@@ -1,6 +1,6 @@
 # Caja, gastos y cobros
 
-> Estado: Disponible (V6a: cola «Por revisar»; V6b: movimientos, día y gastos) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §2.1 (fila Gastos y caja), §4.2, §4.3, §5.2, §5.5, §7.2 (Cobros), §8.5, D-18, D-24, D-27, CA-13, CA-18, alcance de V6a y V6b
+> Estado: Disponible (V6a: cola «Por revisar»; V6b: movimientos, día y gastos) · Revisado: 2026-10-27 contra `f610ccd` · Fuente: spec §2.1 (fila Gastos y caja), §4.2, §4.3, §5.2, §5.5, §7.2 (Cobros), §8.5, D-18, D-24, D-27, CA-13, CA-18, alcance de V6a y V6b
 
 ## Qué resuelve
 
@@ -60,11 +60,11 @@ stateDiagram-v2
 - **CAJ-RN-10** Disponible (V6a). El efectivo cuenta al momento: se registra sin archivo y no pasa por la cola de revisión. Fuente: spec §7.2 (Cobros), D-27.
 - **CAJ-RN-11** Disponible (V6a). Al aceptar o rechazar un abono, el recibo se emite de nuevo con la palabra nueva (Aceptado o Rechazado). Mientras no se revise, el recibo dice «Pendiente». Esta palabra no se confunde con el estado técnico del PDF. Fuente: spec §7.2, D-27. Ver DCM-RN-02.
 - **CAJ-RN-12** Disponible (V6b). No hay cierre de caja en la primera versión: ni apertura, ni arqueo, ni bloqueo de periodos. El Propietario y el Administrador pueden registrar gastos y abonos con fecha pasada, y la fecha de captura los deja visibles. El cierre de caja es una entrega posterior (v1.1). Fuente: spec §2.1, §2.2, §8.5, D-18.
-- **CAJ-RN-13** Disponible (V6b). La pantalla Cobros lista los movimientos del periodo por fecha efectiva, con filtros por método y por tipo, y desde ahí el Propietario y el Administrador anulan o devuelven un abono y registran gastos de salón o generales. Fuente: spec §7.2 (Cobros), D-27.
+- **CAJ-RN-13** Disponible (V6b). La pantalla Cobros lista los movimientos del periodo por fecha efectiva, con filtros por método y por tipo, y desde ahí el Propietario y el Administrador anulan o devuelven un abono y registran gastos de salón o generales. Si un día tiene más de cinco movimientos, se ven cinco y el resto se abre con «Ver N más» en el mismo día. En «Por día», al salir de hoy la flecha del lado por el que te alejaste pasa a ser «Hoy». Fuente: spec §7.2 (Cobros), D-27.
 - **CAJ-RN-14** Disponible (V6b). Gastos es un módulo que el Propietario enciende o apaga por instalación. Apagado, se ocultan el botón y el filtro de gastos en Cobros y la sección de gastos del evento, y registrar o anular gastos se rechaza; los gastos ya registrados siguen en la caja y en los totales. Fuente: spec §2.1, D-24. Ver CFG-RN-20 y CFG-RN-21.
 - **CAJ-RN-15** Disponible (V6a). «Cobros» está disponible para el Propietario y el Administrador y muestra «Por revisar»: los abonos en revisión de sus salones (el selector de salón filtra), del más antiguo al más nuevo, de uno en uno. El Vendedor no ve Cobros («Cobros (pronto)» deshabilitado): ve el estado de sus abonos en el evento. Fuente: spec §7.2; alcance de V6a (decisión 16).
 - **CAJ-RN-16** Disponible (V6a). Cada abono por revisar muestra el comprobante grande (la imagen, con «Abrir la imagen completa»; o el PDF, con «Abrir el comprobante (PDF)» y «Descargar el PDF»), el cliente, el evento, el importe, el método, la fecha efectiva, quién lo registró y cuándo, la referencia y la nota, y dice qué pasaría al aceptarlo: «Con este abono el apartado se confirma», «Aún faltan $… de anticipo» y el saldo que quedaría. Si la imagen no carga, la tarjeta dice «No se pudo cargar el comprobante» y deja «Abrir la imagen completa» para abrirla aparte. Si el abono ya no se puede aceptar, lo dice y solo deja rechazarlo. Fuente: alcance de V6a (decisiones 6 y 16).
-- **CAJ-RN-17** Disponible (V6a). Aceptar y rechazar piden confirmación con resumen y rechazar pide un motivo (el campo va marcado como obligatorio). Si otra persona ya lo revisó, aparece el aviso «Ya fue revisado por …» arriba de la cola y la cola se actualiza sola: el abono sale y aparece el siguiente, o «No hay abonos por revisar.» si era el último, sin recargar; el aviso se queda hasta que se toca «Entendido» o se decide otro abono. Saltar no guarda nada: los saltados de esta sesión siguen en la cola, y el contador «saltados en esta sesión» cuenta solo los que siguen en ella. Sin abonos pendientes dice «No hay abonos por revisar.». Fuente: alcance de V6a (decisiones 7 y 9).
+- **CAJ-RN-17** Disponible (V6a). Aceptar y rechazar piden confirmación con resumen y rechazar pide un motivo (el campo va marcado como obligatorio). Si otra persona ya lo revisó, aparece el aviso «Ya fue revisado por …» arriba de la cola y la cola se actualiza sola: el abono sale y aparece el siguiente, o «No hay abonos por revisar.» si era el último, sin recargar; el aviso se queda hasta que se toca «Entendido» o se decide otro abono. Saltar no guarda nada: los saltados de esta sesión siguen en la cola, y el contador «saltados en esta sesión» cuenta solo los que siguen en ella. Sin abonos pendientes dice «No hay abonos por revisar.» dentro de la tarjeta «¡Todo en orden!». Fuente: alcance de V6a (decisiones 7 y 9).
 - **CAJ-RN-18** Disponible (V6a). Inicio avisa al Propietario y al Administrador cuántos abonos hay por revisar («Abonos por revisar (n)») y qué apartados vencieron con dinero solo en revisión. Con un salón elegido en Inicio, el aviso lleva a Cobros en ese mismo salón y el número coincide; con todos tus salones, lleva a la cola completa. Fuente: spec §7.2 (Inicio); alcance de V6a (decisión 5).
 
 ## Límites actuales
@@ -77,7 +77,7 @@ stateDiagram-v2
 
 ## Dónde se ve
 
-- Cobros (`/cobros`): pestañas «Movimientos», «Por día» y «Por revisar», para el Propietario y el Administrador; registro de gastos de salón o generales desde ahí.
+- Cobros (`/cobros`): «Movimientos», «Por día» y «Por revisar» en un control que se desliza; la pestaña abierta queda en azul. Resumen con neto, entradas y salidas. Registro de gastos de salón o generales desde «Por día». Solo el Propietario y el Administrador.
 - Detalle del evento, pestaña Pagos: gastos del evento y enlace «Ver comprobante»; pestaña Documentos: «Revisión del abono» en el recibo.
 - Configuración, Apariencia (`/configuracion/apariencia`): interruptor «Gastos» en Módulos.
 

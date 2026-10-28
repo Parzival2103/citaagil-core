@@ -1,8 +1,5 @@
-'use client'
-
-import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { Tabs } from '@/components/ui/tabs'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 
 export type CobrosTabId = 'movimientos' | 'dia' | 'revisar'
 
@@ -17,20 +14,23 @@ export function CobrosTabs({
   hrefs: Record<CobrosTabId, string>
   children: ReactNode
 }) {
-  const router = useRouter()
-  const tabs = [
-    { id: 'movimientos', label: 'Movimientos' },
-    { id: 'dia', label: 'Por día' },
-    { id: 'revisar', label: `Por revisar (${reviewCount})` },
-  ]
   return (
-    <Tabs
-      label="Secciones de Cobros"
-      tabs={tabs}
-      value={tab}
-      onValueChange={(next) => router.push(hrefs[next as CobrosTabId])}
-    >
+    <div className="grid min-w-0 gap-4">
+      <SegmentedControl
+        label="Secciones de Cobros"
+        appearance="soft"
+        stretch
+        items={[
+          { href: hrefs.movimientos, label: 'Movimientos', active: tab === 'movimientos' },
+          { href: hrefs.dia, label: 'Por día', active: tab === 'dia' },
+          {
+            href: hrefs.revisar,
+            label: reviewCount === 1 ? 'Por revisar (1)' : `Por revisar (${reviewCount})`,
+            active: tab === 'revisar',
+          },
+        ]}
+      />
       {children}
-    </Tabs>
+    </div>
   )
 }

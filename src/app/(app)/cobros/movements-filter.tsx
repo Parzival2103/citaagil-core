@@ -1,6 +1,7 @@
 'use client'
 
 import { controlClass } from '@/components/ui/field'
+import { cn } from 'cn'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import type { CashSource } from '@/modules/reports/domain/cash'
 
@@ -40,12 +41,12 @@ export function MovementsMethodFilter({
   onChange: (next: MovementMethodFilter) => void
 }) {
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid min-w-0 max-w-full gap-1 text-sm">
       <span className="text-muted-foreground">Método</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as MovementMethodFilter)}
-        className={controlClass}
+        className={cn(controlClass, 'min-w-0')}
       >
         <option value="all">Todos</option>
         <option value="CASH">{PAYMENT_METHOD_LABEL.CASH}</option>
@@ -66,12 +67,12 @@ export function MovementsTypeFilter({
   onChange: (next: MovementTypeFilter) => void
 }) {
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid min-w-0 max-w-full gap-1 text-sm">
       <span className="text-muted-foreground">Tipo</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as MovementTypeFilter)}
-        className={controlClass}
+        className={cn(controlClass, 'min-w-0')}
       >
         <option value="all">Todos</option>
         <option value="payments">Abonos</option>

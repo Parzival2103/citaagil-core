@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from 'cn'
-import { formatShortDate } from '@/lib/calendar-format'
-import type { Ctx } from '@/lib/authz'
+import { formatLongDate } from '@/lib/calendar-format'
+import { can, type Ctx } from '@/lib/authz'
 import { formatMoney } from '@/lib/money'
 import {
   addLocalDays,
@@ -13,8 +13,10 @@ import {
 } from '@/lib/time'
 import { monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries } from '@/modules/reports/queries'
-import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
+import { CashSummary } from './cash-summary'
 import { ExpenseSheet } from './expense-sheet'
+import { movementViews } from './movements'
+import { MovementsView } from './movements-view'
 
 const PATH = '/cobros'
 
@@ -26,7 +28,8 @@ function withQuery(path: string, values: Record<string, string | undefined>): st
 }
 
 function formatDayLabel(date: LocalDate): string {
-  return `${formatShortDate(date)} ${date.slice(0, 4)}`
+  const label = formatLongDate(date)
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 export function dayBounds(
@@ -55,6 +58,7 @@ export async function CobrosDayPanel({
   salon,
   venues,
   showExpenseRegister,
+  showExpensesFilter,
   allowGeneralDestination,
   canBackdate,
   today,
@@ -65,6 +69,7 @@ export async function CobrosDayPanel({
   salon: string | undefined
   venues: readonly { id: string; name: string }[]
   showExpenseRegister: boolean
+  showExpensesFilter: boolean
   allowGeneralDestination: boolean
   canBackdate: boolean
   today: string
@@ -79,32 +84,53 @@ export async function CobrosDayPanel({
       : { from: bounds.from, to: bounds.to },
   )
   const totals = monthTotals(rows)
+  const loaded = await movementViews(ctx, rows)
 
   const dayNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
+  const todayClass = cn(
+    buttonVariants({ variant: 'outline' }),
+    'shrink-0 border-transparent bg-primary/10 font-semibold text-primary-on-page hover:bg-primary/15',
+  )
   const dayLink = (target: LocalDate) =>
     withQuery(PATH, { tab: 'dia', dia: target, salon })
+  const todayDate = today as LocalDate
+  const beforeToday = date < todayDate
+  const afterToday = date > todayDate
+  const todayLink = (
+    <Link href={dayLink(todayDate)} className={todayClass}>
+      Hoy
+    </Link>
+  )
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Link
-            href={dayLink(addLocalDays(date, -1))}
-            aria-label={`Día anterior, ${addLocalDays(date, -1)}`}
-            className={cn(dayNavClass, 'rounded-full')}
-          >
-            ‹
-          </Link>
+    <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {afterToday ? (
+            todayLink
+          ) : (
+            <Link
+              href={dayLink(addLocalDays(date, -1))}
+              aria-label={`Día anterior, ${addLocalDays(date, -1)}`}
+              className={cn(dayNavClass, 'rounded-full')}
+            >
+              ‹
+            </Link>
+          )}
           <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10 sm:flex-none">
             {bounds.label}
           </h2>
-          <Link
-            href={dayLink(addLocalDays(date, 1))}
-            aria-label={`Día siguiente, ${addLocalDays(date, 1)}`}
-            className={cn(dayNavClass, 'rounded-full')}
-          >
-            ›
-          </Link>
+          {beforeToday ? (
+            todayLink
+          ) : (
+            <Link
+              href={dayLink(addLocalDays(date, 1))}
+              aria-label={`Día siguiente, ${addLocalDays(date, 1)}`}
+              className={cn(dayNavClass, 'rounded-full')}
+            >
+              ›
+            </Link>
+          )}
         </div>
         {showExpenseRegister ? (
           <ExpenseSheet
@@ -116,41 +142,26 @@ export async function CobrosDayPanel({
         ) : null}
       </div>
 
+      <CashSummary
+        title="Resumen del día"
+        totals={totals}
+        {...(rows.length > 0
+          ? { footnote: `En efectivo debería haber ${formatMoney(totals.byMethod.CASH.net)}` }
+          : {})}
+      />
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Sin movimientos este día.</p>
       ) : (
-        <div className="grid gap-3">
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[20rem] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium"> </th>
-                  <th className="px-3 py-2 font-medium text-right">Entró</th>
-                  <th className="px-3 py-2 font-medium text-right">Salió</th>
-                  <th className="px-3 py-2 font-medium text-right">Neto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(['CASH', 'TRANSFER', 'OTHER'] as const).map((method) => {
-                  const row = totals.byMethod[method]
-                  return (
-                    <tr key={method} className="border-b border-border last:border-0">
-                      <td className="px-3 py-2 font-medium">{PAYMENT_METHOD_LABEL[method]}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.inflows)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.outflows)}</td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                        {formatMoney(row.net)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-sm font-medium">
-            En efectivo debería haber {formatMoney(totals.byMethod.CASH.net)}
-          </p>
-        </div>
+        <MovementsView
+          rows={loaded.rows}
+          timeZone={timeZone}
+          monthName={bounds.label}
+          customerByEvent={loaded.customerByEvent}
+          showExpensesFilter={showExpensesFilter}
+          canReverse={can(ctx, 'payment.reverse')}
+          canBackdate={canBackdate}
+          today={today}
+        />
       )}
     </div>
   )

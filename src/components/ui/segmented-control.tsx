@@ -17,6 +17,7 @@ export function SegmentedControl({
   items,
   appearance = 'outline',
   toggle = false,
+  stretch = false,
 }: {
   label: string
   items: { href: string; label: string; active: boolean; icon?: ReactNode }[]
@@ -24,6 +25,8 @@ export function SegmentedControl({
   appearance?: 'outline' | 'soft'
   /** Con dos opciones, cualquier pulsación cambia a la contraria. */
   toggle?: boolean
+  /** El carril ocupa todo el ancho. Útil cuando hay tres opciones. */
+  stretch?: boolean
 }) {
   const soft = appearance === 'soft'
   const router = useRouter()
@@ -86,11 +89,12 @@ export function SegmentedControl({
   }
 
   return (
-    <nav aria-label={label}>
+    <nav aria-label={label} className={stretch ? 'block min-w-0 max-w-full' : undefined}>
       <ul
         onClick={onTrack}
         className={cn(
           'relative inline-flex gap-0.5 p-0.5',
+          stretch && 'flex w-full min-w-0 max-w-full',
           soft
             ? 'rounded-card bg-muted p-tight'
             : 'flex-wrap rounded-control border border-border-control',
@@ -115,7 +119,8 @@ export function SegmentedControl({
               aria-current={item.active ? 'true' : undefined}
               onClick={(event) => go(event, itemIndex, item.href)}
               className={cn(
-                'relative inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control px-3 [&_svg]:size-4',
+                'relative inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-control px-2 text-center leading-tight [&_svg]:size-4',
+                stretch && 'whitespace-normal',
                 soft
                   ? index === itemIndex
                     ? 'font-semibold text-primary-foreground'

@@ -369,10 +369,9 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
     .getByRole('link', { name: 'Nuevo cliente' })
     .click()
   await expect(page).toHaveURL(/#nuevo-cliente$/)
-  // Un botón de contorno tiene borde visible (antes el enlace perdía el borde).
   await expect(
-    page.getByRole('group', { name: 'Acciones' }).getByRole('link', { name: 'Nuevo cliente' }),
-  ).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+    page.getByRole('group', { name: 'Acciones' }).getByRole('link', { name: 'Nuevo cliente' }).locator('svg'),
+  ).toBeVisible()
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
   await page.getByRole('button', { name: 'Crear cliente' }).click()
@@ -395,11 +394,11 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
 test.describe('clientes en escritorio', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false })
 
-  test('la lista es tabla solo en lg', async ({ page }) => {
+  test('la lista son tarjetas en escritorio', async ({ page }) => {
     await login(page)
     await page.goto('/clientes')
-    await expect(page.getByRole('table', { name: 'Clientes' })).toBeVisible()
-    await expect(page.getByRole('columnheader', { name: 'Teléfono' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Clientes' })).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Clientes' })).toHaveCount(0)
   })
 })
 

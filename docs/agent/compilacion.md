@@ -1,25 +1,25 @@
 # Compilación — 2026-10-27
 
-Último commit de producto antes de este cierre: `85d23d2` (V6.5 en `main`). El cierre de Calendario y Citas entra en el commit de esta sesión.
+Último commit en `main` antes de este cierre: `f610ccd`. Clientes y Cobros entran en el commit de esta sesión.
 
 ## Dónde vamos
 
-V0 a V7, Inicio, V6.5 y la interfaz de Calendario y Citas quedan en `main` al cerrar. No hay entrega numerada siguiente empezada.
+V0 a V7 y la interfaz de Inicio, Calendario, Citas, Clientes y Cobros. No hay entrega numerada siguiente empezada.
 
 ## Hecho (no rehacer)
 
-- Calendario: «Mes» y «Agenda» se deslizan; tocar cualquiera cambia a la otra vista. El contenido se desvanece al cruzar. Las celdas del mes siguen el ancho del calendario, no el de la ventana.
-- Citas: lista por día o semana, rango Anterior / Hoy / Siguiente, vendedor al elegirlo, filas agrupadas por día con estado de color.
-- Detalle de cita: nombre y estado, fecha con hora y salón, «Gestionar cita» antes de los avisos, motivo de cancelación visible, historial de WhatsApp resumido. No cambian permisos ni estados.
-- Inicio, cabecera y navegación: ver el cierre en `docs/status.md` (2026-10-27). Perfil está en el menú de la cuenta, no en «Más».
+- Clientes: tarjetas con iniciales, teléfono y etapa en color. «Nuevo cliente» es azul con «+».
+- Cobros: pestañas con indicador azul; resumen de neto, entradas y salidas; un día con más de cinco movimientos se abre con «Ver N más»; en «Por día», la flecha del lado contrario pasa a ser «Hoy»; cola vacía con «¡Todo en orden!».
+- Calendario y Citas: ver el cierre en `docs/status.md` (2026-10-27, `f610ccd`).
+- Publicar: `scripts/ops/publicar.sh` y luego `scripts/ops/deploy-staging.sh`. El orden está en `docs/agent/playbook.md`, sección «Publicar y desplegar».
 
 ## Qué no reabrir
 
 - No editar migraciones aplicadas. Prisma 7.10.0 exacto.
-- Una cita solo se reprograma, edita, cierra o cancela si sigue Programada. «Cambiar vendedor» es de Propietario y Administrador. «Marcar realizada» y «No asistió» solo desde la hora de inicio.
-- «Por turnos» se guarda y sigue sin poder apartarse (`SHIFTS_UNSUPPORTED`).
-- `citaagil_test` se vació en la sesión del rediseño de Inicio. La base de desarrollo no.
+- Cobros no cambia cálculos ni permisos. El Vendedor no entra.
+- Una cita solo se reprograma, edita, cierra o cancela si sigue Programada.
+- Las etapas del cliente siguen siendo Contactado, Cotizado, Seguimiento, Ganado y Perdido.
 
 ## Siguiente paso
 
-Nada de código pendiente de esta interfaz. Staging se actualiza con `scripts/ops/deploy-staging.sh` de este cierre. No hay Task 1 abierta.
+Nada de código pendiente de esta interfaz. Staging se actualiza con el segundo script de este cierre.

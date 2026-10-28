@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AlertTriangle, Check, Plus } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { resolveVenue } from '@/app/(app)/(v0)/inicio/home-kpis'
 import { Page } from '@/components/layout/page'
@@ -110,6 +111,7 @@ export default async function CobrosPage({
             salon={salon}
             venues={venues}
             showExpenseRegister={canRegisterExpense}
+            showExpensesFilter={expensesOn}
             allowGeneralDestination={allowGeneralDestination}
             canBackdate={canBackdate}
             today={today}
@@ -117,10 +119,25 @@ export default async function CobrosPage({
         ) : (
           <ReviewNotice>
             {queue.length === 0 ? (
-              <EmptyState
-                title="No hay abonos por revisar."
-                description="Cuando alguien registre una transferencia o un depósito con comprobante, aparecerá aquí."
-              />
+              <div className="rounded-card bg-card px-6 py-10 text-center shadow-sm ring-1 ring-foreground/10">
+                <div className="relative mx-auto mb-5 grid size-28 place-items-center" aria-hidden="true">
+                  <span className="absolute size-24 rounded-full bg-success/10" />
+                  <span className="relative grid size-16 place-items-center rounded-full bg-success text-background">
+                    <Check className="size-8" strokeWidth={3} />
+                  </span>
+                  <Plus className="absolute top-2 right-3 size-3 text-success/70" />
+                  <Plus className="absolute bottom-4 left-2 size-2.5 text-success/50" />
+                  <Plus className="absolute top-6 left-4 size-2 text-success/40" />
+                </div>
+                <h2 className="text-xl font-semibold">¡Todo en orden!</h2>
+                <p className="mx-auto mt-2 max-w-sm text-muted-foreground">
+                  No hay abonos por revisar. Ya terminaste las revisiones pendientes.
+                </p>
+                <p className="mx-auto mt-4 max-w-sm text-sm text-muted-foreground">
+                  Cuando alguien registre una transferencia o un depósito con comprobante, aparecerá
+                  aquí.
+                </p>
+              </div>
             ) : !current ? (
               <EmptyState
                 title={
@@ -136,11 +153,21 @@ export default async function CobrosPage({
               />
             ) : (
               <div className="grid gap-3">
-                <p className="text-sm text-muted-foreground" aria-live="polite">
-                  Por revisar: {queue.length}
-                  {skippedNow > 0 ? ` · saltados en esta sesión: ${skippedNow}` : ''}
+                <p
+                  className="flex items-center gap-2 rounded-card bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] px-3 py-3 text-sm font-medium text-[var(--danger)]"
+                  aria-live="polite"
+                >
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {left === 1
+                      ? 'Hay 1 movimiento pendiente de revisar'
+                      : `Hay ${left} movimientos pendientes de revisar`}
+                    {skippedNow > 0 ? ` · saltados en esta sesión: ${skippedNow}` : ''}
+                  </span>
                 </p>
                 <ReviewCard
+                  position={queue.findIndex((item) => item.id === current.id) + 1}
+                  total={queue.length}
                   key={current.id}
                   item={current}
                   skipHref={left > 1 ? skipHref({ skipped, currentId: current.id, venue }) : null}
