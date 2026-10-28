@@ -16,25 +16,27 @@ import {
 
 type Kind = 'package' | 'service'
 
-const LABEL: Record<Kind, { item: string; new: string; create: string; created: string; saved: string; archived: string }> =
-  {
-    package: {
-      item: 'paquete',
-      new: 'Nuevo paquete',
-      create: 'Crear paquete',
-      created: 'Paquete creado',
-      saved: 'Paquete guardado',
-      archived: 'Paquete archivado',
-    },
-    service: {
-      item: 'servicio',
-      new: 'Nuevo servicio',
-      create: 'Crear servicio',
-      created: 'Servicio creado',
-      saved: 'Servicio guardado',
-      archived: 'Servicio archivado',
-    },
-  }
+const LABEL: Record<
+  Kind,
+  { item: string; new: string; create: string; created: string; saved: string; archived: string }
+> = {
+  package: {
+    item: 'paquete',
+    new: 'Nuevo paquete',
+    create: 'Crear paquete',
+    created: 'Paquete creado',
+    saved: 'Paquete guardado',
+    archived: 'Paquete archivado',
+  },
+  service: {
+    item: 'servicio',
+    new: 'Nuevo servicio',
+    create: 'Crear servicio',
+    created: 'Servicio creado',
+    saved: 'Servicio guardado',
+    archived: 'Servicio archivado',
+  },
+}
 
 function centsToInput(cents: Cents): string {
   const negative = cents < 0n
@@ -63,16 +65,17 @@ export function NewCatalogItem({ kind }: { kind: Kind }) {
         </Button>
         <FormAlert tone="success" message={state?.ok ? labels.created : null} />
       </div>
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title={labels.new}
-        initialFocus={nameRef}
-      >
+      <Sheet open={open} onOpenChange={setOpen} title={labels.new} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)} className="grid gap-4">
           <input type="hidden" name="kind" value={kind} />
           <Field label="Nombre" htmlFor={`${kind}-nuevo-nombre`}>
-            <input ref={nameRef} id={`${kind}-nuevo-nombre`} name="name" required className={controlClass} />
+            <input
+              ref={nameRef}
+              id={`${kind}-nuevo-nombre`}
+              name="name"
+              required
+              className={controlClass}
+            />
           </Field>
           <Field label="Precio" htmlFor={`${kind}-nuevo-precio`}>
             <input
@@ -108,7 +111,10 @@ export function CatalogItemActions({
   const labels = LABEL[kind]
   const [editOpen, setEditOpen] = useState(false)
   const [updateState, updateAction, updatePending] = useActionState(updateCatalogItemAction, null)
-  const [archiveState, archiveAction, archivePending] = useActionState(archiveCatalogItemAction, null)
+  const [archiveState, archiveAction, archivePending] = useActionState(
+    archiveCatalogItemAction,
+    null,
+  )
   const [confirmingArchive, setConfirmingArchive] = useState(false)
   const archiveTitleId = useId()
   const [updateSeen, setUpdateSeen] = useState(updateState)
@@ -120,12 +126,22 @@ export function CatalogItemActions({
   }
 
   return (
-    <div className="mt-2 grid gap-2">
+    <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
           Editar
         </Button>
         <FormAlert tone="success" message={updateState?.ok && !editOpen ? labels.saved : null} />
+        {confirmingArchive ? null : (
+          <Button
+            type="button"
+            variant="destructive"
+            className="ml-auto"
+            onClick={() => setConfirmingArchive(true)}
+          >
+            Archivar
+          </Button>
+        )}
       </div>
       <Sheet open={editOpen} onOpenChange={setEditOpen} title={name} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(updateAction)} className="grid gap-4">
@@ -191,11 +207,7 @@ export function CatalogItemActions({
             />
           </form>
         </div>
-      ) : (
-        <Button type="button" variant="outline" onClick={() => setConfirmingArchive(true)}>
-          Archivar
-        </Button>
-      )}
+      ) : null}
     </div>
   )
 }

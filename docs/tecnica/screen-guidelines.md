@@ -74,9 +74,9 @@ Hay cambios locales, sin commit y sin revisión anotada, que pintan el saldo en 
 
 Hay siete secciones. No usan el control deslizante: la subnavegación es el subrayado de `Tabs`, el activo en primario, y la fila se desplaza a la derecha si no cabe. Al bajar, la barra se queda pegada al borde superior del contenido. Tocar la sección activa no cambia de lugar.
 
-El hub es una lista de tarjetas sueltas, con el nombre, la descripción y un chevron. Equipo es una tarjeta por persona: iniciales, nombre, salones y el rol en pastilla de contorno. En esa página el primario es «Nuevo usuario». Guardar la comisión o el teléfono de alguien ya creado es contorno.
+El hub es una lista de tarjetas sueltas, con el nombre, la descripción y un chevron. Equipo es una tarjeta por persona: iniciales, nombre, salones y el rol en pastilla de contorno. En esa página el primario es «Nuevo usuario». Guardar la comisión o el teléfono de alguien ya creado es contorno. «Archivar» es rojo y queda a la derecha de «Editar acceso».
 
-Empresa, Políticas y Apariencia dejan el formulario como formulario, sobre `Surface`. Salones y Catálogo siguen en filas elevadas. Cada plantilla de WhatsApp es una tarjeta. El «+» de crear es un icono; el nombre del botón no cambia.
+Empresa, Políticas y Apariencia dejan el formulario como formulario, sobre `Surface`. Salones es una tarjeta por salón: icono, nombre, modo y capacidad; «Editar» es contorno y «Archivar» es rojo a la derecha. Catálogo es una tarjeta por paquete o servicio, con el precio a la derecha del nombre y las mismas dos acciones. Cada plantilla de WhatsApp es una tarjeta: título, destinatarios y la insignia «Habilitada» o «Apagada». El «+» de crear es un icono; el nombre del botón no cambia.
 
 Nada de esto cambia permisos, campos ni lo que se guarda.
 

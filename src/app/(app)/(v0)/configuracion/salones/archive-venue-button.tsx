@@ -28,7 +28,7 @@ export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
 
   if (!confirming) {
     return (
-      <Button type="button" variant="outline" className="mt-2" onClick={() => setConfirming(true)}>
+      <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
         Archivar
       </Button>
     )
