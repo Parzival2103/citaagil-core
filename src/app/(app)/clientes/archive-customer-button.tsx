@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { Archive } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormError } from '@/components/ui/form-alert'
 import { archiveCustomerAction } from './actions'
@@ -27,7 +28,8 @@ export function ArchiveCustomerButton({ id, name }: { id: string; name: string }
 
   if (!confirming) {
     return (
-      <Button type="button" variant="outline" onClick={() => setConfirming(true)}>
+      <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
+        <Archive aria-hidden="true" />
         Archivar
       </Button>
     )

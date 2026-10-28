@@ -25,7 +25,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Toca «Crear cliente».
 4. En «Buscar por nombre o teléfono» escribe `Carlos` y toca «Buscar». Toca el nombre.
 
-**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después dice «Cliente creado.» y el formulario se vacía. En la lista aparece «Carlos Ejemplo» con su teléfono. La ficha trae «Etapa: Contactado».
+**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después dice «Cliente creado.» y el formulario se vacía. En la lista aparece «Carlos Ejemplo» con su teléfono. La ficha muestra la etapa Contactado.
 
 **Negativos:**
 
@@ -118,13 +118,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Pasos:**
 
 1. Abre la ficha de «Ana Ejemplo».
-2. En «Editar cliente» cambia «Origen» a `Recomendación` y escribe en «Notas» `Prefiere sábados`.
+2. Toca «Editar». Cambia «Origen» a `Recomendación` y escribe en «Notas» `Prefiere sábados`.
 3. En «Etapa» elige «Seguimiento».
 4. Toca «Guardar cambios».
 5. Recarga la ficha.
 6. Cambia «Etapa» a «Perdido» y luego a «Contactado», guardando cada vez.
 
-**Resultado esperado:** Al guardar dice «Cliente actualizado.». Tras recargar, la ficha muestra «Etapa: Seguimiento» y el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
+**Resultado esperado:** Al guardar dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Seguimiento y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
 
 **Negativos:**
 
@@ -145,7 +145,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Pasos:**
 
 1. Abre la ficha de «Beto Ejemplo».
-2. En «Editar cliente» cambia «Teléfono» a `5500000000`. Toca «Guardar cambios».
+2. Toca «Editar», cambia «Teléfono» a `5500000000` y toca «Guardar cambios».
 3. Recarga la ficha.
 4. Repite el paso 2. Toca «Guardar de todos modos» y luego «Guardar cambios».
 5. Abre la ficha de «Ana Ejemplo», cambia solo «Notas» y toca «Guardar cambios».
@@ -193,7 +193,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Haz lo mismo con el cliente en «Seguimiento».
 4. En el primer cliente, aparta el evento y toca «Confirmar sin anticipo» con un «Motivo». Mira la ficha.
 
-**Resultado esperado:** Paso 1: el evento pasa a Cotizado. Paso 2: «Etapa: Cotizado», sin preguntar. Paso 3: el evento pasa a Cotizado y la ficha sigue en «Etapa: Seguimiento». Paso 4: la etapa no pasa a «Ganado».
+**Resultado esperado:** Paso 1: el evento pasa a Cotizado. Paso 2: la etapa es Cotizado, sin preguntar. Paso 3: el evento pasa a Cotizado y la ficha sigue en Seguimiento. Paso 4: la etapa no pasa a «Ganado».
 
 ### QA-CLI-09 — Archivar un cliente
 
@@ -234,7 +234,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 1. Entra como Vendedor Prueba y abre la ficha de «Ana Ejemplo».
 2. Busca el botón «Archivar» en toda la ficha.
 
-**Resultado esperado:** La ficha tiene «Editar cliente» y «Nueva reserva», pero no el botón «Archivar».
+**Resultado esperado:** La ficha tiene «Editar» y «Nueva reserva», pero no el botón «Archivar».
 
 ### QA-CLI-11 — Crear una reserva desde la ficha
 
@@ -282,7 +282,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Repite como Vendedor Prueba.
 4. Toca un evento y un abono de la lista.
 
-**Resultado esperado:** El Propietario ve los dos eventos y los dos abonos. El Administrador y el Vendedor ven solo el del Jardín: ni el evento, ni el abono, ni un conteo, ni una pista del de Terraza. Cada evento muestra su fecha larga y, debajo, «Salón · estado». Cada abono muestra su fecha, su importe y, debajo, «Evento del <fecha> · <salón>». Los toques abren el evento. Si un rol no tiene nada, dice «Sin eventos en tus salones.» o «Sin abonos en tus salones.».
+**Resultado esperado:** El Propietario ve los dos eventos y los dos abonos. El Administrador y el Vendedor ven solo el del Jardín: ni el evento, ni el abono, ni un conteo, ni una pista del de Terraza. Cada evento muestra la fecha, el salón y el estado. Cada abono muestra su fecha, su importe y «Evento del <fecha> · <salón>». Los toques abren el evento. Si un rol no tiene nada, dice «Sin eventos registrados» o «Sin pagos registrados».
 
 ### QA-CLI-13 — La sección «Citas» de la ficha aún no está disponible
 
@@ -298,9 +298,9 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 **Pasos:**
 
-1. Abre la ficha de «Ana Ejemplo» y baja hasta la sección «Citas».
+1. Abre la ficha de «Ana Ejemplo» y toca la pestaña «Citas».
 
-**Resultado esperado:** Entre «Eventos» y «Pagos» está «Citas» con el botón «Nueva cita» (lleva al cliente ya puesto). Sin citas dice «Sin citas en tus salones.»; con citas lista cada una con fecha y hora, tipo, salón o «Sin salón» y estado.
+**Resultado esperado:** La pestaña «Citas» está entre «Eventos» y «Pagos». Sin citas dice «Sin citas registradas» y ofrece «Nueva cita» (lleva al cliente ya puesto). Con citas lista cada una con fecha y hora, tipo, salón o «Sin salón» y estado. Las otras dos pestañas no se ven mientras esta está abierta.
 
 ### QA-CLI-14 — Lista y ficha con un nombre de 80 caracteres
 
@@ -318,7 +318,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 1. En «Clientes», crea un cliente con «Nombre» `Cliente Con Un Nombre Largo Para Revisar Que Todo Se Acomode Bien En La Pantalla` (80 caracteres) y «Teléfono» `5500000002`.
 2. Crea otro con 80 letras `X` sin espacios como «Nombre» y «Teléfono» `5500000003`.
-3. Mira la lista, abre la ficha de cada uno y, en la ficha, «Editar cliente».
+3. Mira la lista, abre la ficha de cada uno y toca «Editar».
 4. En la ficha de uno de ellos, crea una reserva («Nueva reserva» → «Guardar borrador» → «Completar») y mira la cabecera del evento.
 5. Repite en móvil (390×844) y en escritorio (1280 o más). Escribe además en «Notas» un texto de 30 líneas.
 

@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ChevronRight, Clock } from 'lucide-react'
+import { Calendar, ChevronRight, Clock, Plus, Sparkles, Star } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
 import { KpiCard } from '@/components/ui/kpi'
 import { ScheduleList, ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
@@ -14,6 +15,50 @@ import type { HomeKpi } from './home-kpis'
 type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 
 const ACTION_LINK = 'inline-flex min-h-11 items-center gap-tight font-semibold text-primary-on-page'
+
+function EmptyMark({ kind }: { kind: 'cita' | 'evento' }) {
+  return (
+    <div className="relative mx-auto grid size-28 place-items-center" aria-hidden="true">
+      <span className="absolute size-24 rounded-full bg-primary/10" />
+      <Sparkles className="absolute top-3 right-5 size-3.5 text-primary/50" />
+      <Sparkles className="absolute bottom-5 left-4 size-2.5 text-primary/35" />
+      <Calendar className="relative size-14 text-muted-foreground" strokeWidth={1.5} />
+      <span className="absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
+        {kind === 'cita' ? (
+          <Clock className="size-4" />
+        ) : (
+          <Star className="size-4" />
+        )}
+      </span>
+    </div>
+  )
+}
+
+function HomeEmpty({
+  kind,
+  title,
+  description,
+  href,
+  action,
+}: {
+  kind: 'cita' | 'evento'
+  title: string
+  description: string
+  href: string
+  action: string
+}) {
+  return (
+    <div className="rounded-card bg-card px-6 py-8 text-center shadow-sm ring-1 ring-foreground/10">
+      <EmptyMark kind={kind} />
+      <p className="mt-4 text-base font-semibold">{title}</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+      <Link href={href} className={cn(buttonVariants(), 'mt-5')}>
+        <Plus aria-hidden="true" />
+        {action}
+      </Link>
+    </div>
+  )
+}
 
 /** La última cifra impar ocupa el ancho en móvil para no dejar un hueco; en escritorio vuelve a una columna. */
 function mobileSpan(index: number, total: number): string | undefined {
@@ -61,6 +106,7 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
     <Section
       id="proximas-citas"
       title="Próximas citas"
+      className="self-start"
       action={
         <Link href="/citas" className={ACTION_LINK}>
           Ver todas
@@ -69,7 +115,13 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
       }
     >
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sin citas próximas.</p>
+        <HomeEmpty
+          kind="cita"
+          title="No tienes citas próximas"
+          description="Las citas que agendes aparecerán aquí para que las tengas siempre a la mano."
+          href="/citas/nueva"
+          action="Nueva cita"
+        />
       ) : (
         <ScheduleList>
           {rows.map((a) => {
@@ -98,6 +150,7 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
     <Section
       id="proximos-eventos"
       title="Próximos eventos"
+      className="self-start"
       action={
         <Link href="/calendario?vista=agenda" className={ACTION_LINK}>
           Ver todos
@@ -106,7 +159,13 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
       }
     >
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sin eventos próximos.</p>
+        <HomeEmpty
+          kind="evento"
+          title="No tienes eventos próximos"
+          description="Los eventos que registres aparecerán aquí junto con su fecha, salón y estado."
+          href="/calendario?reserva=1"
+          action="Nueva reserva"
+        />
       ) : (
         <ScheduleList>
           {rows.map((e) => {

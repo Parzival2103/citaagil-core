@@ -127,7 +127,7 @@ export async function appointmentFromCustomer(
   await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: '2027-03-15' })
   await page.goto(`/clientes?q=${p.phone}`)
   await page.getByRole('link', { name: new RegExp(p.name) }).click()
-  await page.getByRole('link', { name: 'Nueva cita' }).click()
+  await page.getByRole('link', { name: 'Nueva cita' }).first().click()
   await expect(page.getByText(`Cliente: ${p.name}`)).toBeVisible()
   await page.getByLabel('Fecha', { exact: true }).fill(p.date)
   await page.getByLabel('Hora', { exact: true }).fill(p.time)

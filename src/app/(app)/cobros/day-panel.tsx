@@ -109,7 +109,7 @@ export async function CobrosDayPanel({
               ‹
             </Link>
           )}
-          <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10 sm:flex-none">
+          <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
             {bounds.label}
           </h2>
           {beforeToday ? (

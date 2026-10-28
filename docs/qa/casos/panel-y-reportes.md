@@ -155,6 +155,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 **Negativos:**
 
 - No hay gráficas.
+- Sin movimientos en el mes, el bloque dice «No hay movimientos en este periodo» y ofrece «Registrar movimiento». No muestra la tabla en cero.
 
 ### QA-REP-08 — Un evento de noviembre cobrado en octubre cae en dos meses distintos
 
@@ -200,6 +201,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 **Negativos:**
 
 - Un apartado, una cotización o un borrador de ese mes no entra en la suma.
+- Sin eventos contratados en el mes, «Venta contratada» dice «No hay eventos en este periodo» y ofrece «Nuevo evento». «Ventas por vendedor» dice «No hay ventas por vendedor».
 
 ### QA-REP-10 — El resultado operativo deja fuera la renta y el pago al vendedor
 
@@ -222,7 +224,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 
 **Negativos:**
 
-- Sin eventos en el mes, el bloque dice «Sin resultado operativo en este mes» y conserva la definición.
+- Sin eventos en el mes, el bloque dice «No hay resultado en este periodo» y conserva la definición.
 
 ### QA-REP-11 — La ocupación cuenta días vendidos y días que se podían vender
 
@@ -247,6 +249,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 **Negativos:**
 
 - Si un mes no tiene días vendibles, dice «Sin días vendibles» y el porcentaje queda vacío.
+- Sin fechas vendidas, y sin salón por turnos ni mes sin días vendibles, el bloque dice «No hay eventos en este periodo» en lugar de filas en cero.
 
 ### QA-REP-12 — En Inicio, lo de 7 días está dentro de lo de 30 y un abono en revisión no lo baja
 
@@ -271,7 +274,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 
 **Negativos:**
 
-- Sin eventos con saldo en la ventana, el bloque dice «Sin eventos con saldo en los próximos 30 días».
+- Sin eventos con saldo en la ventana, el bloque dice «No hay saldos pendientes» y no muestra «A 7 días» ni «A 30 días» en cero.
 
 ### QA-REP-13 — Inicio avisa el apartado con dinero, el anticipo corto y el PDF que falló
 

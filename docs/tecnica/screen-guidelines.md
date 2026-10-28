@@ -34,7 +34,7 @@ En el detalle, el resumen (fecha, hora, salón, contactos) va primero. «Gestion
 
 La lista es de tarjetas sueltas: iniciales, nombre, teléfono, etapa en `Badge` suave con punto, chevron. «+ Nuevo cliente» es el botón primario. La búsqueda es un campo con icono.
 
-La ficha (`/clientes/[id]`) no entró en esta decisión: sigue en `DataList` y en un `Badge` de contorno. No se describe aquí un rediseño que no se hizo.
+La ficha abre con iniciales, nombre, teléfono y la etapa en `Badge` suave. En la fila de acciones, «Nueva cita» es el botón primario, a su lado está el teléfono para marcar, y «Archivar» queda a la derecha en rojo. «Editar» solo está en la tarjeta de información. Debajo, esa tarjeta y «Nueva reserva». Eventos, Citas y Pagos son tres pestañas: se ve una a la vez. Sin datos, esa pestaña muestra el indicador con icono y la acción.
 
 **Verificación.** Anotada el 2026-10-27, en `main` (`9880805`): lista a 390, propietario, claro. No se anota el escritorio de esta lista en esa pasada.
 
@@ -51,6 +51,16 @@ En Por día, si la fecha no es hoy, la flecha del lado contrario se sustituye po
 Por revisar, si la cola está vacía, muestra un estado propio («¡Todo en orden!») con icono de hecho. No es `EmptyState`.
 
 **Verificación.** Anotada el 2026-10-27, en `main` (`9880805`): 390, propietario, claro; Movimientos, Por día (hoy, atrás y adelante) y Por revisar vacío. No se recorrió un abono real ni el escritorio de Cobros en esa pasada.
+
+## Reportes
+
+Arriba van tres tarjetas: flujo neto, venta contratada y resultado operativo. Si la cifra es cero y no hay variación contra el mes anterior, debajo dice «Sin movimientos todavía», «Sin eventos registrados» o «Sin información aún». Si hay variación, se ve el porcentaje.
+
+Un bloque sin datos de ese periodo no muestra una tabla o una lista en cero. Muestra un indicador centrado: icono de trazo en el color de acento, título y una frase. «Flujo del periodo» ofrece «Registrar movimiento» (abre Cobros). «Venta contratada» ofrece «Nuevo evento» (abre la reserva del calendario). «Ventas por vendedor», «Ocupación», «Pendiente a 7 y 30 días» y «Resultado operativo» no llevan botón. La definición del bloque y «Exportar CSV» se quedan. Ocupación sigue en filas si hay un salón por turnos o un mes sin días vendibles. El pendiente con saldo sigue mostrando «A 7 días» y «A 30 días».
+
+No es `EmptyState`. El icono usa el mismo acento que el resto de la pantalla.
+
+**Verificación.** 2026-10-28, propietario, claro, primario de la instalación: escritorio y 390. Un mes sin movimientos ni eventos muestra el indicador en flujo, venta, vendedores, ocupación y resultado. Un mes con eventos conserva la cifra, el desglose y las filas. «Registrar movimiento» abre Cobros. «Nuevo evento» abre Nueva reserva. El pendiente con saldo sigue en «A 7 días» y «A 30 días».
 
 ## Comisiones
 

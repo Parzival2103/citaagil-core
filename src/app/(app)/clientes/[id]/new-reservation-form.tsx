@@ -66,7 +66,7 @@ export function NewReservationForm({
         Queda como borrador. La fecha no queda apartada.
       </p>
       <FormError message={state && !state.ok ? state.error.message : null} />
-      <Button type="submit" loading={pending} className="w-fit">
+      <Button type="submit" loading={pending} className="w-full">
         {pending ? 'Guardando…' : 'Guardar borrador'}
       </Button>
     </form>

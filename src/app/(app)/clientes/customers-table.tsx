@@ -11,7 +11,7 @@ export const STAGE_LABEL: Record<string, string> = {
   PERDIDO: 'Perdido',
 }
 
-const STAGE_TONE = {
+export const STAGE_TONE = {
   CONTACTADO: 'info',
   COTIZADO: 'neutral',
   SEGUIMIENTO: 'warning',
@@ -27,14 +27,14 @@ const AVATAR = [
   'bg-danger/15 text-[var(--danger)]',
 ]
 
-function initials(name: string): string {
+export function customerInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   if (words.length === 0) return '?'
   if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
   return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase()
 }
 
-function avatarTone(name: string): string {
+export function customerAvatarClass(name: string): string {
   let n = 0
   for (const char of name) n = (n * 33 + char.charCodeAt(0)) >>> 0
   return AVATAR[n % AVATAR.length] ?? AVATAR[0]!
@@ -60,10 +60,10 @@ export function CustomerList({
                 aria-hidden="true"
                 className={cn(
                   'grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold',
-                  avatarTone(customer.name),
+                  customerAvatarClass(customer.name),
                 )}
               >
-                {initials(customer.name)}
+                {customerInitials(customer.name)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
