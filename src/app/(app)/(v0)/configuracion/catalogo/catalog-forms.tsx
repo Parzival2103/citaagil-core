@@ -46,7 +46,13 @@ function centsToInput(cents: Cents): string {
   return `${negative ? '-' : ''}${whole}.${frac}`
 }
 
-export function NewCatalogItem({ kind }: { kind: Kind }) {
+export function NewCatalogItem({
+  kind,
+  variant = 'default',
+}: {
+  kind: Kind
+  variant?: 'default' | 'outline'
+}) {
   const labels = LABEL[kind]
   const [state, action, pending] = useActionState(createCatalogItemAction, null)
   const [open, setOpen] = useState(false)
@@ -58,8 +64,8 @@ export function NewCatalogItem({ kind }: { kind: Kind }) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={() => setOpen(true)}>
+      <div className="inline-flex shrink-0 items-center gap-2">
+        <Button type="button" variant={variant} onClick={() => setOpen(true)}>
           <Plus aria-hidden="true" />
           {labels.new}
         </Button>

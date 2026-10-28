@@ -20,6 +20,7 @@ model User {
   phone                String?
   defaultCommissionBps Int       @default(1000)
   archivedAt           DateTime?
+  mustChangePassword   Boolean   @default(false)
   sessions             Session[]
   accounts             Account[]
   venueAssignments     UserVenueAssignment[]

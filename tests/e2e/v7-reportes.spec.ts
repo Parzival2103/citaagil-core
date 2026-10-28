@@ -27,6 +27,7 @@ if (!existing) {
       password: ${JSON.stringify(E2E_PASSWORD)},
       role: 'SELLER',
       venueIds: [venue.id],
+      mustChangePassword: false,
     },
   )
 }

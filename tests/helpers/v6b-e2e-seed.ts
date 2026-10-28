@@ -26,6 +26,7 @@ async function main(): Promise<void> {
       password: E2E_PASSWORD,
       role: 'ADMIN',
       venueIds: [venue.id],
+      mustChangePassword: false,
     })
   }
 
@@ -37,6 +38,7 @@ async function main(): Promise<void> {
       password: E2E_PASSWORD,
       role: 'SELLER',
       venueIds: [venue.id],
+      mustChangePassword: false,
     })
     seller = await prisma.user.findUniqueOrThrow({ where: { id: created.id } })
   }

@@ -164,11 +164,11 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 **Pasos:**
 
-1. En «Salones», toca «Archivar» junto a «Salón Archivable Demo».
+1. En «Salones», toca «Editar» en «Salón Archivable Demo» y luego «Archivar». Confirma con «Sí, archivar».
 2. Abre «Calendario» y mira el selector «Salón». Abre la ficha de «Ana Ejemplo» y mira el formulario «Nueva reserva».
 3. Abre el borrador de ese salón desde la ficha de Ana Ejemplo.
 
-**Resultado esperado:** El salón sale de la lista de inmediato, sin pedir confirmación. Ya no aparece en el selector «Salón» ni en el de «Nueva reserva». El borrador no se borra: sigue en la ficha y abre normalmente.
+**Resultado esperado:** Antes de confirmar, el salón sigue en la lista. Tras «Sí, archivar», sale de la lista. Ya no aparece en el selector «Salón» ni en el de «Nueva reserva». El borrador no se borra: sigue en la ficha y abre normalmente.
 
 ### QA-CFG-08 — No se archiva un salón con reservas apartadas o confirmadas
 
@@ -184,9 +184,9 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 **Pasos:**
 
-1. Con un solo evento apartado, toca «Archivar» junto a «Salón Ocupado Demo».
-2. Aparta también el segundo evento y toca «Archivar» otra vez.
-3. Cancela los dos eventos (pestaña «Acciones» → «Cancelar evento») y toca «Archivar».
+1. Con un solo evento apartado, toca «Editar» en «Salón Ocupado Demo», luego «Archivar» y «Sí, archivar».
+2. Aparta también el segundo evento y repite «Editar» → «Archivar» → «Sí, archivar».
+3. Cancela los dos eventos (pestaña «Acciones» → «Cancelar evento») y archiva otra vez desde «Editar».
 
 **Resultado esperado:** Paso 1: «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.». Paso 2: «No puedes archivar este salón: tiene 2 reservas apartadas o confirmadas. Reprográmalas a otro salón o cancélalas primero.». Mientras tanto el salón sigue en la lista. Paso 3: el salón se archiva y sale de la lista.
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import { type RefObject, useActionState, useId, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
@@ -10,6 +10,7 @@ import { Sheet } from '@/components/ui/sheet'
 import type { Result } from '@/lib/result'
 import { SHIFTS_UNSUPPORTED } from '@/modules/scheduling/period'
 import { createVenueAction, updateVenueAction } from './actions'
+import { ArchiveVenueButton } from './archive-venue-button'
 
 export type VenueShiftRow = {
   name: string
@@ -44,7 +45,9 @@ const NEW_VENUE_DEFAULTS: VenueFormValues = {
 
 type ShiftRowState = VenueShiftRow & { id: string }
 
-function newShiftRow(row: VenueShiftRow = { name: '', start: '', end: '', endsNextDay: false }): ShiftRowState {
+function newShiftRow(
+  row: VenueShiftRow = { name: '', start: '', end: '', endsNextDay: false },
+): ShiftRowState {
   return { ...row, id: crypto.randomUUID() }
 }
 
@@ -56,6 +59,7 @@ function VenueFormBody({
   submitLabel,
   pendingLabel,
   nameRef,
+  wide = false,
 }: {
   idPrefix: string
   values: VenueFormValues
@@ -64,6 +68,7 @@ function VenueFormBody({
   submitLabel: string
   pendingLabel: string
   nameRef?: RefObject<HTMLInputElement | null>
+  wide?: boolean
 }) {
   const [occupancyMode, setOccupancyMode] = useState(values.occupancyMode)
   const [depositChoice, setDepositChoice] = useState(values.depositChoice)
@@ -112,9 +117,7 @@ function VenueFormBody({
           name="occupancyMode"
           className={controlClass}
           value={occupancyMode}
-          onChange={(e) =>
-            setOccupancyMode(e.target.value as VenueFormValues['occupancyMode'])
-          }
+          onChange={(e) => setOccupancyMode(e.target.value as VenueFormValues['occupancyMode'])}
         >
           <option value="FULL_DAY">Día completo</option>
           <option value="TIME_RANGE">Por horario</option>
@@ -126,12 +129,11 @@ function VenueFormBody({
         <div className="grid gap-3">
           <p className="text-[0.8125rem] text-muted-foreground">{SHIFTS_UNSUPPORTED}</p>
           <div className="grid gap-3" role="group" aria-labelledby={shiftsGroupId}>
-            <p id={shiftsGroupId} className="text-sm font-medium">Turnos</p>
+            <p id={shiftsGroupId} className="text-sm font-medium">
+              Turnos
+            </p>
             {shifts.map((row, index) => (
-              <div
-                key={row.id}
-                className="grid gap-3 rounded-md border border-border p-3"
-              >
+              <div key={row.id} className="grid gap-3 rounded-md border border-border p-3">
                 <Field label="Nombre del turno" htmlFor={`${idPrefix}-turno-nombre-${row.id}`}>
                   <input
                     id={`${idPrefix}-turno-nombre-${row.id}`}
@@ -280,11 +282,8 @@ function VenueFormBody({
         </Field>
       ) : null}
 
-      <FormAlert
-        tone="error"
-        message={state && state.ok === false ? state.error.message : null}
-      />
-      <Button type="submit" loading={pending} className="w-fit">
+      <FormAlert tone="error" message={state && state.ok === false ? state.error.message : null} />
+      <Button type="submit" loading={pending} className={wide ? 'w-full' : 'w-fit'}>
         {pending ? pendingLabel : submitLabel}
       </Button>
     </div>
@@ -330,9 +329,12 @@ export function NewVenue() {
 export function EditVenue({
   id,
   values,
+  actions,
 }: {
   id: string
   values: VenueFormValues
+  /** Si se pasa, sustituye al botón «Editar». Recibe la función que abre la hoja. */
+  actions?: (openEdit: () => void) => ReactNode
 }) {
   const [state, action, pending] = useActionState(updateVenueAction, null)
   const [open, setOpen] = useState(false)
@@ -344,10 +346,18 @@ export function EditVenue({
   }
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        Editar
-      </Button>
-      <FormAlert tone="success" message={state?.ok && !open ? 'Salón guardado' : null} />
+      {actions ? (
+        actions(() => setOpen(true))
+      ) : (
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          Editar
+        </Button>
+      )}
+      {state?.ok && !open ? (
+        <div className="px-4 pb-4">
+          <FormAlert tone="success" message="Salón guardado" />
+        </div>
+      ) : null}
       <Sheet open={open} onOpenChange={setOpen} title={values.name} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)}>
           <input type="hidden" name="id" value={id} />
@@ -359,8 +369,10 @@ export function EditVenue({
             submitLabel="Guardar"
             pendingLabel="Guardando…"
             nameRef={nameRef}
+            wide
           />
         </form>
+        <ArchiveVenueButton id={id} name={values.name} />
       </Sheet>
     </>
   )

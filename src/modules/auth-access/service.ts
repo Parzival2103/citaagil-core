@@ -1,8 +1,10 @@
+import { hashPassword, verifyPassword } from 'better-auth/crypto'
 import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
 import { prisma, type Tx, withTx } from '@/lib/db'
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
+import { issueResetLink } from './reset-link'
 import { createUserSchema, ownProfileSchema, setPhoneSchema, type CreateUserInput } from './schemas'
 
 async function assertVenuesExist(venueIds: string[]): Promise<void> {
@@ -33,15 +35,17 @@ async function assertActiveOwnerRemains(
     if (row.role === 'OWNER' && row.archivedAt === null) remaining += 1
   }
   if (nextRole === 'OWNER') remaining += 1
-  if (remaining === 0)
-    throw new ValidationError('Tiene que quedar al menos un propietario', 'role')
+  if (remaining === 0) throw new ValidationError('Tiene que quedar al menos un propietario', 'role')
   return target
 }
 
 export async function updateUserCommission(ctx: Ctx, userId: string, bps: number): Promise<void> {
   authorize(ctx, 'user.manage')
   if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) {
-    throw new ValidationError('La comisión debe ser un entero entre 0 y 100 %', 'defaultCommissionBps')
+    throw new ValidationError(
+      'La comisión debe ser un entero entre 0 y 100 %',
+      'defaultCommissionBps',
+    )
   }
   await withTx(async (tx) => {
     const u = await tx.user.findUnique({ where: { id: userId } })
@@ -92,6 +96,7 @@ export const authAccess = {
           role: input.role,
           phone: input.phone ?? null,
           defaultCommissionBps: input.defaultCommissionBps,
+          mustChangePassword: input.mustChangePassword,
         },
       })
       if (input.venueIds.length)
@@ -248,6 +253,18 @@ export const authAccess = {
     })
   },
 
+  async issueResetLinkForUser(ctx: Ctx, userId: string): Promise<{ url: string }> {
+    authorize(ctx, 'user.manage')
+    const user = await prisma.user.findUnique({ where: { id: userId } })
+    if (!user || user.archivedAt) throw new NotFoundError('Usuario')
+    return issueResetLink({
+      email: user.email,
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      reason: 'desde Equipo',
+    })
+  },
+
   async archiveUser(ctx: Ctx, userId: string): Promise<void> {
     authorize(ctx, 'user.manage')
     if (ctx.actor.kind === 'user' && ctx.actor.id === userId)
@@ -264,4 +281,40 @@ export const authAccess = {
       })
     })
   },
+}
+
+/** Quien entró con la contraseña del alta elige otra. La sesión actual se conserva. */
+export async function replaceTemporaryPassword(
+  userId: string,
+  password: string,
+  confirm: string,
+): Promise<void> {
+  if (password.length < 10 || password.length > 128) {
+    throw new ValidationError('La contraseña debe tener al menos 10 caracteres', 'password')
+  }
+  if (password !== confirm) throw new ValidationError('Las contraseñas no coinciden', 'password')
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+  if (!user || user.archivedAt) throw new NotFoundError('Usuario')
+  if (!user.mustChangePassword) {
+    throw new ValidationError('No hay una contraseña temporal pendiente', 'password')
+  }
+  const account = await prisma.account.findFirst({ where: { userId, providerId: 'credential' } })
+  if (!account?.password) {
+    throw new ValidationError('No hay una contraseña temporal pendiente', 'password')
+  }
+  if (await verifyPassword({ hash: account.password, password })) {
+    throw new ValidationError('Elige una contraseña distinta a la temporal', 'password')
+  }
+  const hashed = await hashPassword(password)
+  await withTx(async (tx) => {
+    await tx.account.update({ where: { id: account.id }, data: { password: hashed } })
+    await tx.user.update({ where: { id: userId }, data: { mustChangePassword: false } })
+    await audit.record(tx, {
+      actorId: userId,
+      actorLabel: `user:${userId}`,
+      action: 'user.password',
+      entity: 'User',
+      entityId: userId,
+    })
+  })
 }

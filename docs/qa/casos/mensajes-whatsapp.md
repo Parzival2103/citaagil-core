@@ -224,7 +224,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 1. En «Configuración» abre «Plantillas de WhatsApp».
 2. Lee las cinco plantillas.
 
-**Resultado esperado:** Hay cinco, «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación», y no se pueden agregar ni borrar. Cada una trae su texto con variables entre dobles llaves, la lista de variables, los destinatarios («Vendedor»), «Habilitada» marcada y una vista previa con datos de ejemplo. Por ejemplo, «1 hora antes» dice «En 1 hora: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.». Las variables son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`.
+**Resultado esperado:** Hay cinco, «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación», y no se pueden agregar ni borrar. Cada tarjeta nace cerrada, con destinatarios («Vendedor») e insignia «Habilitada». Al abrir una, se ve su texto con variables entre dobles llaves, el selector «Insertar variable» (nombres como «Nombre de cliente», no la lista completa de marcadores), «Habilitar mensaje automático» encendido y una vista previa con datos de ejemplo. Por ejemplo, «1 hora antes» dice «En 1 hora: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.». Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`. Solo una tarjeta está abierta a la vez.
 
 ### QA-MSG-12 — Editar una plantilla: variables, vista previa y textos de respaldo
 
@@ -241,12 +241,12 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 **Pasos:**
 
 1. En «Plantillas de WhatsApp» abre «Al registrar».
-2. Toca una variable de la lista (por ejemplo `{{vendedor.nombre}}`) para insertarla y completa el texto: `Hola, {{vendedor.nombre}}: {{cita.tipo}} el {{cita.fecha}} a las {{cita.hora}} en {{salon.nombre}}, interés: {{evento.fechaInteres}}`.
+2. En «Insertar variable» elige «Nombre del vendedor» y toca «Insertar». Completa el texto: `Hola, {{vendedor.nombre}}: {{cita.tipo}} el {{cita.fecha}} a las {{cita.hora}} en {{salon.nombre}}, interés: {{evento.fechaInteres}}`.
 3. Lee la vista previa y guarda.
 4. Agenda una cita sin salón y sin fecha de interés y mira el cuerpo del aviso nuevo en «Mensajes».
 5. Abre el aviso enviado antes de editar.
 
-**Resultado esperado:** Paso 2: tocar la variable la inserta en el texto. Paso 3: la vista previa sustituye las variables por datos de ejemplo; el plan prevé «Guardar» y que el botón diga «Guardando…» mientras se envía. Paso 4: el aviso nuevo dice «sin salón» y «sin fecha» donde faltan esos datos; «cita.tipo» sale como «Visita» o «Llamada», la fecha como fecha larga con el día de la semana y la hora como `HH:mm`. Paso 5: el aviso viejo conserva el texto exacto con que se envió: editar la plantilla no cambia lo ya enviado.
+**Resultado esperado:** Paso 2: «Insertar» deja `{{vendedor.nombre}}` en el texto; el selector sigue mostrando el nombre, no el marcador. Paso 3: la vista previa sustituye las variables por datos de ejemplo; el plan prevé «Guardar» y que el botón diga «Guardando…» mientras se envía. Paso 4: el aviso nuevo dice «sin salón» y «sin fecha» donde faltan esos datos; «cita.tipo» sale como «Visita» o «Llamada», la fecha como fecha larga con el día de la semana y la hora como `HH:mm`. Paso 5: el aviso viejo conserva el texto exacto con que se envió: editar la plantilla no cambia lo ya enviado.
 
 ### QA-MSG-13 — Una variable desconocida se rechaza al guardar
 
@@ -281,9 +281,9 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 **Pasos:**
 
-1. Desmarca «Habilitada» en «1 hora antes» y guarda.
+1. Abre «1 hora antes», apaga «Habilitar mensaje automático» y guarda.
 2. Agenda una cita dentro de 3 horas y abre «Mensajes» y la pestaña «Cancelados».
-3. Vuelve a marcar «Habilitada» y guarda.
+3. Vuelve a encender «Habilitar mensaje automático» y guarda.
 
 **Resultado esperado:** Paso 2: no hay aviso «1 hora antes» «Pendiente»; el aviso, si nace, está «Cancelado» con «Plantilla deshabilitada» y no «Falló». Los otros avisos nacen normales. Paso 3: las citas nuevas vuelven a generar ese aviso.
 
