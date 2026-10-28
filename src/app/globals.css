@@ -31,6 +31,7 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-success: var(--success);
+  --color-danger: var(--danger);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -66,6 +67,10 @@
   --spacing-card: 1rem;
   --spacing-section: 1.5rem;
   --spacing-page: 2rem;
+  --motion-fast: 180ms;
+  --motion-reveal: 420ms;
+  --motion-crossfade: 640ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root,
@@ -108,6 +113,124 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Entrada y salida del panel del calendario. En el teléfono sube desde abajo; desde `md` solo aparece. */
+@keyframes motion-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-fade-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+@keyframes motion-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.motion-panel {
+  animation: motion-sheet-in var(--motion-fast) var(--motion-ease);
+}
+.motion-panel[data-leaving] {
+  animation: motion-sheet-out var(--motion-fast) var(--motion-ease) forwards;
+}
+@media (min-width: 1024px) {
+  .motion-panel {
+    animation-name: motion-fade-in;
+  }
+  .motion-panel[data-leaving] {
+    animation-name: motion-fade-out;
+  }
+}
+.motion-reveal {
+  animation: motion-reveal var(--motion-reveal) var(--motion-ease);
+}
+
+/* El mes se desvanece mientras la agenda aparece, y al revés.
+   El resto de la página no entra en ese fundido. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-new(root) {
+  animation: none !important;
+}
+::view-transition-old(root) {
+  animation: none !important;
+  opacity: 0 !important;
+}
+::view-transition-group(calendar-view) {
+  animation: none !important;
+}
+::view-transition-image-pair(calendar-view) {
+  isolation: isolate;
+}
+::view-transition-old(.calendar-swap),
+::view-transition-old(calendar-view) {
+  animation: var(--motion-crossfade) ease-in-out both calendar-fade-out !important;
+  mix-blend-mode: normal;
+}
+::view-transition-new(.calendar-swap),
+::view-transition-new(calendar-view) {
+  animation: var(--motion-crossfade) ease-in-out both calendar-fade-in !important;
+  mix-blend-mode: normal;
+}
+@keyframes calendar-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes calendar-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }
 

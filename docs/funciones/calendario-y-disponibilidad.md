@@ -1,6 +1,6 @@
 # Calendario y disponibilidad
 
-> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-10-23 contra `40a5212` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §5.4, §7.2, D-03, D-04, D-14, D-15, D-16, D-17, D-23, CA-2, CA-3, CA-5, CA-14, CA-23, alcance de V6a
+> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-10-27 contra `85d23d2` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §5.4, §7.2, D-03, D-04, D-14, D-15, D-16, D-17, D-23, CA-2, CA-3, CA-5, CA-14, CA-23, alcance de V6a
 
 ## Qué resuelve
 
@@ -104,7 +104,7 @@ Apartado, Confirmado y Realizado ocupan el salón. Borrador, Cotizado, Vencido y
 
 ## Dónde se ve
 
-- Calendario: `/calendario`, con «Mes» y «Agenda», selector de salón (si hay más de uno), la hoja del día («Nueva reserva», «Bloquear esta fecha», «Quitar bloqueo»). Menú inferior (móvil) o lateral (escritorio): Calendario.
+- Calendario: `/calendario`, con «Mes» y «Agenda» en un control que se desliza: tocar cualquiera de los dos cambia a la otra vista. El mes se desvanece mientras entra la agenda, y al revés. Selector de salón (si hay más de uno) y hoja del día («Nueva reserva», «Bloquear esta fecha», «Quitar bloqueo»). Menú inferior (móvil) o lateral (escritorio): Calendario.
 - Acciones de la reserva: `/eventos/[id]`, pestaña Datos, sección «Reserva» (Apartar, Re-apartar, Extender apartado, Confirmar sin anticipo, Reprogramar, Marcar realizado) y, al pie del detalle, «Cancelar evento».
 - Avisos de vencimiento y de anticipo: cabecera de `/eventos/[id]`.
 

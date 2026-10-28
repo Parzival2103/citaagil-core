@@ -27,7 +27,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Toca «Agendar cita».
 4. Abre el menú «Más» y toca «Citas». Busca la cita. Abre también «Calendario» en esa fecha.
 
-**Resultado esperado:** Paso 1: la sección «Citas» ya no dice «Disponible en una próxima entrega.»; trae «Nueva cita». Paso 2: el plan prevé los campos `Nombre`, `Teléfono`, `Tipo`, `Fecha`, `Hora`, `Duración (minutos)`, `Salón`, `Vendedor`, `Fecha de interés`, `Notas`; la duración viene en 60 minutos; el Vendedor no puede elegir otro vendedor, la cita es suya. Paso 3: mientras se envía, el botón dice «Agendando…»; después se abre el detalle de la cita con «Estado: Programada» (el plan prevé esa línea), «Visita», «Ana Ejemplo», el salón, las notas y la hora. Paso 4: «Citas» lista la cita con la hora, el cliente, «Visita», el salón y su estado en texto. La cita no aparece en «Calendario»: no aparta ni ocupa la fecha.
+**Resultado esperado:** Paso 1: la sección «Citas» ya no dice «Disponible en una próxima entrega.»; trae «Nueva cita». Paso 2: el plan prevé los campos `Nombre`, `Teléfono`, `Tipo`, `Fecha`, `Hora`, `Duración (minutos)`, `Salón`, `Vendedor`, `Fecha de interés`, `Notas`; la duración viene en 60 minutos; el Vendedor no puede elegir otro vendedor, la cita es suya. Paso 3: mientras se envía, el botón dice «Agendando…»; después se abre el detalle de la cita con la insignia «Programada», «Visita», «Ana Ejemplo», el salón, las notas y la hora. Paso 4: «Citas» lista la cita agrupada por día, con la hora, el cliente, «Visita», el salón y la insignia de estado. La cita no aparece en «Calendario»: no aparta ni ocupa la fecha.
 
 **Negativos:**
 
@@ -175,7 +175,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Reprograma de nuevo a las `13:00` del día de la otra cita.
 4. Toca «Editar datos», cambia las «Notas» y guarda.
 
-**Resultado esperado:** Paso 1: el plan prevé los textos `Nueva fecha` y `Nueva hora` y el botón `Guardar nueva hora`. Paso 2: la cita queda con la fecha y la hora nuevas y «Estado: Programada». Paso 3: se encima con la otra cita del mismo vendedor y no se guarda («Se encima con otra cita del mismo vendedor el … a las 13:00.»); la propia cita no cuenta contra sí misma. Paso 4: «Editar» cambia las notas sin tocar la fecha ni la hora.
+**Resultado esperado:** Paso 1: el plan prevé los textos `Nueva fecha` y `Nueva hora` y el botón `Guardar nueva hora`. Paso 2: la cita queda con la fecha y la hora nuevas (la hora junto a «60 minutos») y la insignia «Programada». Paso 3: se encima con la otra cita del mismo vendedor y no se guarda («Se encima con otra cita del mismo vendedor el … a las 13:00.»); la propia cita no cuenta contra sí misma. Paso 4: «Editar» cambia las notas sin tocar la fecha ni la hora.
 
 ### QA-CIT-09 — Editar los datos sin reprogramar
 

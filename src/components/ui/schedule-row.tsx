@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { cn } from 'cn'
-import { dayOf, formatLongDate, monthAbbrOf, weekdayAbbrOf } from '@/lib/calendar-format'
+import { formatLongDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
+import { DateMark } from '@/components/ui/date-mark'
 
 /**
  * Fila de cita o evento. El bloque de fecha es decorativo; la fecha completa va en texto
@@ -42,22 +43,13 @@ export function ScheduleRow({
         )}
       >
         <span className="sr-only">{formatLongDate(date)}. </span>
-        <span
-          aria-hidden="true"
+        <DateMark
+          date={date}
           className={cn(
-            'grid shrink-0 content-center justify-items-center gap-1 rounded-tile leading-none',
             tone === 'flush' ? 'h-auto min-h-16 w-14 px-1 py-2.5' : 'size-14 gap-tight',
-            tone === 'inset' ? 'bg-card' : 'bg-muted',
+            tone === 'inset' && 'bg-card',
           )}
-        >
-          <span className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground">
-            {monthAbbrOf(date)}
-          </span>
-          <span className="text-xl font-semibold tabular-nums">{dayOf(date)}</span>
-          <span className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground">
-            {weekdayAbbrOf(date)}
-          </span>
-        </span>
+        />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">
             {title}

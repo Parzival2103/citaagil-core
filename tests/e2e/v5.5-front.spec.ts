@@ -484,10 +484,10 @@ test('citas: Día/Semana con activo visible (M-8) y confirmación al cerrar (M-5
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Cliente Cierre')
   await confirm.getByRole('button', { name: 'No, volver' }).click()
-  await expect(page.getByText('Estado: Programada')).toBeVisible()
+  await expect(page.getByText('Programada', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Marcar realizada' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, marcar realizada' }).click()
-  await expect(page.getByText('Estado: Realizada')).toBeVisible()
+  await expect(page.getByText('Realizada', { exact: true })).toBeVisible()
 
   await page.goto(`/citas?vista=dia&fecha=${localDate(1)}`)
   const periodo = page.getByRole('navigation', { name: 'Periodo' })

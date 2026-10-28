@@ -1,8 +1,8 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import Link from 'next/link'
 import { panelFrame } from '@/components/calendar/day-sheet'
+import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
@@ -10,8 +10,6 @@ import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { formatLongDate } from '@/lib/calendar-format'
 import { submitWithoutReset } from '../submit-without-reset'
 import { adminBlockAction } from './actions'
-
-const closeLink = 'inline-flex min-h-11 items-center font-semibold text-primary-on-page'
 
 type BlockVenue = { id: string; name: string; occupancyMode: 'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE' }
 
@@ -34,12 +32,7 @@ export function AdminBlockSheet({
   if (state?.ok) {
     return (
       <aside role="dialog" aria-labelledby="bloqueo-titulo" className={panelFrame}>
-        <Link href={closeHref} className={closeLink}>
-          Cerrar
-        </Link>
-        <h2 id="bloqueo-titulo" className="text-lg font-semibold">
-          Fecha bloqueada
-        </h2>
+        <PanelHeader titleId="bloqueo-titulo" title="Fecha bloqueada" closeHref={closeHref} />
         <p className="mt-2 [overflow-wrap:anywhere]">
           {formatLongDate(date)} queda bloqueada en {selected?.name ?? 'el salón'}.
         </p>
@@ -49,12 +42,7 @@ export function AdminBlockSheet({
 
   return (
     <aside role="dialog" aria-labelledby="bloqueo-titulo" className={panelFrame}>
-      <Link href={closeHref} className={closeLink}>
-        Cerrar
-      </Link>
-      <h2 id="bloqueo-titulo" className="text-lg font-semibold">
-        Bloquear fecha
-      </h2>
+      <PanelHeader titleId="bloqueo-titulo" title="Bloquear fecha" closeHref={closeHref} />
       <p className="mt-1">{formatLongDate(date)}</p>
       {!selected ? (
         <p className="mt-3 text-muted-foreground">

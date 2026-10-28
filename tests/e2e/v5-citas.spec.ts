@@ -13,7 +13,7 @@ test('desde la ficha: nueva cita → aparece en Citas y en Próximas citas de In
     date,
     time: '17:00',
   })
-  await expect(page.getByText('Estado: Programada')).toBeVisible()
+  await expect(page.getByText('Programada', { exact: true })).toBeVisible()
   await page.goto(`/citas?vista=semana&fecha=${date}`)
   await expect(page.getByRole('link', { name: /Cliente Cita Uno.*17:00/ })).toBeVisible()
   await page.goto('/inicio')
@@ -36,7 +36,7 @@ test('reprogramar y cancelar: Mensajes muestra cancelados y el aviso de reprogra
   await page.getByLabel('Nueva fecha').fill(localDate(4))
   await page.getByLabel('Nueva hora').fill('12:00')
   await page.getByRole('button', { name: 'Guardar nueva hora' }).click()
-  await expect(page.getByText(/· 12:00 · 60 min/)).toBeVisible()
+  await expect(page.getByText(/12:00 · 60 minutos/)).toBeVisible()
 
   const mine = (p: Page) => p.getByRole('listitem').filter({ hasText: 'Cita de Cliente Cita Dos' })
   await page.goto('/mensajes?estado=cancelados')
@@ -49,7 +49,7 @@ test('reprogramar y cancelar: Mensajes muestra cancelados y el aviso de reprogra
   await expect(page.getByText(/Los avisos pendientes no se enviarán/)).toBeVisible()
   await page.getByLabel('Motivo de la cancelación').fill('El cliente pospuso su visita')
   await page.getByRole('button', { name: 'Sí, cancelar la cita' }).click()
-  await expect(page.getByText('Estado: Cancelada')).toBeVisible()
+  await expect(page.getByText('Cancelada', { exact: true })).toBeVisible()
   await page.goto('/mensajes?estado=cancelados')
   await expect(mine(page).filter({ hasText: 'Motivo: Cita cancelada' })).toHaveCount(4)
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ArrowLeftRight, CalendarDays, Check, Pencil, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
@@ -107,36 +108,63 @@ export function AppointmentActions(props: {
     ) : null
 
   return (
-    <div className="mt-4 grid gap-3">
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" type="button" onClick={() => openForm('reschedule')}>
-          Reprogramar
-        </Button>
-        <Button variant="outline" type="button" onClick={() => openForm('edit')}>
-          Editar datos
-        </Button>
-        {canManage ? (
-          <Button variant="outline" type="button" onClick={() => openForm('seller')}>
-            Cambiar vendedor
+    <div className="@container grid gap-4">
+      <div className="grid gap-2">
+        <h3 className="text-sm font-medium text-muted-foreground">Horario y datos</h3>
+        <div className="grid grid-cols-2 gap-2 @min-[32rem]:flex @min-[32rem]:flex-wrap">
+          <Button
+            variant="outline"
+            type="button"
+            className="w-full @min-[32rem]:w-auto"
+            onClick={() => openForm('reschedule')}
+          >
+            <CalendarDays aria-hidden="true" />
+            Reprogramar
           </Button>
-        ) : null}
-        <Button variant="destructive" type="button" onClick={() => openForm('cancel')}>
-          Cancelar cita
-        </Button>
+          <Button
+            variant="outline"
+            type="button"
+            className="w-full @min-[32rem]:w-auto"
+            onClick={() => openForm('edit')}
+          >
+            <Pencil aria-hidden="true" />
+            Editar datos
+          </Button>
+          {canManage ? (
+            <Button
+              variant="outline"
+              type="button"
+              className="col-span-2 w-full @min-[32rem]:w-auto"
+              onClick={() => openForm('seller')}
+            >
+              <ArrowLeftRight aria-hidden="true" />
+              Cambiar vendedor
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {props.started ? (
-        <div className="grid gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={closePending} onClick={() => setClosing('DONE')}>
+        <div className="grid gap-2 border-t border-border pt-4">
+          <h3 className="text-sm font-medium text-muted-foreground">Cierre</h3>
+          <div className="grid gap-2 @min-[32rem]:flex @min-[32rem]:flex-wrap">
+            <Button
+              type="button"
+              className="w-full @min-[32rem]:w-auto"
+              disabled={closePending}
+              onClick={() => setClosing('DONE')}
+            >
+              <Check aria-hidden="true" />
               Marcar realizada
             </Button>
             <Button
               type="button"
               variant="outline"
+              className="w-full @min-[32rem]:w-auto"
               disabled={closePending}
               onClick={() => setClosing('NO_SHOW')}
             >
+              <X aria-hidden="true" />
               No asistió
             </Button>
           </div>
@@ -319,6 +347,18 @@ export function AppointmentActions(props: {
           </div>
         </form>
       ) : null}
+
+      <div className="border-t border-border pt-4">
+        <Button
+          variant="destructive"
+          type="button"
+          className="w-full @min-[32rem]:w-auto"
+          onClick={() => openForm('cancel')}
+        >
+          <Trash2 aria-hidden="true" />
+          Cancelar cita
+        </Button>
+      </div>
 
       {open === 'cancel' ? (
         <form

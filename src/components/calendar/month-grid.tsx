@@ -27,7 +27,7 @@ export function MonthGrid({
   legend: LegendItem[]
 }) {
   return (
-    <div className="lg:max-w-[46rem]">
+    <div className="@container">
       <ul className="mb-3 flex list-none flex-wrap gap-2 p-0 text-[0.8125rem]">
         {legend.map((item) => (
           <li
@@ -61,7 +61,8 @@ export function MonthGrid({
               aria-label={day.ariaLabel}
               aria-current={day.today ? 'date' : undefined}
               className={cn(
-                'flex min-h-12 min-w-0 flex-col items-center gap-tight rounded-tile px-0.5 py-1.5 text-center sm:min-h-16 lg:min-h-28 lg:items-stretch lg:px-1.5',
+                'flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-tile px-0.5 py-1.5 text-center',
+                '@min-[30rem]:min-h-[clamp(2.75rem,12cqw,5.5rem)] @min-[30rem]:items-stretch @min-[30rem]:px-1.5',
                 day.selected
                   ? 'bg-primary/15 ring-2 ring-primary-on-page ring-inset'
                   : day.today
@@ -71,14 +72,14 @@ export function MonthGrid({
             >
               <span
                 className={cn(
-                  'text-sm font-semibold tabular-nums lg:text-left',
+                  'text-sm font-semibold tabular-nums @min-[30rem]:text-left',
                   day.today && 'text-primary-on-page',
                 )}
               >
                 {day.day}
               </span>
               <span
-                className="flex min-h-1.5 justify-center gap-[3px] lg:justify-start"
+                className="flex min-h-1.5 justify-center gap-[3px] @min-[30rem]:justify-start"
                 aria-hidden="true"
               >
                 {day.dots.map((dot) => (
@@ -87,7 +88,7 @@ export function MonthGrid({
               </span>
               {day.labels?.length ? (
                 <span
-                  className="hidden min-w-0 flex-col gap-0.5 text-left text-xs text-muted-foreground lg:flex"
+                  className="hidden min-w-0 flex-col gap-0.5 text-left text-xs text-muted-foreground @min-[30rem]:flex"
                   aria-hidden="true"
                 >
                   {day.labels.map((label, index) => (
