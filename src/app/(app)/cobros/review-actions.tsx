@@ -56,7 +56,7 @@ export function ReviewActions({
     <div className="grid gap-3">
       {blockedMessage ? <Callout tone="warning">{blockedMessage}</Callout> : null}
       {mode === 'idle' ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button type="button" disabled={blockedMessage !== null} onClick={() => setMode('accept')}>
             Aceptar
           </Button>
@@ -64,7 +64,10 @@ export function ReviewActions({
             Rechazar
           </Button>
           {skipHref ? (
-            <Link href={skipHref} className={cn(buttonVariants({ variant: 'outline' }))}>
+            <Link
+              href={skipHref}
+              className={cn(buttonVariants({ variant: 'outline' }), 'col-span-2')}
+            >
               Saltar
             </Link>
           ) : null}

@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card } from '@/components/ui/card'
@@ -16,11 +17,35 @@ function when(at: Date, timeZone: string): string {
 }
 
 /** Un abono por revisar: el comprobante grande y los datos para compararlo, y las tres acciones. */
-export function ReviewCard({ item, skipHref }: { item: ReviewItem; skipHref: string | null }) {
+export function ReviewCard({
+  item,
+  skipHref,
+  position,
+  total,
+}: {
+  item: ReviewItem
+  skipHref: string | null
+  position: number
+  total: number
+}) {
   const proofHref = `/api/payment-proofs/${item.id}`
   const amount = formatMoney(item.amount)
   return (
     <Card className="px-4">
+      <p className="mb-3 text-sm text-muted-foreground">
+        {position} de {total}
+      </p>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">{item.customerName}</h2>
+          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{item.venueName}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Importe a revisar</p>
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">{amount}</p>
+        </div>
+        <Badge tone="warning" filled>
+          En revisión
+        </Badge>
+      </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
           {item.proofKind === 'IMAGE' ? (
@@ -52,14 +77,10 @@ export function ReviewCard({ item, skipHref }: { item: ReviewItem; skipHref: str
           )}
         </div>
         <div className="grid min-w-0 content-start gap-4">
-          <div>
-            <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">{item.customerName}</h2>
-            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {formatLongDate(item.eventDate as LocalDate)} · {item.venueName}
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {formatLongDate(item.eventDate as LocalDate)}
+          </p>
           <dl className="grid gap-2 text-sm">
-            <Row label="Importe" value={amount} strong />
             <Row label="Método" value={PAYMENT_METHOD_LABEL[item.method]} />
             <Row label="Fecha efectiva" value={formatLongDate(instantToLocal(item.paidAt, item.timeZone).date)} />
             <Row label="Registrado" value={`${when(item.recordedAt, item.timeZone)} por ${item.registeredByName}`} />

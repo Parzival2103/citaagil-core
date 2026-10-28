@@ -1,16 +1,15 @@
 import Link from 'next/link'
+import { Plus, Search } from 'lucide-react'
 import { Page, PageGrid } from '@/components/layout/page'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { DataList } from '@/components/ui/data-list'
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { controlClass } from '@/components/ui/field'
-import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
 import { requireCtx } from '@/lib/authz/server'
 import { customersQueries } from '@/modules/customers/queries'
 import { cn } from 'cn'
 import { CustomerForm } from './customer-form'
-import { CUSTOMER_COLUMNS, customerItems } from './customers-table'
+import { CustomerList } from './customers-table'
 
 export const instant = false
 
@@ -32,15 +31,18 @@ export default async function ClientesPage({
 
   return (
     <Page>
-      <PageHeader
-        title="Clientes"
-        description={description}
-        actions={
-          <a href="#nuevo-cliente" className={buttonVariants({ variant: 'outline' })}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">Clientes</h1>
+          <p className="mt-1 text-muted-foreground">{description}</p>
+        </div>
+        <div role="group" aria-label="Acciones">
+          <a href="#nuevo-cliente" className={cn(buttonVariants(), 'shrink-0')}>
+            <Plus aria-hidden="true" />
             Nuevo cliente
           </a>
-        }
-      />
+        </div>
+      </div>
       <PageGrid
         aside={
           <Section id="nuevo-cliente" title="Nuevo cliente">
@@ -55,32 +57,30 @@ export default async function ClientesPage({
           aria-label="Buscar clientes"
           className="mb-4 grid gap-1.5"
         >
-          <label htmlFor="q" className="text-sm font-medium">
+          <label htmlFor="q" className="sr-only">
             Buscar por nombre o teléfono
           </label>
-          <div className="flex gap-2">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <input
               id="q"
               name="q"
               type="search"
+              placeholder="Buscar por nombre o teléfono"
               defaultValue={term}
-              className={cn(controlClass, 'flex-1')}
+              className={cn(controlClass, 'pl-9')}
             />
-            <Button type="submit" variant="outline">
-              Buscar
-            </Button>
-            {term ? (
-              <Link href="/clientes" className={buttonVariants({ variant: 'ghost' })}>
-                Limpiar
-              </Link>
-            ) : null}
           </div>
+          {term ? (
+            <Link href="/clientes" className={cn(buttonVariants({ variant: 'ghost' }), 'w-fit')}>
+              Limpiar búsqueda
+            </Link>
+          ) : null}
         </form>
-        <DataList
-          label="Clientes"
-          columns={CUSTOMER_COLUMNS}
-          items={customerItems(customers)}
-          empty={
+        {customers.length === 0 ? (
             term ? (
               <div className="grid gap-2 py-4">
                 <p className="text-muted-foreground">Sin clientes que coincidan.</p>
@@ -96,13 +96,15 @@ export default async function ClientesPage({
                 title="Aún no hay clientes"
                 action={
                   <a href="#nuevo-cliente" className={cn(buttonVariants(), 'w-fit')}>
+                    <Plus aria-hidden="true" />
                     Nuevo cliente
                   </a>
                 }
               />
             )
-          }
-        />
+        ) : (
+          <CustomerList customers={customers} />
+        )}
       </PageGrid>
     </Page>
   )

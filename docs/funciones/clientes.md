@@ -1,6 +1,6 @@
 # Clientes
 
-> Estado: Disponible (V1, V2) · Revisado: 2026-10-21 contra `b81fae0` · Fuente: spec §2.1, §3.3, §4.2, §4.3, §7.2 (Clientes), D-02, D-13, D-20
+> Estado: Disponible (V1, V2) · Revisado: 2026-10-27 contra `f610ccd` · Fuente: spec §2.1, §3.3, §4.2, §4.3, §7.2 (Clientes), D-02, D-13, D-20
 
 ## Qué resuelve
 
@@ -62,7 +62,7 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 
 ## Dónde se ve
 
-- Lista y búsqueda: `/clientes`, con la caja «Buscar por nombre o teléfono» y el formulario «Nuevo cliente». Menú inferior (móvil) o lateral (escritorio): Clientes.
+- Lista y búsqueda: `/clientes`. Cada cliente es una tarjeta con iniciales, nombre, teléfono y la etapa en color (Contactado, Cotizado, Seguimiento, Ganado, Perdido). «Nuevo cliente» es el botón azul con «+» y abre el formulario de alta. La caja dice «Buscar por nombre o teléfono». Menú inferior (móvil) o lateral (escritorio): Clientes.
 - Ficha: `/clientes/[id]`. Datos y etapa («Editar cliente»), «Archivar» (Propietario y Administrador), «Nueva reserva», y las secciones Eventos, Citas y Pagos.
 - Captura rápida con sugerencia de cliente existente: Calendario, «Nueva reserva» (`/calendario`).
 
