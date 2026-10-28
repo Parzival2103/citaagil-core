@@ -50,7 +50,7 @@ export default async function InicioPage({
       <Suspense fallback={<KpisSkeleton />}>
         <HomeKpisSection ctx={ctx} salon={salon} />
       </Suspense>
-      <div className="mt-section grid gap-section md:mt-page lg:grid-cols-2">
+      <div className="mt-section grid items-start gap-section md:mt-page lg:grid-cols-2">
         <Suspense fallback={<SectionSkeleton />}>
           <UpcomingAppointments ctx={ctx} salon={salon} />
         </Suspense>

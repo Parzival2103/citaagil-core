@@ -10,9 +10,11 @@ import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { EMPTY_COPY } from '@/modules/reports/domain/copy'
+import { contractedTotal } from '@/modules/reports/domain/sales'
 import { reportsQueries } from '@/modules/reports/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { cn } from 'cn'
 import {
   FlowBlock,
   NetBlock,
@@ -21,6 +23,8 @@ import {
   PendingBlock,
   SalesBlock,
   SellersBlock,
+  SummaryStrip,
+  changeLabel,
 } from './report-blocks'
 
 export const instant = false
@@ -70,46 +74,86 @@ export default async function ReportesPage({
     ? { from: range.from, to: range.to, venueId: salon }
     : { from: range.from, to: range.to }
 
-  const [totals, sales, operating, pending, occupancy] = await Promise.all([
-    reportsQueries.monthTotals(ctx, queryRange),
-    reportsQueries.contractedSales(ctx, queryRange),
-    reportsQueries.operatingResults(ctx, queryRange),
-    reportsQueries.pendingCollection(ctx, {
-      today,
-      timeZone: company.timeZone,
-      ...(salon ? { venueId: salon } : {}),
-    }),
-    reportsQueries.occupancy(ctx, {
-      month: fromDate.slice(0, 7),
-      timeZone: company.timeZone,
-      ...(salon ? { venueId: salon } : {}),
-    }),
-  ])
+  const prev = monthRange(range.prev, company.timeZone, now)
+  const prevQuery = salon
+    ? { from: prev.from, to: prev.to, venueId: salon }
+    : { from: prev.from, to: prev.to }
+  const [totals, sales, operating, pending, occupancy, prevTotals, prevSales, prevOperating] =
+    await Promise.all([
+      reportsQueries.monthTotals(ctx, queryRange),
+      reportsQueries.contractedSales(ctx, queryRange),
+      reportsQueries.operatingResults(ctx, queryRange),
+      reportsQueries.pendingCollection(ctx, {
+        today,
+        timeZone: company.timeZone,
+        ...(salon ? { venueId: salon } : {}),
+      }),
+      reportsQueries.occupancy(ctx, {
+        month: fromDate.slice(0, 7),
+        timeZone: company.timeZone,
+        ...(salon ? { venueId: salon } : {}),
+      }),
+      reportsQueries.monthTotals(ctx, prevQuery),
+      reportsQueries.contractedSales(ctx, prevQuery),
+      reportsQueries.operatingResults(ctx, prevQuery),
+    ])
 
   const monthLink = (target: string) => withQuery(PATH, { mes: target, salon })
+  const operatingSum = operating.reduce((total, row) => total + row.result, 0n)
+  const prevOperatingSum = prevOperating.reduce((total, row) => total + row.result, 0n)
+  const salesSum = contractedTotal(sales)
+  const prevSalesSum = contractedTotal(prevSales)
+  const previousMonth = prev.label.replace(/\s+\d{4}$/, '').toLocaleLowerCase('es')
+  const monthNavClass = cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'rounded-full')
 
   return (
     <Page>
-      <PageHeader title="Reportes" />
-      <nav aria-label="Mes" className="mb-4 flex flex-wrap items-center gap-2">
-        <Link href={monthLink(range.prev)} className={buttonVariants({ variant: 'outline' })}>
-          Mes anterior
+      <PageHeader title="Reportes" description="Resumen de la actividad de tu negocio por mes." />
+      <nav aria-label="Mes" className="mb-4 flex min-w-0 items-center gap-2">
+        <Link
+          href={monthLink(range.prev)}
+          aria-label={`Mes anterior, ${range.prev}`}
+          className={monthNavClass}
+        >
+          ‹
         </Link>
-        <p className="inline-flex min-h-11 items-center px-2 text-base font-semibold">
+        <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold capitalize shadow-sm ring-1 ring-foreground/10">
           {range.label}
-        </p>
-        <Link href={monthLink(range.next)} className={buttonVariants({ variant: 'outline' })}>
-          Mes siguiente
+        </h2>
+        <Link
+          href={monthLink(range.next)}
+          aria-label={`Mes siguiente, ${range.next}`}
+          className={monthNavClass}
+        >
+          ›
         </Link>
       </nav>
       <div className="grid gap-4">
+        <SummaryStrip
+          net={totals.net}
+          sales={salesSum}
+          operating={operatingSum}
+          netChange={changeLabel(totals.net, prevTotals.net)}
+          salesChange={changeLabel(salesSum, prevSalesSum)}
+          operatingChange={changeLabel(operatingSum, prevOperatingSum)}
+          previousMonth={previousMonth}
+          {...(totals.inflows === 0n && totals.outflows === 0n
+            ? { netHint: EMPTY_COPY.resumenFlujo }
+            : {})}
+          {...(sales.length === 0 ? { salesHint: EMPTY_COPY.resumenVenta } : {})}
+          {...(operating.length === 0 ? { operatingHint: EMPTY_COPY.resumenResultado } : {})}
+        />
         <FlowBlock totals={totals} dates={dates} venueId={venue} />
-        <NetBlock net={totals.net} dates={dates} venueId={venue} />
-        <SalesBlock sales={sales} dates={dates} venueId={venue} />
-        <SellersBlock sales={sales} dates={dates} venueId={venue} />
-        <OperatingBlock rows={operating} dates={dates} venueId={venue} />
-        <OccupancyBlock rows={occupancy} dates={dates} venueId={venue} />
-        <PendingBlock pending={pending} dates={dates} venueId={venue} />
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <SalesBlock sales={sales} dates={dates} venueId={venue} />
+          <SellersBlock sales={sales} dates={dates} venueId={venue} />
+          <OccupancyBlock rows={occupancy} dates={dates} venueId={venue} />
+          <PendingBlock pending={pending} dates={dates} venueId={venue} />
+        </div>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <NetBlock net={totals.net} dates={dates} venueId={venue} />
+          <OperatingBlock rows={operating} dates={dates} venueId={venue} />
+        </div>
       </div>
     </Page>
   )

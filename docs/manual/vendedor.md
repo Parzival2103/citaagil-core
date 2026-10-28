@@ -21,7 +21,7 @@ Lo que no ves en tu pantalla no es para tu rol: lo hace un administrador. Al fin
 4. Toca el nombre del cliente para abrir su ficha.
 
 **Al terminar ves:** hasta 50 clientes, ordenados por nombre, cada uno con su teléfono. En la ficha ves su nombre, teléfono, etapa, sus eventos y sus abonos, pero solo los de tus salones.
-**Si algo sale mal:** «Sin clientes que coincidan.» significa que nadie tiene ese nombre o teléfono; revisa cómo lo escribiste o dalo de alta ([regla CLI-RN-03](../funciones/clientes.md#reglas)). En la ficha, «Sin eventos en tus salones.» y «Sin abonos en tus salones.» significan que no hay nada en los salones que tienes asignados ([regla CLI-RN-10](../funciones/clientes.md#reglas)).
+**Si algo sale mal:** «Sin clientes que coincidan.» significa que nadie tiene ese nombre o teléfono; revisa cómo lo escribiste o dalo de alta ([regla CLI-RN-03](../funciones/clientes.md#reglas)). En la ficha, «Sin eventos registrados» y «Sin pagos registrados» significan que no hay nada en los salones que tienes asignados ([regla CLI-RN-10](../funciones/clientes.md#reglas)).
 
 ### Dar de alta un cliente
 
@@ -169,10 +169,10 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor (solo las suyas), Administrador y Propietario (según su alcance).
 
 1. Abre la ficha del cliente (ver «Buscar un cliente»).
-2. Baja a la sección «Citas».
+2. Toca la pestaña «Citas».
 3. Toca una fila para abrir el detalle, o «Nueva cita» para agendar otra con ese cliente ya puesto.
 
-**Al terminar ves:** cada cita con fecha, hora, Visita o Llamada, salón o «Sin salón», y el estado (Programada, Realizada, No asistió, Cancelada). Si no hay ninguna: «Sin citas en tus salones.».
+**Al terminar ves:** cada cita con fecha, hora, Visita o Llamada, salón o «Sin salón», y el estado (Programada, Realizada, No asistió, Cancelada). Si no hay ninguna: «Sin citas registradas».
 **Si algo sale mal:** no ves citas de otros vendedores ni de salones fuera de tu alcance ([regla CIT-RN-15](../funciones/citas.md#reglas) y [regla CIT-RN-19](../funciones/citas.md#reglas)).
 
 ### Reprogramar o cerrar una cita tuya

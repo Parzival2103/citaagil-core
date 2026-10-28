@@ -22,7 +22,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre la ficha de «Ana Ejemplo» y baja a la sección «Citas». Toca «Nueva cita».
+1. Como Vendedor Prueba, abre la ficha de «Ana Ejemplo», toca la pestaña «Citas» y luego «Nueva cita».
 2. Revisa los campos: el cliente ya viene puesto. Elige «Tipo» «Visita», una «Fecha» de mañana, «Hora» `10:00`. Deja la «Duración (minutos)» como viene. Elige el «Salón» «Salón Jardín Demo». Escribe «Notas» `Quiere ver el jardín`.
 3. Toca «Agendar cita».
 4. Abre el menú «Más» y toca «Citas». Busca la cita. Abre también «Calendario» en esa fecha.
@@ -315,11 +315,11 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 **Pasos:**
 
 1. Como Vendedor Prueba, abre Inicio.
-2. Abre la ficha de «Ana Ejemplo» y la sección «Citas».
+2. Abre la ficha de «Ana Ejemplo» y toca la pestaña «Citas».
 3. Abre la ficha del cliente sin citas.
 4. Cancela las seis citas del Vendedor Prueba y abre Inicio.
 
-**Resultado esperado:** Paso 1: la tarjeta «Próximas citas» lista las 5 más próximas Programadas del Vendedor, no la del otro vendedor. Paso 2: la sección lista las citas del cliente que están en su alcance, con «Nueva cita». Paso 3: «Sin citas en tus salones.» (el plan prevé ese texto). Paso 4: «Sin citas próximas.» (el plan prevé ese texto). Para el Administrador, la tarjeta suma las de su alcance.
+**Resultado esperado:** Paso 1: la tarjeta «Próximas citas» lista las 5 más próximas Programadas del Vendedor, no la del otro vendedor. Paso 2: la sección lista las citas del cliente que están en su alcance, con «Nueva cita». Paso 3: la ficha sin citas dice «Sin citas registradas». Paso 4: «No tienes citas próximas», la frase de las citas que agendes y el botón «Nueva cita». Para el Administrador, la tarjeta suma las de su alcance.
 
 ### QA-CIT-16 — Con el módulo Notificaciones apagado, las citas siguen
 

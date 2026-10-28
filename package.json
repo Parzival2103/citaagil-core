@@ -23,7 +23,8 @@
     "db:reset": "prisma migrate reset --force",
     "db:generate": "prisma generate",
     "worker": "node --import tsx src/jobs/worker.ts",
-    "cli": "node --import tsx src/cli/index.ts"
+    "cli": "node --import tsx src/cli/index.ts",
+    "seed:local": "node --import tsx scripts/dev/seed-local.ts"
   },
   "engines": {
     "node": ">=22.12.0",

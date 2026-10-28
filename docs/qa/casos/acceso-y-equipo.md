@@ -210,7 +210,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 4. Abre «Clientes», busca «Ana Ejemplo» y abre su ficha.
 5. Abre «Calendario», toca un día libre, escribe «Nombre» `Carla Ejemplo` y «Teléfono» `5500000004` en «Nueva reserva» y toca «Guardar borrador».
 
-**Resultado esperado:** Inicio dice «Sin salones asignados». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos en tus salones.», «Sin abonos en tus salones.» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.». Paso 5: dice «Elige un salón» y no se crea ningún borrador ni cliente.
+**Resultado esperado:** Inicio dice «Sin salones asignados». El calendario no pinta puntos en ningún día. La ficha de Ana Ejemplo se abre (los clientes son de toda la empresa), pero dice «Sin eventos registrados», «Sin pagos registrados» y, en vez del formulario «Nueva reserva», «No tienes salones asignados para crear una reserva.». Paso 5: dice «Elige un salón» y no se crea ningún borrador ni cliente.
 
 ### QA-ACC-10 — Vendedor abre por URL directa un evento de un salón no asignado (CA-1)
 
@@ -234,7 +234,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 6. Repite del paso 1 al 5 con el Administrador asignado solo al Jardín.
 7. Entra como Propietario y abre la misma dirección.
 
-**Resultado esperado:** En los pasos 2 y 3 la pantalla es la misma: una página no encontrada (404), sin el nombre del cliente, el salón, la fecha ni ningún importe, y sin decir que el evento existe. En «Calendario» el borrador de Terraza no aparece en ningún día ni en «Agenda». En la ficha, «Eventos» no lo lista (o dice «Sin eventos en tus salones.» si era el único). El Propietario sí abre el evento.
+**Resultado esperado:** En los pasos 2 y 3 la pantalla es la misma: una página no encontrada (404), sin el nombre del cliente, el salón, la fecha ni ningún importe, y sin decir que el evento existe. En «Calendario» el borrador de Terraza no aparece en ningún día ni en «Agenda». En la ficha, «Eventos» no lo lista (o dice «Sin eventos registrados» si era el único). El Propietario sí abre el evento.
 
 **Negativos:**
 

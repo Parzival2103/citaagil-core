@@ -1,13 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Page, PageGrid } from '@/components/layout/page'
-import { Amount } from '@/components/ui/amount'
+import type { ReactNode } from 'react'
+import { ArrowLeft, CalendarDays, ChevronRight, Phone, Plus, Sparkles, Wallet } from 'lucide-react'
+import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
-import { DataList, type DataListItem } from '@/components/ui/data-list'
-import { PageHeader } from '@/components/ui/page-header'
-import { Section } from '@/components/ui/section'
-import { cn } from 'cn'
+import { DateMark } from '@/components/ui/date-mark'
 import { can } from '@/lib/authz'
 import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
@@ -22,14 +20,84 @@ import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { EVENT_STATUS_PAINT } from '@/modules/scheduling/status-paint'
+import { cn } from 'cn'
 import { ArchiveCustomerButton } from '../archive-customer-button'
-import { CustomerEditForm } from '../customer-edit-form'
-import { STAGE_LABEL } from '../customers-table'
+import { STAGE_LABEL, STAGE_TONE, customerAvatarClass, customerInitials } from '../customers-table'
+import { CustomerInfo } from './customer-info'
+import { FichaTabs } from './ficha-nav'
 import { NewReservationForm } from './new-reservation-form'
 
 export const instant = false
 
 export const metadata = { title: 'Cliente' }
+
+const CARD = 'rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10'
+
+function FichaEmpty({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="px-2 py-6 text-center">
+      <div
+        className="relative mx-auto grid size-24 place-items-center text-primary-on-page"
+        aria-hidden="true"
+      >
+        <Sparkles className="absolute top-1 right-3 size-3.5 text-primary-on-page/55" />
+        <Sparkles className="absolute bottom-3 left-2 size-2.5 text-primary-on-page/40" />
+        <Sparkles className="absolute top-6 left-1 size-2 text-primary-on-page/30" />
+        {icon}
+      </div>
+      <h2 className="mt-3 text-base font-semibold">{title}</h2>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
+    </div>
+  )
+}
+
+function HistoryRow({
+  href,
+  date,
+  title,
+  meta,
+  struck,
+}: {
+  href: string
+  date: LocalDate
+  title: string
+  meta: string
+  struck?: boolean
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex min-h-16 items-center gap-3 rounded-card bg-background px-3 py-3 ring-1 ring-foreground/10"
+      >
+        <span className="sr-only">{formatLongDate(date)}. </span>
+        <DateMark date={date} className="h-14 w-12" />
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn('block font-semibold [overflow-wrap:anywhere]', struck && 'line-through')}
+          >
+            {title}
+          </span>
+          <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {meta}
+          </span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
+    </li>
+  )
+}
 
 export default async function ClienteFichaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -49,120 +117,211 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
     appointmentsQueries.forCustomer(ctx, customer.id),
   ])
 
-  const eventItems: DataListItem[] = events.map((e) => ({
-    id: e.id,
-    href: `/eventos/${e.id}`,
-    title: formatLongDate(e.eventDate as LocalDate),
-    meta: `${e.venue.name} · ${EVENT_STATUS_PAINT[e.status].label}`,
-  }))
-  const appointmentItems: DataListItem[] = appointments.map((a) => {
-    const at = instantToLocal(a.startsAt, a.timeZone)
-    return {
-      id: a.id,
-      href: `/citas/${a.id}`,
-      title: `${formatLongDate(at.date as LocalDate)} · ${at.time}`,
-      meta: `${KIND_LABEL[a.kind]} · ${a.venue?.name ?? 'Sin salón'} · ${STATUS_LABEL[a.status]}`,
-    }
-  })
-  const paymentItems: DataListItem[] = payments.map((p) => {
-    const paidOn = instantToLocal(p.paidAt, p.timeZone).date
-    const { struck, label } = paymentStatusDisplay(p.status)
-    return {
-      id: p.id,
-      href: `/eventos/${p.eventId}`,
-      title: (
-        <span className="flex items-baseline justify-between gap-3">
-          <span>{formatShortDate(paidOn as LocalDate)}</span>
-          <Amount value={p.amount} className={cn('whitespace-nowrap', struck && 'line-through')} />
-        </span>
-      ),
-      meta: `Evento del ${formatShortDate(p.eventDate as LocalDate)} · ${p.venueName}${
-        label ? ` · ${label}` : ''
-      }${p.refunded > 0n ? ` · Devuelto ${formatMoney(p.refunded)}` : ''}`,
-    }
-  })
+  const stage = STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage
+  const tone = STAGE_TONE[customer.pipelineStage as keyof typeof STAGE_TONE] ?? 'neutral'
+  const nuevaCita = `/citas/nueva?cliente=${customer.id}`
+  const payHref = events[0] ? `/eventos/${events[0].id}` : '#nueva-reserva'
 
   return (
     <Page>
-      <PageHeader
-        title={customer.name}
-        description={customer.phone}
-        backHref="/clientes"
-        backLabel="Volver a Clientes"
-        actions={
-          <>
-            <a href="#editar-cliente" className={buttonVariants({ variant: 'outline' })}>
-              Editar
-            </a>
-            {can(ctx, 'customer.archive') ? (
+      <Link
+        href="/clientes"
+        className="mb-3 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-on-page"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Volver a clientes
+      </Link>
+      <div className="mb-4 grid gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'grid size-14 shrink-0 place-items-center rounded-full text-base font-semibold lg:size-16',
+              customerAvatarClass(customer.name),
+            )}
+          >
+            {customerInitials(customer.name)}
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+              {customer.name}
+            </h1>
+            <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
+              <Phone className="size-4 shrink-0" aria-hidden="true" />
+              {customer.phone}
+            </p>
+            <Badge tone={tone} filled className="mt-2">
+              <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+              {stage}
+            </Badge>
+          </div>
+        </div>
+        <div role="group" aria-label="Acciones" className="flex flex-wrap items-center gap-2">
+          <Link href={nuevaCita} className={buttonVariants()}>
+            <Plus aria-hidden="true" />
+            Nueva cita
+          </Link>
+          <a
+            href={`tel:${customer.phone.replace(/[^\d+]/g, '')}`}
+            aria-label={`Llamar al ${customer.phone}`}
+            className={buttonVariants({ variant: 'outline', size: 'icon' })}
+          >
+            <Phone aria-hidden="true" />
+          </a>
+          {can(ctx, 'customer.archive') ? (
+            <span className="ml-auto">
               <ArchiveCustomerButton id={customer.id} name={customer.name} />
-            ) : null}
-          </>
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <CustomerInfo
+          customer={{
+            id: customer.id,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+            origin: customer.origin,
+            notes: customer.notes,
+            pipelineStage: customer.pipelineStage,
+          }}
+        />
+        <section id="nueva-reserva" className={cn(CARD, 'scroll-mt-16')}>
+          <h2 className="mb-3 text-base font-semibold">Nueva reserva</h2>
+          <NewReservationForm
+            customerId={customer.id}
+            venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
+            showVenueField={venueList.length > 1}
+            defaultDate={instantToLocal(new Date(), company.timeZone).date}
+          />
+        </section>
+      </div>
+
+      <FichaTabs
+        eventos={
+          <section id="eventos" className={CARD}>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">Eventos</h2>
+              {events.length > 0 ? (
+                <a href="#nueva-reserva" className={buttonVariants()}>
+                  <Plus aria-hidden="true" />
+                  Nuevo evento
+                </a>
+              ) : null}
+            </div>
+            <p className="mb-3 text-sm text-muted-foreground">Eventos asociados a este cliente.</p>
+            {events.length === 0 ? (
+              <FichaEmpty
+                icon={<CalendarDays className="size-14" strokeWidth={1.5} />}
+                title="Sin eventos registrados"
+                description="Crea una reserva para ver aquí la fecha, el salón y el estado."
+                action={
+                  <a href="#nueva-reserva" className={buttonVariants()}>
+                    <Plus aria-hidden="true" />
+                    Nuevo evento
+                  </a>
+                }
+              />
+            ) : (
+              <ul className="grid gap-2">
+                {events.map((event) => (
+                  <HistoryRow
+                    key={event.id}
+                    href={`/eventos/${event.id}`}
+                    date={event.eventDate as LocalDate}
+                    title={event.venue.name}
+                    meta={EVENT_STATUS_PAINT[event.status].label}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        }
+        citas={
+          <section id="citas" className={CARD}>
+            {appointments.length === 0 ? (
+              <FichaEmpty
+                icon={<CalendarDays className="size-14" strokeWidth={1.5} />}
+                title="Sin citas registradas"
+                description="Agrega una cita para llevar un mejor control."
+                action={
+                  <Link href={nuevaCita} className={buttonVariants()}>
+                    <Plus aria-hidden="true" />
+                    Nueva cita
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold">Citas</h2>
+                  <Link href={nuevaCita} className={buttonVariants()}>
+                    <Plus aria-hidden="true" />
+                    Nueva cita
+                  </Link>
+                </div>
+                <ul className="grid gap-2">
+                  {appointments.map((appointment) => {
+                    const at = instantToLocal(appointment.startsAt, appointment.timeZone)
+                    return (
+                      <HistoryRow
+                        key={appointment.id}
+                        href={`/citas/${appointment.id}`}
+                        date={at.date as LocalDate}
+                        title={`${KIND_LABEL[appointment.kind]} · ${at.time}`}
+                        meta={`${appointment.venue?.name ?? 'Sin salón'} · ${STATUS_LABEL[appointment.status]}`}
+                      />
+                    )
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+        }
+        pagos={
+          <section id="pagos" className={CARD}>
+            {payments.length === 0 ? (
+              <FichaEmpty
+                icon={<Wallet className="size-14" strokeWidth={1.5} />}
+                title="Sin pagos registrados"
+                description="Registra el primer abono o pago."
+                action={
+                  <Link href={payHref} className={buttonVariants()}>
+                    <Plus aria-hidden="true" />
+                    Registrar pago
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <h2 className="mb-3 text-base font-semibold">Pagos</h2>
+                <ul className="grid gap-2">
+                  {payments.map((payment) => {
+                    const paidOn = instantToLocal(payment.paidAt, payment.timeZone).date
+                    const { struck, label } = paymentStatusDisplay(payment.status)
+                    const refunded =
+                      payment.refunded > 0n ? ` · Devuelto ${formatMoney(payment.refunded)}` : ''
+                    return (
+                      <HistoryRow
+                        key={payment.id}
+                        href={`/eventos/${payment.eventId}`}
+                        date={paidOn as LocalDate}
+                        title={formatMoney(payment.amount)}
+                        struck={struck}
+                        meta={`Evento del ${formatShortDate(payment.eventDate as LocalDate)} · ${payment.venueName}${
+                          label ? ` · ${label}` : ''
+                        }${refunded}`}
+                      />
+                    )
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
         }
       />
-      <p className="-mt-2 mb-4 md:-mt-4 md:mb-6">
-        <Badge>{`Etapa: ${STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage}`}</Badge>
-      </p>
-      <PageGrid
-        aside={
-          <div className="grid gap-6">
-            <Section id="nueva-reserva" title="Nueva reserva">
-              <NewReservationForm
-                customerId={customer.id}
-                venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
-                showVenueField={venueList.length > 1}
-                defaultDate={instantToLocal(new Date(), company.timeZone).date}
-              />
-            </Section>
-          </div>
-        }
-      >
-        <div className="grid gap-6 md:gap-8">
-          <Section id="eventos" title="Eventos">
-            <DataList
-              items={eventItems}
-              empty={<p className="text-muted-foreground">Sin eventos en tus salones.</p>}
-            />
-          </Section>
-          <Section
-            id="citas"
-            title="Citas"
-            action={
-              <Link
-                href={`/citas/nueva?cliente=${customer.id}`}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                Nueva cita
-              </Link>
-            }
-          >
-            <DataList
-              items={appointmentItems}
-              empty={<p className="text-muted-foreground">Sin citas en tus salones.</p>}
-            />
-          </Section>
-          <Section id="pagos" title="Pagos">
-            <DataList
-              items={paymentItems}
-              empty={<p className="text-muted-foreground">Sin abonos en tus salones.</p>}
-            />
-          </Section>
-          <Section id="editar-cliente" title="Editar cliente">
-            <CustomerEditForm
-              key={customer.id}
-              customer={{
-                id: customer.id,
-                name: customer.name,
-                phone: customer.phone,
-                email: customer.email,
-                origin: customer.origin,
-                notes: customer.notes,
-                pipelineStage: customer.pipelineStage,
-              }}
-            />
-          </Section>
-        </div>
-      </PageGrid>
     </Page>
   )
 }

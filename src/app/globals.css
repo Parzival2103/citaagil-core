@@ -116,6 +116,30 @@
   }
 }
 
+/* Contorno de la tarjeta de Reportes al llegar desde una cifra de arriba. */
+@keyframes report-pulse {
+  0% {
+    outline-offset: 0;
+  }
+  16% {
+    outline-offset: 6px;
+  }
+  32% {
+    outline-offset: 2px;
+  }
+  48% {
+    outline-offset: 6px;
+  }
+  100% {
+    outline-offset: 3px;
+  }
+}
+.report-pulse {
+  outline: 3px solid var(--primary-on-page);
+  outline-offset: 3px;
+  animation: report-pulse 2.8s var(--motion-ease);
+}
+
 /* Entrada y salida del panel del calendario. En el teléfono sube desde abajo; desde `md` solo aparece. */
 @keyframes motion-sheet-in {
   from {

@@ -25,7 +25,7 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0">
+      <div className="min-w-0 w-full">
         {backHref ? (
           <Link
             href={backHref}

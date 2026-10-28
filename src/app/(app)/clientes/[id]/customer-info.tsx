@@ -1,0 +1,82 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { CustomerEditForm } from '../customer-edit-form'
+import { STAGE_LABEL, STAGE_TONE } from '../customers-table'
+
+export function CustomerInfo({
+  customer,
+}: {
+  customer: {
+    id: string
+    name: string
+    phone: string
+    email: string | null
+    origin: string | null
+    notes: string | null
+    pipelineStage: string
+  }
+}) {
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    const sync = () => setEditing(window.location.hash === '#editar-cliente')
+    sync()
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+
+  const stage = STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage
+  const tone = STAGE_TONE[customer.pipelineStage as keyof typeof STAGE_TONE] ?? 'neutral'
+  const rows = [
+    ['Nombre', customer.name],
+    ['Teléfono', customer.phone],
+    ['Origen', customer.origin?.trim() || '—'],
+    ['Notas', customer.notes?.trim() || '—'],
+  ]
+
+  return (
+    <section
+      id="editar-cliente"
+      className="scroll-mt-16 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10"
+    >
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">Información del cliente</h2>
+        {editing ? null : (
+          <a
+            href="#editar-cliente"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-on-page"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            Editar
+          </a>
+        )}
+      </div>
+      {editing ? (
+        <CustomerEditForm key={customer.id} customer={customer} />
+      ) : (
+        <dl>
+          {rows.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-4 border-b border-border py-2.5"
+            >
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{value}</dd>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-4 py-2.5">
+            <dt className="text-muted-foreground">Etapa</dt>
+            <dd>
+              <Badge tone={tone} filled>
+                <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+                {stage}
+              </Badge>
+            </dd>
+          </div>
+        </dl>
+      )}
+    </section>
+  )
+}

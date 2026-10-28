@@ -92,16 +92,17 @@ export function SegmentedControl({
     <nav aria-label={label} className={stretch ? 'block min-w-0 max-w-full' : undefined}>
       <ul
         onClick={onTrack}
+        style={soft && !stretch ? { gridAutoFlow: 'column', gridAutoColumns: '1fr' } : undefined}
         className={cn(
-          'relative inline-flex gap-0.5 p-0.5',
+          'relative',
           stretch && 'flex w-full min-w-0 max-w-full',
           soft
-            ? 'rounded-card bg-muted p-tight'
-            : 'flex-wrap rounded-control border border-border-control',
+            ? cn('gap-0 rounded-card bg-muted p-1.5', stretch ? 'flex' : 'inline-grid')
+            : 'inline-flex flex-wrap gap-0.5 rounded-control border border-border-control p-0.5',
         )}
       >
         {soft ? (
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0.5">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-1.5">
             <span
               className="absolute inset-y-0 left-0 rounded-control bg-primary shadow-sm motion-reduce:transition-none"
               style={{
@@ -113,14 +114,14 @@ export function SegmentedControl({
           </span>
         ) : null}
         {items.map((item, itemIndex) => (
-          <li key={item.label} className={soft ? 'min-w-0 flex-1' : undefined}>
+          <li key={item.label} className={soft && stretch ? 'min-w-0 flex-1' : undefined}>
             <Link
               href={switchTo === null ? item.href : items[switchTo]!.href}
               aria-current={item.active ? 'true' : undefined}
               onClick={(event) => go(event, itemIndex, item.href)}
               className={cn(
-                'relative inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-control px-2 text-center leading-tight [&_svg]:size-4',
-                stretch && 'whitespace-normal',
+                'relative inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control text-center leading-tight [&_svg]:size-4',
+                stretch ? 'min-w-0 px-2 whitespace-normal' : 'px-4',
                 soft
                   ? index === itemIndex
                     ? 'font-semibold text-primary-foreground'

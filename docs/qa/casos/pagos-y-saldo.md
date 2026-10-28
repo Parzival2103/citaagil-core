@@ -462,7 +462,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Como Propietario, abre la ficha de Ana Ejemplo y lee «Pagos».
 5. Abre la ficha de un cliente sin abonos.
 
-**Resultado esperado:** Paso 1: una sola fila, con la fecha, `$2,000.00` y «Evento del» con la fecha y «Salón Jardín Demo»; no aparece el abono de la Terraza. Paso 2: abre el evento del Jardín. Paso 3: página no encontrada, sin datos del evento ni de sus abonos (ver QA-ACC-10). Paso 4: dos filas, una por salón. Paso 5: «Sin abonos en tus salones.». Un abono anulado sale con el importe tachado y «Anulado»; uno con devolución trae «Devuelto» y el importe.
+**Resultado esperado:** Paso 1: una sola fila, con la fecha, `$2,000.00` y «Evento del» con la fecha y el salón del Jardín; no aparece el abono de la Terraza. Paso 2: abre el evento del Jardín. Paso 3: página no encontrada, sin datos del evento ni de sus abonos (ver QA-ACC-10). Paso 4: dos filas, una por salón. Paso 5: «Sin pagos registrados». Un abono anulado sale con el importe tachado y «Anulado»; uno con devolución trae «Devuelto» y el importe.
 
 ### QA-PAG-20 — Contenido extenso y estados de pantalla de Pagos
 
