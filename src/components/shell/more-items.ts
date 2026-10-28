@@ -1,6 +1,8 @@
 import { can, type Ctx } from '@/lib/authz'
 
-export type MoreItem = { href: string; label: string; hint: string }
+export type MoreItemId = 'citas' | 'reportes' | 'mensajes' | 'comisiones' | 'configuracion'
+
+export type MoreItem = { id: MoreItemId; href: string; label: string }
 
 function canSeeCommissions(ctx: Ctx): boolean {
   return (
@@ -10,48 +12,24 @@ function canSeeCommissions(ctx: Ctx): boolean {
   )
 }
 
-/** Lo que agrupa «Más» (§7.2): se calcula en el servidor y llega al shell ya filtrado por rol y módulos. */
+/** Lo que agrupa «Más» en móvil (§7.2). El escritorio usa los mismos destinos, ya sin menú. */
 export function moreItems(
   ctx: Ctx,
   modules: { notifications: boolean; commissions: boolean },
 ): MoreItem[] {
   return [
-    { href: '/citas', label: 'Citas', hint: 'Visitas y llamadas con clientes' },
+    { id: 'citas', href: '/citas', label: 'Citas' },
     ...(can(ctx, 'report.read')
-      ? [
-          {
-            href: '/reportes',
-            label: 'Reportes',
-            hint: 'Cifras del mes y archivos CSV',
-          },
-        ]
+      ? [{ id: 'reportes' as const, href: '/reportes', label: 'Reportes' }]
       : []),
     ...(modules.notifications && can(ctx, 'message.manage')
-      ? [
-          {
-            href: '/mensajes',
-            label: 'Mensajes',
-            hint: 'Avisos de WhatsApp: pendientes, enviados y fallidos',
-          },
-        ]
+      ? [{ id: 'mensajes' as const, href: '/mensajes', label: 'Mensajes' }]
       : []),
     ...(modules.commissions && canSeeCommissions(ctx)
-      ? [
-          {
-            href: '/comisiones',
-            label: 'Comisiones',
-            hint: 'Devengos y pagos de comisión por vendedor',
-          },
-        ]
+      ? [{ id: 'comisiones' as const, href: '/comisiones', label: 'Comisiones' }]
       : []),
     ...(can(ctx, 'settings.manage')
-      ? [
-          {
-            href: '/configuracion/empresa',
-            label: 'Configuración',
-            hint: 'Empresa, apariencia, salones, equipo y plantillas',
-          },
-        ]
+      ? [{ id: 'configuracion' as const, href: '/configuracion/empresa', label: 'Configuración' }]
       : []),
   ]
 }

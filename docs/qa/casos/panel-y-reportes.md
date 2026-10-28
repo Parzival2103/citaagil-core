@@ -23,7 +23,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 3. Lee el título, la línea de debajo y la tarjeta de fecha.
 4. Lee el menú.
 
-**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, «Salón Jardín Demo» (único salón); una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy», el día largo y un icono; no aparece la frase «Hoy es … · Todos tus salones» ni «Salones a tu alcance». La cifra «Eventos del mes», su número y el botón «Ver»; no aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: el menú trae «Inicio», «Calendario» y «Clientes» y «Salir»; no trae «Empresa», «Apariencia», «Salones» ni «Equipo».
+**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, «Salón Jardín Demo» (único salón); una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy», el día largo y un icono; no aparece la frase «Hoy es … · Todos tus salones» ni «Salones a tu alcance». La cifra «Eventos del mes» y su número; la tarjeta abre el mes. No aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: el menú trae «Inicio», «Calendario» y «Clientes» y «Salir»; no trae «Empresa», «Apariencia», «Salones» ni «Equipo».
 
 **Negativos:**
 
@@ -107,7 +107,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 3. Escribe en la barra de direcciones `/reportes`.
 4. Como Propietario, escribe `/prototipo/inicio` y lee el encabezado.
 
-**Resultado esperado:** Paso 1: «Eventos del mes» con «Ver», «Próximas citas» y «Próximos eventos». El Propietario y el Administrador ven además «Cobros del mes», «Flujo neto del mes» y «Pendiente a 7 y 30 días» con «A 7 días», «A 30 días» y la nota «Cuenta desde hoy»; no ven «Ventas por vendedor» en Inicio. El Vendedor no ve esas tres tarjetas ni «Pendientes». No hay gráficas. Paso 2: «Más» incluye «Reportes» para el Propietario y el Administrador, justo después de «Citas», y no lo incluye para el Vendedor. «Cobros» sigue deshabilitada para el Vendedor. Paso 3: el Propietario y el Administrador ven el título «Reportes»; el Vendedor ve página no encontrada. Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
+**Resultado esperado:** Paso 1: «Eventos del mes», «Próximas citas» y «Próximos eventos». La tarjeta de «Eventos del mes» abre el calendario; no hay un botón «Ver». El Propietario y el Administrador ven además «Cobros del mes», «Flujo neto del mes» y «Pendiente a 30 días», sin la frase «Cuenta desde hoy»; no ven «Ventas por vendedor» en Inicio. El Vendedor no ve esas tres tarjetas ni «Pendientes». No hay gráficas. Paso 2: en el teléfono, «Más» incluye «Reportes» para el Propietario y el Administrador, justo después de «Citas», y no lo incluye para el Vendedor. En escritorio esos destinos están en la barra lateral y «Más» no está. «Cobros» sigue deshabilitada para el Vendedor en la barra inferior. Paso 3: el Propietario y el Administrador ven el título «Reportes»; el Vendedor ve página no encontrada. Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
 
 ### QA-REP-06 — Inicio con nombres largos, red lenta y base detenida
 
@@ -262,12 +262,12 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 
 **Pasos:**
 
-1. Abre Inicio y lee «Pendiente a 7 y 30 días».
-2. Toca «Ver» en esa tarjeta.
+1. Abre Inicio y lee «Pendiente a 30 días».
+2. Abre esa tarjeta.
 3. En Reportes, cambia de mes y vuelve a leer «Pendiente a 7 y 30 días».
 4. Compara «A 7 días» con «A 30 días» y con el saldo del evento cuyo abono sigue en revisión.
 
-**Resultado esperado:** La tarjeta dice «A 7 días», «A 30 días» y «Cuenta desde hoy», y sigue visible aunque las dos cifras sean cero. «Ver» abre Reportes. Lo de 7 días es menor o igual que lo de 30. Cambiar el mes no mueve esas dos cifras. El abono que sigue en revisión no las baja. La definición dice «Lo que falta cobrar de apartados y confirmados desde hoy, a 7 y a 30 días.».
+**Resultado esperado:** En Inicio la tarjeta muestra solo el importe a 30 días, sin la frase «Cuenta desde hoy», y sigue visible aunque la cifra sea cero. Abrirla lleva a Reportes. Ahí se ven «A 7 días» y «A 30 días». Lo de 7 días es menor o igual que lo de 30. Cambiar el mes no mueve esas dos cifras. El abono que sigue en revisión no las baja. La definición dice «Lo que falta cobrar de apartados y confirmados desde hoy, a 7 y a 30 días.».
 
 **Negativos:**
 

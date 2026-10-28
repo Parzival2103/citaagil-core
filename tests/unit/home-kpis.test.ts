@@ -42,15 +42,13 @@ describe('tarjetas de Inicio', () => {
     })
     const card = withPending.find((k) => k.id === 'pendiente-7-30')
     expect(card).toMatchObject({
-      label: 'Pendiente a 7 y 30 días',
+      label: 'Pendiente a 30 días',
       href: '/reportes',
-      value: '$1.00 a 7 días, $2.00 a 30 días',
-      note: 'Cuenta desde hoy',
-      figures: [
-        { label: 'A 7 días', value: '$1.00' },
-        { label: 'A 30 días', value: '$2.00' },
-      ],
+      value: '$2.00',
     })
+    expect(card).not.toHaveProperty('note')
+    expect(card).not.toHaveProperty('figures')
+    expect(JSON.stringify(card)).not.toContain('$1.00')
     const without = buildHomeKpis({ monthEvents: 4, monthHref: '/calendario?mes=2026-10-01' })
     expect(without.map((k) => k.id)).toEqual(['eventos-mes'])
   })
@@ -62,13 +60,9 @@ describe('tarjetas de Inicio', () => {
       pending: { seven: '$0.00', thirty: '$0.00' },
     })
     expect(kpis.find((k) => k.id === 'pendiente-7-30')).toMatchObject({
-      value: '$0.00 a 7 días, $0.00 a 30 días',
-      note: 'Cuenta desde hoy',
-      figures: [
-        { label: 'A 7 días', value: '$0.00' },
-        { label: 'A 30 días', value: '$0.00' },
-      ],
+      value: '$0.00',
     })
+    expect(kpis.find((k) => k.id === 'pendiente-7-30')).not.toHaveProperty('note')
   })
 })
 

@@ -1,5 +1,6 @@
+import Link from 'next/link'
 import { CalendarDays } from 'lucide-react'
-import { Card } from '@/components/ui/card'
+import { cn } from 'cn'
 import {
   dayOf,
   formatLongDate,
@@ -13,15 +14,18 @@ import type { LocalDate } from '@/lib/time'
  * Tarjeta de la fecha de hoy en Inicio. El bloque visual (abreviaturas, día grande, icono) es
  * decorativo; el texto completo vive en un `<time>` solo para lectores. Ver REP-RN-01 y D-25.
  */
-export function HomeDate({ today }: { today: LocalDate }) {
+export function HomeDate({ today, href }: { today: LocalDate; href?: string }) {
   const weekday = weekdayOf(today)
   const weekdayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}`
-  return (
-    <Card className="w-full max-w-sm flex-row items-center gap-3 px-4">
+  const className = cn(
+    'flex w-full items-center gap-3 rounded-card bg-card px-3 py-2.5 text-card-foreground shadow-sm ring-1 ring-foreground/10 md:w-fit',
+  )
+  const body = (
+    <>
       <time dateTime={today} className="sr-only">
         Hoy es {formatLongDate(today)}
       </time>
-      <div aria-hidden="true" className="flex w-full min-w-0 items-center gap-3">
+      <div aria-hidden="true" className="flex w-full min-w-0 items-center gap-3 md:w-auto">
         <div className="grid shrink-0 justify-items-center gap-0.5">
           <span className="text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground">
             {monthAbbrOf(today)}
@@ -42,6 +46,12 @@ export function HomeDate({ today }: { today: LocalDate }) {
           <CalendarDays className="size-5" aria-hidden="true" />
         </span>
       </div>
-    </Card>
+    </>
+  )
+  if (!href) return <div className={className}>{body}</div>
+  return (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
   )
 }

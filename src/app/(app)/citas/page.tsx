@@ -5,9 +5,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field, controlClass } from '@/components/ui/field'
 import { PageHeader } from '@/components/ui/page-header'
-import { ScheduleRow } from '@/components/ui/schedule-row'
+import { ScheduleList, ScheduleRow } from '@/components/ui/schedule-row'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { listStackClass } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { requireCtx } from '@/lib/authz/server'
 import { mondayOffset } from '@/lib/calendar-format'
@@ -137,7 +136,7 @@ export default async function CitasPage({
           }
         />
       ) : (
-        <ul className={listStackClass}>
+        <ScheduleList>
           {rows.map((r) => {
             const at = instantToLocal(r.startsAt, r.timeZone)
             return (
@@ -155,10 +154,11 @@ export default async function CitasPage({
                 ]
                   .filter(Boolean)
                   .join(' · ')}
+                tone="flush"
               />
             )
           })}
-        </ul>
+        </ScheduleList>
       )}
     </Page>
   )

@@ -1,58 +1,93 @@
 'use client'
 
 import { Menu } from '@base-ui/react/menu'
+import {
+  BadgePercent,
+  CalendarClock,
+  ChartColumn,
+  MessageCircle,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
-import type { MoreItem } from './more-items'
+import type { MoreItem, MoreItemId } from './more-items'
+
+const ICONS: Record<MoreItemId, LucideIcon> = {
+  citas: CalendarClock,
+  reportes: ChartColumn,
+  mensajes: MessageCircle,
+  comisiones: BadgePercent,
+  configuracion: Settings,
+}
+
+function itemActive(pathname: string, href: string): boolean {
+  if (href.startsWith('/configuracion')) return pathname.startsWith('/configuracion')
+  const path = href.split('?')[0] ?? href
+  return pathname === path || pathname.startsWith(`${path}/`)
+}
 
 /**
- * «Más» como menú flotante anclado a la barra: no cambia de pantalla. Los ítems son enlaces
- * y cierran el menú al navegar. Base UI trae teclado (flechas, Escape) y devuelve el foco al botón.
+ * «Más» en la barra inferior. Una línea por destino, anclado al botón.
+ * En escritorio estos destinos viven en la barra lateral, no en este menú.
  */
 export function MoreMenu({
-  placement,
   items,
   active,
   className,
   children,
 }: {
-  placement: 'side' | 'bottom'
   items: MoreItem[]
   active: boolean
   className: string
   children: ReactNode
 }) {
+  const pathname = usePathname()
   return (
     <Menu.Root>
       <Menu.Trigger
         aria-current={active ? 'page' : undefined}
-        className={cn(className, 'cursor-pointer', active ? 'font-semibold' : undefined)}
+        className={cn(
+          className,
+          'cursor-pointer',
+          'data-popup-open:border-primary-on-page data-popup-open:bg-primary/10 data-popup-open:font-semibold data-popup-open:text-primary-on-page',
+          active ? 'font-semibold' : undefined,
+        )}
       >
         {children}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner
-          side={placement === 'bottom' ? 'top' : 'right'}
+          side="top"
           align="end"
           sideOffset={8}
+          collisionPadding={8}
           className="z-50"
         >
           <Menu.Popup
             aria-label="Más opciones"
-            className="w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-border-control bg-card py-1 text-card-foreground shadow-lg outline-none"
+            className="w-max max-w-[min(18rem,calc(100vw-1rem))] min-w-44 overflow-hidden rounded-lg border border-border-control bg-card py-1 text-card-foreground shadow-lg outline-none"
           >
-            {items.map((item) => (
-              <Menu.LinkItem
-                key={item.href}
-                closeOnClick
-                render={<Link href={item.href} />}
-                className="block min-h-11 px-4 py-2.5 outline-none data-[highlighted]:bg-muted"
-              >
-                <span className="block font-semibold">{item.label}</span>
-                <span className="block text-sm text-muted-foreground">{item.hint}</span>
-              </Menu.LinkItem>
-            ))}
+            {items.map((item) => {
+              const Icon = ICONS[item.id]
+              const current = itemActive(pathname, item.href)
+              return (
+                <Menu.LinkItem
+                  key={item.href}
+                  closeOnClick
+                  render={<Link href={item.href} aria-current={current ? 'page' : undefined} />}
+                  className={cn(
+                    'flex min-h-11 items-center gap-3 px-3 text-sm outline-none data-highlighted:bg-muted',
+                    current && 'bg-primary/10 font-semibold text-primary-on-page',
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Menu.LinkItem>
+              )
+            })}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

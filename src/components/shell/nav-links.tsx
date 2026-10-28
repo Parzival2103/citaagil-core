@@ -16,13 +16,12 @@ const ICONS = {
   mas: Menu,
 } as const
 
+/** Barra inferior del móvil. El escritorio no usa este componente. */
 export function NavLinks({
-  placement,
   venueCount,
   more,
   cobros,
 }: {
-  placement: 'side' | 'bottom'
   venueCount: number
   more: MoreItem[]
   cobros: boolean
@@ -30,18 +29,11 @@ export function NavLinks({
   const pathname = usePathname()
   const venue = useSearchParams().get('salon') ?? 'todos'
   const current = activeNav(pathname)
-  return renderItems({ placement, venueCount, venue, current, withActive: true, more, cobros })
+  return renderItems({ venueCount, venue, current, withActive: true, more, cobros })
 }
 
-export function NavLinksFallback({
-  placement,
-  cobros,
-}: {
-  placement: 'side' | 'bottom'
-  cobros: boolean
-}) {
+export function NavLinksFallback({ cobros }: { cobros: boolean }) {
   return renderItems({
-    placement,
     venueCount: 1,
     venue: 'todos',
     current: null,
@@ -52,7 +44,6 @@ export function NavLinksFallback({
 }
 
 function renderItems({
-  placement,
   venueCount,
   venue,
   current,
@@ -60,7 +51,6 @@ function renderItems({
   more,
   cobros,
 }: {
-  placement: 'side' | 'bottom'
   venueCount: number
   venue: string
   current: NavId | null
@@ -71,12 +61,8 @@ function renderItems({
   return navItems({ cobros }).map((item) => {
     const Icon = ICONS[item.id]
     const active = withActive && current !== null && item.id === current
-    const sharedClassName = cn(
-      'flex min-h-11 items-center',
-      placement === 'bottom'
-        ? 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem] leading-4'
-        : 'w-full gap-2 border-l-2 px-3',
-    )
+    const sharedClassName =
+      'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem] leading-4'
     if (item.id === 'mas') {
       const content = (
         <>
@@ -88,9 +74,8 @@ function renderItems({
         sharedClassName,
         active ? 'border-primary-on-page text-primary-on-page' : 'border-transparent',
       )
-      // Sin opciones (o sin hidratar) no hay menú que abrir: el botón queda inerte, nunca un enlace roto.
       return withActive && more.length > 0 ? (
-        <MoreMenu key={item.id} placement={placement} items={more} active={active} className={className}>
+        <MoreMenu key={item.id} items={more} active={active} className={className}>
           {content}
         </MoreMenu>
       ) : (
@@ -107,16 +92,8 @@ function renderItems({
           className={cn(sharedClassName, 'border-transparent text-muted-foreground')}
         >
           <Icon aria-hidden="true" className="size-5 shrink-0" />
-          {placement === 'bottom' ? (
-            <>
-              <span className="block w-full truncate">{item.label}</span>
-              <span className="block w-full truncate text-[0.6875rem] leading-tight">(pronto)</span>
-            </>
-          ) : (
-            <span>
-              {item.label} <span className="text-[0.6875rem]">(próximamente)</span>
-            </span>
-          )}
+          <span className="block w-full truncate">{item.label}</span>
+          <span className="block w-full truncate text-[0.6875rem] leading-tight">(pronto)</span>
         </span>
       )
     }

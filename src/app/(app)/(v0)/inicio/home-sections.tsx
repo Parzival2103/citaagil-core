@@ -1,11 +1,8 @@
 import Link from 'next/link'
 import { ChevronRight, Clock } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/empty-state'
-import { ScheduleRow } from '@/components/ui/schedule-row'
+import { KpiCard } from '@/components/ui/kpi'
+import { ScheduleList, ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
-import { listStackClass, surfacePanelClass } from '@/components/ui/surface'
 import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL } from '@/modules/appointments/domain/labels'
 import type { AppointmentListRow } from '@/modules/appointments/queries'
@@ -18,54 +15,41 @@ type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 
 const ACTION_LINK = 'inline-flex min-h-11 items-center gap-tight font-semibold text-primary-on-page'
 
+/** La última cifra impar ocupa el ancho en móvil para no dejar un hueco; en escritorio vuelve a una columna. */
+function mobileSpan(index: number, total: number): string | undefined {
+  if (total % 2 === 1 && index === total - 1) return 'col-span-2 lg:col-span-1'
+  return undefined
+}
+
 export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
-  // Una sola cifra no merece una celda de 1/5: se pinta como banda a lo ancho. Cuando V6/V7
-  // agreguen tarjetas, vuelve la retícula sin tocar nada más.
-  const solo = kpis.length === 1
+  const compact = kpis.filter((kpi) => !kpi.figures)
+  const split = kpis.filter((kpi) => kpi.figures)
   return (
     <section aria-labelledby="resumen">
       <h2 id="resumen" className="sr-only">
         Resumen
       </h2>
-      <div className={solo ? undefined : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'}>
-        {kpis.map((kpi) => (
-          <Card
-            key={kpi.id}
-            className={cn('px-4', solo && 'flex-row items-center justify-between gap-4')}
-          >
-            <dl className="grid gap-1">
-              <dt className="text-sm text-muted-foreground">{kpi.label}</dt>
-              {kpi.figures ? (
-                <>
-                  <dd className="sr-only">{kpi.value}</dd>
-                  <div aria-hidden="true" className="grid gap-2">
-                    {kpi.figures.map((figure) => (
-                      <div key={figure.label} className="grid gap-0.5">
-                        <span className="text-sm text-muted-foreground">{figure.label}</span>
-                        <span className="text-2xl font-semibold tabular-nums">{figure.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                  {kpi.note ? <dd className="text-sm text-muted-foreground">{kpi.note}</dd> : null}
-                </>
-              ) : (
-                <dd className="text-2xl font-semibold tabular-nums">{kpi.value}</dd>
-              )}
-            </dl>
-            {kpi.href ? (
-              <Link
-                href={kpi.href}
-                className={buttonVariants({
-                  variant: 'secondary',
-                  size: 'sm',
-                  className: 'rounded-full',
-                })}
-              >
-                Ver
-                <span className="sr-only"> {kpi.label}</span>
-              </Link>
-            ) : null}
-          </Card>
+      <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-4">
+        {compact.map((kpi, index) => (
+          <div key={kpi.id} className={cn('min-w-0', mobileSpan(index, compact.length))}>
+            <KpiCard
+              label={kpi.label}
+              value={kpi.value}
+              {...(kpi.href ? { href: kpi.href } : {})}
+              {...(kpi.note ? { note: kpi.note } : {})}
+            />
+          </div>
+        ))}
+        {split.map((kpi) => (
+          <div key={kpi.id} className="col-span-2 min-w-0 lg:col-span-1">
+            <KpiCard
+              label={kpi.label}
+              value={kpi.value}
+              {...(kpi.href ? { href: kpi.href } : {})}
+              {...(kpi.figures ? { figures: kpi.figures } : {})}
+              {...(kpi.note ? { note: kpi.note } : {})}
+            />
+          </div>
         ))}
       </div>
     </section>
@@ -77,7 +61,6 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
     <Section
       id="proximas-citas"
       title="Próximas citas"
-      className={surfacePanelClass}
       action={
         <Link href="/citas" className={ACTION_LINK}>
           Ver todas
@@ -86,16 +69,9 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
       }
     >
       {rows.length === 0 ? (
-        <EmptyState
-          title="Sin citas próximas"
-          action={
-            <Link href="/citas/nueva" className={cn(buttonVariants(), 'w-fit')}>
-              Agendar cita
-            </Link>
-          }
-        />
+        <p className="text-sm text-muted-foreground">Sin citas próximas.</p>
       ) : (
-        <ul className={listStackClass}>
+        <ScheduleList>
           {rows.map((a) => {
             const at = instantToLocal(a.startsAt, a.timeZone)
             return (
@@ -107,10 +83,11 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
                 meta={`${at.time} · ${KIND_LABEL[a.kind]}`}
                 metaIcon={<Clock />}
                 detail={[a.seller.name, a.venue?.name].filter(Boolean).join(' · ')}
+                tone="flush"
               />
             )
           })}
-        </ul>
+        </ScheduleList>
       )}
     </Section>
   )
@@ -121,7 +98,6 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
     <Section
       id="proximos-eventos"
       title="Próximos eventos"
-      className={surfacePanelClass}
       action={
         <Link href="/calendario?vista=agenda" className={ACTION_LINK}>
           Ver todos
@@ -130,16 +106,9 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
       }
     >
       {rows.length === 0 ? (
-        <EmptyState
-          title="Sin eventos próximos"
-          action={
-            <Link href="/calendario?reserva=1" className={cn(buttonVariants(), 'w-fit')}>
-              Nueva reserva
-            </Link>
-          }
-        />
+        <p className="text-sm text-muted-foreground">Sin eventos próximos.</p>
       ) : (
-        <ul className={listStackClass}>
+        <ScheduleList>
           {rows.map((e) => {
             const kind = calendarKindOf(e.status)
             return (
@@ -150,10 +119,11 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
                 title={e.customer.name}
                 {...(kind ? { meta: CALENDAR_PAINT[kind].label } : {})}
                 detail={e.venue.name}
+                tone="flush"
               />
             )
           })}
-        </ul>
+        </ScheduleList>
       )}
     </Section>
   )

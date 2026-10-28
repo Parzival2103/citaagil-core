@@ -21,6 +21,12 @@ export type HomePending = {
   detail: string
   href: string
   tone: 'warning' | 'danger'
+  /** Nombre de la persona, en neutro. El motivo sigue en `title` y se pinta con el tono. */
+  person?: string
+  /** Fecha corta, en texto secundario. */
+  when?: string
+  /** Contexto aparte del nombre, por ejemplo el tipo de documento. */
+  context?: string
 }
 
 /** Solo métricas con fuente hoy. Un 0 es un dato; una métrica sin consulta no aparece. */
@@ -58,17 +64,11 @@ export function buildHomeKpis(input: {
     })
   }
   if (input.pending) {
-    const { seven, thirty } = input.pending
     kpis.push({
       id: 'pendiente-7-30',
-      label: 'Pendiente a 7 y 30 días',
+      label: 'Pendiente a 30 días',
       href: '/reportes',
-      value: `${seven} a 7 días, ${thirty} a 30 días`,
-      note: 'Cuenta desde hoy',
-      figures: [
-        { label: 'A 7 días', value: seven },
-        { label: 'A 30 días', value: thirty },
-      ],
+      value: input.pending.thirty,
     })
   }
   return kpis
