@@ -7,10 +7,14 @@ import { CONFIG_ITEMS } from './config-items'
 
 const TEMPLATES_HREF = '/configuracion/plantillas-whatsapp'
 
+/** Pegada al borde del área que se desplaza. La fila no parte: si no cabe, se mueve a la derecha. */
+const navClass =
+  'sticky top-0 z-10 -mx-4 flex min-w-0 gap-1 overflow-x-auto border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8'
+
 export function ConfigNav({ templates }: { templates: boolean }) {
   const pathname = usePathname()
   return (
-    <nav aria-label="Configuración" className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label="Configuración" className={navClass}>
       {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
         (item) => (
         <Link
@@ -34,7 +38,7 @@ export function ConfigNav({ templates }: { templates: boolean }) {
 
 export function ConfigNavFallback({ templates }: { templates: boolean }) {
   return (
-    <nav aria-label="Configuración" className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label="Configuración" className={navClass}>
       {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
         (item) => (
         <Link

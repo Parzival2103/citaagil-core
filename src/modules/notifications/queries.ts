@@ -68,6 +68,23 @@ export const notificationsQueries = {
     })
   },
 
+  async tabCounts(ctx: Ctx): Promise<Record<MessageTab, number>> {
+    authorize(ctx, 'message.manage')
+    await assertOn()
+    const grouped = await prisma.outboundMessage.groupBy({
+      by: ['status'],
+      where: { appointment: appointmentScopeWhere(ctx) },
+      _count: { _all: true },
+    })
+    const byStatus = new Map(grouped.map((row) => [row.status, row._count._all]))
+    return Object.fromEntries(
+      MESSAGE_TABS.map((tab) => [
+        tab,
+        TAB_STATUSES[tab].reduce((sum, status) => sum + (byStatus.get(status) ?? 0), 0),
+      ]),
+    ) as Record<MessageTab, number>
+  },
+
   async list(ctx: Ctx, tab: MessageTab) {
     authorize(ctx, 'message.manage')
     await assertOn()
