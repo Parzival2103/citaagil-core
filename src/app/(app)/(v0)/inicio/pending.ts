@@ -34,13 +34,17 @@ export function describeHomePendings(input: {
   anticiposCortos: readonly HomePendingEvent[]
   documentosFallidos: readonly HomePendingDocument[]
 }): HomePending[] {
-  const person = (row: HomePendingEvent) =>
-    `${row.customerName} · ${formatShortDate(row.eventDate)}`
+  const person = (row: HomePendingEvent) => `${row.customerName} · ${formatShortDate(row.eventDate)}`
+  const personFields = (row: HomePendingEvent) => ({
+    person: row.customerName,
+    when: formatShortDate(row.eventDate),
+  })
   return [
     ...input.apartadosConAbono.map((row) => ({
       id: `apartado-vencido:${row.id}`,
       title: 'Apartado vencido con abono',
       detail: person(row),
+      ...personFields(row),
       href: `/eventos/${row.id}`,
       tone: 'danger' as const,
     })),
@@ -48,6 +52,7 @@ export function describeHomePendings(input: {
       id: `anticipo-insuficiente:${row.id}`,
       title: 'Confirmado con anticipo insuficiente',
       detail: person(row),
+      ...personFields(row),
       href: `/eventos/${row.id}`,
       tone: 'warning' as const,
     })),
@@ -55,6 +60,9 @@ export function describeHomePendings(input: {
       id: `documento-fallido:${row.id}`,
       title: 'No se pudo generar',
       detail: `${DOCUMENT_TITLE[row.kind]} · ${row.customerName} · ${formatShortDate(row.eventDate)}`,
+      person: row.customerName,
+      when: formatShortDate(row.eventDate),
+      context: DOCUMENT_TITLE[row.kind],
       href: `/eventos/${row.eventId}?tab=documentos`,
       tone: 'warning' as const,
     })),
@@ -90,6 +98,8 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
       id: `apartado-en-revision:${event.eventId}`,
       title: 'Apartado vencido con abono en revisión',
       detail: `${event.customerName} · ${formatShortDate(event.eventDate as LocalDate)}`,
+      person: event.customerName,
+      when: formatShortDate(event.eventDate as LocalDate),
       href: `/eventos/${event.eventId}`,
       tone: 'danger',
     })

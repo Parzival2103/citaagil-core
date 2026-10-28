@@ -24,24 +24,30 @@ export function ScheduleRow({
   meta?: string
   detail?: string
   metaIcon?: ReactNode
-  /** `raised`: tarjeta sobre el fondo de página. `inset`: celda hundida dentro de una superficie. */
-  tone?: 'raised' | 'inset'
+  /** `raised`: tarjeta suelta. `inset`: celda hundida. `flush`: fila de una lista compartida. */
+  tone?: 'raised' | 'inset' | 'flush'
 }) {
   return (
     <li>
       <Link
         href={href}
         className={cn(
-          'flex min-h-11 items-center gap-inset rounded-card px-inset py-related',
-          tone === 'raised' ? 'bg-card shadow-sm ring-1 ring-foreground/10' : 'bg-background',
+          'flex min-h-11 items-center gap-inset',
+          tone === 'flush'
+            ? 'min-h-20 rounded-none bg-transparent px-3 py-4'
+            : cn(
+                'rounded-card px-inset py-related',
+                tone === 'raised' ? 'bg-card shadow-sm ring-1 ring-foreground/10' : 'bg-background',
+              ),
         )}
       >
         <span className="sr-only">{formatLongDate(date)}. </span>
         <span
           aria-hidden="true"
           className={cn(
-            'grid size-14 shrink-0 content-center justify-items-center gap-tight rounded-tile leading-none',
-            tone === 'raised' ? 'bg-muted' : 'bg-card',
+            'grid shrink-0 content-center justify-items-center gap-1 rounded-tile leading-none',
+            tone === 'flush' ? 'h-auto min-h-16 w-14 px-1 py-2.5' : 'size-14 gap-tight',
+            tone === 'inset' ? 'bg-card' : 'bg-muted',
           )}
         >
           <span className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground">
@@ -75,5 +81,14 @@ export function ScheduleRow({
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
     </li>
+  )
+}
+
+/** Lista compartida de Inicio, agenda y citas: una superficie y filas con el mismo bloque de fecha. */
+export function ScheduleList({ children }: { children: ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10">
+      <ul className="divide-y divide-border">{children}</ul>
+    </div>
   )
 }

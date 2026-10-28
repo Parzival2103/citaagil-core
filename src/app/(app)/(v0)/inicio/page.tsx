@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import { Suspense } from 'react'
 import { monthRange } from '@/app/(app)/cobros/month'
 import { Page } from '@/components/layout/page'
@@ -76,20 +77,32 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
     venue === 'todos' || venues.length < 2
       ? '/calendario?reserva=1'
       : `/calendario?reserva=1&salon=${venue}`
+  const dateHref =
+    venue !== 'todos' && venues.length > 1 ? `/calendario?salon=${venue}` : '/calendario'
   return (
     <PageHeader
       title="Inicio"
       {...(scopeLine ? { description: scopeLine } : {})}
-      meta={<HomeDate today={today} />}
+      meta={<HomeDate today={today} href={dateHref} />}
       actions={
-        <>
-          <Link href={reserveHref} className={buttonVariants()}>
+        <div className="flex w-full gap-2 md:w-auto">
+          <Link
+            href={reserveHref}
+            className={cn(buttonVariants(), 'min-w-0 flex-[3] justify-center md:flex-none')}
+          >
+            <Plus aria-hidden="true" />
             Nueva reserva
           </Link>
-          <Link href="/citas/nueva" className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Link
+            href="/citas/nueva"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'min-w-0 flex-[2] justify-center md:flex-none',
+            )}
+          >
             Agendar cita
           </Link>
-        </>
+        </div>
       }
     />
   )

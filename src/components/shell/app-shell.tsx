@@ -1,14 +1,21 @@
 import { Suspense, type ReactNode } from 'react'
+import { Building2 } from 'lucide-react'
 import type { MoreItem } from './more-items'
 import { NavLinks, NavLinksFallback } from './nav-links'
+import { shellIdentity } from './shell-identity'
+import { SideNav, SideNavFallback } from './side-nav'
 import { UserMenu } from './user-menu'
 import { VenueSelect } from './venue-select'
 
-function initials(name: string): string {
-  const skip = new Set(['de', 'del', 'la', 'las', 'los', 'y'])
-  const words = name.split(/\s+/).filter((word) => word && !skip.has(word.toLowerCase()))
-  const chosen = (words.length > 0 ? words : name.split(/\s+/)).slice(0, 2)
-  return chosen.map((word) => word[0]?.toUpperCase() ?? '').join('')
+function ShellMark({ initials, venues }: { initials: string; venues: boolean }) {
+  return (
+    <span
+      className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 font-semibold text-primary-on-page"
+      aria-hidden="true"
+    >
+      {venues ? <Building2 className="size-5" /> : initials}
+    </span>
+  )
 }
 
 export function AppShell({
@@ -26,7 +33,7 @@ export function AppShell({
   cobros: boolean
   children: ReactNode
 }) {
-  const mark = initials(companyName)
+  const identity = shellIdentity({ companyName, venues })
   return (
     <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
       <a
@@ -37,41 +44,42 @@ export function AppShell({
       </a>
       <nav
         aria-label="Principal"
-        className="hidden shrink-0 flex-col border-r border-border bg-background p-3 md:flex md:w-56"
+        className="hidden shrink-0 flex-col overflow-y-auto border-r border-border bg-background p-3 md:flex md:w-60"
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
-          <span
-            className="grid size-11 shrink-0 place-items-center border border-primary-on-page font-bold tracking-wide text-primary-on-page"
-            aria-hidden="true"
-          >
-            {mark}
-          </span>
+          <ShellMark initials={identity.initials} venues={identity.mark === 'venues'} />
           <div className="min-w-0">
-            <strong className="block truncate text-[0.95rem]">{companyName}</strong>
-            <span className="block truncate text-[0.8125rem] text-muted-foreground">{userName}</span>
+            <strong className="block truncate text-[0.95rem]">{identity.title}</strong>
+            <span className="block truncate text-[0.8125rem] text-muted-foreground">
+              {identity.subtitle}
+            </span>
           </div>
         </div>
-        <Suspense fallback={<NavLinksFallback placement="side" cobros={cobros} />}>
-          <NavLinks placement="side" venueCount={venues.length} more={more} cobros={cobros} />
+        <Suspense fallback={<SideNavFallback cobros={cobros} />}>
+          <SideNav more={more} cobros={cobros} venueCount={venues.length} />
         </Suspense>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-8">
-          <div className="flex min-w-0 items-center gap-2.5 md:hidden">
-            <span
-              className="grid size-11 shrink-0 place-items-center border border-primary-on-page font-bold tracking-wide text-primary-on-page"
-              aria-hidden="true"
-            >
-              {mark}
-            </span>
-            <p className="truncate font-semibold">{companyName}</p>
-          </div>
-          {venues.length > 1 ? (
+        <header className="shrink-0 border-b border-border">
+          <div className="grid gap-2.5 px-4 py-3 md:hidden">
+            <div className="flex min-w-0 items-center gap-3">
+              <ShellMark initials={identity.initials} venues={identity.mark === 'venues'} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold leading-tight">{identity.title}</p>
+                <p className="truncate text-sm text-muted-foreground">{identity.subtitle}</p>
+              </div>
+              <UserMenu />
+            </div>
             <Suspense fallback={null}>
-              <VenueSelect venues={venues} />
+              <VenueSelect venues={venues} variant="bar" />
             </Suspense>
-          ) : null}
-          <div className="ml-auto shrink-0">
+          </div>
+          <div className="hidden items-center justify-end gap-3 px-8 py-3 md:flex">
+            {venues.length > 1 ? (
+              <Suspense fallback={null}>
+                <VenueSelect venues={venues} />
+              </Suspense>
+            ) : null}
             <UserMenu userName={userName} />
           </div>
         </header>
@@ -86,8 +94,8 @@ export function AppShell({
           aria-label="Principal"
           className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          <Suspense fallback={<NavLinksFallback placement="bottom" cobros={cobros} />}>
-            <NavLinks placement="bottom" venueCount={venues.length} more={more} cobros={cobros} />
+          <Suspense fallback={<NavLinksFallback cobros={cobros} />}>
+            <NavLinks venueCount={venues.length} more={more} cobros={cobros} />
           </Suspense>
         </nav>
       </div>

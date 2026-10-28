@@ -165,7 +165,7 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
   const resumen = page.getByRole('region', { name: 'Resumen' })
   await expect(resumen).toContainText(/Eventos del mes\s*\d+/)
   await expect(resumen).not.toContainText('Borradores')
-  await expect(resumen.getByRole('link', { name: /ver eventos del mes/i })).toHaveAttribute(
+  await expect(resumen.getByRole('link', { name: /eventos del mes/i })).toHaveAttribute(
     'href',
     /^\/calendario\?mes=\d{4}-\d{2}-01$/,
   )
