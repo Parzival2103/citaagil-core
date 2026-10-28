@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Page, PageGrid } from '@/components/layout/page'
+import { Ban, Camera, Check, Clock, MapPin, Phone, PhoneCall, UserRound, UserX } from 'lucide-react'
+import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { DateMark } from '@/components/ui/date-mark'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
-import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
@@ -16,12 +18,32 @@ import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { notificationsQueries } from '@/modules/notifications/queries'
 import { venuesQueries } from '@/modules/venues/queries'
-import { MessageLine } from '../../mensajes/message-line'
+import { cn } from 'cn'
 import { AppointmentActions } from './appointment-actions'
+import { AppointmentMessages } from './appointment-messages'
 
 export const instant = false
 
 export const metadata = { title: 'Cita' }
+
+const STATUS_TONE = {
+  SCHEDULED: 'info',
+  DONE: 'success',
+  NO_SHOW: 'warning',
+  CANCELLED: 'danger',
+} as const
+
+const STATUS_ICON = {
+  SCHEDULED: Clock,
+  DONE: Check,
+  NO_SHOW: UserX,
+  CANCELLED: Ban,
+} as const
+
+const contactLinkClass = cn(
+  buttonVariants({ variant: 'ghost' }),
+  'w-full bg-primary/10 font-semibold text-primary-on-page hover:bg-primary/15',
+)
 
 /**
  * Se llama durante el render; en un Server Component es aceptable. Va en función aparte
@@ -51,98 +73,156 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
   ])
   const local = instantToLocal(appt.startsAt, appt.timeZone)
   const summary = `la cita de ${appt.customer.name} del ${formatLongDate(local.date)} a las ${local.time}`
+  const StatusIcon = STATUS_ICON[appt.status]
+  const phone = appt.customer.phone.trim()
+  const extras = [
+    appt.interestDate ? `Fecha de interés: ${formatLongDate(appt.interestDate)}` : null,
+    appt.notes ? `Notas: ${appt.notes}` : null,
+    appt.overlapOverrideReason ? `Encimada con permiso: ${appt.overlapOverrideReason}` : null,
+  ].filter((line): line is string => Boolean(line))
 
   const actions =
     appt.status === 'SCHEDULED' ? (
-      <AppointmentActions
-        appointmentId={appt.id}
-        summary={summary}
-        date={local.date}
-        time={local.time}
-        durationMin={appt.durationMin}
-        kind={appt.kind}
-        venueId={appt.venueId}
-        interestDate={appt.interestDate}
-        notes={appt.notes}
-        venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
-        sellers={sellers?.map((s) => ({ id: s.id, name: s.name })) ?? null}
-        sellerId={appt.sellerId}
-        started={hasStarted(appt.startsAt)}
-      />
+      <Section id="gestionar-cita" title="Gestionar cita">
+        <Card className="px-4">
+          <AppointmentActions
+            appointmentId={appt.id}
+            summary={summary}
+            date={local.date}
+            time={local.time}
+            durationMin={appt.durationMin}
+            kind={appt.kind}
+            venueId={appt.venueId}
+            interestDate={appt.interestDate}
+            notes={appt.notes}
+            venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
+            sellers={sellers?.map((s) => ({ id: s.id, name: s.name })) ?? null}
+            sellerId={appt.sellerId}
+            started={hasStarted(appt.startsAt)}
+          />
+        </Card>
+      </Section>
     ) : null
 
   return (
     <Page>
-      <PageHeader title={appt.customer.name} backHref="/citas" backLabel="Volver" />
-      <PageGrid
-        aside={
-          actions ? (
-            <Section id="acciones-cita" title="Acciones">
-              {actions}
-            </Section>
-          ) : null
+      <PageHeader
+        title={appt.customer.name}
+        backHref="/citas"
+        backLabel="Volver a citas"
+        titleAddon={
+          <Badge tone={STATUS_TONE[appt.status]} filled>
+            <StatusIcon className="size-3.5" aria-hidden="true" />
+            {STATUS_LABEL[appt.status]}
+          </Badge>
         }
-      >
-        <div className="grid gap-6">
-          <Card className="px-4">
-            <div className="grid gap-1">
-              <p>
-                {formatLongDate(local.date)} · {local.time} · {appt.durationMin} min
-              </p>
-              <p>
-                {KIND_LABEL[appt.kind]} · {appt.venue?.name ?? 'Sin salón'}
-              </p>
-              <p>Atiende: {appt.seller.name}</p>
-              <p>
-                <Badge tone={appt.status === 'CANCELLED' ? 'danger' : 'neutral'}>
-                  {`Estado: ${STATUS_LABEL[appt.status]}`}
-                </Badge>
-              </p>
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                <Link
-                  href={`/clientes/${appt.customer.id}`}
-                  className="inline-flex min-h-11 items-center underline"
-                >
+      />
+      <div className="@container">
+        <div className="grid items-start gap-4 @min-[52rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[52rem]:gap-6">
+          <div className="grid min-w-0 gap-4">
+            <Card className="px-4">
+              <div className="flex items-start gap-3">
+                <DateMark date={local.date} className="h-[5.25rem] w-16" />
+                <div className="grid min-w-0 gap-1.5 pt-0.5">
+                  <p className="sr-only">{formatLongDate(local.date)}. </p>
+                  <p className="flex items-center gap-2 text-sm font-semibold tabular-nums">
+                    <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    {local.time} · {appt.durationMin} minutos
+                  </p>
+                  <p className="flex items-center gap-2 text-sm">
+                    {appt.kind === 'CALL' ? (
+                      <PhoneCall className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    ) : (
+                      <Camera className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    )}
+                    {KIND_LABEL[appt.kind]}
+                  </p>
+                  <p
+                    className={cn(
+                      'flex items-start gap-2 text-sm [overflow-wrap:anywhere]',
+                      appt.venue ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    {appt.venue?.name ?? 'Sin salón'}
+                  </p>
+                  <p className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
+                    <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>
+                      Atiende: <span className="font-medium">{appt.seller.name}</span>
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-2">
+                <Link href={`/clientes/${appt.customer.id}`} className={contactLinkClass}>
+                  <UserRound aria-hidden="true" />
                   Ver ficha del cliente
                 </Link>
-                <span>· {appt.customer.phone}</span>
-              </p>
-              {appt.interestDate ? (
-                <p className="text-sm">Fecha de interés: {formatLongDate(appt.interestDate)}</p>
-              ) : null}
-              {appt.notes ? (
-                <p className="text-sm [overflow-wrap:anywhere]">Notas: {appt.notes}</p>
-              ) : null}
-              {appt.overlapOverrideReason ? (
-                <p className="text-sm [overflow-wrap:anywhere]">
-                  Encimada con permiso: {appt.overlapOverrideReason}
-                </p>
-              ) : null}
-              {appt.cancelReason ? (
-                <p className="text-sm [overflow-wrap:anywhere]">
-                  Motivo de la cancelación: {appt.cancelReason}
-                </p>
-              ) : null}
-            </div>
-          </Card>
+                {phone ? (
+                  <a href={`tel:${phone}`} aria-label={`Llamar al ${phone}`} className={contactLinkClass}>
+                    <Phone aria-hidden="true" />
+                    {phone}
+                  </a>
+                ) : null}
+              </div>
+            </Card>
+            {actions}
+          </div>
 
-          {showMessages ? (
-            <Section id="avisos" title="Avisos por WhatsApp">
-              {messages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin avisos para esta cita.</p>
-              ) : (
-                <ul className={listStackClass}>
-                  {messages.map((m) => (
-                    <li key={m.id} className={raisedStackClass}>
-                      <MessageLine message={m} />
+          {appt.cancelReason || extras.length > 0 || showMessages ? (
+            <div className="grid min-w-0 gap-4">
+            {appt.cancelReason ? (
+              <section
+                aria-labelledby="motivo-cancelacion"
+                className="rounded-card border border-danger bg-danger/10 px-4 py-3"
+              >
+                <h2
+                  id="motivo-cancelacion"
+                  className="flex items-center gap-2 font-semibold text-danger"
+                >
+                  <Ban className="size-4 shrink-0" aria-hidden="true" />
+                  Motivo de cancelación
+                </h2>
+                <p className="mt-1 text-sm text-foreground [overflow-wrap:anywhere]">
+                  {appt.cancelReason}
+                </p>
+              </section>
+            ) : null}
+
+            {extras.length > 0 ? (
+              <Section id="datos-cita" title="Datos de la cita">
+                <ul className="grid gap-1 text-sm">
+                  {extras.map((line) => (
+                    <li key={line} className="[overflow-wrap:anywhere]">
+                      {line}
                     </li>
                   ))}
                 </ul>
-              )}
-            </Section>
+              </Section>
+            ) : null}
+
+            {showMessages ? (
+              <Section
+                id="avisos"
+                title="Avisos por WhatsApp"
+                action={
+                  <span className="text-sm text-muted-foreground">
+                    {messages.length === 1 ? '1 registro' : `${messages.length} registros`}
+                  </span>
+                }
+              >
+                {messages.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sin avisos para esta cita.</p>
+                ) : (
+                  <AppointmentMessages messages={messages} />
+                )}
+              </Section>
+            ) : null}
+            </div>
           ) : null}
         </div>
-      </PageGrid>
+      </div>
     </Page>
   )
 }

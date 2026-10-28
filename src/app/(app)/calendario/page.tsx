@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { CalendarDays, List, Plus } from 'lucide-react'
 import { can } from '@/lib/authz'
@@ -14,7 +15,6 @@ import {
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
 import { Page } from '@/components/layout/page'
 import { buttonVariants } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -70,6 +70,22 @@ function withQuery(path: string, values: Record<string, string | undefined>): st
   for (const [key, value] of Object.entries(values)) if (value) params.set(key, value)
   const query = params.toString()
   return query ? `${path}?${query}` : path
+}
+
+function CalendarSwap({ vista, children }: { vista: 'mes' | 'agenda'; children: ReactNode }) {
+  return (
+    <ViewTransition
+      key={vista}
+      name="calendar-view"
+      default="none"
+      update="none"
+      share={{ 'calendar-swap': 'calendar-swap', default: 'none' }}
+      enter={{ 'calendar-swap': 'calendar-swap', default: 'none' }}
+      exit={{ 'calendar-swap': 'calendar-swap', default: 'none' }}
+    >
+      {children}
+    </ViewTransition>
+  )
 }
 
 export default async function CalendarioPage({
@@ -151,6 +167,7 @@ export default async function CalendarioPage({
           <SegmentedControl
             label="Vista"
             appearance="soft"
+            toggle
             items={[
               {
                 href: withQuery(PATH, { ...viewQuery, vista: undefined }),
@@ -370,12 +387,9 @@ export default async function CalendarioPage({
         )
       } else {
         summary = (
-          <Card className="px-4">
+          <div className="lg:border-l lg:border-border lg:pl-5">
             <p className="text-muted-foreground">Elige un día para ver sus eventos.</p>
-            <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>
-              Nueva reserva
-            </Link>
-          </Card>
+          </div>
         )
       }
     }
@@ -383,19 +397,15 @@ export default async function CalendarioPage({
     return frame(
       <>
         {header}
-        <div
-          className={
-            panel
-              ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]'
-              : 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6'
-          }
-        >
-          <div className="min-w-0">
-            {monthNav}
-            <MonthGrid leadingBlanks={mondayOffset(monthStart)} days={days} legend={LEGEND} />
+        <CalendarSwap vista="mes">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+            <div className="min-w-0">
+              {monthNav}
+              <MonthGrid leadingBlanks={mondayOffset(monthStart)} days={days} legend={LEGEND} />
+            </div>
+            {panel ?? <div className="hidden lg:block">{summary}</div>}
           </div>
-          {panel ?? <div className="hidden lg:block">{summary}</div>}
-        </div>
+        </CalendarSwap>
       </>,
     )
   }
@@ -419,34 +429,36 @@ export default async function CalendarioPage({
   return frame(
     <>
       {header}
-      <div
-        className={
-          panel ? 'md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6' : undefined
-        }
-      >
-        <div className="min-w-0">
-          {agenda.length === 0 ? (
-            <EmptyState
-              title="Sin eventos en 60 días"
-              description={`Hasta el ${formatLongDate(agendaEnd)} no hay eventos registrados.`}
-              action={
-                <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>
-                  Nueva reserva
-                </Link>
-              }
-            />
-          ) : (
-            <AgendaList
-              items={agenda}
-              note={`Agenda del ${formatLongDate(today)} al ${formatLongDate(agendaEnd)}.`}
-            />
-          )}
-          <Link href={retryHref} className="sr-only">
-            Reintentar
-          </Link>
+      <CalendarSwap vista="agenda">
+        <div
+          className={
+            panel ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6' : undefined
+          }
+        >
+          <div className="min-w-0">
+            {agenda.length === 0 ? (
+              <EmptyState
+                title="Sin eventos en 60 días"
+                description={`Hasta el ${formatLongDate(agendaEnd)} no hay eventos registrados.`}
+                action={
+                  <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>
+                    Nueva reserva
+                  </Link>
+                }
+              />
+            ) : (
+              <AgendaList
+                items={agenda}
+                note={`Agenda del ${formatLongDate(today)} al ${formatLongDate(agendaEnd)}.`}
+              />
+            )}
+            <Link href={retryHref} className="sr-only">
+              Reintentar
+            </Link>
+          </div>
+          {panel}
         </div>
-        {panel}
-      </div>
+      </CalendarSwap>
     </>,
   )
 }

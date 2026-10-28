@@ -4,10 +4,11 @@ import { buttonVariants } from '@/components/ui/button'
 import { insetRowClass, listStackClass } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { PanelEscape } from './panel-escape'
+import { PanelHeader } from './panel-header'
 
 /** Marco compartido por el panel del día, la captura rápida y el bloqueo: no modal, una sola instancia. */
 export const panelFrame =
-  'fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-30 max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border-t border-border-control bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
+  'motion-panel fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-30 max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border-t border-border-control bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-8rem)] lg:overflow-auto lg:border-t-0 lg:border-l lg:border-border lg:bg-transparent lg:p-0 lg:pb-0 lg:pl-5'
 
 const rowLink = insetRowClass
 
@@ -42,17 +43,13 @@ export function DaySheet({
       {dialog ? (
         <>
           <PanelEscape closeHref={closeHref} />
-          <Link
-            href={closeHref}
-            className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
-          >
-            Cerrar
-          </Link>
+          <PanelHeader titleId="dia-titulo" title={title} closeHref={closeHref} />
         </>
-      ) : null}
-      <h2 id="dia-titulo" className="text-lg font-semibold [overflow-wrap:anywhere]">
-        {title}
-      </h2>
+      ) : (
+        <h2 id="dia-titulo" className="text-lg font-semibold [overflow-wrap:anywhere]">
+          {title}
+        </h2>
+      )}
       <ul className={cn('mt-related', listStackClass)}>
         {events.map((event) => (
           <li key={event.id}>
@@ -73,16 +70,18 @@ export function DaySheet({
           <li className="py-3 text-muted-foreground">Sin eventos este día.</li>
         ) : null}
       </ul>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={reserveHref} className={buttonVariants()}>
-          Nueva reserva
-        </Link>
-        {blockHref ? (
-          <Link href={blockHref} className={cn(buttonVariants({ variant: 'outline' }))}>
-            Bloquear esta fecha
+      {events.length === 0 && blocks.length === 0 ? null : (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href={reserveHref} className={buttonVariants()}>
+            Nueva reserva
           </Link>
-        ) : null}
-      </div>
+          {blockHref ? (
+            <Link href={blockHref} className={cn(buttonVariants({ variant: 'outline' }))}>
+              Bloquear esta fecha
+            </Link>
+          ) : null}
+        </div>
+      )}
     </aside>
   )
 }

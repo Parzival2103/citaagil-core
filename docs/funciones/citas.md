@@ -1,6 +1,6 @@
 # Citas
 
-> Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1 (fila Citas comerciales), §3.5, §4.2, §4.3, §5.4, §7.2, D-07, D-24, CA-1, CA-15, CA-23; alcance de V5
+> Estado: Disponible (V5) · Revisado: 2026-10-27 contra `85d23d2` · Fuente: spec §2.1 (fila Citas comerciales), §3.5, §4.2, §4.3, §5.4, §7.2, D-07, D-24, CA-1, CA-15, CA-23; alcance de V5
 
 ## Qué resuelve
 
@@ -66,7 +66,7 @@ Realizada, No asistió y Cancelada son finales: no se reabren (spec §3.5).
 - **CIT-RN-18** Si el vendedor de la cita no tiene teléfono registrado, al agendar aparece el aviso «No recibirá avisos por WhatsApp» y la cita se crea igual. Fuente: alcance de V5 (pantalla Nueva cita); ver MSG-RN-10.
 - **CIT-RN-19** La sección «Citas» de la ficha del cliente lista las citas del cliente que están en el alcance de la persona (fecha y hora, tipo, salón o «Sin salón» y estado), dice «Sin citas en tus salones.» cuando no hay ninguna y trae «Nueva cita» con el cliente ya puesto. Fuente: spec §7.2; alcance de V5. Ver CLI-RN-11.
 - **CIT-RN-20** Inicio mostrará la tarjeta «Próximas citas» con las 5 citas Programadas más próximas (las propias para el Vendedor; las de su alcance para el Propietario y el Administrador); sin citas dice «Sin citas próximas». Fuente: spec §7.2; alcance de V5.
-- **CIT-RN-21** La lista de Citas muestra un día o una semana a elección. Cada fila trae hora, cliente, «Visita» o «Llamada», el salón o «Sin salón», el estado en texto y, para el Propietario y el Administrador, el vendedor. Ellos pueden filtrar por vendedor y salón. Sin citas, la pantalla ofrece «Nueva cita». Fuente: spec §7.2; alcance de V5.
+- **CIT-RN-21** La lista de Citas muestra un día o una semana a elección («Día» / «Semana», con «Anterior», «Hoy» y «Siguiente»). Las citas se agrupan por día. Cada fila trae la fecha, la hora, el cliente, «Visita» o «Llamada», el salón o «Sin salón», el estado con color (Programada, Realizada, No asistió, Cancelada) y, para el Propietario y el Administrador, el vendedor. Ellos filtran por vendedor al elegirlo, y por salón con el selector de la cabecera. Sin citas, la pantalla ofrece «Nueva cita». Fuente: spec §7.2; alcance de V5.
 - **CIT-RN-22** Con el módulo Notificaciones apagado, Citas funciona igual: se agenda, edita, reprograma y cierra, pero no nacen avisos. Las citas no son un módulo conmutable. ⚠ difiere del spec: D-24 no clasifica las citas ni dice que el núcleo las incluya (H-30). Fuente: alcance de V5 (decisión 3); spec D-24, §2.1.
 
 ## Límites actuales
@@ -79,7 +79,7 @@ Realizada, No asistió y Cancelada son finales: no se reabren (spec §3.5).
 
 ## Dónde se ve
 
-- Citas: `/citas` (lista), `/citas/nueva` (alta) y `/citas/[id]` (detalle), dentro del menú «Más». Rutas del plan de implementación; pueden cambiar.
+- Citas: `/citas` (lista), `/citas/nueva` (alta) y `/citas/[id]` (detalle). En el detalle, el nombre va con el estado, la fecha con la hora y el salón, y «Gestionar cita» (reprogramar, editar, cambiar vendedor, cerrar y cancelar, solo si la cita sigue Programada) queda antes de los avisos. El motivo de cancelación se ve en su propio recuadro. Los avisos de WhatsApp se resumen y se abren uno por uno. En el menú: Citas.
 - Ficha del cliente (`/clientes/[id]`): sección Citas.
 - Inicio (`/inicio`): tarjeta «Próximas citas».
 

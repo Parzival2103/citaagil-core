@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
 import { panelFrame } from '@/components/calendar/day-sheet'
+import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
@@ -36,15 +37,7 @@ export function QuickCaptureSheet({
   if (state?.ok && state.data.kind === 'created') {
     return (
       <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
-        <Link
-          href={closeHref}
-          className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
-        >
-          Cerrar
-        </Link>
-        <h2 id="reserva-titulo" className="text-lg font-semibold">
-          Guardado como borrador
-        </h2>
+        <PanelHeader titleId="reserva-titulo" title="Guardado como borrador" closeHref={closeHref} />
         <p className="mt-2">La fecha no está apartada.</p>
         <Link
           href={`/eventos/${state.data.eventId}`}
@@ -89,15 +82,7 @@ export function QuickCaptureSheet({
 
   return (
     <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
-      <Link
-        href={closeHref}
-        className="inline-flex min-h-11 items-center font-semibold text-primary-on-page"
-      >
-        Cerrar
-      </Link>
-      <h2 id="reserva-titulo" className="text-lg font-semibold">
-        Nueva reserva
-      </h2>
+      <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
       <form action={action} className="mt-3 grid gap-3">
         {/* Primer submit del formulario: Enter guarda el borrador. "Usar este cliente" solo entra al pulsar ese botón. */}
         <button type="submit" hidden disabled={pending}>
