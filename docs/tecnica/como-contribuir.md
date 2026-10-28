@@ -38,7 +38,7 @@ La documentación tiene su propia verificación: `node scripts/docs/check.mjs` r
 
 Cada entrega actualiza la documentación de las áreas que toca (etiquetas de estado, catálogo de funciones, manual, QA, técnica, producto y glosario) y corre el verificador antes de cerrar. La lista de verificación completa se instalará en el [playbook](../agent/playbook.md) al cierre de la entrega de documentación, en la sección «Documentar una entrega»; hasta entonces se describe en el [spec de la documentación §8](../superpowers/specs/2026-10-21-documentacion-design.md#8-mantenimiento).
 
-Para esta carpeta, cambia lo que cambie el código: módulos y casos de uso en [módulos](modulos.md), tablas en [datos](datos.md), colas y comandos en [trabajos](trabajos.md), y variables, scripts o la imagen en [operación](operacion.md).
+Para esta carpeta, cambia lo que cambie el código: módulos y casos de uso en [módulos](modulos.md), tablas en [datos](datos.md), colas y comandos en [trabajos](trabajos.md), variables, scripts o la imagen en [operación](operacion.md), y el lenguaje visual en [interfaz](interfaz.md) ([identidad](visual-identity.md), [patrones](ui-patterns.md), [pantallas](screen-guidelines.md)).
 
 ## Convenciones al escribir código
 
@@ -46,5 +46,5 @@ Para esta carpeta, cambia lo que cambie el código: módulos y casos de uso en [
 - **Casos de uso**: autorizan, abren la transacción con `withTx`, bloquean el evento, aplican idempotencia y auditan en la misma transacción. Las llamadas externas van fuera de la transacción.
 - **Módulos**: cada tabla tiene un solo escritor (su `service.ts`) y los servicios no se importan entre módulos; lo que cruza módulos va en `src/usecases`.
 - **Dinero y tiempo**: solo con `src/lib/money.ts` y `src/lib/time.ts`.
-- **Interfaz**: textos en español, tokens semánticos de color (sin colores de marca fijos en los componentes), destinos táctiles de 44 px o más y etiquetas además de color. Una prueba (`tests/unit/no-brand-hex.test.ts`) vigila los colores.
+- **Interfaz**: textos en español, tokens semánticos de color (sin colores de marca fijos en los componentes), destinos táctiles de 44 px o más y etiquetas además de color. Identidad, patrones y decisiones por pantalla: [interfaz](interfaz.md). Una prueba (`tests/unit/no-brand-hex.test.ts`) vigila los colores.
 - **Next.js**: esta versión tiene cambios incompatibles con lo habitual. Antes de tocar rutas, caché o `proxy.ts`, lee la guía correspondiente en `node_modules/next/dist/docs/` ([AGENTS.md](../../AGENTS.md#this-is-not-the-nextjs-you-know)).

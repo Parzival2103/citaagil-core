@@ -31,7 +31,7 @@ export function UserCommissionForm({
           className={controlClass}
         />
       </label>
-      <Button type="submit" loading={pending}>
+      <Button type="submit" variant="outline" loading={pending}>
         {pending ? 'Guardando…' : 'Guardar comisión'}
       </Button>
       <FormMessage state={state} />

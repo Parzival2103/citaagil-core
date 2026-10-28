@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
 import { PageSkeleton } from '@/components/ui/skeleton'
+import { Surface } from '@/components/ui/surface'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { settingsQueries } from '@/modules/settings/queries'
@@ -26,9 +27,10 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHeader title="Empresa" description="Datos del negocio y documentos" />
-      <div className="grid gap-6 md:gap-8">
+      <div className="grid gap-section">
         <Section id="datos-empresa" title="Datos de la empresa">
-          <CompanyForm
+          <Surface>
+            <CompanyForm
             company={{
               name: company.name,
               legalName: company.legalName,
@@ -39,6 +41,7 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
               timeZoneLockedAt: company.timeZoneLockedAt,
             }}
           />
+          </Surface>
         </Section>
         <DocumentSettingsForm autoIssueContract={settings.autoIssueContract} />
       </div>

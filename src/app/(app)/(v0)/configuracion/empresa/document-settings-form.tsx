@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
+import { Surface } from '@/components/ui/surface'
 import { FormMessage } from '@/components/form-message'
 import { updateDocumentSettingsAction } from './actions'
 
@@ -10,6 +11,7 @@ export function DocumentSettingsForm({ autoIssueContract }: { autoIssueContract:
   const [state, action, pending] = useActionState(updateDocumentSettingsAction, null)
   return (
     <Section id="documentos" title="Documentos">
+      <Surface>
       <form action={action} className="grid gap-3">
         <label className="flex min-h-11 items-center gap-3">
           <input
@@ -28,6 +30,7 @@ export function DocumentSettingsForm({ autoIssueContract }: { autoIssueContract:
           {pending ? 'Guardando…' : 'Guardar'}
         </Button>
       </form>
+      </Surface>
     </Section>
   )
 }

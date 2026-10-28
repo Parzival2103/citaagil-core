@@ -14,5 +14,6 @@ Orden de lectura:
 4. [Trabajos y comandos](trabajos.md): las colas de pg-boss, sus handlers y los comandos de `pnpm cli`.
 5. [Operación](operacion.md): imagen, Compose, scripts de instalación y respaldo, salud del sistema y variables de entorno.
 6. [Cómo contribuir](como-contribuir.md): el ciclo de una entrega, los comandos de verificación y dónde se documenta.
+7. [Interfaz](interfaz.md): mapa de la identidad visual, los patrones de componentes y las decisiones por pantalla.
 
 Las reglas de arquitectura que no se negocian están en [AGENTS.md](../../AGENTS.md#arquitectura-que-no-se-negocia-en-una-tarea); aquí se explican con ejemplos.

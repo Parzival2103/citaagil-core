@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { type RefObject, useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
@@ -304,6 +305,7 @@ export function NewVenue() {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={() => setOpen(true)}>
+          <Plus aria-hidden="true" />
           Nuevo salón
         </Button>
         <FormAlert tone="success" message={state?.ok ? 'Salón creado' : null} />
