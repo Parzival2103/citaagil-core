@@ -25,6 +25,9 @@ describe('auth-access', () => {
       role: 'SELLER',
       venueIds: [v1],
     })
+    expect(await prisma.user.findUnique({ where: { id } })).toMatchObject({
+      mustChangePassword: true,
+    })
     const ctx = await buildUserCtx(id)
     expect(ctx?.venueIds).toEqual([v1])
     expect(() => authorize(ctx!, 'venue.read', v2)).toThrow(ForbiddenError)

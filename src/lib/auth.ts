@@ -17,6 +17,12 @@ export const auth = betterAuth({
     minPasswordLength: 10,
     resetPasswordTokenExpiresIn: 30 * 60,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: async ({ user }) => {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { mustChangePassword: false },
+      })
+    },
     sendResetPassword: async ({ user, url, token }) => {
       // Better Auth pone el token en la ruta (/reset-password/:token). El enlace que se entrega
       // lleva ?token= para que la página /restablecer y las pruebas lo lean del query.

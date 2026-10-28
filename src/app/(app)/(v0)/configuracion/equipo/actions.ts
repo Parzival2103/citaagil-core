@@ -45,6 +45,25 @@ export async function updateUserCommissionAction(
   }
 }
 
+export async function updateMemberAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    const bps = commissionPercentFromForm(fd)
+    const access = accessFromForm(fd)
+    const phone = String(fd.get('phone') ?? '').replace(/\D/g, '')
+    await authAccess.updateAccess(ctx, access)
+    await updateUserCommission(ctx, access.userId, bps)
+    await authAccess.setPhone(ctx, { userId: access.userId, phone })
+    revalidatePath('/configuracion/equipo')
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
 export async function updateAccessAction(
   _prev: Result<null> | null,
   fd: FormData,
@@ -54,6 +73,15 @@ export async function updateAccessAction(
     await authAccess.updateAccess(ctx, accessFromForm(fd))
     revalidatePath('/configuracion/equipo')
     return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function resetLinkAction(userId: string): Promise<Result<{ url: string }>> {
+  try {
+    const ctx = await requireCtx()
+    return ok(await authAccess.issueResetLinkForUser(ctx, userId))
   } catch (e) {
     return formError(e)
   }

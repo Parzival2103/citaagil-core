@@ -26,6 +26,7 @@ if (!existing) {
       password: ${JSON.stringify(E2E_PASSWORD)},
       role: 'SELLER',
       venueIds: [venue.id],
+      mustChangePassword: false,
     },
   )
 }
@@ -86,7 +87,7 @@ test('el propietario configura y el vendedor solo ve su perfil', async ({ page }
   await expect(page.getByText('Usuario creado')).toBeVisible()
   await page.getByRole('button', { name: 'Editar acceso de Auxiliar e2e' }).click()
   await page.getByLabel('Rol').selectOption('ADMIN')
-  await page.getByRole('button', { name: 'Guardar acceso' }).click()
+  await page.getByRole('button', { name: 'Guardar usuario' }).click()
   await expect(page.getByText('Acceso guardado')).toBeVisible()
 
   await loginAs(page, E2E_SELLER_EMAIL)

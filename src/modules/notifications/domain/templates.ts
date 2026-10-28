@@ -37,6 +37,18 @@ export const TEMPLATE_VARIABLES = [
   'evento.fechaInteres',
 ] as const
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number]
+
+/** Nombre que se lee en el selector. Al insertar, el texto guarda el marcador `{{…}}`. */
+export const VARIABLE_LABEL: Record<TemplateVariable, string> = {
+  'cliente.nombre': 'Nombre de cliente',
+  'cliente.telefono': 'Teléfono del cliente',
+  'cita.fecha': 'Fecha de la cita',
+  'cita.hora': 'Hora de la cita',
+  'cita.tipo': 'Tipo de cita',
+  'salon.nombre': 'Nombre del salón',
+  'vendedor.nombre': 'Nombre del vendedor',
+  'evento.fechaInteres': 'Fecha de interés',
+}
 export type TemplateValues = Record<TemplateVariable, string>
 
 const MARKER = /\{\{\s*([^{}\s]+)\s*\}\}/g

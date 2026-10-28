@@ -3,7 +3,6 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { useEffect, type ReactNode, type RefObject } from 'react'
-import { buttonVariants } from './button'
 import { cn } from 'cn'
 
 export function Sheet({
@@ -13,7 +12,6 @@ export function Sheet({
   description,
   footer,
   initialFocus,
-  close = 'label',
   children,
 }: {
   open: boolean
@@ -22,7 +20,7 @@ export function Sheet({
   description?: string
   footer?: ReactNode
   initialFocus?: RefObject<HTMLElement | null>
-  /** `icon`: X roja. El nombre accesible sigue siendo Cerrar. */
+  /** Se ignora: el cierre es siempre la X roja, con área de 44 px. */
   close?: 'label' | 'icon'
   children: ReactNode
 }) {
@@ -60,16 +58,12 @@ export function Sheet({
                 </Dialog.Description>
               ) : null}
             </div>
-            {close === 'icon' ? (
-              <Dialog.Close
-                aria-label="Cerrar"
-                className="grid size-11 shrink-0 place-items-center rounded-control text-[var(--danger)]"
-              >
-                <X className="size-5" aria-hidden="true" />
-              </Dialog.Close>
-            ) : (
-              <Dialog.Close className={buttonVariants({ variant: 'outline' })}>Cerrar</Dialog.Close>
-            )}
+            <Dialog.Close
+              aria-label="Cerrar"
+              className="grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-[var(--danger)]"
+            >
+              <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
+            </Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-auto overscroll-contain">{children}</div>
           {footer ? <div className="mt-4 flex shrink-0 flex-wrap gap-2">{footer}</div> : null}

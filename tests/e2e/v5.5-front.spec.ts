@@ -325,7 +325,9 @@ test('detalle: las pestañas caben sin desplazarse (móvil) y «Acciones» es un
   await expect(page.getByLabel('Motivo de cancelación')).toHaveCount(0)
 })
 
-test('detalle: al cancelar el evento en Acciones solo queda «Ajustar comisión»', async ({ page }) => {
+test('detalle: al cancelar el evento en Acciones solo queda «Ajustar comisión»', async ({
+  page,
+}) => {
   await login(page)
   await createDraftAndOpen(page, {
     name: 'Cliente Cancela Tab',
@@ -370,7 +372,10 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
     .click()
   await expect(page).toHaveURL(/#nuevo-cliente$/)
   await expect(
-    page.getByRole('group', { name: 'Acciones' }).getByRole('link', { name: 'Nuevo cliente' }).locator('svg'),
+    page
+      .getByRole('group', { name: 'Acciones' })
+      .getByRole('link', { name: 'Nuevo cliente' })
+      .locator('svg'),
   ).toBeVisible()
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
@@ -458,7 +463,9 @@ test('salones: el alta en hoja se cierra con éxito y archivar pide confirmació
   await expect(page.getByRole('dialog', { name: 'Nuevo salón' })).toHaveCount(0)
   await expect(page.getByText('Salón creado')).toBeVisible()
   const row = page.getByRole('listitem').filter({ hasText: 'Salón Hoja' })
-  await row.getByRole('button', { name: 'Archivar' }).click()
+  await row.getByRole('button', { name: 'Editar' }).click()
+  const edit = page.getByRole('dialog', { name: 'Salón Hoja' })
+  await edit.getByRole('button', { name: 'Archivar' }).click()
   await expect(page.getByRole('alertdialog')).toContainText('Salón Hoja')
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, archivar' }).click()
   await expect(page.getByText('Salón Hoja')).toHaveCount(0)

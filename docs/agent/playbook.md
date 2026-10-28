@@ -44,12 +44,16 @@ Al cerrar cada Vn (antes del merge), actualiza la documentación del área:
 
 ## Publicar y desplegar
 
-Solo cuando el usuario lo pida. Son dos scripts, en este orden. El primero no despliega.
+El ciclo completo (commit, pull request, merge y deploy) solo corre cuando el usuario dice que una sección ya está terminada y no va a pedir más cambios. Mientras se itera, se prueba en local. No se publica ni se despliega “para ir dejando limpio”, ni al cerrar un ajuste suelto, ni porque el árbol tenga cambios.
+
+Deploy no corre salvo que el usuario lo pida con esas palabras (deploy, publicar en staging, subir a staging). Tarda unos diez minutos y corta el trabajo seguido. Un “haz el commit” o “abre el PR” no incluye el deploy.
+
+Cuando el usuario avisa que esa sección ya quedó:
 
 1. `bash scripts/ops/publicar.sh --yes --branch cursor/nombre --message "feat(scope): …"`
-   Hace el commit de lo pendiente (no incluye `.env`), el push, el pull request, el merge a `main` y deja el repo en `main` actualizado. La rama debe empezar por `cursor/`.
+   Hace el commit de lo pendiente (no incluye `.env`), el push, el pull request, el merge a `main` y deja el repo en `main` actualizado. La rama debe empezar por `cursor/`. Este script no despliega.
 2. `bash scripts/ops/deploy-staging.sh --yes HEAD`
-   Sube ese `main` a https://staging.citaagil.com. No revierte migraciones si hay que volver atrás: `scripts/ops/deploy-staging.sh --rollback`.
+   Solo en ese aviso explícito. Sube ese `main` a https://staging.citaagil.com. No revierte migraciones si hay que volver atrás: `scripts/ops/deploy-staging.sh --rollback`.
 
 Antes del primero: la sección «Documentar una entrega» y `pnpm docs:check` en verde. El mensaje del commit es el título del pull request.
 

@@ -4,9 +4,9 @@ import { PageSkeleton } from '@/components/ui/skeleton'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
-import type { TemplateKey } from '@/modules/notifications/domain/templates'
+import { TEMPLATE_KEYS, type TemplateKey } from '@/modules/notifications/domain/templates'
 import { notificationsQueries } from '@/modules/notifications/queries'
-import { TemplateForm } from './template-form'
+import { TemplateList } from './template-form'
 
 export const metadata = { title: 'Plantillas de WhatsApp' }
 
@@ -33,23 +33,21 @@ async function Templates({ ctx }: { ctx: Ctx }) {
     )
   }
   const rows = await notificationsQueries.templates(ctx)
+  const order = new Map(TEMPLATE_KEYS.map((key, index) => [key, index]))
+  const sorted = [...rows].sort(
+    (a, b) => (order.get(a.key as TemplateKey) ?? 0) - (order.get(b.key as TemplateKey) ?? 0),
+  )
   return (
     <>
-      <PageHeader
-        title="Plantillas de WhatsApp"
-        description="Cada aviso se envía con el texto vigente al momento del envío. Las variables se llenan con los datos de la cita."
+      <PageHeader title="Plantillas de WhatsApp" description="Mensajes automáticos de citas" />
+      <TemplateList
+        rows={sorted.map((t) => ({
+          key: t.key as TemplateKey,
+          body: t.body,
+          recipients: t.recipients,
+          enabled: t.enabled,
+        }))}
       />
-      <div className="grid gap-3 lg:grid-cols-2">
-        {rows.map((t) => (
-          <TemplateForm
-            key={t.key}
-            templateKey={t.key as TemplateKey}
-            body={t.body}
-            recipients={t.recipients}
-            enabled={t.enabled}
-          />
-        ))}
-      </div>
     </>
   )
 }

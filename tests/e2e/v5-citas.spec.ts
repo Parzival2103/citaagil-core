@@ -86,76 +86,79 @@ test('CA-15 en pantalla: una cita encimada pide motivo y se agenda con permiso',
   await expect(page.getByText('Encimada con permiso: El cliente llega temprano')).toBeVisible()
 })
 
+/** La tarjeta nace cerrada: el texto y el interruptor solo existen al abrirla. */
+async function openTemplate(page: Page, name: string) {
+  const region = page.getByRole('region', { name })
+  const toggle = region.getByRole('button', { name: new RegExp(name) })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  return region
+}
+
 test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza; los destinatarios guardados se conservan', async ({
   page,
 }) => {
   await login(page)
   await page.goto('/configuracion/plantillas-whatsapp')
   const h1 = () => page.getByRole('region', { name: '1 hora antes' })
+  const text = () => h1().getByLabel('Texto del mensaje')
+  const enabled = () => h1().getByLabel('Habilitar mensaje automático')
   const recipients = () => h1().getByLabel('Destinatarios')
+  await openTemplate(page, '1 hora antes')
   const original = await recipients().inputValue()
   const changed = original === 'BOTH' ? 'CUSTOMER' : 'BOTH'
   try {
     // Los campos son controlados: se espera a que la página hidrate antes de interactuar.
     await expect(async () => {
-      await h1().getByLabel('Texto de "1 hora antes"').fill('Hola {{cliente.rfc}}')
-      await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue('Hola {{cliente.rfc}}', {
-        timeout: 1000,
-      })
+      await text().fill('Hola {{cliente.rfc}}')
+      await expect(text()).toHaveValue('Hola {{cliente.rfc}}', { timeout: 1000 })
     }).toPass()
-    await h1().getByLabel('Habilitada').uncheck()
+    await enabled().uncheck()
     await recipients().selectOption(changed)
     await h1().getByRole('button', { name: 'Guardar' }).click()
     await expect(h1().getByRole('alert')).toHaveText('Variable desconocida: {{cliente.rfc}}')
     // Tras un error de validación se conserva lo que el usuario puso, no lo guardado.
-    await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
+    await expect(enabled()).not.toBeChecked()
     await expect(recipients()).toHaveValue(changed)
 
-    await h1()
-      .getByLabel('Texto de "1 hora antes"')
-      .fill('Recordatorio: {{cliente.nombre}} en una hora.')
+    await text().fill('Recordatorio: {{cliente.nombre}} en una hora.')
     await expect(h1().getByText('Recordatorio: María Fernanda López en una hora.')).toBeVisible()
     await h1().getByRole('button', { name: 'Guardar' }).click()
     // «Guardado» se ve a la vez que los valores guardados.
     await expect(h1().getByRole('status')).toHaveText('Guardado')
-    await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
+    await expect(enabled()).not.toBeChecked()
     await expect(recipients()).toHaveValue(changed)
     await page.reload()
-    await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
+    await openTemplate(page, '1 hora antes')
+    await expect(enabled()).not.toBeChecked()
     await expect(recipients()).toHaveValue(changed)
 
     // Editar solo el texto no revierte los destinatarios guardados.
-    await h1().getByLabel('Texto de "1 hora antes"').fill('Recordatorio 2: {{cliente.nombre}}.')
+    await text().fill('Recordatorio 2: {{cliente.nombre}}.')
     await h1().getByRole('button', { name: 'Guardar' }).click()
     await expect(h1().getByRole('status')).toHaveText('Guardado')
-    await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
-      'Recordatorio 2: {{cliente.nombre}}.',
-    )
+    await expect(text()).toHaveValue('Recordatorio 2: {{cliente.nombre}}.')
     await expect(recipients()).toHaveValue(changed)
     await page.reload()
+    await openTemplate(page, '1 hora antes')
     await expect(recipients()).toHaveValue(changed)
-    await expect(h1().getByLabel('Habilitada')).not.toBeChecked()
+    await expect(enabled()).not.toBeChecked()
   } finally {
     await page.goto('/configuracion/plantillas-whatsapp')
+    await openTemplate(page, '1 hora antes')
     // Con la máquina cargada, rellenar antes de la hidratación puede dejar el texto viejo pegado:
     // se reintenta hasta que el campo tenga exactamente el texto original.
     await expect(async () => {
-      await h1()
-        .getByLabel('Texto de "1 hora antes"')
-        .fill(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
-      await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
-        MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'],
-        { timeout: 1000 },
-      )
+      await text().fill(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
+      await expect(text()).toHaveValue(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'], {
+        timeout: 1000,
+      })
     }).toPass()
-    await h1().getByLabel('Habilitada').check()
+    await enabled().check()
     await recipients().selectOption(original)
     await h1().getByRole('button', { name: 'Guardar' }).click()
     // Confirma que la restauración llegó al servidor antes de terminar.
     await expect(h1().getByRole('status')).toHaveText('Guardado')
-    await expect(h1().getByLabel('Texto de "1 hora antes"')).toHaveValue(
-      MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'],
-    )
+    await expect(text()).toHaveValue(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
     await expect(recipients()).toHaveValue(original)
   }
 })

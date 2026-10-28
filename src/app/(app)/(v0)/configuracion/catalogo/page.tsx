@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
+import { Package, Sparkles } from 'lucide-react'
+import { SettingsEmpty } from '../settings-empty'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
 import { Section } from '@/components/ui/section'
@@ -28,10 +30,23 @@ function CatalogList({
   empty: string
 }) {
   if (items.length === 0) {
+    const packages = empty.startsWith('Aún no hay paquetes')
     return (
-      <p className="rounded-card bg-card px-6 py-8 text-center font-semibold shadow-sm ring-1 ring-foreground/10">
-        {empty}
-      </p>
+      <SettingsEmpty
+        icon={
+          packages ? (
+            <Package className="relative size-12" strokeWidth={1.5} />
+          ) : (
+            <Sparkles className="relative size-12" strokeWidth={1.5} />
+          )
+        }
+        title={empty}
+        description={
+          packages
+            ? 'Los paquetes que crees aparecerán aquí con su precio.'
+            : 'Los servicios que crees aparecerán aquí con su precio.'
+        }
+      />
     )
   }
   return (
@@ -62,10 +77,10 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
       <PageHeader
         title="Catálogo"
         description="Paquetes y servicios"
-        actions={
-          <div className="flex flex-wrap gap-4">
+        titleAction={
+          <div className="flex flex-row flex-nowrap items-center justify-end gap-2">
             <NewCatalogItem kind="package" />
-            <NewCatalogItem kind="service" />
+            <NewCatalogItem kind="service" variant="outline" />
           </div>
         }
       />

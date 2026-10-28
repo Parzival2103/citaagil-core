@@ -133,8 +133,8 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Para qué:** dar de baja un salón que ya no se renta.
 **Quién:** Propietario.
 
-1. En «Salones», busca el salón en la lista.
-2. Toca «Archivar» junto a su nombre. No pide confirmación.
+1. En «Salones», toca «Editar» en la tarjeta del salón.
+2. Toca «Archivar», debajo de «Guardar», y confirma con «Sí, archivar».
 
 **Al terminar ves:** el salón sale de la lista y de los selectores, y ya no recibe borradores nuevos. Sus eventos no se borran ni se mueven.
 **Si algo sale mal:** «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.» (o «…tiene 3 reservas…» en plural) significa que antes debes reprogramar o cancelar esas reservas ([regla CFG-RN-08](../funciones/configuracion.md#reglas); ver [Reprogramar](administrador.md#reprogramar) y [Cancelar un evento](administrador.md#cancelar-un-evento)).
@@ -208,14 +208,14 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 8. Toca «Crear usuario».
 9. Entrega la contraseña temporal a la persona por un medio privado.
 
-**Al terminar ves:** «Usuario creado». La persona ya puede entrar en la pantalla «Cita Ágil» con su correo y esa contraseña.
+**Al terminar ves:** «Usuario creado». La persona entra en «Cita Ágil» con su correo y esa contraseña. Antes de Inicio, la aplicación le pide elegir otra, distinta a la temporal. Vale igual si el rol es Vendedor, Administrador o Propietario.
 **Si algo sale mal:**
 
 - «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
 - «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
 - Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Sin salones asignados». Corrígelo con «Editar acceso» (ver abajo).
-- ⚠ No hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43). Puede editar nombre y teléfono en el menú de la cuenta, en Perfil.
+- Puede editar nombre y teléfono en el menú de la cuenta, en Perfil. Cambiar la contraseña por su cuenta, cuando ya no es temporal, todavía no tiene pantalla (hallazgo H-43).
 
 ### Editar el acceso de un usuario
 
@@ -224,7 +224,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 1. En «Equipo», toca «Editar acceso» en la tarjeta de la persona.
 2. Elige el «Rol». Si es Administrador o Vendedor, marca sus salones (puedes dejar ninguno).
-3. Toca «Guardar acceso».
+3. Toca «Guardar usuario».
 
 **Al terminar ves:** el rol y los salones actualizados en la lista. Si la persona es Propietario, la hoja dice que ve todos los salones y no muestra casillas.
 **Si algo sale mal:** «Tiene que quedar al menos un propietario» significa que no puedes bajar el rol del último propietario activo ([reglas ACC-RN-14 y ACC-RN-16](../funciones/acceso-y-equipo.md#reglas)). El cambio vale en la siguiente pantalla que abra esa persona, sin cerrar sesión ([regla ACC-RN-05](../funciones/acceso-y-equipo.md#reglas)).
@@ -258,10 +258,11 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Quién:** Propietario. Hace falta tener «Notificaciones» encendido en Apariencia.
 
 1. En Inicio, toca «Plantillas WhatsApp» (o abre Más → Configuración y vuelve a Inicio si hace falta).
-2. En cada plantilla («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio», «Reprogramación») edita el «Texto de "…"».
-3. Elige «Destinatarios»: Vendedor, Cliente o Ambos.
-4. Marca o desmarca «Habilitada».
-5. Toca «Guardar».
+2. Toca la plantilla que quieres cambiar («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» o «Reprogramación»). Solo se abre esa.
+3. Edita «Texto del mensaje». Para una variable, elige su nombre en «Insertar variable» (por ejemplo «Nombre de cliente») y toca «Insertar»: en el texto queda el marcador.
+4. Elige «Destinatarios»: Vendedor, Cliente o Ambos.
+5. Enciende o apaga «Habilitar mensaje automático».
+6. Toca «Guardar». «Cancelar» cierra la tarjeta sin guardar.
 
 **Al terminar ves:** «Guardado» (o el estado del formulario). La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
 **Si algo sale mal:** con Notificaciones apagado ves «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
@@ -271,7 +272,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Para qué:** devolverle el acceso a una persona de tu equipo.
 **Quién:** Propietario, con ayuda de la persona responsable del sistema.
 
-1. Pide a la persona responsable del sistema un enlace de recuperación para ese usuario, dándole su correo. Tú no puedes generarlo desde la pantalla (⚠ hallazgo H-17), aunque la pantalla de acceso diga «Pide a tu propietario un enlace de recuperación.».
+1. En «Equipo», toca «Editar» en la tarjeta de la persona y luego «Generar enlace de recuperación». Copia el enlace. Vale una sola vez y caduca a los 30 minutos. Si no puedes entrar a Equipo, la persona responsable del sistema puede generarlo por consola.
 2. Entrega el enlace a la persona por un medio privado. Vale una sola vez y caduca a los 30 minutos.
 3. La persona lo abre, escribe su contraseña nueva en «Nueva contraseña (mínimo 10)» y toca «Guardar» (ver [Si olvidaste tu contraseña](README.md#si-olvidaste-tu-contraseña)).
 

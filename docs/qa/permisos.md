@@ -221,7 +221,7 @@ Los comandos se explican en [comandos del CLI](../tecnica/trabajos.md#comandos-d
 
 No tienen celda porque no se pueden probar. Cuando se construyan, esta matriz crece.
 
-- Cambiar el rol o los salones de un usuario, archivarlo y generar el enlace de recuperación de otro usuario: [Acceso y equipo](../funciones/acceso-y-equipo.md) (H-16, H-17).
+- Cambiar la propia contraseña cuando ya no es temporal: [Acceso y equipo](../funciones/acceso-y-equipo.md) (H-43). El enlace de recuperación sí se genera en Equipo.
 - Editar un salón ya creado, las políticas (horas de apartado, anticipo, descuento máximo, liquidación) y el catálogo de paquetes y servicios: [Configuración](../funciones/configuracion.md) (H-06, H-12, H-15).
 - Cambiar el importe unitario de una línea ya guardada: [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md) (H-25).
 - Fusionar clientes duplicados: [Clientes](../funciones/clientes.md).

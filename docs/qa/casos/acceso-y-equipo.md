@@ -4,7 +4,7 @@
 
 Casos para entrar, salir, recuperar la contraseña, dar de alta a las personas del equipo y comprobar que cada una ve solo sus salones. Antes de empezar, prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», y el Vendedor Prueba asignado solo al Jardín. Las contraseñas las eliges tú, de 10 o más caracteres y que no uses en otro lugar; no se anotan en ningún caso.
 
-Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: cambiar el rol o los salones de un usuario, archivarlo y generar el enlace de recuperación desde Equipo (H-16, H-17). Solo se prueba lo que sí se ve.
+Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pedir el enlace desde el acceso, sin el Propietario, y cambiar la contraseña cuando ya no es temporal (H-43).
 
 ### QA-ACC-01 — Entrar y salir con un usuario válido
 
@@ -289,7 +289,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 | Dispositivo  | Ambos                                                                                                                   |
 | Automatizado | parcial: `tests/db/auth.test.ts`, `tests/db/cli.test.ts`                                                                |
 
-**Precondición:** requiere esperar o datos preparados: el enlace lo genera una persona con acceso a la terminal, no se puede pedir desde la pantalla (H-17). Con la base migrada, ejecuta `OPERATOR=tu-nombre pnpm cli reset-access --email <correo del Vendedor Prueba>` y copia el enlace que imprime. Genera uno nuevo para cada vez que lo uses. El Vendedor Prueba tiene una sesión abierta en otro navegador.
+**Precondición:** el enlace lo genera el Propietario en Equipo → «Editar» → «Generar enlace de recuperación», o una persona con acceso a la terminal: `OPERATOR=tu-nombre pnpm cli reset-access --email <correo del Vendedor Prueba>`. Copia el enlace. Genera uno nuevo para cada vez que lo uses. El Vendedor Prueba tiene una sesión abierta en otro navegador.
 
 **Pasos:**
 
@@ -324,9 +324,9 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: ca
 **Pasos:**
 
 1. Sin sesión, abre `/login` y lee el texto debajo del botón.
-2. Entra como Propietario, abre Inicio y «Equipo». Busca un botón para generar el enlace de recuperación de un usuario.
+2. Entra como Propietario, abre «Equipo» y «Editar» en una persona.
 
-**Resultado esperado:** El acceso dice «¿Olvidaste tu contraseña? Pide a tu propietario un enlace de recuperación.». En «Equipo» no hay ningún botón que genere el enlace: hoy lo genera solo el operador por consola (H-17). Esto es lo esperado hoy; si algún día aparece el botón, el caso cambia.
+**Resultado esperado:** El acceso dice «¿Olvidaste tu contraseña? Pide a tu propietario un enlace de recuperación.». En la hoja de «Editar» está «Generar enlace de recuperación». Al tocarlo aparece el enlace para copiarlo. No se envía por correo. El operador también puede generarlo por consola.
 
 ### QA-ACC-15 — Crear un propietario por consola y sus rechazos
 

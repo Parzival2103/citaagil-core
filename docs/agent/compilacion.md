@@ -11,7 +11,7 @@ V0 a V7 y la interfaz de Inicio, Calendario, Citas, Clientes y Cobros. No hay en
 - Clientes: tarjetas con iniciales, teléfono y etapa en color. «Nuevo cliente» es azul con «+».
 - Cobros: pestañas con indicador azul; resumen de neto, entradas y salidas; un día con más de cinco movimientos se abre con «Ver N más»; en «Por día», la flecha del lado contrario pasa a ser «Hoy»; cola vacía con «¡Todo en orden!».
 - Calendario y Citas: ver el cierre en `docs/status.md` (2026-10-27, `f610ccd`).
-- Publicar: `scripts/ops/publicar.sh` y luego `scripts/ops/deploy-staging.sh`. El orden está en `docs/agent/playbook.md`, sección «Publicar y desplegar».
+- Publicar y desplegar: solo cuando el usuario cierre una sección. El deploy no corre si no lo pide. Protocolo en `docs/agent/playbook.md`, sección «Publicar y desplegar».
 
 ## Qué no reabrir
 

@@ -48,7 +48,7 @@ export function PanelHeader({
       <button
         type="button"
         aria-label="Cerrar"
-        className="grid size-11 shrink-0 place-items-center rounded-control text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="grid size-11 shrink-0 place-items-center border-0 bg-transparent p-0 text-[var(--danger)]"
         onClick={() => closeCalendarPanel(closeHref, (href) => router.push(href))}
       >
         <X aria-hidden="true" className="size-5" />

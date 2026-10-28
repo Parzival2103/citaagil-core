@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FormError } from '@/components/ui/form-alert'
 import { archiveVenueAction } from './actions'
 
-/** Archivar un salón pide confirmación en línea antes de enviar. */
+/** Archivar vive en la hoja de edición, debajo de guardar. Pide confirmación antes de enviar. */
 export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
   const titleId = useId()
   const [confirming, setConfirming] = useState(false)
@@ -28,11 +28,17 @@ export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
 
   if (!confirming) {
     return (
-      <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
+      <Button
+        type="button"
+        variant="destructive"
+        className="mt-2 w-full"
+        onClick={() => setConfirming(true)}
+      >
         Archivar
       </Button>
     )
   }
+
   return (
     <div
       role="alertdialog"
@@ -42,19 +48,24 @@ export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
       <p id={titleId} className="font-semibold [overflow-wrap:anywhere]">
         ¿Archivar {name}?
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="destructive" loading={pending} onClick={archive}>
-          {pending ? 'Archivando…' : 'Sí, archivar'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={pending}
-          onClick={() => setConfirming(false)}
-        >
-          No, conservar
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="destructive"
+        className="w-full"
+        loading={pending}
+        onClick={archive}
+      >
+        {pending ? 'Archivando…' : 'Sí, archivar'}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={pending}
+        onClick={() => setConfirming(false)}
+      >
+        No, conservar
+      </Button>
       <FormError message={error} />
     </div>
   )

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { redirect } from 'next/navigation'
 import { AppShell } from '@/components/shell/app-shell'
 import { moreItems } from '@/components/shell/more-items'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { prisma } from '@/lib/db'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -11,6 +13,13 @@ export const instant = false
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireCtx()
+  if (ctx.actor.kind === 'user') {
+    const pending = await prisma.user.findUnique({
+      where: { id: ctx.actor.id },
+      select: { mustChangePassword: true },
+    })
+    if (pending?.mustChangePassword) redirect('/cambiar-contrasena')
+  }
   const [company, venues, modules] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
