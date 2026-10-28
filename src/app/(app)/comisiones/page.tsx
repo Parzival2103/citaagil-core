@@ -1,6 +1,7 @@
+import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { Page } from '@/components/layout/page'
-import { DataList } from '@/components/ui/data-list'
 import { PageHeader } from '@/components/ui/page-header'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
@@ -40,6 +41,36 @@ function monthRange(timeZone: string, now: Date) {
 function monthLabel(timeZone: string, now: Date): string {
   const label = new Intl.DateTimeFormat('es-MX', { month: 'long', timeZone }).format(now)
   return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function SellerList({
+  rows,
+  empty,
+}: {
+  rows: { id: string; name: string; amount: string }[]
+  empty: string
+}) {
+  if (rows.length === 0) return <p className="text-muted-foreground">{empty}</p>
+  return (
+    <ul aria-label="Vendedores" className="grid gap-2">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <Link
+            href={`${PATH}?vendedor=${row.id}`}
+            className="flex min-h-16 items-center gap-3 rounded-card bg-card px-4 py-3 shadow-sm ring-1 ring-foreground/10"
+          >
+            <span className="min-w-0 flex-1 text-base font-semibold [overflow-wrap:anywhere]">
+              {row.name}
+            </span>
+            <span className="shrink-0 text-lg font-semibold text-primary tabular-nums">
+              {row.amount}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function canViewCommissions(ctx: Ctx): boolean {
@@ -100,7 +131,6 @@ export default async function ComisionesPage({
     const name = seller?.name ?? 'Vendedor'
     return (
       <Page>
-        <PageHeader title="Comisiones" />
         <BeneficiaryDetailHeader
           name={name}
           balance={detail.balance}
@@ -108,7 +138,13 @@ export default async function ComisionesPage({
           showBalance={isOwner}
         />
         {isOwner ? (
-          <div className="mb-4">
+          <section className="mb-4 flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">Saldo pendiente</p>
+              <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
+                {formatMoney(detail.balance)}
+              </p>
+            </div>
             <PaySheet
               beneficiaryUserId={vendedor}
               beneficiaryName={name}
@@ -116,7 +152,7 @@ export default async function ComisionesPage({
               canBackdate={canBackdate}
               today={today}
             />
-          </div>
+          </section>
         ) : null}
         <EntriesDetail
           entries={detail.entries}
@@ -133,17 +169,9 @@ export default async function ComisionesPage({
     return (
       <Page>
         <PageHeader title="Comisiones" description="Saldo por pagar a cada vendedor" />
-        <DataList
-          label="Vendedores"
-          columns={['Vendedor', 'Saldo']}
-          items={rows.map((r) => ({
-            id: r.userId,
-            title: r.name,
-            meta: formatMoney(r.balance),
-            href: `${PATH}?vendedor=${r.userId}`,
-            cells: [r.name, formatMoney(r.balance)],
-          }))}
-          empty={<p className="text-muted-foreground">No hay comisiones pendientes.</p>}
+        <SellerList
+          rows={rows.map((r) => ({ id: r.userId, name: r.name, amount: formatMoney(r.balance) }))}
+          empty="No hay comisiones pendientes."
         />
       </Page>
     )
@@ -156,17 +184,9 @@ export default async function ComisionesPage({
         title="Comisiones"
         description={`Comisiones devengadas en tus salones · ${generatedLabel}`}
       />
-      <DataList
-        label="Vendedores"
-        columns={['Vendedor', `Generado en ${generatedLabel.toLowerCase()}`]}
-        items={rows.map((r) => ({
-          id: r.userId,
-          title: r.name,
-          meta: formatMoney(r.amount),
-          href: `${PATH}?vendedor=${r.userId}`,
-          cells: [r.name, formatMoney(r.amount)],
-        }))}
-        empty={<p className="text-muted-foreground">Sin comisiones en este periodo.</p>}
+      <SellerList
+        rows={rows.map((r) => ({ id: r.userId, name: r.name, amount: formatMoney(r.amount) }))}
+        empty="Sin comisiones en este periodo."
       />
     </Page>
   )

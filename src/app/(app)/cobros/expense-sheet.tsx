@@ -29,8 +29,8 @@ export function ExpenseSheet({
   canBackdate: boolean
   today: string
   eventId?: string
-  /** `icon`: «+» primario, para sentarlo junto a las pestañas. */
-  trigger?: 'label' | 'icon'
+  /** `icon`: solo «+». `title`: «+» y texto, en la fila del título. */
+  trigger?: 'label' | 'icon' | 'title'
 }) {
   const [open, setOpen] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState('')
@@ -47,12 +47,21 @@ export function ExpenseSheet({
     <>
       <Button
         type="button"
-        variant={trigger === 'icon' ? 'default' : 'outline'}
+        variant={trigger === 'label' ? 'outline' : 'default'}
         size={trigger === 'icon' ? 'icon' : 'default'}
         aria-label={trigger === 'icon' ? 'Registrar gasto' : undefined}
         onClick={openSheet}
       >
-        {trigger === 'icon' ? <Plus aria-hidden="true" /> : 'Registrar gasto'}
+        {trigger === 'icon' ? (
+          <Plus aria-hidden="true" />
+        ) : trigger === 'title' ? (
+          <>
+            <Plus aria-hidden="true" />
+            Registrar gasto
+          </>
+        ) : (
+          'Registrar gasto'
+        )}
       </Button>
       <Sheet
         open={open}

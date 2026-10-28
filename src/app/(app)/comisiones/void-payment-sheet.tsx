@@ -23,7 +23,11 @@ export function VoidPaymentSheet({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => {
+      <Button
+        type="button"
+        variant="outline"
+        className="shrink-0 border-[var(--danger)] text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]"
+        onClick={() => {
         setIdempotencyKey(crypto.randomUUID())
         setOpen(true)
       }}>

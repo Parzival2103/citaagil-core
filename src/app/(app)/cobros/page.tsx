@@ -84,6 +84,17 @@ export default async function CobrosPage({
       <PageHeader
         title="Cobros"
         description="Movimientos de caja y abonos por revisar"
+        titleAction={
+          canRegisterExpense ? (
+            <ExpenseSheet
+              venues={venues}
+              allowGeneral={allowGeneralDestination}
+              canBackdate={canBackdate}
+              today={today}
+              trigger="title"
+            />
+          ) : null
+        }
       />
       <CobrosTabs
         tab={tab}
@@ -93,17 +104,6 @@ export default async function CobrosPage({
           dia: hrefForTab('dia'),
           revisar: hrefForTab('revisar'),
         }}
-        action={
-          canRegisterExpense ? (
-            <ExpenseSheet
-              venues={venues}
-              allowGeneral={allowGeneralDestination}
-              canBackdate={canBackdate}
-              today={today}
-              trigger="icon"
-            />
-          ) : null
-        }
       >
         {tab === 'movimientos' ? (
           <CobrosMovements

@@ -9,6 +9,7 @@ export function PageHeader({
   backHref,
   backLabel = 'Volver',
   actions,
+  titleAction,
 }: {
   title: string
   description?: string
@@ -19,6 +20,8 @@ export function PageHeader({
   backHref?: string
   backLabel?: string
   actions?: ReactNode
+  /** Misma fila que el título, pegada a la derecha. */
+  titleAction?: ReactNode
 }) {
   return (
     <div className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-start md:justify-between">
@@ -31,9 +34,14 @@ export function PageHeader({
             {backLabel}
           </Link>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
-          {titleAddon ? <div className="shrink-0">{titleAddon}</div> : null}
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-x-3">
+            <h1 className="min-w-0 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+              {title}
+            </h1>
+            {titleAddon ? <div className="shrink-0">{titleAddon}</div> : null}
+          </div>
+          {titleAction ? <div className="shrink-0">{titleAction}</div> : null}
         </div>
         {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
         {meta ? <div className="mt-3 min-w-0">{meta}</div> : null}

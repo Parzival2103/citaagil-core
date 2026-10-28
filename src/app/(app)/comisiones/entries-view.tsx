@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/button'
+import { CalendarDays, ChevronLeft } from 'lucide-react'
+import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
-import { instantToLocal } from '@/lib/time'
+import { instantToLocal, type LocalDate } from '@/lib/time'
 import { commissionEntryLabel } from '@/modules/commissions/entry-labels'
 import type { CommissionEntryRow, CommissionPaymentRow } from '@/modules/commissions/queries'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
@@ -11,19 +12,23 @@ function moneyInputDefault(cents: bigint): string {
   return formatMoney(cents).replace(/^\$/, '')
 }
 
+function shortDate(date: LocalDate): string {
+  return `${formatShortDate(date)} ${date.slice(0, 4)}`
+}
+
+function amountClass(cents: bigint): string {
+  return cents < 0n ? 'font-semibold tabular-nums text-[var(--danger)]' : 'font-semibold tabular-nums'
+}
+
 function groupEntries(entries: CommissionEntryRow[]) {
-  const byEvent = new Map<string | null, CommissionEntryRow[]>()
+  const byEvent = new Map<string, CommissionEntryRow[]>()
   for (const e of entries) {
-    const key = e.eventId
-    const list = byEvent.get(key) ?? []
+    if (!e.eventId) continue
+    const list = byEvent.get(e.eventId) ?? []
     list.push(e)
-    byEvent.set(key, list)
+    byEvent.set(e.eventId, list)
   }
-  return [...byEvent.entries()].sort(([a], [b]) => {
-    if (a === null) return 1
-    if (b === null) return -1
-    return 0
-  })
+  return [...byEvent.entries()]
 }
 
 export function EntriesDetail({
@@ -42,25 +47,38 @@ export function EntriesDetail({
   return (
     <div className="grid gap-6">
       {payments.length > 0 ? (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-medium">Pagos registrados</h2>
-          <ul className="divide-y rounded-lg border">
+        <section className="rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
+          <h2 className="text-base font-semibold">Pagos registrados</h2>
+          <ul className="mt-3 grid gap-2">
             {payments.map((p) => {
               const local = instantToLocal(p.paidAt, timeZone)
               const method =
                 PAYMENT_METHOD_LABEL[p.method as keyof typeof PAYMENT_METHOD_LABEL] ?? p.method
               const voided = p.status === 'VOIDED'
               return (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className={voided ? 'text-muted-foreground line-through' : undefined}>
-                      {formatMoney(p.amount)} · {method} · {local.date}
-                    </p>
-                    {p.note ? <p className="text-sm text-muted-foreground">{p.note}</p> : null}
-                    {voided ? (
-                      <p className="text-sm text-muted-foreground">Anulado</p>
-                    ) : null}
-                  </div>
+                <li
+                  key={p.id}
+                  className="flex min-h-14 items-center gap-3 rounded-card bg-background px-3 py-2 ring-1 ring-foreground/10"
+                >
+                  <span
+                    className={
+                      voided
+                        ? 'shrink-0 font-semibold text-muted-foreground line-through tabular-nums'
+                        : 'shrink-0 font-semibold tabular-nums'
+                    }
+                  >
+                    {formatMoney(p.amount)}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                    {method}
+                    <span className="whitespace-nowrap"> · {shortDate(local.date)}</span>
+                  </span>
+                  {p.note ? (
+                    <span className="basis-full text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                      {p.note}
+                    </span>
+                  ) : null}
+                  {voided ? <span className="text-sm text-muted-foreground">Anulado</span> : null}
                   {!voided && showVoidPayments ? (
                     <VoidPaymentSheet
                       paymentId={p.id}
@@ -75,35 +93,40 @@ export function EntriesDetail({
       ) : null}
 
       <section className="grid gap-3">
-        <h2 className="text-sm font-medium">Asientos por evento</h2>
+        <h2 className="text-base font-semibold">Asientos por evento</h2>
         {groups.length === 0 ? (
           <p className="text-sm text-muted-foreground">Sin asientos en este alcance.</p>
         ) : (
-          groups.map(([eventId, rows]) => (
-            <div key={eventId ?? 'sin-evento'} className="rounded-lg border">
-              <div className="border-b bg-muted/40 px-3 py-2">
-                {eventId ? (
-                  <p className="text-sm font-medium">
-                    {rows[0]?.eventLabel ?? 'Evento'} · {rows[0]?.venueName} ·{' '}
-                    {rows[0]?.eventDate}
+          groups.map(([eventId, rows]) => {
+            const head = rows[0]
+            const when = head?.eventDate ? shortDate(head.eventDate as LocalDate) : null
+            return (
+              <div
+                key={eventId}
+                className="overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10"
+              >
+                <div className="flex items-center gap-2 bg-muted/50 px-3 py-2.5">
+                  <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+                    {[head?.eventLabel ?? 'Evento', head?.venueName, when].filter(Boolean).join(' · ')}
                   </p>
-                ) : (
-                  <p className="text-sm font-medium">Sin evento</p>
-                )}
+                </div>
+                <ul className="divide-y divide-border">
+                  {rows.map((e) => (
+                    <li
+                      key={e.id}
+                      className="flex items-center justify-between gap-3 px-3 py-3 text-sm"
+                    >
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {commissionEntryLabel(e.kind, e.sourceType)}
+                      </span>
+                      <span className={amountClass(e.amount)}>{formatMoney(e.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="divide-y">
-                {rows.map((e) => (
-                  <li
-                    key={e.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
-                  >
-                    <span>{commissionEntryLabel(e.kind, e.sourceType)}</span>
-                    <span className="tabular-nums font-medium">{formatMoney(e.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+            )
+          })
         )}
       </section>
     </div>
@@ -127,7 +150,12 @@ export function SellerSummary({
   }
   return (
     <div className="grid gap-4">
-      <p className="text-lg font-semibold tabular-nums">Saldo: {formatMoney(balance)}</p>
+      <section className="rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
+        <p className="text-sm text-muted-foreground">Saldo pendiente</p>
+        <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
+          {formatMoney(balance)}
+        </p>
+      </section>
       <EntriesDetail
         entries={entries}
         payments={payments}
@@ -150,16 +178,18 @@ export function BeneficiaryDetailHeader({
   showBalance: boolean
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <Link href={backHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-          ← Vendedores
-        </Link>
-        <h2 className="text-lg font-semibold">{name}</h2>
-        {showBalance && balance !== undefined ? (
-          <p className="text-muted-foreground tabular-nums">Saldo: {formatMoney(balance)}</p>
-        ) : null}
-      </div>
+    <div className="mb-4">
+      <Link
+        href={backHref}
+        className="mb-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-on-page"
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        Vendedores
+      </Link>
+      <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{name}</h1>
+      {showBalance && balance !== undefined ? (
+        <p className="sr-only">Saldo pendiente {formatMoney(balance)}</p>
+      ) : null}
     </div>
   )
 }
