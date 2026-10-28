@@ -14,7 +14,7 @@ export default async function ConfiguracionLayout({ children }: { children: Reac
   const modules = await appearanceQueries.getModules(ctx)
   return (
     <Page>
-      <div className="grid gap-4">
+      <div className="grid min-w-0 gap-4">
         <Suspense fallback={<ConfigNavFallback templates={modules.notifications} />}>
           <ConfigNav templates={modules.notifications} />
         </Suspense>

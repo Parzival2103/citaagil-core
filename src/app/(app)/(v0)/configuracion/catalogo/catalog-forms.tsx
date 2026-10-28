@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
@@ -57,6 +58,7 @@ export function NewCatalogItem({ kind }: { kind: Kind }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={() => setOpen(true)}>
+          <Plus aria-hidden="true" />
           {labels.new}
         </Button>
         <FormAlert tone="success" message={state?.ok ? labels.created : null} />

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/ui/page-header'
+import { Surface } from '@/components/ui/surface'
 import { env } from '@/lib/config'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
@@ -44,7 +45,8 @@ export default async function AppearancePage() {
   return (
     <>
       <PageHeader title="Apariencia" description="Color, logo, esquema y módulos" />
-      <AppearanceForm
+      <Surface>
+        <AppearanceForm
         appearance={{
           name: appearance.name,
           primaryColor: appearance.primaryColor,
@@ -53,6 +55,7 @@ export default async function AppearancePage() {
         }}
         modules={modules}
       />
+      </Surface>
     </>
   )
 }

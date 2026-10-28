@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { useActionState, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function NewUser({ venues }: { venues: { id: string; name: string }[] }) 
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={() => setOpen(true)}>
+          <Plus aria-hidden="true" />
           Nuevo usuario
         </Button>
         <FormAlert tone="success" message={state?.ok ? 'Usuario creado' : null} />

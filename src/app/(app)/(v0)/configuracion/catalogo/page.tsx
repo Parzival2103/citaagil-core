@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { DataList } from '@/components/ui/data-list'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
+import { Section } from '@/components/ui/section'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
@@ -37,9 +38,8 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
           </div>
         }
       />
-      <section className="grid gap-6">
-        <div>
-          <h2 className="mb-3 text-lg font-semibold">Paquetes</h2>
+      <div className="grid gap-section">
+        <Section id="paquetes" title="Paquetes">
           <DataList
             items={packages.map((p) => ({
               id: p.id,
@@ -53,9 +53,8 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
               <p className="text-muted-foreground">Aún no hay paquetes. Crea el primero.</p>
             }
           />
-        </div>
-        <div>
-          <h2 className="mb-3 text-lg font-semibold">Servicios</h2>
+        </Section>
+        <Section id="servicios" title="Servicios">
           <DataList
             items={services.map((s) => ({
               id: s.id,
@@ -69,8 +68,8 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
               <p className="text-muted-foreground">Aún no hay servicios. Crea el primero.</p>
             }
           />
-        </div>
-      </section>
+        </Section>
+      </div>
     </>
   )
 }

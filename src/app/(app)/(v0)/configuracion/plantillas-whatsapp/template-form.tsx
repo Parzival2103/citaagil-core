@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
 import {
@@ -41,7 +41,7 @@ export function TemplateForm(props: {
   }
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-3 border-t border-border py-4">
+    <section aria-labelledby={headingId} className="grid min-w-0 gap-3 rounded-card bg-card p-card shadow-sm ring-1 ring-foreground/10">
       <h2 id={headingId} className="text-lg font-semibold">
         {label}
       </h2>
@@ -72,7 +72,7 @@ export function TemplateForm(props: {
             <button
               key={v}
               type="button"
-              className="min-h-11 border border-border px-2 text-sm"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               onClick={() => insert(v)}
             >
               {`{{${v}}}`}
@@ -80,7 +80,7 @@ export function TemplateForm(props: {
           ))}
         </div>
         <p className="text-sm text-muted-foreground">Vista previa con datos de ejemplo:</p>
-        <p className="border border-border bg-card p-2 text-sm [overflow-wrap:anywhere]">
+        <p className="rounded-card bg-muted p-3 text-sm [overflow-wrap:anywhere]">
           {renderTemplate(body, SAMPLE_VALUES)}
         </p>
         <label className="grid gap-1">

@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
+import { Surface } from '@/components/ui/surface'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
@@ -34,7 +35,8 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
         title="Políticas"
         description="Horas de apartado, anticipo, liquidación y descuento"
       />
-      <PoliciesForm
+      <Surface>
+        <PoliciesForm
         policies={{
           holdHours: settings.holdHours,
           depositRuleType: settings.depositRuleType,
@@ -44,6 +46,7 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
           sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
         }}
       />
+      </Surface>
     </>
   )
 }

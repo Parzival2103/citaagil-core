@@ -22,4 +22,4 @@ V0 a V7 y la interfaz de Inicio, Calendario, Citas, Clientes y Cobros. No hay en
 
 ## Siguiente paso
 
-Nada de código pendiente de esta interfaz. Staging se actualiza con el segundo script de este cierre.
+La identidad visual está en `docs/tecnica/visual-identity.md`, los patrones en `docs/tecnica/ui-patterns.md` y las decisiones por pantalla en `docs/tecnica/screen-guidelines.md`. Configuración ya usa ese lenguaje (hub, equipo, formularios sobre superficie). El corte del saldo de comisión sigue sin decidir. Un cambio local en Comisiones (saldo en primario y sin grupo «Sin evento») y `scripts/dev/seed-local.ts` no entran en el commit de Configuración.
