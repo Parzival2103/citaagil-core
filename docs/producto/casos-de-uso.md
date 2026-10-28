@@ -126,7 +126,7 @@ Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargad
 
 **Quién:** Laura y Miguel.
 
-**En Cita Ágil:** al entrar ven las tarjetas «Cobros del mes», «Flujo neto del mes» y «Pendiente a 7 y 30 días». Esa última dice «Cuenta desde hoy» y muestra «A 7 días» y «A 30 días». También ven una lista de pendientes: abonos por revisar, eventos con comisión por encima de lo contratado, mensajes de WhatsApp de los que no se sabe si llegaron, el apartado vencido que ya tiene dinero, el confirmado que no cubre el anticipo y el documento que no se pudo generar. Cada pendiente lleva a donde se resuelve. Las reglas están en [Panel y reportes](../funciones/panel-y-reportes.md).
+**En Cita Ágil:** al entrar ven las tarjetas «Cobros del mes», «Flujo neto del mes» y «Pendiente a 30 días». Esa última muestra solo el importe a 30 días y abre Reportes, donde están «A 7 días» y «A 30 días». También ven una lista de pendientes: abonos por revisar, eventos con comisión por encima de lo contratado, mensajes de WhatsApp de los que no se sabe si llegaron, el apartado vencido que ya tiene dinero, el confirmado que no cubre el anticipo y el documento que no se pudo generar. Cada pendiente lleva a donde se resuelve. Las reglas están en [Panel y reportes](../funciones/panel-y-reportes.md).
 
 ## Reportes del mes
 

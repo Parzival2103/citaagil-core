@@ -23,7 +23,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 3. Lee el título, la línea de debajo y la tarjeta de fecha.
 4. Lee el menú.
 
-**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, «Salón Jardín Demo» (único salón); una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy», el día largo y un icono; no aparece la frase «Hoy es … · Todos tus salones» ni «Salones a tu alcance». La cifra «Eventos del mes» y su número; la tarjeta abre el mes. No aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: el menú trae «Inicio», «Calendario» y «Clientes» y «Salir»; no trae «Empresa», «Apariencia», «Salones» ni «Equipo».
+**Resultado esperado:** Paso 1 y 2: la raíz lleva a Inicio. Paso 3: el título «Inicio»; debajo, el nombre del único salón; una tarjeta con el mes y el día de la semana abreviados, el día grande, «Hoy», el día largo y un icono, que abre el calendario sin iniciar una reserva. La cifra «Eventos del mes» y su número; la tarjeta abre el mes. No aparece la explicación «Borradores, cotizados, apartados, confirmados y realizados». Paso 4: en el celular el menú de abajo trae «Inicio», «Calendario», «Clientes», «Cobros» y «Más»; la cuenta se cierra con el icono de persona y «Cerrar sesión». No trae «Empresa», «Apariencia», «Salones» ni «Equipo» en esa barra.
 
 **Negativos:**
 
@@ -47,7 +47,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 2. Lee el título y el selector de salón de arriba.
 3. Lee el menú.
 
-**Resultado esperado:** El título «Inicio». Inicio no repite la lista de salones: el selector de arriba muestra «Todos tus salones» o el salón elegido; con «Todos», la cifra y las listas suman los dos salones. La tarjeta de fecha muestra la fecha de hoy. El menú trae «Inicio», «Calendario», «Clientes» y «Salir», sin las opciones de Configuración.
+**Resultado esperado:** El título «Inicio». El selector de arriba dice «Todos los salones» o el salón elegido; con «Todos los salones», la cifra y las listas suman los dos salones. La tarjeta de fecha muestra la fecha de hoy. En el celular el menú de abajo trae «Inicio», «Calendario», «Clientes», «Cobros» y «Más», sin Configuración. La sesión se cierra con el icono de persona y «Cerrar sesión».
 
 ### QA-REP-03 — Inicio del Propietario: todos los salones, también los nuevos
 
@@ -67,7 +67,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 2. En «Salones» crea «Salón Extra Demo» (Capacidad `50`, «Día completo», montaje y limpieza `0`) con «Crear salón».
 3. Vuelve a Inicio desde el menú.
 
-**Resultado esperado:** Paso 1: el título «Inicio» y la tarjeta de fecha; el selector de arriba incluye «Todos tus salones», «Salón Jardín Demo» y «Salón Terraza Demo»; no aparece una lista de salones en la cabecera. El menú trae «Inicio», «Calendario», «Clientes», «Empresa», «Apariencia», «Salones», «Equipo» y «Salir». Paso 3: el selector incluye «Salón Extra Demo» sin haber asignado nada a nadie.
+**Resultado esperado:** Paso 1: el título «Inicio» y la tarjeta de fecha; el selector de arriba incluye «Todos los salones», «Salón Jardín Demo» y «Salón Terraza Demo». En la computadora el menú izquierdo trae «Inicio», «Calendario», «Citas», «Clientes», «Cobros», «Reportes», «Mensajes», «Comisiones» y «Configuración». En el celular, Configuración está en «Más». Paso 3: el selector incluye «Salón Extra Demo» sin haber asignado nada a nadie.
 
 ### QA-REP-04 — Inicio sin salones
 

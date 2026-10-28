@@ -249,7 +249,7 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento.
 2. **Comisiones** (Más → Comisiones): lista de vendedores con saldo; entras a cada uno para ver asientos, **Pagar** (total o parcial) o **Anular** un pago con motivo. También ves «Mis comisiones» si te asignas ventas.
 3. En **Equipo**, al crear o editar un usuario, cambias su «% de comisión por defecto» (los eventos nuevos heredan ese valor al asignar vendedor).
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» (dice «Cuenta desde hoy») y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 
@@ -261,7 +261,7 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
 2. La pantalla abre en el mes en curso, con el nombre del mes y el año (por ejemplo, «octubre 2026»). Toca «Mes anterior» o «Mes siguiente» para cambiar de mes. El salón es el del selector de arriba; con «Todos» ves también los gastos generales y los pagos de comisión.
 3. Lee los siete bloques. Cada uno trae su definición y «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento, con la fecha en que se capturó.
-4. En Inicio, la tarjeta «Pendiente a 7 y 30 días» dice «Cuenta desde hoy». «Ver» abre Reportes. «Ventas por vendedor» no está en Inicio: está en Reportes.
+4. En Inicio, la tarjeta «Pendiente a 30 días» abre Reportes. Ahí siguen «A 7 días» y «A 30 días». «Ventas por vendedor» no está en Inicio: está en Reportes. En la computadora, Reportes está en la barra izquierda; en el celular, en Más.
 
 **Al terminar ves:** el archivo se descarga. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».
 **Si algo sale mal:** si la dirección del archivo trae un rango ilegible, la descarga responde «Indica un rango de fechas válido» ([regla REP-RN-10](../funciones/panel-y-reportes.md#reglas)). El pendiente no usa el mes: cuenta desde hoy ([regla REP-RN-07](../funciones/panel-y-reportes.md#reglas)).

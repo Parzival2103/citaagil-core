@@ -140,7 +140,7 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
 
 **Etiqueta:** Disponible en parte · reportes y CSV desde esta versión; lista de arranque Planeado (V8)
 
-- Inicio muestra las cifras del mes y lo que falta cobrar a 7 y a 30 días. Esa tarjeta dice «Cuenta desde hoy».
+- Inicio muestra las cifras del mes. «Pendiente a 30 días» muestra solo ese importe. En Reportes siguen los dos plazos, a 7 y a 30 días.
 - Reportes deja elegir el mes y ver siete bloques. Cada uno trae su definición y un archivo para Excel.
 - Ventas por vendedor está en Reportes, no en Inicio.
 - En el plan: solo la lista de arranque del propietario (Planeado, V8).

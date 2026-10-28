@@ -414,7 +414,7 @@ Lo que cambia para ti respecto al vendedor:
 1. **Cobros**: «Movimientos» y «Por día» del mes, más «Por revisar». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
 2. En el **evento**, pestaña Pagos: gastos del evento; pestaña Acciones: «Ajustar comisión» con motivo.
 3. **Comisiones** (Más): por cada vendedor ves lo generado este mes en tus salones y sus asientos; no hay saldo global ni botón «Pagar».
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» (dice «Cuenta desde hoy») y los pendientes de tu alcance.
+4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes de tu alcance.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 

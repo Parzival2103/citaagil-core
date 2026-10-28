@@ -157,13 +157,13 @@ La pantalla Mensajes y las acciones de reintento existen solo si el módulo Noti
 
 ### Reportes
 
-La pantalla vive en «Más» → «Reportes» (`/reportes`), después de Citas. El Vendedor no ve la entrada.
+La pantalla vive en «Más» en el celular y en la barra lateral en la computadora (`/reportes`), después de Citas. El Vendedor no ve la entrada.
 
 | Acción (en palabras de la interfaz)                                                                       | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
 | Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                       | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
 | «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                     | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
-| Ver «Pendiente a 7 y 30 días» en Inicio (la nota dice «Cuenta desde hoy»)                                 | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-02, REP-RN-07 |
+| Ver «Pendiente a 30 días» en Inicio (sin la frase «Cuenta desde hoy»; en Reportes siguen «A 7 días» y «A 30 días») | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-02, REP-RN-07 |
 | Ver «Ventas por vendedor»                                                                                 | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
 | Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar» | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
 
