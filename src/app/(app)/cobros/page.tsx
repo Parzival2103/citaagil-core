@@ -15,6 +15,7 @@ import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import { CobrosTabs, type CobrosTabId } from './cobros-tabs'
 import { CobrosDayPanel } from './day-panel'
+import { ExpenseSheet } from './expense-sheet'
 import { CobrosMovements } from './movements'
 import { ReviewCard } from './review-card'
 import { ReviewNotice } from './review-notice'
@@ -92,6 +93,17 @@ export default async function CobrosPage({
           dia: hrefForTab('dia'),
           revisar: hrefForTab('revisar'),
         }}
+        action={
+          canRegisterExpense ? (
+            <ExpenseSheet
+              venues={venues}
+              allowGeneral={allowGeneralDestination}
+              canBackdate={canBackdate}
+              today={today}
+              trigger="icon"
+            />
+          ) : null
+        }
       >
         {tab === 'movimientos' ? (
           <CobrosMovements
@@ -109,10 +121,7 @@ export default async function CobrosPage({
             dia={dia}
             timeZone={company.timeZone}
             salon={salon}
-            venues={venues}
-            showExpenseRegister={canRegisterExpense}
             showExpensesFilter={expensesOn}
-            allowGeneralDestination={allowGeneralDestination}
             canBackdate={canBackdate}
             today={today}
           />

@@ -33,6 +33,10 @@ El nombre del proyecto Compose de cada instalación es el de su directorio (lo f
 
 Después de cada despliegue que toque el proxy o cambie de servidor, sube un comprobante real desde un abono por transferencia, pasando por el proxy (no por `127.0.0.1`), y comprueba que se guarda.
 
+## Instalar en el teléfono
+
+Cita Ágil se puede agregar a la pantalla de inicio. El manifiesto está en `src/app/manifest.ts`: abre en `/inicio`, a pantalla completa, con fondo `#E2E7EC` (el `muted` del tema claro, un paso más oscuro que el fondo de la página). El icono es el logo fijo de Cita Ágil (`public/pwa/logo.jpg`), no el logo de la empresa ni el color principal de la instalación. El navegador registra `public/sw.js`; ese worker no guarda páginas ni la sesión, solo permite la instalación. En el teléfono: Android, menú del navegador y «Instalar aplicación» o «Agregar a la pantalla principal»; iPhone, Compartir y «Agregar a inicio». Hace falta HTTPS, como en staging.
+
 ## Scripts de `scripts/ops/`
 
 Todos se ejecutan en el host, no dentro de un contenedor.
