@@ -1,5 +1,6 @@
 import { authorize, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
+import { ForbiddenError, NotFoundError } from '@/lib/errors'
 
 export const authAccessQueries = {
   listUsers(ctx: Ctx) {
@@ -32,5 +33,14 @@ export const authAccessQueries = {
         venueAssignments: { select: { venueId: true } },
       },
     })
+  },
+  async getOwn(ctx: Ctx): Promise<{ name: string; email: string; phone: string | null }> {
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    const u = await prisma.user.findUnique({
+      where: { id: ctx.actor.id },
+      select: { name: true, email: true, phone: true, archivedAt: true },
+    })
+    if (!u || u.archivedAt !== null) throw new NotFoundError('Usuario')
+    return { name: u.name, email: u.email, phone: u.phone }
   },
 }

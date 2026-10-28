@@ -6,6 +6,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { formError } from '../../../form-error'
 import { ok, type Result } from '@/lib/result'
 import { authAccess, updateUserCommission } from '@/modules/auth-access/service'
+import { accessFromForm } from './access-input'
 import { commissionPercentFromForm } from './commission-percent'
 
 export async function createUserAction(
@@ -37,6 +38,34 @@ export async function updateUserCommissionAction(
   try {
     const ctx = await requireCtx()
     await updateUserCommission(ctx, String(fd.get('userId') ?? ''), commissionPercentFromForm(fd))
+    revalidatePath('/configuracion/equipo')
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function updateAccessAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await authAccess.updateAccess(ctx, accessFromForm(fd))
+    revalidatePath('/configuracion/equipo')
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
+export async function archiveUserAction(
+  _prev: Result<null> | null,
+  fd: FormData,
+): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await authAccess.archiveUser(ctx, String(fd.get('userId') ?? ''))
     revalidatePath('/configuracion/equipo')
     return ok(null)
   } catch (e) {

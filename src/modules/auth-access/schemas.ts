@@ -21,13 +21,20 @@ export const setAssignmentsSchema = z.object({
 })
 
 /** Decisión 12 de V5: el teléfono del personal recibe los avisos; vacío lo borra. */
+const profilePhoneSchema = z.union([
+  z.literal(''),
+  z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+])
+
 export const setPhoneSchema = z.object({
   userId: z.string().min(1),
-  phone: z.union([
-    z.literal(''),
-    z
-      .string()
-      .trim()
-      .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
-  ]),
+  phone: profilePhoneSchema,
+})
+
+export const ownProfileSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  phone: profilePhoneSchema,
 })

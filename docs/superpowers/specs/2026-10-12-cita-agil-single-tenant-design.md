@@ -1,6 +1,6 @@
 # Cita Ágil — Especificación funcional y técnica (single tenant)
 
-Fecha: 2026-10-12 · Estado: **r8 — V0 a V6b integradas en `main`; V7 planeada; el avance vigente está en `docs/status.md`**
+Fecha: 2026-10-12 · Estado: **r9 — alcance de V6.5 aprobado, sin implementar; V0 a V7 en `main`; el avance vigente está en `docs/status.md`**
 
 Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los sistemas anteriores (`../crmsalones`, `../villanovenasur`) permanecen intactos y solo se consultan en lectura.
 
@@ -15,6 +15,7 @@ Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los 
 | r6 | 2026-10-22 | Parche de la entrega de documentación (hallazgos H-02, H-05, H-07 a H-11, H-13, H-14, H-19, H-22, H-24, H-25 y H-27 a H-35 de `docs/superpowers/plans/2026-10-21-documentacion-hallazgos.md`): D-26 y D-27 en el spec; decisiones `[spec]` de V3 (§3.4.1) y V4 (§8.2.1) volcadas; teléfono del usuario, variables con respaldo y scopes de V5; cobrado neto en D-14; `sellerMaxDiscountBps`; `PER_PERSON` no existe en v1; Server Action y servicios, escritura de `event_lines`, imagen y `post-restore` descritos como están en el código; pantallas de captura rápida y calendario; rótulo «Interés» y esquema claro/oscuro. Aprobado por el usuario. No cambia ningún CA-xx. |
 | r7 | 2026-10-24 | Parche de V6a y V6b (`docs/superpowers/plans/2026-10-24-v6-propuesta-parche-spec-r7.md`), aprobado por el usuario. V6a (ya en `main`): D-27 precisado; `PENDING_REVIEW` y `REJECTED`; `PaymentReview` y `PaymentProof`; confirmación y comisión al aceptar; `payment.review`; CA-27. V6b (alcance aprobado, sin código aún): gastos con categoría fija, anulación del pago de comisión, `PAYOUT` sin evento, vista `cash_movements` leída por `reports`, `cash.read`, 10 % de comisión por defecto, Cobros e Inicio. |
 | r8 | 2026-10-26 | Parche de V7, aprobado con `docs/superpowers/specs/2026-10-26-v7-panel-reportes-design.md`. Precisa §7.2, §8.4, §8.5 y CA-8: venta contratada, ventas por vendedor, pendiente a 7 y 30 días, resultado operativo, ocupación por fechas y CSV con `;` y coma decimal. No agrega D-xx. |
+| r9 | 2026-10-27 | Parche de V6.5, aprobado con `docs/superpowers/specs/2026-10-27-v6.5-pantallas-pendientes-design.md`. Precisa §4.2, §4.3 y §7.2: no se puede dejar la instalación sin un propietario activo; al guardar como propietario se borran las asignaciones; Políticas, Catálogo y edición de salón (turnos sin apartado); Perfil edita nombre y teléfono. No agrega D-xx ni CA-xx. |
 | r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
 | r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
 
@@ -220,7 +221,7 @@ Ver §8.1. Estados: `PENDING → SENDING → ACCEPTED → SENT | FAILED_PROVIDER
 
 ### 4.2 Alcance
 
-- P: todos los salones (implícito, incluye futuros).
+- P: todos los salones (implícito, incluye futuros). Al guardar a un usuario como propietario se borran sus filas de asignación. El alcance no depende de ellas.
 - A y V: `UserVenueAssignment`; sin asignación = sin acceso operativo.
 - Clientes y catálogos: visibles para todo usuario activo. Historial del cliente (citas, eventos, pagos) filtrado por `venueIds`. Fuera de alcance no se revela nada, ni conteos (D-20).
 - Citas sin salón (llamadas): pertenecen al alcance de los salones del vendedor asignado; las ve quien comparta al menos un salón con ese vendedor, y P.
@@ -230,6 +231,8 @@ Ver §8.1. Estados: `PENDING → SENDING → ACCEPTED → SENT | FAILED_PROVIDER
 - Catálogo compartido (paquetes/servicios) y plantillas: solo P edita; A y V consultan y lo usan al cotizar (D-20).
 
 ### 4.3 Matriz acción × estado × rol
+
+Un cambio de rol se rechaza si después no quedaría ningún usuario con rol de propietario y sin archivar. Archivar sigue sin permitir que alguien se archive a sí mismo.
 
 | Acción | Estados | P | A | V |
 |---|---|---|---|---|
@@ -489,7 +492,7 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 
 ### 7.2 Navegación y pantallas de producto
 
-**Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración, Perfil). Los ítems de módulos deshabilitados (D-24) no se muestran. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
+**Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración). Perfil está en el menú de la cuenta, no en Más. Los ítems de módulos deshabilitados (D-24) no se muestran. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos los salones" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
 
 **Onboarding (P, primer inicio, barra de progreso, pasos guardables y retomables):** 1 Empresa (zona horaria + apariencia ya persistible desde V0.5: nombre, logo, color, menú) → 2 Primer salón → 3 Políticas → 4 Paquetes/servicios (opcional) → 5 Equipo (opcional) → 6 Primera operación guiada. Checklist en Inicio hasta completar. No hay datos de ejemplo en instalaciones reales: la demostración se hace en la instalación demo separada (D-22, §10).
 
@@ -506,7 +509,8 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 - **Comisiones (V6b, en «Más», si el módulo está encendido):** el Propietario ve saldos, asientos, pagos y paga; el Administrador ve lo generado en sus salones, sin saldo global; el Vendedor ve «Mis comisiones». El ajuste manual se hace desde el evento, con motivo.
 - **Reportes (P/A, V7):** siete bloques del mes elegido (anterior y siguiente). Cada uno lleva su definición de una línea y «Exportar CSV». El flujo incluye además «Exportar movimientos». El pendiente a 7 y 30 días ignora el mes y cuenta desde hoy. Fórmulas en §8.5. El Vendedor no entra.
 - **Mensajes (P/A):** pendientes/aceptados/enviados/fallidos/inciertos; reintentar; conciliar incierto ("confirmar enviado" / "reenviar como nuevo"); ver error.
-- **Configuración (P):** secciones del onboarding + apariencia (preview/reset, D-25) + módulos habilitados (D-24) + usuarios/roles/asignaciones, enlaces de recuperación de acceso, plantillas de documentos (editor de texto con variables y vista previa PDF), plantillas de WhatsApp, auditoría.
+- **Configuración (P):** secciones del onboarding (sin pantalla en V6.5), Empresa, Apariencia (preview/reset, D-25), Políticas (horas de apartado, anticipo, días de liquidación, descuento máximo del vendedor), módulos habilitados (D-24; sin pantalla en V6.5), Salones (alta y edición, con turnos; «Por turnos» se guarda y todavía no se aparta desde la app), Catálogo (paquetes y servicios: nombre y precio), Equipo (alta, rol, salones, archivar, comisión y teléfono), plantillas de documentos (editor de texto con variables y vista previa PDF; sin pantalla en V6.5), plantillas de WhatsApp si el módulo está encendido, auditoría (sin pantalla en V6.5). El enlace de recuperación no está en la pantalla. El contrato automático sigue en Empresa.
+- **Perfil (cualquier usuario con sesión):** nombre y teléfono propios. El correo se muestra y no se edita. Sin contraseña, rol ni salones. Vive en el menú de la cuenta (icono de persona), fuera de Configuración y de Más.
 
 **Reglas transversales:** confirmación con resumen en acciones irreversibles; errores en lenguaje llano; estados vacíos con acción; skeletons; foco/teclado/etiquetas accesibles; táctil ≥ 44 px; tipografía base 16 px; etiquetas textuales además de color; nunca éxito antes de confirmar. Colores solo vía tokens (D-25). DoD de pantalla: §7.1.
 

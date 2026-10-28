@@ -6,7 +6,7 @@ Esta página es para quien es dueño del negocio y deja listo el sistema: la emp
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
-Para llegar a Configuración, abre **Inicio** (menú con «Empresa», «Apariencia», «Salones», «Equipo» y «Plantillas WhatsApp») o **Más → Configuración**. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42).
+Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre y teléfono propios están en el menú de la cuenta, en **Perfil**.
 
 ## Lo que haces igual que el administrador
 
@@ -74,6 +74,32 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Al terminar ves:** «Guardado». Con la casilla apagada, el contrato se emite a mano desde la pestaña «Documentos» de cada evento confirmado ([emitir el contrato a mano](vendedor.md#emitir-el-contrato-a-mano)).
 **Si algo sale mal:** el cambio solo vale para las confirmaciones que vengan después ([regla CFG-RN-03](../funciones/configuracion.md#reglas)).
 
+### Cambiar las políticas
+
+**Para qué:** fijar cuánto dura un apartado, el anticipo mínimo, cuándo se espera liquidar y el tope de descuento del vendedor.
+**Quién:** Propietario.
+
+1. Abre Más → Configuración y toca «Políticas».
+2. Revisa «Horas de apartado», «Anticipo mínimo», «Días para liquidar» y «Descuento máximo del vendedor». El porcentaje se escribe como 30, no como 3000.
+3. Lee el aviso arriba del botón: el anticipo y los días para liquidar también valen en eventos ya abiertos; las horas de apartado, desde el próximo apartado o extensión; el descuento máximo, desde la próxima cotización.
+4. Toca «Guardar».
+
+**Al terminar ves:** «Políticas guardadas».
+**Si algo sale mal:** un porcentaje mayor a 100 o un importe ilegible se señala en su campo ([reglas CFG-RN-10 a CFG-RN-13](../funciones/configuracion.md#reglas)).
+
+### Gestionar el catálogo
+
+**Para qué:** dar de alta paquetes y servicios con los que el equipo cotiza.
+**Quién:** Propietario.
+
+1. Abre Más → Configuración y toca «Catálogo».
+2. En «Paquetes» o «Servicios», toca «Nuevo paquete» o «Nuevo servicio».
+3. Escribe «Nombre» (de 2 a 120 caracteres) y «Precio» en pesos.
+4. Toca «Crear paquete» o «Crear servicio».
+
+**Al terminar ves:** «Paquete creado» o «Servicio creado» y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda («Paquete guardado» / «Servicio guardado»). Para dar de baja, toca «Archivar», confirma con «Sí, archivar» y el ítem sale de la lista.
+**Si algo sale mal:** una lista vacía dice «Aún no hay paquetes. Crea el primero.» (o lo mismo para servicios). Un ítem archivado ya no aparece aquí ni al cotizar ([regla CFG-RN-22](../funciones/configuracion.md#reglas)).
+
 ### Crear un salón
 
 **Para qué:** dar de alta un espacio que rentas, para poder reservarlo.
@@ -82,12 +108,25 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 1. Entra a Inicio y toca «Salones» en el menú.
 2. En el formulario «Nuevo salón», escribe el «Nombre» (por ejemplo, Salón Jardín Demo).
 3. Escribe la «Capacidad (personas)».
-4. En «Cómo se renta» elige «Día completo» (ocupa toda la fecha) o «Por horario» (pide hora de inicio y de fin al apartar).
+4. En «Cómo se renta» elige «Día completo», «Por horario» o «Por turnos». Con «Por turnos» agrega al menos un turno (nombre, inicio, fin y si termina al día siguiente). Un salón por turnos todavía no admite apartados ni bloqueos desde la app.
 5. En «Montaje (min antes)» y «Limpieza (min después)» escribe los minutos que el salón necesita antes y después del evento. Se suman a la ocupación: dos reservas no pueden traslaparse ni por esos minutos.
-6. Toca «Crear salón».
+6. En «Anticipo del salón» deja «El de la empresa» o define uno propio en porcentaje o en pesos.
+7. Toca «Crear salón».
 
-**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos. Para el equipo, un salón nuevo solo se puede asignar a usuarios que des de alta después; hoy no se puede asignar a usuarios que ya existen (hallazgo H-16).
-**Si algo sale mal:** «El montaje no puede ser negativo.» y mensajes parecidos te dicen qué número corregir ([regla CFG-RN-05](../funciones/configuracion.md#reglas)). ⚠ La pantalla dice «Los turnos se configuran al editar el salón (V1).», pero no existe edición de salones ni la opción de turnos (hallazgo H-15). Un salón ya creado no se edita: si un dato quedó mal, archívalo y crea otro con otro nombre.
+**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos.
+**Si algo sale mal:** «El montaje no puede ser negativo.» y mensajes parecidos te dicen qué número corregir. «Por turnos» sin ningún turno se rechaza ([reglas CFG-RN-05 y CFG-RN-07](../funciones/configuracion.md#reglas)).
+
+### Editar un salón
+
+**Para qué:** corregir nombre, capacidad, modo, montaje, limpieza, anticipo o turnos.
+**Quién:** Propietario.
+
+1. En «Salones», toca «Editar» junto al salón.
+2. Cambia lo que necesites (los mismos campos que al crear).
+3. Toca «Guardar».
+
+**Al terminar ves:** «Salón guardado».
+**Si algo sale mal:** si el salón tiene reservas apartadas o confirmadas, no puedes cambiar el modo de renta hasta reprogramarlas o cancelarlas. Montaje, limpieza, turnos y anticipo sí se pueden guardar con reservas vivas ([reglas CFG-RN-07 y CFG-RN-09](../funciones/configuracion.md#reglas)).
 
 ### Archivar un salón
 
@@ -175,8 +214,31 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 - «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
 - «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
-- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Sin salones asignados». Ese caso no se corrige desde la pantalla (hallazgo H-16): hay que crear otro usuario, con otro correo, ya con sus salones.
-- ⚠ Una vez creado, **no se puede cambiar el rol ni los salones de un usuario, ni archivarlo** desde la pantalla (hallazgo H-16). Si te equivocas, crea otro usuario con otro correo. ⚠ Tampoco hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43).
+- Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Sin salones asignados». Corrígelo con «Editar acceso» (ver abajo).
+- ⚠ No hay pantalla para que la persona cambie su propia contraseña (hallazgo H-43). Puede editar nombre y teléfono en el menú de la cuenta, en Perfil.
+
+### Editar el acceso de un usuario
+
+**Para qué:** cambiar el rol o los salones de alguien del equipo.
+**Quién:** Propietario.
+
+1. En «Equipo», toca «Editar acceso» en la tarjeta de la persona.
+2. Elige el «Rol». Si es Administrador o Vendedor, marca sus salones (puedes dejar ninguno).
+3. Toca «Guardar acceso».
+
+**Al terminar ves:** el rol y los salones actualizados en la lista. Si la persona es Propietario, la hoja dice que ve todos los salones y no muestra casillas.
+**Si algo sale mal:** «Tiene que quedar al menos un propietario» significa que no puedes bajar el rol del último propietario activo ([reglas ACC-RN-14 y ACC-RN-16](../funciones/acceso-y-equipo.md#reglas)). El cambio vale en la siguiente pantalla que abra esa persona, sin cerrar sesión ([regla ACC-RN-05](../funciones/acceso-y-equipo.md#reglas)).
+
+### Archivar a un usuario
+
+**Para qué:** quitar el acceso a alguien que ya no trabaja en el negocio.
+**Quién:** Propietario.
+
+1. En «Equipo», toca «Archivar» en la tarjeta de la persona (no aparece en la tuya).
+2. Confirma con su nombre.
+
+**Al terminar ves:** esa persona sale de la lista y no puede volver a entrar; su historial se conserva.
+**Si algo sale mal:** «No puedes archivar tu propio usuario» ([regla ACC-RN-13](../funciones/acceso-y-equipo.md#reglas)).
 
 ### Guardar el teléfono de un usuario
 
@@ -234,10 +296,6 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantalla. Están registradas como hallazgos para decidir en qué entrega llegan.
 
-- Cambiar las políticas: las horas de vigencia del apartado (hoy 48), el anticipo mínimo (hoy 30 %), el descuento máximo del vendedor (hoy 0 %) y los días de liquidación (hoy 7) son valores fijos (hallazgo H-06).
-- Editar un salón ya creado, por ejemplo el montaje, la limpieza o los turnos (hallazgo H-15).
-- Crear, editar o archivar paquetes y servicios del catálogo. Mientras esté vacío, los vendedores no pueden cotizar y tú y los administradores solo cotizan con «Importe libre» (hallazgo H-12).
-- Cambiar el rol o los salones de un usuario, y archivarlo (hallazgo H-16).
 - Fusionar clientes duplicados: la pantalla solo avisa del duplicado ([Clientes](../funciones/clientes.md)).
 - Consultar la auditoría completa: no tiene pantalla. Cada evento muestra su historial en la pestaña «Historial».
 

@@ -12,7 +12,7 @@ function canSeeCommissions(ctx: Ctx): boolean {
   )
 }
 
-/** Lo que agrupa «Más» en móvil (§7.2). El escritorio usa los mismos destinos, ya sin menú. */
+/** Lo que agrupa «Más» en móvil (§7.2). El escritorio usa los mismos destinos, ya sin menú. Perfil vive en el menú de la cuenta. */
 export function moreItems(
   ctx: Ctx,
   modules: { notifications: boolean; commissions: boolean },

@@ -6,6 +6,8 @@ Esta página es para quien administra la operación diaria de uno o varios salon
 
 Los ejemplos usan datos inventados: el cliente «Ana Ejemplo», el teléfono `5500000000` y el «Salón Jardín Demo».
 
+No entras a Configuración (Empresa, Políticas, Salones, Catálogo, Equipo ni Apariencia): si abres una de esas direcciones, ves «No tienes permiso para ver esto» o una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)). Para corregir tu nombre o tu teléfono toca el icono de persona y elige **Perfil** ([regla ACC-RN-17](../funciones/acceso-y-equipo.md#reglas)).
+
 ## Lo que haces igual que el vendedor
 
 Todo lo que hace el vendedor lo haces tú, sin las restricciones que a él le ponen. Estas tareas están explicadas en el [manual del vendedor](vendedor.md) y no se repiten aquí:

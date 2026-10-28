@@ -29,7 +29,15 @@ export function NavLinks({
   const pathname = usePathname()
   const venue = useSearchParams().get('salon') ?? 'todos'
   const current = activeNav(pathname)
-  return renderItems({ venueCount, venue, current, withActive: true, more, cobros })
+  return renderItems({
+    venueCount,
+    venue,
+    current,
+    withActive: true,
+    more,
+    cobros,
+    pathname,
+  })
 }
 
 export function NavLinksFallback({ cobros }: { cobros: boolean }) {
@@ -40,6 +48,7 @@ export function NavLinksFallback({ cobros }: { cobros: boolean }) {
     withActive: false,
     more: [],
     cobros,
+    pathname: '/',
   })
 }
 
@@ -50,6 +59,7 @@ function renderItems({
   withActive,
   more,
   cobros,
+  pathname,
 }: {
   venueCount: number
   venue: string
@@ -57,10 +67,15 @@ function renderItems({
   withActive: boolean
   more: MoreItem[]
   cobros: boolean
+  pathname: string
 }) {
   return navItems({ cobros }).map((item) => {
     const Icon = ICONS[item.id]
-    const active = withActive && current !== null && item.id === current
+    const active =
+      withActive &&
+      current !== null &&
+      item.id === current &&
+      !(item.id === 'mas' && pathname.startsWith('/perfil'))
     const sharedClassName =
       'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 text-center text-[0.8125rem] leading-4'
     if (item.id === 'mas') {

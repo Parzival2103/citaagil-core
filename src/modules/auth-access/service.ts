@@ -1,15 +1,41 @@
 import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
-import { prisma, withTx } from '@/lib/db'
-import { AppError, NotFoundError, ValidationError } from '@/lib/errors'
+import { prisma, type Tx, withTx } from '@/lib/db'
+import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { audit } from '@/modules/audit/service'
-import { createUserSchema, setPhoneSchema, type CreateUserInput } from './schemas'
+import { createUserSchema, ownProfileSchema, setPhoneSchema, type CreateUserInput } from './schemas'
 
 async function assertVenuesExist(venueIds: string[]): Promise<void> {
   if (venueIds.length === 0) return
   const n = await prisma.venue.count({ where: { id: { in: venueIds }, archivedAt: null } })
   if (n !== new Set(venueIds).size)
     throw new AppError('VENUE_NOT_FOUND', 'Algún salón no existe', 422, 'venueIds')
+}
+
+type LockedUserRow = { id: string; role: Role; archivedAt: Date | null }
+
+async function assertActiveOwnerRemains(
+  tx: Tx,
+  userId: string,
+  nextRole: Role,
+): Promise<LockedUserRow> {
+  const rows = await tx.$queryRaw<LockedUserRow[]>`
+    SELECT id, role, "archivedAt" AS "archivedAt"
+    FROM "user"
+    WHERE id = ${userId} OR (role = 'OWNER' AND "archivedAt" IS NULL)
+    ORDER BY id
+    FOR UPDATE`
+  const target = rows.find((r) => r.id === userId)
+  if (!target || target.archivedAt !== null) throw new NotFoundError('Usuario')
+  let remaining = 0
+  for (const row of rows) {
+    if (row.id === userId) continue
+    if (row.role === 'OWNER' && row.archivedAt === null) remaining += 1
+  }
+  if (nextRole === 'OWNER') remaining += 1
+  if (remaining === 0)
+    throw new ValidationError('Tiene que quedar al menos un propietario', 'role')
+  return target
 }
 
 export async function updateUserCommission(ctx: Ctx, userId: string, bps: number): Promise<void> {
@@ -112,8 +138,7 @@ export const authAccess = {
   async setRole(ctx: Ctx, userId: string, role: Role): Promise<void> {
     authorize(ctx, 'user.manage')
     await withTx(async (tx) => {
-      const u = await tx.user.findUnique({ where: { id: userId } })
-      if (!u) throw new NotFoundError('Usuario')
+      const u = await assertActiveOwnerRemains(tx, userId, role)
       await tx.user.update({ where: { id: userId }, data: { role } })
       await audit.record(tx, {
         actorId: actorId(ctx),
@@ -123,6 +148,79 @@ export const authAccess = {
         entityId: userId,
         before: u.role,
         after: role,
+      })
+    })
+  },
+
+  async updateAccess(
+    ctx: Ctx,
+    input: { userId: string; role: Role; venueIds: string[] },
+  ): Promise<void> {
+    authorize(ctx, 'user.manage')
+    if (input.role !== 'OWNER') await assertVenuesExist(input.venueIds)
+    await withTx(async (tx) => {
+      const u = await assertActiveOwnerRemains(tx, input.userId, input.role)
+      const beforeAssignments = await tx.userVenueAssignment.findMany({
+        where: { userId: input.userId },
+        select: { venueId: true },
+      })
+      await tx.user.update({ where: { id: input.userId }, data: { role: input.role } })
+      await tx.userVenueAssignment.deleteMany({ where: { userId: input.userId } })
+      if (input.role !== 'OWNER' && input.venueIds.length)
+        await tx.userVenueAssignment.createMany({
+          data: input.venueIds.map((venueId) => ({ userId: input.userId, venueId })),
+        })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'user.role',
+        entity: 'User',
+        entityId: input.userId,
+        before: u.role,
+        after: input.role,
+      })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'user.assignments',
+        entity: 'User',
+        entityId: input.userId,
+        before: beforeAssignments.map((b) => b.venueId),
+        after: input.role === 'OWNER' ? [] : input.venueIds,
+      })
+    })
+  },
+
+  async updateOwnProfile(ctx: Ctx, raw: { name: string; phone: string }): Promise<void> {
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    const parsed = ownProfileSchema.safeParse(raw)
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', 'name')
+    }
+    const phone = parsed.data.phone === '' ? null : parsed.data.phone
+    const id = ctx.actor.id
+    await withTx(async (tx) => {
+      const rows = await tx.$queryRaw<
+        { id: string; name: string; phone: string | null; archivedAt: Date | null }[]
+      >`
+        SELECT id, name, phone, "archivedAt" AS "archivedAt"
+        FROM "user"
+        WHERE id = ${id}
+        FOR UPDATE`
+      const u = rows[0]
+      if (!u || u.archivedAt !== null) throw new NotFoundError('Usuario')
+      await tx.user.update({
+        where: { id },
+        data: { name: parsed.data.name, phone },
+      })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'user.profile',
+        entity: 'User',
+        entityId: id,
+        before: { name: u.name, phone: u.phone },
+        after: { name: parsed.data.name, phone },
       })
     })
   },

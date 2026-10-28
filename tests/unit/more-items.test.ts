@@ -31,7 +31,12 @@ describe('opciones de «Más»', () => {
       'Comisiones',
       'Configuración',
     ])
-    expect(labels(ctx('ADMIN'), true, true)).toEqual(['Citas', 'Reportes', 'Mensajes', 'Comisiones'])
+    expect(labels(ctx('ADMIN'), true, true)).toEqual([
+      'Citas',
+      'Reportes',
+      'Mensajes',
+      'Comisiones',
+    ])
     expect(labels(ctx('SELLER'), true, true)).toEqual(['Citas', 'Comisiones'])
   })
   it('con Comisiones apagado no hay enlace', () => {

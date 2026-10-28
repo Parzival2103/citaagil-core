@@ -2,15 +2,18 @@
 
 import { Menu } from '@base-ui/react/menu'
 import { UserRound } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { signOut } from '@/lib/auth-client'
 import { cn } from 'cn'
 
-/** Botón de cuenta. Hoy solo cierra la sesión; el menú queda listo para más opciones. */
+/** Botón de cuenta. Perfil y cerrar sesión viven aquí, en el teléfono y en la computadora. */
 export function UserMenu({ userName }: { userName?: string }) {
   const router = useRouter()
+  const pathname = usePathname()
   const [pending, setPending] = useState(false)
+  const onProfile = pathname.startsWith('/perfil')
 
   function closeSession() {
     setPending(true)
@@ -50,6 +53,16 @@ export function UserMenu({ userName }: { userName?: string }) {
               aria-label="Cuenta"
               className="min-w-44 overflow-hidden rounded-lg border border-border-control bg-card py-1 text-card-foreground shadow-lg outline-none"
             >
+              <Menu.LinkItem
+                closeOnClick
+                render={<Link href="/perfil" aria-current={onProfile ? 'page' : undefined} />}
+                className={cn(
+                  'flex min-h-11 items-center px-3 text-sm outline-none data-highlighted:bg-muted',
+                  onProfile && 'font-semibold text-primary-on-page',
+                )}
+              >
+                Perfil
+              </Menu.LinkItem>
               <Menu.Item
                 disabled={pending}
                 onClick={closeSession}

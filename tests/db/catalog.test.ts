@@ -35,6 +35,15 @@ describe('catalog', () => {
     expect(services.map((s) => s.id)).toEqual([svcId])
   })
 
+  it('editar un archivado responde como si no existiera', async () => {
+    const { id } = await catalogService.createPackage(owner, { name: 'Paquete', price: '100.00' })
+    await catalogService.archivePackage(owner, id)
+    await expect(
+      catalogService.updatePackage(owner, id, { name: 'Paquete', price: '100.00' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(await catalogQueries.listPackages(owner)).toHaveLength(0)
+  })
+
   it('rechaza nombre corto y precio inválido', async () => {
     await expect(
       catalogService.createPackage(owner, { name: 'A', price: '100.00' }),

@@ -3,6 +3,7 @@ import { authorize, type Ctx } from '@/lib/authz'
 import { buildUserCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
 import { AppError, ForbiddenError } from '@/lib/errors'
+import { authAccessQueries } from '@/modules/auth-access/queries'
 import { authAccess } from '@/modules/auth-access/service'
 import { truncateAll, withPgClient } from '../helpers/db'
 import { createVenue } from '../helpers/sync'
@@ -92,5 +93,139 @@ describe('auth-access', () => {
     await authAccess.archiveUser(ownerCtx, id)
     expect(await buildUserCtx(id)).toBeNull()
     expect(await prisma.session.count({ where: { userId: id } })).toBe(0)
+  })
+
+  it('no deja la instalación sin propietario, ni al bajarse el rol uno mismo', async () => {
+    const { id } = await authAccess.createUser(ownerCtx, {
+      email: 'unico@test.local',
+      name: 'Único',
+      password: 'ContraseñaLarga123',
+      role: 'OWNER',
+      venueIds: [],
+    })
+    const self: Ctx = { actor: { kind: 'user', id, role: 'OWNER', name: 'Único' }, venueIds: 'ALL' }
+    await expect(
+      authAccess.updateAccess(self, { userId: id, role: 'SELLER', venueIds: [] }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      message: 'Tiene que quedar al menos un propietario',
+      field: 'role',
+    })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).role).toBe('OWNER')
+    await expect(authAccess.setRole(ownerCtx, id, 'ADMIN')).rejects.toMatchObject({
+      message: 'Tiene que quedar al menos un propietario',
+    })
+  })
+
+  it('con dos propietarios, uno baja al otro y guardar como propietario borra asignaciones', async () => {
+    const venueId = await withPgClient((c) => createVenue(c, 'Norte'))
+    const first = await authAccess.createUser(ownerCtx, {
+      email: 'p1@test.local',
+      name: 'P1',
+      password: 'ContraseñaLarga123',
+      role: 'OWNER',
+      venueIds: [venueId],
+    })
+    const second = await authAccess.createUser(ownerCtx, {
+      email: 'p2@test.local',
+      name: 'P2',
+      password: 'ContraseñaLarga123',
+      role: 'OWNER',
+      venueIds: [],
+    })
+    await authAccess.updateAccess(ownerCtx, {
+      userId: second.id,
+      role: 'SELLER',
+      venueIds: [venueId],
+    })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: second.id } })).role).toBe('SELLER')
+    expect(
+      await prisma.userVenueAssignment.count({ where: { userId: second.id, venueId } }),
+    ).toBe(1)
+    await authAccess.updateAccess(ownerCtx, {
+      userId: first.id,
+      role: 'OWNER',
+      venueIds: [venueId],
+    })
+    expect(await prisma.userVenueAssignment.count({ where: { userId: first.id } })).toBe(0)
+  })
+
+  it('dos bajas a la vez dejan un propietario', async () => {
+    const a = await authAccess.createUser(ownerCtx, {
+      email: 'pa@test.local',
+      name: 'A',
+      password: 'ContraseñaLarga123',
+      role: 'OWNER',
+      venueIds: [],
+    })
+    const b = await authAccess.createUser(ownerCtx, {
+      email: 'pb@test.local',
+      name: 'B',
+      password: 'ContraseñaLarga123',
+      role: 'OWNER',
+      venueIds: [],
+    })
+    const results = await Promise.allSettled([
+      authAccess.updateAccess(ownerCtx, { userId: a.id, role: 'ADMIN', venueIds: [] }),
+      authAccess.updateAccess(ownerCtx, { userId: b.id, role: 'ADMIN', venueIds: [] }),
+    ])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    const owners = await prisma.user.count({ where: { role: 'OWNER', archivedAt: null } })
+    expect(owners).toBe(1)
+  })
+
+  it('el perfil solo escribe a quien tiene la sesión', async () => {
+    const seller = await authAccess.createUser(ownerCtx, {
+      email: 'vende@test.local',
+      name: 'Vende',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      phone: '6641111111',
+      venueIds: [],
+    })
+    const other = await authAccess.createUser(ownerCtx, {
+      email: 'otra@test.local',
+      name: 'Otra',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      venueIds: [],
+    })
+    const sellerCtx: Ctx = {
+      actor: { kind: 'user', id: seller.id, role: 'SELLER', name: 'Vende' },
+      venueIds: [],
+    }
+    await authAccess.updateOwnProfile(sellerCtx, { name: 'Vendedora', phone: '' })
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })
+    expect(row.name).toBe('Vendedora')
+    expect(row.phone).toBeNull()
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).name).toBe('Otra')
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'user.profile', entityId: seller.id },
+    })
+    expect(audit.before).toMatchObject({ name: 'Vende', phone: '6641111111' })
+    expect(audit.after).toMatchObject({ name: 'Vendedora', phone: null })
+    await expect(
+      authAccess.updateOwnProfile(sellerCtx, { name: '', phone: '123' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await authAccessQueries.getOwn(sellerCtx)).toMatchObject({
+      name: 'Vendedora',
+      email: 'vende@test.local',
+      phone: null,
+    })
+  })
+
+  it('un usuario archivado no se edita', async () => {
+    const { id } = await authAccess.createUser(ownerCtx, {
+      email: 'arch@test.local',
+      name: 'Arch',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      venueIds: [],
+    })
+    await authAccess.archiveUser(ownerCtx, id)
+    await expect(
+      authAccess.updateAccess(ownerCtx, { userId: id, role: 'ADMIN', venueIds: [] }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })

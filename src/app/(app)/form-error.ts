@@ -34,7 +34,7 @@ function spanishMessage(field: string, message: string): string {
     return 'El valor no es válido.'
   }
   if (message.startsWith('Invalid option:')) {
-    if (field === 'occupancyMode') return 'Elige día completo o por horario.'
+    if (field === 'occupancyMode') return 'Elige día completo, por horario o por turnos.'
     if (field === 'role') return 'El rol no es válido.'
     return 'La opción no es válida.'
   }
