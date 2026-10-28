@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { registerExpenseAction } from '@/app/(app)/cobros/expense-actions'
 import { useSubmit } from '@/app/(app)/use-submit'
@@ -21,12 +22,15 @@ export function ExpenseSheet({
   canBackdate,
   today,
   eventId,
+  trigger = 'label',
 }: {
   venues: readonly { id: string; name: string }[]
   allowGeneral: boolean
   canBackdate: boolean
   today: string
   eventId?: string
+  /** `icon`: «+» primario, para sentarlo junto a las pestañas. */
+  trigger?: 'label' | 'icon'
 }) {
   const [open, setOpen] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState('')
@@ -41,8 +45,14 @@ export function ExpenseSheet({
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={openSheet}>
-        Registrar gasto
+      <Button
+        type="button"
+        variant={trigger === 'icon' ? 'default' : 'outline'}
+        size={trigger === 'icon' ? 'icon' : 'default'}
+        aria-label={trigger === 'icon' ? 'Registrar gasto' : undefined}
+        onClick={openSheet}
+      >
+        {trigger === 'icon' ? <Plus aria-hidden="true" /> : 'Registrar gasto'}
       </Button>
       <Sheet
         open={open}
@@ -51,6 +61,7 @@ export function ExpenseSheet({
           setOpen(next)
         }}
         title="Registrar gasto"
+        close="icon"
       >
         <form onSubmit={onSubmit} className="grid gap-3">
           <input type="hidden" name="idempotencyKey" value={idempotencyKey} />

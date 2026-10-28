@@ -1,8 +1,8 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { cookies } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
 import type { CSSProperties, ReactNode } from 'react'
-import { DEFAULT_PRIMARY } from '@/lib/theme/tokens'
+import { DEFAULT_PRIMARY, PRODUCT_LIGHT } from '@/lib/theme/tokens'
 import {
   PREVIEW_COOKIE,
   decodePreview,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/theme/preview'
 import { settingsQueries } from '@/modules/settings/queries'
 import './globals.css'
+import { PwaRegister } from '@/components/pwa/register'
 
 /** La primera pintura lee cookie y empresa; no hay shell estático que pueda llevarlas. */
 export const instant = false
@@ -18,6 +19,23 @@ export const instant = false
 export const metadata: Metadata = {
   title: { default: 'Cita Ágil', template: '%s · Cita Ágil' },
   description: 'Reservas, clientes y pagos de tu salón en un solo lugar',
+  applicationName: 'Cita Ágil',
+  appleWebApp: {
+    capable: true,
+    title: 'Cita Ágil',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    icon: [
+      { url: '/pwa/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/pwa/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/pwa/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: PRODUCT_LIGHT.muted,
 }
 
 /** React lanza si `style` es una cadena. El texto es el de `paintStyle`. */
@@ -54,7 +72,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         colorScheme: painted.menuScheme === 'DARK' ? 'dark' : 'light',
       }}
     >
-      <body className="min-h-dvh bg-background text-foreground antialiased">{children}</body>
+      <body className="min-h-dvh bg-background text-foreground antialiased">
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   )
 }

@@ -14,7 +14,6 @@ import {
 import { monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries } from '@/modules/reports/queries'
 import { CashSummary } from './cash-summary'
-import { ExpenseSheet } from './expense-sheet'
 import { movementViews } from './movements'
 import { MovementsView } from './movements-view'
 
@@ -56,10 +55,7 @@ export async function CobrosDayPanel({
   dia,
   timeZone,
   salon,
-  venues,
-  showExpenseRegister,
   showExpensesFilter,
-  allowGeneralDestination,
   canBackdate,
   today,
 }: {
@@ -67,10 +63,7 @@ export async function CobrosDayPanel({
   dia: string | undefined
   timeZone: string
   salon: string | undefined
-  venues: readonly { id: string; name: string }[]
-  showExpenseRegister: boolean
   showExpensesFilter: boolean
-  allowGeneralDestination: boolean
   canBackdate: boolean
   today: string
 }) {
@@ -104,8 +97,7 @@ export async function CobrosDayPanel({
 
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="grid min-w-0 gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
           {afterToday ? (
             todayLink
           ) : (
@@ -132,15 +124,6 @@ export async function CobrosDayPanel({
             </Link>
           )}
         </div>
-        {showExpenseRegister ? (
-          <ExpenseSheet
-            venues={venues}
-            allowGeneral={allowGeneralDestination}
-            canBackdate={canBackdate}
-            today={today}
-          />
-        ) : null}
-      </div>
 
       <CashSummary
         title="Resumen del día"
