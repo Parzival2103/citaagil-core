@@ -54,3 +54,5 @@ src/generated/
 /files
 /backups
 .superpowers/
+# semilla local de desarrollo; no se publica
+/scripts/dev/
