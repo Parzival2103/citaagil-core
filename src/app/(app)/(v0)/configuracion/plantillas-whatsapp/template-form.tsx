@@ -1,6 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useRef, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
@@ -41,10 +42,21 @@ export function TemplateForm(props: {
   }
 
   return (
-    <section aria-labelledby={headingId} className="grid min-w-0 gap-3 rounded-card bg-card p-card shadow-sm ring-1 ring-foreground/10">
-      <h2 id={headingId} className="text-lg font-semibold">
-        {label}
-      </h2>
+    <section
+      aria-labelledby={headingId}
+      className="grid min-w-0 gap-3 rounded-card bg-card p-card shadow-sm ring-1 ring-foreground/10"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={headingId} className="text-lg font-semibold [overflow-wrap:anywhere]">
+            {label}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{RECIPIENTS_LABEL[recipients]}</p>
+        </div>
+        <Badge tone={enabled ? 'success' : 'neutral'} filled className="shrink-0">
+          {enabled ? 'Habilitada' : 'Apagada'}
+        </Badge>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault()

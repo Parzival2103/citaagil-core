@@ -1,5 +1,4 @@
-import { Suspense } from 'react'
-import { DataList } from '@/components/ui/data-list'
+import { Suspense, type ReactNode } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
 import { Section } from '@/components/ui/section'
@@ -18,6 +17,38 @@ export default async function CatalogPage() {
     <Suspense fallback={<PageSkeleton />}>
       <CatalogSettings ctx={ctx} />
     </Suspense>
+  )
+}
+
+function CatalogList({
+  items,
+  empty,
+}: {
+  items: { id: string; name: string; price: string; actions: ReactNode }[]
+  empty: string
+}) {
+  if (items.length === 0) {
+    return (
+      <p className="rounded-card bg-card px-6 py-8 text-center font-semibold shadow-sm ring-1 ring-foreground/10">
+        {empty}
+      </p>
+    )
+  }
+  return (
+    <ul className="grid gap-3">
+      {items.map((item) => (
+        <li
+          key={item.id}
+          className="grid gap-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10"
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.name}</span>
+            <span className="shrink-0 font-semibold tabular-nums">{item.price}</span>
+          </div>
+          {item.actions}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -40,33 +71,29 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
       />
       <div className="grid gap-section">
         <Section id="paquetes" title="Paquetes">
-          <DataList
+          <CatalogList
+            empty="Aún no hay paquetes. Crea el primero."
             items={packages.map((p) => ({
               id: p.id,
-              title: p.name,
-              meta: formatMoney(p.price),
-              trailing: (
+              name: p.name,
+              price: formatMoney(p.price),
+              actions: (
                 <CatalogItemActions kind="package" id={p.id} name={p.name} price={p.price} />
               ),
             }))}
-            empty={
-              <p className="text-muted-foreground">Aún no hay paquetes. Crea el primero.</p>
-            }
           />
         </Section>
         <Section id="servicios" title="Servicios">
-          <DataList
+          <CatalogList
+            empty="Aún no hay servicios. Crea el primero."
             items={services.map((s) => ({
               id: s.id,
-              title: s.name,
-              meta: formatMoney(s.price),
-              trailing: (
+              name: s.name,
+              price: formatMoney(s.price),
+              actions: (
                 <CatalogItemActions kind="service" id={s.id} name={s.name} price={s.price} />
               ),
             }))}
-            empty={
-              <p className="text-muted-foreground">Aún no hay servicios. Crea el primero.</p>
-            }
           />
         </Section>
       </div>

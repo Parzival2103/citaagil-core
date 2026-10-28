@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
+import { Building2 } from 'lucide-react'
 import { z } from 'zod'
 import { PageHeader } from '@/components/ui/page-header'
-import { DataList } from '@/components/ui/data-list'
 import { PageSkeleton } from '@/components/ui/skeleton'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
@@ -66,20 +66,41 @@ async function VenuesSettings({ ctx }: { ctx: Ctx }) {
         description="Salones, capacidad y cómo se rentan"
         actions={<NewVenue />}
       />
-      <DataList
-        items={venues.map((v) => ({
-          id: v.id,
-          title: v.name,
-          meta: `${MODE[v.occupancyMode]} · cap. ${v.capacity}`,
-          trailing: (
-            <div className="mt-2 flex flex-wrap items-start gap-2">
-              <EditVenue id={v.id} values={venueFormValues(v)} />
-              <ArchiveVenueButton id={v.id} name={v.name} />
-            </div>
-          ),
-        }))}
-        empty={<p className="text-muted-foreground">Aún no hay salones. Crea el primero.</p>}
-      />
+      {venues.length === 0 ? (
+        <p className="rounded-card bg-card px-6 py-8 text-center font-semibold shadow-sm ring-1 ring-foreground/10">
+          Aún no hay salones. Crea el primero.
+        </p>
+      ) : (
+        <ul className="grid gap-3">
+          {venues.map((v) => (
+            <li
+              key={v.id}
+              className="grid gap-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-on-page"
+                >
+                  <Building2 className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold [overflow-wrap:anywhere]">{v.name}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {MODE[v.occupancyMode]} · cap. {v.capacity}
+                  </span>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <EditVenue id={v.id} values={venueFormValues(v)} />
+                <span className="ml-auto">
+                  <ArchiveVenueButton id={v.id} name={v.name} />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }

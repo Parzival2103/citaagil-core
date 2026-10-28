@@ -62,7 +62,10 @@ export function UserAccessActions({
         >
           Editar acceso
         </Button>
-        <FormAlert tone="success" message={updateState?.ok && !editOpen ? 'Acceso guardado' : null} />
+        <FormAlert
+          tone="success"
+          message={updateState?.ok && !editOpen ? 'Acceso guardado' : null}
+        />
         <FormAlert tone="success" message={archiveState?.ok ? 'Usuario archivado' : null} />
       </div>
       <Sheet
@@ -111,9 +114,7 @@ export function UserAccessActions({
                   </label>
                 ))}
               </fieldset>
-              <p className="text-sm text-muted-foreground">
-                Sin salones no ve reservas ni cobros.
-              </p>
+              <p className="text-sm text-muted-foreground">Sin salones no ve reservas ni cobros.</p>
             </>
           )}
           <FormAlert
@@ -156,7 +157,12 @@ export function UserAccessActions({
             </form>
           </div>
         ) : (
-          <Button type="button" variant="outline" onClick={() => setConfirmingArchive(true)}>
+          <Button
+            type="button"
+            variant="destructive"
+            className="ml-auto"
+            onClick={() => setConfirmingArchive(true)}
+          >
             Archivar
           </Button>
         )
