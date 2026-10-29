@@ -60,7 +60,8 @@ export function assertArea(plan: PlanName, area: PlanArea): void {
 }
 
 export function venueCapMessage(maxVenues: number): string {
-  return `Tu plan permite ${maxVenues} salón. Archiva uno para crear otro.`
+  const noun = maxVenues === 1 ? 'salón' : 'salones'
+  return `Tu plan permite ${maxVenues} ${noun}. Archiva uno para crear otro.`
 }
 
 export function userCapMessage(maxUsers: number): string {

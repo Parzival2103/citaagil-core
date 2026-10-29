@@ -44,6 +44,8 @@ describe('plan', () => {
 
   it('los textos del tope usan el número del archivo', () => {
     expect(venueCapMessage(1)).toBe('Tu plan permite 1 salón. Archiva uno para crear otro.')
+    expect(venueCapMessage(3)).toBe('Tu plan permite 3 salones. Archiva uno para crear otro.')
+    expect(venueCapMessage(5)).toBe('Tu plan permite 5 salones. Archiva uno para crear otro.')
     expect(userCapMessage(3)).toBe('Tu plan permite 3 usuarios. Archiva uno para crear otro.')
   })
 })
