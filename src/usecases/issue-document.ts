@@ -13,7 +13,11 @@ import {
 } from '@/modules/documents/domain/snapshot'
 import { documentsService } from '@/modules/documents/service'
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
-import { buildContractSnapshot, buildReceiptSnapshot, buildStatementSnapshot } from './document-snapshot'
+import {
+  buildContractSnapshot,
+  buildReceiptSnapshot,
+  buildStatementSnapshot,
+} from './document-snapshot'
 
 export type IssuedRef = { documentId: string; folio: string }
 
@@ -64,12 +68,13 @@ async function issueInTx(
   return { documentId: doc.id, folio: doc.folio }
 }
 
-/** §5.4 `registerPayment`: recibo del abono. Decisión 5 de V4: aunque el módulo esté apagado. */
+/** §5.4 `registerPayment`: recibo del abono. Sin el área de documentos (Starter) no se emite. */
 export async function issueReceiptInTx(
   tx: Tx,
   ctx: Ctx,
   p: { eventId: string; paymentId: string; reviewStatus: ReviewStatusName },
-): Promise<IssuedRef> {
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   issuerId(ctx)
   const issuedAt = new Date()
   const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
@@ -152,7 +157,9 @@ export async function issueContractInTx(
 export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Promise<IssuedRef> {
   issuerId(ctx)
   const issuedAt = new Date()
-  const snapshot = statementSnapshotSchema.parse(await buildStatementSnapshot(tx, eventId, issuedAt))
+  const snapshot = statementSnapshotSchema.parse(
+    await buildStatementSnapshot(tx, eventId, issuedAt),
+  )
   return issueInTx(tx, ctx, {
     kind: 'STATEMENT',
     eventId,

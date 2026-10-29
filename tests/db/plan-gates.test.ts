@@ -1,28 +1,55 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { createElement, type ReactNode } from 'react'
+import { prerender } from 'react-dom/static'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { systemCtx } from '@/lib/authz'
+import { GET as getDocument } from '@/app/api/documents/[id]/route'
+import { GET as getExport } from '@/app/api/exports/[report]/route'
+import InicioPage from '@/app/(app)/(v0)/inicio/page'
+import { MessageLine } from '@/app/(app)/mensajes/message-line'
+import { systemCtx, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
-import { prisma } from '@/lib/db'
+import { prisma, withTx } from '@/lib/db'
 import type { PlanName } from '@/lib/plan'
+import {
+  CANCEL_REASON_LABEL,
+  MESSAGE_TEMPLATE_DEFAULTS,
+} from '@/modules/notifications/domain/templates'
+import { notificationsQueries } from '@/modules/notifications/queries'
 import { reportsQueries } from '@/modules/reports/queries'
 import { adjustCommission } from '@/usecases/adjust-commission'
+import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
 import { openDocument } from '@/usecases/document-access'
+import { issueReceiptInTx } from '@/usecases/issue-document'
+import { reconcileReminders } from '@/usecases/poll-reminder'
 import { registerExpense } from '@/usecases/register-expense'
+import { registerPayment } from '@/usecases/register-payment'
 import { RENDER_ACTOR, renderDocument } from '@/usecases/render-document'
+import { retryMessage } from '@/usecases/retry-message'
 import { REMINDER_ACTOR, sendReminder } from '@/usecases/send-reminder'
+import { updateMessageTemplate } from '@/usecases/update-message-template'
 import { assign, messagesOf, scheduleIn, seedCustomer } from '../helpers/appointments-seed'
 import { seedPaidReceipt } from '../helpers/documents-seed'
 import {
   adminOf,
   owner,
   resetScheduling,
+  seedHeldEvent,
   seedEvent,
   seedVenue,
   sellerOf,
 } from '../helpers/scheduling-seed'
 
 const active = { name: 'max' as PlanName }
+const session = vi.hoisted(() => ({ ctx: null as Ctx | null }))
+vi.mock('@/lib/authz/server', () => ({
+  requireCtx: async () => {
+    if (!session.ctx) throw new Error('sin sesión de prueba')
+    return session.ctx
+  },
+  getCtx: async () => session.ctx,
+}))
 vi.mock('@/lib/plan', async () => {
   const actual = await vi.importActual<typeof import('@/lib/plan')>('@/lib/plan')
   return {
@@ -71,9 +98,39 @@ async function bookVisit() {
   })
 }
 
+const inOneHour = () => new Date(Date.now() + 3_600_000)
+
+async function htmlOf(node: ReactNode): Promise<string> {
+  const { prelude } = await prerender(node)
+  const reader = prelude.getReader()
+  const chunks: Uint8Array[] = []
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (value) chunks.push(value)
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+async function heldWithPrice() {
+  const venue = await seedVenue()
+  const event = await seedHeldEvent(venue.id, { holdExpiresAt: inOneHour() })
+  await prisma.eventLine.create({
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
+  })
+  return { venue, event }
+}
+
 describe('puertas de plan', () => {
   beforeEach(async () => {
     active.name = 'max'
+    session.ctx = owner
     await resetScheduling()
   })
 
@@ -158,7 +215,9 @@ describe('puertas de plan', () => {
     active.name = 'plus'
     const venue = await seedVenue()
     const range = { from: new Date('2026-10-01T07:00:00Z'), to: new Date('2026-11-01T07:00:00Z') }
-    await expect(reportsQueries.movements(owner, { ...range, venueId: venue.id })).resolves.toEqual([])
+    await expect(reportsQueries.movements(owner, { ...range, venueId: venue.id })).resolves.toEqual(
+      [],
+    )
     await expect(reportsQueries.daily(owner, range)).resolves.toEqual([])
     await expect(
       reportsQueries.pendingCollection(owner, {
@@ -181,9 +240,183 @@ describe('puertas de plan', () => {
     expect(await sendReminder(systemCtx(REMINDER_ACTOR), pending.id, { finalAttempt: false })).toBe(
       'cancelled',
     )
-    expect(await prisma.outboundMessage.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({
+    expect(
+      await prisma.outboundMessage.findUniqueOrThrow({ where: { id: pending.id } }),
+    ).toMatchObject({
       status: 'CANCELLED',
       cancelReason: 'PLAN',
     })
+  })
+})
+
+describe('compuertas que el plan original no cerraba', () => {
+  beforeEach(async () => {
+    active.name = 'max'
+    session.ctx = owner
+    await resetScheduling()
+  })
+  it('Starter no emite documento al confirmar sin anticipo', async () => {
+    active.name = 'starter'
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: inOneHour() })
+    await confirmWithoutDeposit(owner, event.id, { reason: 'Cliente de confianza' })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
+    expect(await prisma.issuedDocument.count()).toBe(0)
+  })
+
+  it('el punto único de emisión no crea un recibo en Starter', async () => {
+    active.name = 'starter'
+    const { event } = await heldWithPrice()
+    const { paymentId } = await registerPayment(owner, event.id, {
+      idempotencyKey: randomUUID(),
+      amount: '100.00',
+      method: 'CASH',
+    })
+    expect(await prisma.issuedDocument.count()).toBe(0)
+    await withTx((tx) =>
+      issueReceiptInTx(tx, owner, {
+        eventId: event.id,
+        paymentId,
+        reviewStatus: 'ACCEPTED',
+      }),
+    )
+    expect(await prisma.issuedDocument.count()).toBe(0)
+  })
+
+  it('Starter no confirma solo al cubrir el anticipo y deja un ACCRUAL', async () => {
+    active.name = 'starter'
+    const { event } = await heldWithPrice()
+    await registerPayment(owner, event.id, {
+      idempotencyKey: randomUUID(),
+      amount: '4500.00',
+      method: 'CASH',
+    })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
+    expect(await prisma.commissionEntry.count({ where: { kind: 'ACCRUAL' } })).toBe(1)
+    expect(await prisma.issuedDocument.count()).toBe(0)
+  })
+
+  it('Plus confirma solo al cubrir el anticipo', async () => {
+    active.name = 'plus'
+    const { event } = await heldWithPrice()
+    await registerPayment(owner, event.id, {
+      idempotencyKey: randomUUID(),
+      amount: '4500.00',
+      method: 'CASH',
+    })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
+  })
+
+  it.each(['starter', 'plus'] as const)('confirmar a mano funciona en %s', async (name) => {
+    active.name = name
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: inOneHour() })
+    await confirmWithoutDeposit(owner, event.id, { reason: 'Cliente de confianza' })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
+  })
+
+  it('la descarga de un documento en Starter es 403 y en Plus vuelve a salir', async () => {
+    const { doc } = await readyReceipt()
+    active.name = 'starter'
+    const denied = await getDocument(new Request(`http://local/api/documents/${doc.id}`), {
+      params: Promise.resolve({ id: doc.id }),
+    })
+    expect(denied.status).toBe(403)
+    const deniedBody = (await denied.json()) as { error: string; message: string }
+    expect(deniedBody.error).toBe('FORBIDDEN')
+    expect(deniedBody.message.startsWith('Tu plan no incluye')).toBe(true)
+    expect(deniedBody.message).not.toContain('Módulo apagado')
+    active.name = 'plus'
+    const again = await getDocument(new Request(`http://local/api/documents/${doc.id}`), {
+      params: Promise.resolve({ id: doc.id }),
+    })
+    expect(again.status).toBe(200)
+    expect(again.headers.get('content-type')).toContain('application/pdf')
+  })
+
+  it('el exporte en Plus responde con el rechazo del plan', async () => {
+    active.name = 'plus'
+    const res = await getExport(new Request('http://local/api/exports/flujo'), {
+      params: Promise.resolve({ report: 'flujo' }),
+    })
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: string; message: string }
+    expect(body.error).toBe('FORBIDDEN')
+    expect(body.message.startsWith('Tu plan no incluye')).toBe(true)
+    expect(body.message).not.toContain('Módulo apagado')
+  })
+
+  it('en Plus el cron no revisa y el envío queda con la etiqueta del plan', async () => {
+    active.name = 'max'
+    const { appointmentId } = await bookVisit()
+    const messages = await messagesOf(appointmentId)
+    expect(messages.length).toBeGreaterThan(1)
+    const pending = messages[0]!
+    const watched = messages[1]!
+    await prisma.outboundMessage.update({
+      where: { id: watched.id },
+      data: {
+        status: 'ACCEPTED',
+        providerMessageId: 'prov-plan',
+        acceptedAt: new Date(Date.now() - 2 * 24 * 3_600_000),
+      },
+    })
+    active.name = 'plus'
+    expect(await reconcileReminders(systemCtx(REMINDER_ACTOR))).toEqual({ checked: 0 })
+    expect(
+      await prisma.outboundMessage.findUniqueOrThrow({ where: { id: watched.id } }),
+    ).toMatchObject({
+      status: 'ACCEPTED',
+    })
+    expect(await sendReminder(systemCtx(REMINDER_ACTOR), pending.id, { finalAttempt: false })).toBe(
+      'cancelled',
+    )
+    active.name = 'max'
+    const row = (await notificationsQueries.list(owner, 'cancelados')).find(
+      (m) => m.id === pending.id,
+    )
+    expect(row?.cancelReason).toBe('PLAN')
+    expect(CANCEL_REASON_LABEL.PLAN).toBe('Tu plan no incluye avisos de WhatsApp')
+    expect(renderToStaticMarkup(createElement(MessageLine, { message: row! }))).toContain(
+      'Tu plan no incluye avisos de WhatsApp',
+    )
+  })
+
+  it('Plus no reintenta un aviso ni edita una plantilla', async () => {
+    active.name = 'plus'
+    await expect(
+      retryMessage(owner, randomUUID(), { idempotencyKey: randomUUID() }),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Tu plan no incluye avisos de WhatsApp',
+    })
+    await expect(
+      updateMessageTemplate(owner, {
+        key: 'appointment.created',
+        body: MESSAGE_TEMPLATE_DEFAULTS['appointment.created'],
+        recipients: 'BOTH',
+        enabled: true,
+      }),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Tu plan no incluye avisos de WhatsApp',
+    })
+  })
+
+  it('Inicio en Starter no muestra agendar ni próximas citas, y en Plus sí', async () => {
+    active.name = 'starter'
+    const starterHtml = await htmlOf(await InicioPage({ searchParams: Promise.resolve({}) }))
+    expect(starterHtml).not.toContain('Agendar cita')
+    expect(starterHtml).not.toContain('Próximas citas')
+    active.name = 'plus'
+    const plusHtml = await htmlOf(await InicioPage({ searchParams: Promise.resolve({}) }))
+    expect(plusHtml).toContain('Agendar cita')
+    expect(plusHtml).toContain('Próximas citas')
   })
 })
