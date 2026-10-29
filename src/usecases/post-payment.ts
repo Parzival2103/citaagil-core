@@ -85,23 +85,21 @@ export async function settlePaymentInTx(
       confirmed = true
     }
   }
-  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento. Starter no lleva
-  // comisiones: no hay asiento.
-  if (areaOn(currentPlan().name, 'commissions')) {
-    const accrual = accrualFor({
-      paymentAmount: p.amount,
-      contracted: p.contractedNow,
-      consumedBase: await commissionsService.consumedBase(tx, p.eventId),
-      rateBps: p.event.commissionRateBps,
-      beneficiaryUserId: p.event.sellerId,
-    })
-    await commissionsService.insert(tx, {
-      ...accrual,
-      eventId: p.eventId,
-      sourceType: 'PAYMENT',
-      sourceId: p.paymentId,
-    })
-  }
+  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento. El asiento se escribe
+  // en todos los planes. Pagar, ajustar y anular un pago de comisión siguen apagados fuera de Max.
+  const accrual = accrualFor({
+    paymentAmount: p.amount,
+    contracted: p.contractedNow,
+    consumedBase: await commissionsService.consumedBase(tx, p.eventId),
+    rateBps: p.event.commissionRateBps,
+    beneficiaryUserId: p.event.sellerId,
+  })
+  await commissionsService.insert(tx, {
+    ...accrual,
+    eventId: p.eventId,
+    sourceType: 'PAYMENT',
+    sourceId: p.paymentId,
+  })
   return confirmed
 }
 
@@ -111,7 +109,8 @@ export async function settlePaymentInTx(
  * Efectivo: abono POSTED → saldo → confirmación condicional por anticipo → ACCRUAL → recibo →
  * auditoría. Transferencia y «depósito u otro» (D-27): abono PENDING_REVIEW con su comprobante y
  * recibo «Pendiente»; no cobra, no confirma y no genera comisión hasta que se acepte. Starter cobra
- * cualquier método al momento (POSTED), sin recibo, sin comisión y sin confirmar por anticipo.
+ * cualquier método al momento (POSTED), sin recibo y sin confirmar por anticipo. El asiento de
+ * comisión se escribe igual.
  * Todo o nada.
  */
 export async function postPaymentInTx(

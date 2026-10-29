@@ -3,6 +3,7 @@ import { enqueueInTx, QUEUES } from '@/jobs/boss'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import {
   contractSnapshotSchema,
@@ -92,7 +93,8 @@ export async function reissueReceiptInTx(
   tx: Tx,
   ctx: Ctx,
   p: { eventId: string; paymentId: string; reviewStatus: 'ACCEPTED' | 'REJECTED' },
-): Promise<IssuedRef> {
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   issuerId(ctx)
   const current = await tx.issuedDocument.findFirst({
     where: { paymentId: p.paymentId, kind: 'RECEIPT', supersededBy: { is: null } },
@@ -165,13 +167,14 @@ export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Pro
 /**
  * O-02 (decisión 3 de V4): al quedar CONFIRMED, si `autoIssueContract` está encendido y el evento no
  * tiene contrato original. Bajo el candado del evento: dos confirmaciones no pueden ocurrir, y
- * `original_of` único es la última línea. Decisión 5: aunque el módulo esté apagado.
+ * `original_of` único es la última línea. Sin el área de documentos (Starter) no se emite.
  */
 export async function autoIssueContractInTx(
   tx: Tx,
   ctx: Ctx,
   eventId: string,
 ): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   const settings = await tx.settings.findUniqueOrThrow({
     where: { id: 1 },
     select: { autoIssueContract: true },

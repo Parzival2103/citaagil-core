@@ -133,7 +133,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 - «El descuento excede el máximo permitido para tu rol» aparece si eliges «Descuento»: hoy tu rol no puede dar descuentos. Pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Al agregar una línea no ves la opción «Importe libre»: esa opción es solo del administrador y del propietario.
 - «Solo un administrador puede quitar una línea de importe libre» y «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» significan que esa línea la quita un administrador ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
-- Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Con el evento confirmado, solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).
+- Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «El evento ya no admite cambios de precio en este estado» significa que el evento está Realizado, Cancelado o Vencido ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
 
 ### Ver el historial de un evento

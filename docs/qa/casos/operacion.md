@@ -86,7 +86,7 @@ Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../prepa
 **Pasos:**
 
 1. En la raíz del repositorio ejecuta `docker build -t citaagil:prueba --build-arg APP_VERSION=prueba .`.
-2. Ejecuta `scripts/ops/install.sh ~/instalaciones/prueba-a citaagil:prueba http://127.0.0.1:3110 rehearsal` y espera hasta 60 segundos.
+2. Ejecuta `PLAN=max MAX_VENUES=5 MAX_USERS=20 scripts/ops/install.sh ~/instalaciones/prueba-a citaagil:prueba http://127.0.0.1:3110 rehearsal` y espera hasta 60 segundos.
 3. Ejecuta `ls -l ~/instalaciones/prueba-a`.
 4. Entra a esa carpeta y ejecuta `docker compose --profile prod ps`. Espera un minuto y vuelve a ejecutarlo.
 5. Ejecuta `curl -i http://127.0.0.1:3110/api/health`.
@@ -113,7 +113,7 @@ Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../prepa
 
 **Pasos:**
 
-1. Ejecuta `scripts/ops/install.sh ~/instalaciones/citaagil-prueba citaagil:prueba http://127.0.0.1:3112 rehearsal`.
+1. Ejecuta `PLAN=max MAX_VENUES=5 MAX_USERS=20 scripts/ops/install.sh ~/instalaciones/citaagil-prueba citaagil:prueba http://127.0.0.1:3112 rehearsal`.
 2. Ejecuta `echo $?` justo después.
 3. Entra a esa carpeta y ejecuta `docker compose --profile prod ps -a`.
 
@@ -172,7 +172,7 @@ Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../prepa
 | Dispositivo  | Escritorio                                                                                                                                                                                                        |
 | Automatizado | parcial: `scripts/ops/ci-smoke.sh` (el trabajo `ops-smoke` de CI), `tests/db/cli.test.ts`                                                                                                                         |
 
-**Precondición:** requiere Docker y una instalación limpia: el respaldo de QA-OPE-07 y una segunda instalación recién creada y sin uso: `scripts/ops/install.sh ~/instalaciones/prueba-b citaagil:prueba http://127.0.0.1:3111 rehearsal` (mismo modo `rehearsal`, que impide mandar mensajes o correos reales). No restaures sobre una instalación con datos: el script no lo comprueba y los perdería (H-38).
+**Precondición:** requiere Docker y una instalación limpia: el respaldo de QA-OPE-07 y una segunda instalación recién creada y sin uso: `PLAN=max MAX_VENUES=5 MAX_USERS=20 scripts/ops/install.sh ~/instalaciones/prueba-b citaagil:prueba http://127.0.0.1:3111 rehearsal` (mismo modo `rehearsal`, que impide mandar mensajes o correos reales). No restaures sobre una instalación con datos: el script no lo comprueba y los perdería (H-38). Un `.env` que ya existe necesita las líneas `PLAN`, `MAX_VENUES` y `MAX_USERS` antes del siguiente despliegue, o el proceso no arranca.
 
 **Pasos:**
 

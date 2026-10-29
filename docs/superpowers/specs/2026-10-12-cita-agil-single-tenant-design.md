@@ -180,7 +180,7 @@ Decisiones del alcance de V3 (`docs/superpowers/plans/2026-10-16-v3-pagos-saldo-
 - **Anticipo fijo topado.** Si la regla de anticipo es `FIXED`, el importe mínimo se topa al contratado. Con contratado 0 ningún abono confirma por anticipo.
 - **Fecha efectiva por rol.** V solo registra con fecha de hoy. P/A pueden registrar hoy o un día pasado, y el instante queda a las 12:00 locales del evento. Nadie registra una fecha futura.
 - **Liquidación solo avisa.** `settlementDaysBefore` produce un aviso («Liquidar antes del…», «Liquidación vencida…»); no bloquea ni cambia estados.
-- **Asientos de comisión.** Los asientos de comisión (§5.6) se escriben cuando el plan incluye comisiones (Max, D-24). Fuera de ese plan no se crean. `Settings.enabledModules` no autoriza esa escritura. Las filas ya guardadas siguen.
+- **Asientos de comisión siempre.** Los asientos de comisión (§5.6) se escriben en todos los planes. Fuera de Max se apagan las pantallas y se rechazan pagar, ajustar y anular un pago de comisión. `Settings.enabledModules` no autoriza. Las filas ya guardadas siguen.
 - **Fecha efectiva de gastos y pagos de comisión (V6b).** Igual que el abono de P/A: hoy o un día pasado, nunca futura, a las 12:00 locales. La zona es la del evento si lo hay; si no, `Company.timeZone`.
 - **Comisión por defecto (H-34, V6b).** `User.defaultCommissionBps` nace en 1000 (10 %). El Propietario lo edita en Configuración → Equipo (0–10000). No altera eventos ya asignados (I-07).
 
@@ -554,7 +554,7 @@ Consecuencias: (a) reintento con la **misma** clave dentro de 24 h es seguro y r
 | `ACCEPTED` | Proveedor respondió 202 con `providerMessageId` | worker |
 | `SENT` / `FAILED_PROVIDER` | `getStatus` devolvió `sent` / `failed` | job `reminders.status` |
 | `FAILED` | Error definitivo local o del proveedor (`rejected`, teléfono inválido, plantilla deshabilitada al enviar) | worker |
-| `CANCELLED` | Cancelado antes de reclamarse: `TOO_LATE`, `LATE`, `RESCHEDULED`, `APPOINTMENT_CANCELLED`, `TEMPLATE_DISABLED`, `DUPLICATE_PHONE` | caso de uso / worker |
+| `CANCELLED` | Cancelado antes de reclamarse: `TOO_LATE`, `LATE`, `RESCHEDULED`, `APPOINTMENT_CANCELLED`, `TEMPLATE_DISABLED`, `DUPLICATE_PHONE`, `PLAN` | caso de uso / worker |
 | `UNCERTAIN` | Sin respuesta concluyente tras agotar intentos o ventana de 24 h | worker / cron de conciliación |
 
 Comprobaciones **antes de enviar** (en el handler, fuera de transacción larga): la cita sigue `SCHEDULED`, `scheduleVersion` coincide, plantilla habilitada, destinatario resuelto **en ese momento** (vendedor actual → `User.phone`; cliente actual → `Customer.phone`), `now − scheduledFor ≤ reminderLateToleranceMin`. Cuerpo renderizado con los datos actuales. Si `STAFF` y `CUSTOMER` resuelven al mismo teléfono para el mismo `(appointment, templateKey, version)`, se envía solo el de `STAFF` y el otro queda `CANCELLED(DUPLICATE_PHONE)`.

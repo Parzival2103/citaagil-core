@@ -22,7 +22,8 @@ COPY . .
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION NEXT_TELEMETRY_DISABLED=1 \
     DATABASE_URL=postgresql://build:build@localhost:5432/build \
-    APP_URL=http://localhost:3000 APP_MODE=production FILES_DIR=/app/files WHATSAPP_PROVIDER=fake
+    APP_URL=http://localhost:3000 APP_MODE=production FILES_DIR=/app/files WHATSAPP_PROVIDER=fake \
+    PLAN=max MAX_VENUES=5 MAX_USERS=20
 RUN BETTER_AUTH_SECRET=build-secret-build-secret-build-secret-1234 \
     BETTER_AUTH_URL=http://localhost:3000 \
     CI=true \

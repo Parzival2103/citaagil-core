@@ -159,13 +159,13 @@ La pantalla Mensajes y las acciones de reintento existen solo si el módulo Noti
 
 La pantalla vive en «Más» en el celular y en la barra lateral en la computadora (`/reportes`), después de Citas. El Vendedor no ve la entrada.
 
-| Acción (en palabras de la interfaz)                                                                       | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
-| Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                       | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
-| «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                     | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
+| Acción (en palabras de la interfaz)                                                                                | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
+| Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                                | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
+| «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                              | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
 | Ver «Pendiente a 30 días» en Inicio (sin la frase «Cuenta desde hoy»; en Reportes siguen «A 7 días» y «A 30 días») | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-02, REP-RN-07 |
-| Ver «Ventas por vendedor»                                                                                 | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
-| Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar» | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
+| Ver «Ventas por vendedor»                                                                                          | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
+| Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar»          | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
 
 ## Qué ve quien no puede cuando no hay un botón que ocultar
 
@@ -178,7 +178,7 @@ Algunas pantallas no esconden un botón: lo reemplazan por un aviso. Para el cas
 | Pagos, Borrador, Cotizado o Vencido | Todos                                         | «Aparta la fecha y registra el abono en el mismo paso.»                                                    | PAG-RN-01 |
 | Pagos, Cancelado                    | Vendedor                                      | «Solo un administrador cobra el cargo de un evento cancelado.»                                             | PAG-RN-02 |
 | Precio, con abonos                  | Vendedor                                      | «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.» | EVT-RN-14 |
-| Precio, Confirmado sin abonos       | Vendedor                                      | «Con el evento confirmado, solo un administrador cambia el precio.»                                        | EVT-RN-14 |
+| Precio, Confirmado sin abonos       | Vendedor                                      | «Solo un administrador cambia el precio.»                                                                  | EVT-RN-14 |
 | Precio, con abonos                  | Vendedor                                      | Ya no ve «Importe libre» ni «Descuento» al agregar una línea; solo el catálogo.                            | EVT-RN-14 |
 | Reserva, evento sin acciones        | Vendedor, con el evento Apartado o Confirmado | Solo ve las acciones que su rol tiene; si no queda ninguna, dice «Sin acciones de reserva en este estado.» | CAL-RN-05 |
 

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/lib/db'
 import type { PlanName } from '@/lib/plan'
 import { contracted } from '@/modules/payments/domain/balance'
+import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
 import { quoteEventLine } from '@/usecases/quote-event-line'
 import { registerPayment } from '@/usecases/register-payment'
 import { reversePayment } from '@/usecases/reverse-payment'
@@ -72,7 +73,7 @@ describe('cuenta corta de Starter', () => {
     expect(payment.status).toBe('POSTED')
     expect(payment.proof).toBeNull()
     expect(await prisma.issuedDocument.count()).toBe(0)
-    expect(await prisma.commissionEntry.count()).toBe(0)
+    expect(await prisma.commissionEntry.count({ where: { kind: 'ACCRUAL' } })).toBe(1)
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
   })
 
@@ -172,7 +173,7 @@ describe('cuenta corta de Starter', () => {
 
     await expect(quoteEventLine(seller, event.id, next)).rejects.toMatchObject({
       code: 'FORBIDDEN',
-      message: 'Con el evento confirmado, solo un administrador cambia el precio.',
+      message: 'Con un abono ya cobrado, solo un administrador cambia el precio.',
     })
     const stayed = await prisma.eventLine.findMany({
       where: { eventId: event.id, removedAt: null },
@@ -197,5 +198,16 @@ describe('cuenta corta de Starter', () => {
       amount: 900_000n,
     })
     expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(2)
+  })
+
+  it('confirmar sin anticipo no emite documentos', async () => {
+    active.name = 'starter'
+    const venue = await seedVenue()
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: inOneHour() })
+    await confirmWithoutDeposit(owner, event.id, { reason: 'Cliente de confianza' })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
+    expect(await prisma.issuedDocument.count()).toBe(0)
   })
 })

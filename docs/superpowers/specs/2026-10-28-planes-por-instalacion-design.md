@@ -6,7 +6,7 @@
 
 **Architecture:** `parseEnv` rechaza un plan o unos topes que no cuadren, y el proceso no arranca. Un solo módulo lee `PLAN`, `MAX_VENUES` y `MAX_USERS` y responde qué áreas están encendidas. La navegación, las acciones y el worker preguntan ahí. Dejan de leer `Settings.enabledModules`. Los abonos siguen siendo `Payment`. En Starter el precio es un renglón `BASE`. Los topes se aplican al crear un salón o un usuario vigente. Bajar de plan no borra filas.
 
-**Tech Stack:** El de V0–V7. Sin dependencias nuevas. Sin migración.
+**Tech Stack:** El de V0–V7. Sin dependencias nuevas.
 
 **Spec:** `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md`. Este diseño sustituye la frase de D-24 que prohíbe planes comerciales. Conserva una instalación por empresa, la misma imagen y la ausencia de panel de suscripciones. El onboarding de seis pasos (V8, §7.2) se diseña después y solo muestra los pasos del plan.
 
@@ -69,7 +69,7 @@ La columna `enabled_modules` se queda en la base. Apariencia deja de mostrar la 
 
 Cada mutación de un área superior comprueba el plan en el servidor, con la misma `tx` y el mismo `authorize` de hoy, antes de escribir. Abrir la ruta a mano recibe el mismo rechazo. La navegación no muestra el destino.
 
-Los avisos siguen el criterio actual del módulo apagado. El cron no hace nada si el plan no es Max. Un `reminders.send` que despierta en Starter o Plus deja el mensaje en `CANCELLED` con motivo `PLAN`.
+Los avisos siguen el criterio actual del módulo apagado. El cron no hace nada si el plan no es Max. Un `reminders.send` que despierta en Starter o Plus deja el mensaje en `CANCELLED` con motivo `PLAN`. El motivo `PLAN` necesitó una migración nueva porque el check existente lo rechazaba; la migración de V5 ya aplicada no se editó.
 
 Al crear un salón se cuentan los vigentes (`archivedAt` nulo). Al crear un usuario se cuentan los vigentes, y el Propietario cuenta. Llegar al tope rechaza el alta. Archivar libera un lugar. Un salón o un usuario que ya existía por encima del tope sigue operando: entra, y ese salón recibe reservas. No se elige cuáles quedan fuera.
 

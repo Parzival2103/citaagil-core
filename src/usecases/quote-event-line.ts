@@ -141,7 +141,7 @@ export async function quoteEventLine(
         // Starter no tiene catálogo: el vendedor no puede sustituir el precio con abono cobrado.
         throw new ForbiddenError(
           currentPlan().name === 'starter'
-            ? 'Con el evento confirmado, solo un administrador cambia el precio.'
+            ? 'Con un abono ya cobrado, solo un administrador cambia el precio.'
             : 'Con abonos solo puedes agregar paquetes y servicios del catálogo.',
         )
       }

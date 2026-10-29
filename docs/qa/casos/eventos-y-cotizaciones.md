@@ -322,7 +322,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Como Vendedor, abre el primer evento y «Precio»; mira las opciones, los botones y los textos; agrega «Paquete del catálogo» «Paquete Básico Demo».
 6. Como Vendedor, abre el segundo evento y «Precio».
 
-**Resultado esperado:** Paso 1: aparece «Motivo del cambio» con el texto «El evento ya tiene abonos o está confirmado: todo cambio de precio queda auditado con su motivo.». Paso 2: «Escribe el motivo del cambio» y no se agrega. Paso 3: la línea se agrega y «Contratado» sube `$500.00`. Paso 4: «Línea agregada · Administrador Prueba» con «Motivo: Ajuste por mesas extra». Paso 5: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 6: dice «Con el evento confirmado, solo un administrador cambia el precio.» y no hay formulario.
+**Resultado esperado:** Paso 1: aparece «Motivo del cambio» con el texto «El evento ya tiene abonos o está confirmado: todo cambio de precio queda auditado con su motivo.». Paso 2: «Escribe el motivo del cambio» y no se agrega. Paso 3: la línea se agrega y «Contratado» sube `$500.00`. Paso 4: «Línea agregada · Administrador Prueba» con «Motivo: Ajuste por mesas extra». Paso 5: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 6: dice «Solo un administrador cambia el precio.» y no hay formulario.
 
 ### QA-EVT-15 — Un evento cancelado ya no admite cambios de precio
 
