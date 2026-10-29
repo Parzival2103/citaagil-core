@@ -148,6 +148,18 @@ export async function movementViews(
     ]),
   )
 
+  // La nota vive en `expenses`, no en la vista `cash_movements`. Solo se pide para los gastos
+  // que ya llegaron en `rows` (mismo alcance que el concepto), nunca por id arbitrario.
+  const expenseIds = rows.filter((r) => r.source === 'EXPENSE').map((r) => r.sourceId)
+  const expenseNotes =
+    expenseIds.length > 0
+      ? await prisma.expense.findMany({
+          where: { id: { in: expenseIds } },
+          select: { id: true, note: true },
+        })
+      : []
+  const noteByExpenseId = Object.fromEntries(expenseNotes.map((e) => [e.id, e.note]))
+
   return {
     customerByEvent,
     rows: rows.map((row) => {
@@ -162,6 +174,7 @@ export async function movementViews(
         eventId: row.eventId,
         category: row.category,
         concept: row.concept,
+        note: row.source === 'EXPENSE' ? (noteByExpenseId[row.sourceId] ?? null) : null,
         beneficiaryName: row.beneficiaryName,
         factStatus: row.factStatus,
         registeredByName: nameByUserId[row.byId] ?? null,

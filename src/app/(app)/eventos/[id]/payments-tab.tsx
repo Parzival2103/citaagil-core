@@ -19,6 +19,7 @@ import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
+import { expenseNoteLine } from '@/app/(app)/cobros/expense-note'
 import { ExpenseSheet } from '@/app/(app)/cobros/expense-sheet'
 import { EXPENSE_STATUS_LABEL } from '@/modules/expenses/labels'
 
@@ -79,6 +80,7 @@ export type ExpenseView = {
   amount: string
   categoryLabel: string
   concept: string
+  note: string | null
   status: 'POSTED' | 'VOIDED'
 }
 
@@ -379,6 +381,7 @@ function EventExpensesSection({ eventId, view }: { eventId: string; view: EventE
         <ul className={`mt-3 ${listStackClass}`}>
           {view.expenses.map((expense) => {
             const voided = expense.status === 'VOIDED'
+            const note = expenseNoteLine(expense.note)
             return (
               <li key={expense.id} className={raisedStackClass}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -390,6 +393,7 @@ function EventExpensesSection({ eventId, view }: { eventId: string; view: EventE
                 <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
                 </p>
+                {note ? <p className="mt-0.5 text-sm [overflow-wrap:anywhere]">{note}</p> : null}
               </li>
             )
           })}

@@ -17,6 +17,7 @@ import { formatMoney } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { movementLabel } from '@/modules/reports/domain/cash'
+import { expenseNoteLine } from './expense-note'
 import type { MovementRowView } from './movements-view'
 
 export type { ReversePaymentFormProps }
@@ -94,6 +95,7 @@ export function MovementDetail({
   const abs = signedAmount < 0n ? -signedAmount : signedAmount
   const isPostedPayment = row.source === 'PAYMENT' && row.factStatus === 'POSTED'
   const isPostedExpense = row.source === 'EXPENSE' && row.factStatus === 'POSTED'
+  const note = row.source === 'EXPENSE' ? expenseNoteLine(row.note) : null
 
   return (
     <Sheet
@@ -132,6 +134,12 @@ export function MovementDetail({
           <div>
             <dt className="text-muted-foreground">Concepto</dt>
             <dd className="[overflow-wrap:anywhere]">{row.concept}</dd>
+          </div>
+        ) : null}
+        {note ? (
+          <div>
+            <dt className="text-muted-foreground">Nota</dt>
+            <dd className="[overflow-wrap:anywhere]">{note}</dd>
           </div>
         ) : null}
       </dl>
