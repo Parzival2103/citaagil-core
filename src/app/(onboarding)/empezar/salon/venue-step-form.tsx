@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
@@ -33,74 +34,91 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   const fieldError = (field: string) => (error?.field === field ? error.message : null)
 
   return (
-    <form action={action} className="grid gap-5">
-      <Field label="Nombre del salón" htmlFor="name" error={fieldError('name')}>
-        <input name="name" defaultValue={venue.name} className={controlClass} />
-      </Field>
-      <Field label="Capacidad (personas)" htmlFor="capacity" error={fieldError('capacity')}>
-        <input name="capacity" type="number" inputMode="numeric" min={0} defaultValue={venue.capacity} className={controlClass} />
-      </Field>
-      <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
-        <select
-          name="occupancyMode"
-          value={mode}
-          onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
-          className={controlClass}
-        >
-          {MODES.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      {mode === 'SHIFTS' ? (
-        <fieldset className="grid gap-3">
-          <legend className="text-sm font-medium">Turnos</legend>
-          {shifts.map((shift, i) => (
-            <div key={i} className="grid gap-2 rounded-card bg-muted/40 p-3">
-              <Field label={`Nombre del turno ${i + 1}`} htmlFor={`shiftName-${i}`}>
-                <input name="shiftName" defaultValue={shift.name} className={controlClass} />
-              </Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Inicio" htmlFor={`shiftStart-${i}`}>
-                  <input name="shiftStart" type="time" defaultValue={shift.start} className={controlClass} />
-                </Field>
-                <Field label="Fin" htmlFor={`shiftEnd-${i}`}>
-                  <input name="shiftEnd" type="time" defaultValue={shift.end} className={controlClass} />
-                </Field>
-              </div>
-              <label className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" name="shiftNext" value={i} defaultChecked={shift.endsNextDay} className="size-5" />
-                Termina al día siguiente
-              </label>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setShifts([...shifts, { name: '', start: '14:00', end: '22:00', endsNextDay: false }])}
+    <form action={action} className="flex flex-1 flex-col gap-5">
+      <div className="grid gap-5 md:grid-cols-2">
+        <Field label="Nombre del salón" htmlFor="name" error={fieldError('name')}>
+          <input
+            name="name"
+            defaultValue={venue.name}
+            placeholder="Ej. Villa Novena Sur"
+            className={controlClass}
+          />
+        </Field>
+        <Field label="Capacidad (personas)" htmlFor="capacity" error={fieldError('capacity')}>
+          <input name="capacity" type="number" inputMode="numeric" min={0} defaultValue={venue.capacity} className={controlClass} />
+        </Field>
+        <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
+          <select
+            name="occupancyMode"
+            value={mode}
+            onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
+            className={controlClass}
           >
-            Agregar turno
-          </Button>
-          {fieldError('shifts') ? <p className="text-sm text-destructive">{fieldError('shifts')}</p> : null}
-        </fieldset>
-      ) : null}
+            {MODES.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </Field>
 
-      <details className="rounded-card border border-border px-3">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
-          Montaje y limpieza
-        </summary>
-        <div className="grid gap-3 pb-3">
-          <Field label="Montaje (min antes)" htmlFor="bufferBeforeMin" error={fieldError('bufferBeforeMin')}>
-            <input name="bufferBeforeMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferBeforeMin} className={controlClass} />
-          </Field>
-          <Field label="Limpieza (min después)" htmlFor="bufferAfterMin" error={fieldError('bufferAfterMin')}>
-            <input name="bufferAfterMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferAfterMin} className={controlClass} />
-          </Field>
-        </div>
-      </details>
+        <details className="group self-start rounded-control border-[1.5px] border-border-control bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+            </span>
+            <span className="flex-1">Montaje y limpieza</span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="grid gap-3 px-3 pb-3">
+            <Field label="Montaje (min antes)" htmlFor="bufferBeforeMin" error={fieldError('bufferBeforeMin')}>
+              <input name="bufferBeforeMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferBeforeMin} className={controlClass} />
+            </Field>
+            <Field label="Limpieza (min después)" htmlFor="bufferAfterMin" error={fieldError('bufferAfterMin')}>
+              <input name="bufferAfterMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferAfterMin} className={controlClass} />
+            </Field>
+          </div>
+        </details>
+
+        {mode === 'SHIFTS' ? (
+          <fieldset className="grid gap-3 md:col-span-2">
+            <legend className="text-sm font-medium">Turnos</legend>
+            <div className="grid gap-3 md:grid-cols-2">
+              {shifts.map((shift, i) => (
+                <div key={i} className="grid gap-3 rounded-control bg-muted/40 p-3">
+                  <Field label={`Nombre del turno ${i + 1}`} htmlFor={`shiftName-${i}`}>
+                    <input name="shiftName" defaultValue={shift.name} className={controlClass} />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Inicio" htmlFor={`shiftStart-${i}`}>
+                      <input name="shiftStart" type="time" defaultValue={shift.start} className={controlClass} />
+                    </Field>
+                    <Field label="Fin" htmlFor={`shiftEnd-${i}`}>
+                      <input name="shiftEnd" type="time" defaultValue={shift.end} className={controlClass} />
+                    </Field>
+                  </div>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input type="checkbox" name="shiftNext" value={i} defaultChecked={shift.endsNextDay} className="size-5" />
+                    Termina al día siguiente
+                  </label>
+                </div>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-dashed"
+              onClick={() => setShifts([...shifts, { name: '', start: '14:00', end: '22:00', endsNextDay: false }])}
+            >
+              Agregar turno
+            </Button>
+            {fieldError('shifts') ? <p className="text-sm text-destructive">{fieldError('shifts')}</p> : null}
+          </fieldset>
+        ) : null}
+      </div>
 
       <FormError message={error && !error.field ? error.message : null} />
       <WizardFooter backHref={backHref}>

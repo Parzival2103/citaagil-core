@@ -41,24 +41,37 @@ export default async function TeamStepPage({
       position={position}
       total={total}
     >
-      <p className="text-sm font-medium">
-        {users.length} de {plan.maxUsers} usuarios
-      </p>
-      {members.length > 0 ? (
-        <ul className="grid gap-2" aria-label="Usuarios agregados">
-          {members.map((m) => (
-            <li key={m.id} className="rounded-card bg-card px-3 py-2 ring-1 ring-foreground/10">
-              <span className="block text-sm font-medium">{m.name}</span>
-              <span className="block text-sm text-muted-foreground">
-                {ROLE_LABEL[m.role as Role]} · {m.email}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <TeamStepForm venues={venues.map((v) => ({ id: v.id, name: v.name }))} disabled={full} />
+      <div className="grid gap-5">
+        <p className="inline-flex w-fit items-center rounded-full bg-muted px-3 py-1 text-sm font-medium">
+          {users.length} de {plan.maxUsers} usuarios
+        </p>
+        {members.length > 0 ? (
+          <ul className="grid gap-2" aria-label="Usuarios agregados">
+            {members.map((m) => (
+              <li
+                key={m.id}
+                className="flex items-center gap-3 rounded-card border border-border bg-card px-4 py-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                >
+                  {m.name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="grid min-w-0">
+                  <span className="truncate text-sm font-medium">{m.name}</span>
+                  <span className="truncate text-sm text-muted-foreground">
+                    {ROLE_LABEL[m.role as Role]} · {m.email}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <TeamStepForm venues={venues.map((v) => ({ id: v.id, name: v.name }))} disabled={full} />
+      </div>
       <WizardFooter backHref={volver ? '/inicio' : prev}>
-        <Link href={forward} className={cn(buttonVariants({ variant: members.length ? 'default' : 'ghost' }), 'min-w-32')}>
+        <Link href={forward} className={cn(buttonVariants({ variant: members.length ? 'default' : 'ghost' }), 'min-w-32 justify-center')}>
           {members.length ? 'Continuar' : 'Hacerlo después'}
         </Link>
       </WizardFooter>

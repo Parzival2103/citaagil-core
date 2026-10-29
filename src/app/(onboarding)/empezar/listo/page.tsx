@@ -20,11 +20,11 @@ export default async function ReadyStepPage() {
       position={position}
       total={total}
     >
-      <div className="overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10">
+      <div className="overflow-hidden rounded-card border border-border bg-card">
         <OnboardingChecklist rows={rows} />
       </div>
       <WizardFooter backHref={prev}>
-        <Link href="/inicio" className={`${buttonVariants()} min-w-32`}>
+        <Link href="/inicio" className={`${buttonVariants()} min-w-32 justify-center`}>
           Ir a Inicio
         </Link>
       </WizardFooter>
