@@ -8,6 +8,9 @@ const schema = z.object({
   BETTER_AUTH_URL: z.string().url(),
   APP_URL: z.string().url(),
   APP_MODE: z.enum(['production', 'rehearsal', 'dev']),
+  PLAN: z.enum(['starter', 'plus', 'max']),
+  MAX_VENUES: z.coerce.number().int().positive(),
+  MAX_USERS: z.coerce.number().int().positive(),
   FILES_DIR: z.string().min(1),
   WHATSAPP_PROVIDER: z.enum(['fake', 'lebytek']),
   LEBYTEK_API_URL: z.string().url().optional(),
@@ -20,6 +23,18 @@ const schema = z.object({
   APP_VERSION: z.string().default('dev'),
 })
 export type Env = z.infer<typeof schema>
+
+export function planMismatch(
+  plan: 'starter' | 'plus' | 'max',
+  venues: number,
+  users: number,
+): string | null {
+  const ok =
+    (plan === 'starter' && venues === 1 && users === 3) ||
+    (plan === 'plus' && venues === 3 && users === 8) ||
+    (plan === 'max' && venues >= 5 && users === 20 + (venues - 5) * 6)
+  return ok ? null : `PLAN=${plan} con ${venues} salones y ${users} usuarios no cuadra`
+}
 
 export function parseEnv(raw: Record<string, string | undefined>): Env {
   const parsed = schema.safeParse(raw)
@@ -38,6 +53,10 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     throw new Error(
       'Configuración inválida: WHATSAPP_PROVIDER=lebytek requiere LEBYTEK_API_URL, LEBYTEK_API_TOKEN y LEBYTEK_INSTANCE_ID',
     )
+  }
+  const planReason = planMismatch(e.PLAN, e.MAX_VENUES, e.MAX_USERS)
+  if (planReason) {
+    throw new Error(`Configuración inválida: ${planReason}`)
   }
   return e
 }

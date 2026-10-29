@@ -26,6 +26,9 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
       APP_MODE: 'dev',
+      PLAN: 'max',
+      MAX_VENUES: '5',
+      MAX_USERS: '20',
       // El origen del navegador es este puerto, no el APP_URL de desarrollo.
       APP_URL: baseURL,
       BETTER_AUTH_URL: baseURL,
