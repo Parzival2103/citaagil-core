@@ -1,5 +1,8 @@
 export const DEFAULT_PRIMARY = '#1F4D3A'
 
+/** Verde oficial de WhatsApp. Es marca de un tercero: no se deriva del primario ni cambia con el esquema. */
+export const WHATSAPP = '#25D366'
+
 export type MenuScheme = 'LIGHT' | 'DARK'
 
 type ProductPalette = {
