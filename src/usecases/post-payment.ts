@@ -2,6 +2,7 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import type { Cents } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { accrualFor } from '@/modules/commissions/domain/entries'
@@ -84,21 +85,23 @@ export async function settlePaymentInTx(
       confirmed = true
     }
   }
-  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento; siempre, aunque el
-  // módulo de comisiones esté apagado (decisión 1 de V3).
-  const accrual = accrualFor({
-    paymentAmount: p.amount,
-    contracted: p.contractedNow,
-    consumedBase: await commissionsService.consumedBase(tx, p.eventId),
-    rateBps: p.event.commissionRateBps,
-    beneficiaryUserId: p.event.sellerId,
-  })
-  await commissionsService.insert(tx, {
-    ...accrual,
-    eventId: p.eventId,
-    sourceType: 'PAYMENT',
-    sourceId: p.paymentId,
-  })
+  // D-19 / I-07: beneficiario = vendedor actual, tasa congelada en el evento. Starter no lleva
+  // comisiones: no hay asiento.
+  if (areaOn(currentPlan().name, 'commissions')) {
+    const accrual = accrualFor({
+      paymentAmount: p.amount,
+      contracted: p.contractedNow,
+      consumedBase: await commissionsService.consumedBase(tx, p.eventId),
+      rateBps: p.event.commissionRateBps,
+      beneficiaryUserId: p.event.sellerId,
+    })
+    await commissionsService.insert(tx, {
+      ...accrual,
+      eventId: p.eventId,
+      sourceType: 'PAYMENT',
+      sourceId: p.paymentId,
+    })
+  }
   return confirmed
 }
 
@@ -107,7 +110,9 @@ export async function settlePaymentInTx(
  * aquí el estado vigente (en "Apartar y abonar" el evento acaba de pasar a HOLD en esta misma `tx`).
  * Efectivo: abono POSTED → saldo → confirmación condicional por anticipo → ACCRUAL → recibo →
  * auditoría. Transferencia y «depósito u otro» (D-27): abono PENDING_REVIEW con su comprobante y
- * recibo «Pendiente»; no cobra, no confirma y no genera comisión hasta que se acepte. Todo o nada.
+ * recibo «Pendiente»; no cobra, no confirma y no genera comisión hasta que se acepte. Starter cobra
+ * cualquier método al momento (POSTED), sin recibo, sin comisión y sin confirmar por anticipo.
+ * Todo o nada.
  */
 export async function postPaymentInTx(
   tx: Tx,
@@ -118,7 +123,10 @@ export async function postPaymentInTx(
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   authorize(ctx, 'payment.register')
   const actor = ctx.actor
-  const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: EVENT_FOR_PAYMENT })
+  const event = await tx.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: EVENT_FOR_PAYMENT,
+  })
   const now = new Date()
   const contractedNow = contracted(event.lines)
   const collectedBefore = await paymentsService.collectedFor(tx, eventId)
@@ -143,7 +151,8 @@ export async function postPaymentInTx(
     timeZone: event.timeZone,
     now,
   })
-  const status = initialStatus(draft.method)
+  const plan = currentPlan().name
+  const status = plan === 'starter' ? 'POSTED' : initialStatus(draft.method)
   const payment = await paymentsService.insert(tx, {
     eventId,
     draft,
@@ -168,17 +177,20 @@ export async function postPaymentInTx(
       collectedBefore,
       contractedNow,
       event,
-      confirmable: true,
+      confirmable: plan !== 'starter',
     })
   }
   // §5.4 y decisión 5 de V4: recibo PENDING (render) + trabajo, en esta misma transacción.
-  await issueReceiptInTx(tx, ctx, {
-    eventId,
-    paymentId: payment.id,
-    reviewStatus: reviewStatusOf(status),
-  })
-  // §3.2 / O-02: el evento acaba de quedar confirmado por anticipo.
-  if (confirmed) await autoIssueContractInTx(tx, ctx, eventId)
+  // Starter no tiene documentos: el abono queda en la cuenta corta, sin recibo ni contrato.
+  if (areaOn(plan, 'documents')) {
+    await issueReceiptInTx(tx, ctx, {
+      eventId,
+      paymentId: payment.id,
+      reviewStatus: reviewStatusOf(status),
+    })
+    // §3.2 / O-02: el evento acaba de quedar confirmado por anticipo.
+    if (confirmed) await autoIssueContractInTx(tx, ctx, eventId)
+  }
   await audit.record(tx, {
     actorId: actorId(ctx),
     actorLabel: actorLabel(ctx),

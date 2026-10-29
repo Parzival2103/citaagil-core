@@ -26,11 +26,14 @@ export function EventHeader({
   money,
   showSettle,
   overBase,
+  showDepositWarning = true,
 }: {
   event: EventDetail
   money: MoneyView
   showSettle: boolean
   overBase: boolean
+  /** El aviso de anticipo insuficiente es de Cobros; Starter no lo muestra. */
+  showDepositWarning?: boolean
 }) {
   const date = event.eventDate as LocalDate
   return (
@@ -69,7 +72,7 @@ export function EventHeader({
             Apartado vencido con abono en revisión: un administrador debe aceptarlo o rechazarlo.
           </Callout>
         ) : null}
-        {money.anticipoInsuficiente && money.minDeposit !== null ? (
+        {showDepositWarning && money.anticipoInsuficiente && money.minDeposit !== null ? (
           <Callout tone="warning">
             Confirmado sin anticipo completo: faltan{' '}
             {formatMoney(BigInt(money.minDeposit) - BigInt(money.collected))} para el anticipo

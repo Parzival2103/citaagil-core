@@ -22,6 +22,7 @@ export function PaymentFields({
   onMethodChange,
   canBackdate,
   today,
+  requireProof = true,
 }: {
   prefix?: '' | 'pay'
   amount: string
@@ -29,6 +30,8 @@ export function PaymentFields({
   onMethodChange?: (method: PaymentMethodName) => void
   canBackdate: boolean
   today: string
+  /** Starter cobra sin comprobante; Plus y Max lo piden en transferencia y depósito. */
+  requireProof?: boolean
 }) {
   const name = (field: FieldName) => paymentFieldName(prefix, field)
   const [method, setMethod] = useState<PaymentMethodName>('CASH')
@@ -78,7 +81,7 @@ export function PaymentFields({
           <option value="OTHER">{PAYMENT_METHOD_LABEL.OTHER}</option>
         </select>
       </Field>
-      {requiresProof(method) ? <ProofField prefix={prefix} /> : null}
+      {requireProof && requiresProof(method) ? <ProofField prefix={prefix} /> : null}
       {canBackdate ? (
         <label className="grid gap-1">
           <span>Fecha efectiva</span>

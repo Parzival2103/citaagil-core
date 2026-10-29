@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
 import { formatMoney } from '@/lib/money'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { catalogQueries } from '@/modules/catalog/queries'
@@ -118,7 +119,11 @@ export default async function EventoPage({
   const tz = company.timeZone
   const today = localDay(now)
 
-  const showEventExpenses = modules.expenses && can(ctx, 'expense.venue')
+  const plan = currentPlan().name
+  const documentsArea = areaOn(plan, 'documents')
+  const cobrosArea = areaOn(plan, 'cobros')
+  const showEventExpenses =
+    modules.expenses && areaOn(plan, 'expenses') && can(ctx, 'expense.venue')
   let eventExpenses: EventExpensesView | null = null
   if (showEventExpenses) {
     if (event.status === 'DRAFT' || event.status === 'QUOTED') {
@@ -250,7 +255,7 @@ export default async function EventoPage({
           })(),
         }))}
         documents={{
-          enabled: modules.documents,
+          enabled: modules.documents && documentsArea,
           companyName: company.name,
           customerPhone: event.customer.phone,
         }}
@@ -276,11 +281,15 @@ export default async function EventoPage({
         }
         canBackdate={role !== 'SELLER'}
         canReverse={can(ctx, 'payment.reverse')}
-        canRefund={can(ctx, 'refund.manage')}
+        canRefund={can(ctx, 'refund.manage') && cobrosArea}
         refundAllowed={['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED'].includes(
           event.status,
         )}
-        overBase={commission?.overBase ?? false}
+        overBase={areaOn(plan, 'commissions') && (commission?.overBase ?? false)}
+        singlePrice={plan === 'starter'}
+        requireProof={plan !== 'starter'}
+        documentsArea={documentsArea}
+        showDepositWarning={cobrosArea}
         today={today}
         eventExpenses={eventExpenses}
         commissionAdjust={commissionAdjust}
@@ -316,7 +325,11 @@ export default async function EventoPage({
           event.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
-        initialTab={requestedTab === 'documentos' && modules.documents ? 'documentos' : 'datos'}
+        initialTab={
+          requestedTab === 'documentos' && modules.documents && documentsArea
+            ? 'documentos'
+            : 'datos'
+        }
       />
     </Page>
   )
