@@ -39,8 +39,16 @@ import { retryMessage } from '@/usecases/retry-message'
 import { REMINDER_ACTOR, sendReminder } from '@/usecases/send-reminder'
 import { stagePaymentProof } from '@/usecases/stage-payment-proof'
 import { updateMessageTemplate } from '@/usecases/update-message-template'
+import { voidExpense } from '@/usecases/void-expense'
 import { voidRefund } from '@/usecases/void-refund'
-import { assign, messagesOf, scheduleIn, seedCustomer } from '../helpers/appointments-seed'
+import {
+  assign,
+  clearReminderJobs,
+  jobsOf,
+  messagesOf,
+  scheduleIn,
+  seedCustomer,
+} from '../helpers/appointments-seed'
 import { seedPaidReceipt } from '../helpers/documents-seed'
 import { pngBytes, removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
 import {
@@ -221,6 +229,30 @@ describe('puertas de plan', () => {
   })
 
   it.each(['starter', 'plus'] as const)(
+    '%s no anula un gasto de salón nacido en Max',
+    async (name) => {
+      active.name = 'max'
+      const { expenseId } = await registerSalonExpense()
+      const expense = await prisma.expense.findUniqueOrThrow({ where: { id: expenseId } })
+      if (!expense.venueId) throw new Error('gasto de salón sin salón')
+      active.name = name
+      await expect(
+        voidExpense(adminOf(expense.venueId), expenseId, {
+          idempotencyKey: randomUUID(),
+          reason: 'No debería anularse',
+        }),
+      ).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: 'Tu plan no incluye gastos',
+      })
+      expect(
+        (await prisma.expense.findUniqueOrThrow({ where: { id: expenseId } })).status,
+      ).toBe('POSTED')
+      expect(await prisma.expenseVoid.count({ where: { expenseId } })).toBe(0)
+    },
+  )
+
+  it.each(['starter', 'plus'] as const)(
     '%s rechaza un ajuste de comisión y no inserta',
     async (name) => {
       active.name = name
@@ -267,9 +299,11 @@ describe('puertas de plan', () => {
 
   it('plus agenda la cita sin avisos', async () => {
     active.name = 'plus'
+    await clearReminderJobs()
     const { appointmentId } = await bookVisit()
     expect(await prisma.appointment.count()).toBe(1)
     expect(await messagesOf(appointmentId)).toHaveLength(0)
+    expect(await jobsOf('reminders.send')).toBe(0)
   })
 
   it('max agenda la cita y deja avisos', async () => {

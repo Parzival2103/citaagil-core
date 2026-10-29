@@ -88,7 +88,7 @@ export async function scheduleAppointment(
           timeZone,
           createdById: actor.id,
         })
-        if (await notificationsOn(tx)) await queueMessagesInTx(tx, appt, REMINDER_KEYS, new Date())
+        if (await notificationsOn()) await queueMessagesInTx(tx, appt, REMINDER_KEYS, new Date())
         await audit.record(tx, {
           actorId: actor.id,
           actorLabel: actorLabel(ctx),

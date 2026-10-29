@@ -132,6 +132,7 @@ describe('cuenta corta de Starter', () => {
       amount: 1_500_000n,
     })
     expect(contracted(first)).toBe(1_500_000n)
+    const retiredId = first[0]!.id
 
     await expect(
       quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: 'no-existe', quantity: 1 }),
@@ -157,6 +158,12 @@ describe('cuenta corta de Starter', () => {
     })
     expect(contracted(activeLines)).toBe(800_000n)
     expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(2)
+    const retired = await prisma.eventLine.findUniqueOrThrow({ where: { id: retiredId } })
+    expect(retired.removedById).toBe('u-seller')
+    const removal = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'event.removeLine', entity: 'Event', entityId: event.id },
+    })
+    expect(removal.before).toEqual({ lineId: retiredId, amount: '1500000' })
   })
 
   it('con abono cobrado el vendedor no cambia el precio y el propietario lo sustituye con motivo', async () => {

@@ -1,8 +1,7 @@
-import type { Tx } from '@/lib/db'
 import { areaOn, assertArea, currentPlan } from '@/lib/plan'
 
 /** Con el área de WhatsApp apagada no nacen mensajes. */
-export async function notificationsOn(_tx: Tx): Promise<boolean> {
+export async function notificationsOn(): Promise<boolean> {
   return areaOn(currentPlan().name, 'whatsapp')
 }
 

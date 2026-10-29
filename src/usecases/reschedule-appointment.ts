@@ -68,7 +68,7 @@ export async function rescheduleAppointment(
           ...(hit ? { overlapOverrideReason: input.overlapOverrideReason ?? null } : {}),
         })
         await notificationsService.supersede(tx, appt.id, 'RESCHEDULED', now)
-        if (await notificationsOn(tx)) {
+        if (await notificationsOn()) {
           await queueMessagesInTx(tx, { id: appt.id, scheduleVersion, startsAt }, RESCHEDULE_KEYS, now)
         }
         await audit.record(tx, {

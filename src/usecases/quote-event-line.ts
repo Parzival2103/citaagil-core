@@ -158,15 +158,26 @@ export async function quoteEventLine(
       })
       let lines = event.lines
       if (currentPlan().name === 'starter') {
-        const baseIds = lines.filter((line) => line.kind === 'BASE').map((line) => line.id)
-        if (baseIds.length > 0) {
+        const retired = lines.filter((line) => line.kind === 'BASE')
+        if (retired.length > 0) {
           // Con cobrado 0 se sustituye el precio. Con cobrado > 0, `assertLineChange` ya aplicó
           // `lineChangePolicy` (motivo de P/A); si no pasó, no llegamos aquí. Nunca dos BASE vigentes.
           await tx.eventLine.updateMany({
-            where: { id: { in: baseIds } },
-            data: { removedAt: new Date() },
+            where: { id: { in: retired.map((line) => line.id) } },
+            data: { removedAt: new Date(), removedById: actorId(ctx) },
           })
-          lines = lines.filter((line) => !baseIds.includes(line.id))
+          for (const line of retired) {
+            await audit.record(tx, {
+              actorId: actorId(ctx),
+              actorLabel: actorLabel(ctx),
+              action: 'event.removeLine',
+              entity: 'Event',
+              entityId: eventId,
+              before: { lineId: line.id, amount: line.amount.toString() },
+              ...(reason ? { reason } : {}),
+            })
+          }
+          lines = lines.filter((line) => line.kind !== 'BASE')
         }
       }
 

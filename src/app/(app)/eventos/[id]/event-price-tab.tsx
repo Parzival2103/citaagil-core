@@ -300,7 +300,13 @@ export function EventPriceTab({
               disabled={!singlePrice && noOptionsForKind}
               className="w-fit"
             >
-              {pending ? 'Agregando…' : 'Agregar línea'}
+              {pending
+                ? singlePrice
+                  ? 'Guardando…'
+                  : 'Agregando…'
+                : singlePrice
+                  ? 'Guardar precio'
+                  : 'Agregar línea'}
             </Button>
           </div>
         </form>
