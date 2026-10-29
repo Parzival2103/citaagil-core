@@ -1009,7 +1009,7 @@ git commit -m "feat(onboarding): hechos por módulo y caso de uso del avance"
   - `<WizardFrame title description bar position total>{children}</WizardFrame>` (server).
   - `<WizardFooter backHref={string | null}>{primary}</WizardFooter>` — barra fija inferior con Atrás (enlace) y el botón principal que se le pasa.
 
-- [ ] **Step 1: Escribir la prueba de la barra**
+- [x] **Step 1: Escribir la prueba de la barra**
 
 ```ts
 // tests/unit/wizard-nav.test.ts
@@ -1030,12 +1030,12 @@ describe('wizardBar', () => {
 ```
 
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test -- tests/unit/wizard-nav.test.ts`
 Expected: FAIL (módulo inexistente).
 
-- [ ] **Step 3: `wizard-bar.ts`**
+- [x] **Step 3: `wizard-bar.ts`**
 
 ```ts
 // src/app/(onboarding)/empezar/wizard-bar.ts
@@ -1064,7 +1064,7 @@ export function wizardBar(plan: PlanName, current: WizardId): BarSegment[] {
 }
 ```
 
-- [ ] **Step 4: `wizard.ts`**
+- [x] **Step 4: `wizard.ts`**
 
 ```ts
 // src/app/(onboarding)/empezar/wizard.ts
@@ -1091,7 +1091,7 @@ export async function loadWizard(current: WizardId) {
 }
 ```
 
-- [ ] **Step 5: `layout.tsx` y `page.tsx`**
+- [x] **Step 5: `layout.tsx` y `page.tsx`**
 
 ```tsx
 // src/app/(onboarding)/empezar/layout.tsx
@@ -1134,7 +1134,7 @@ export default async function StartPage() {
 }
 ```
 
-- [ ] **Step 6: `wizard-frame.tsx` y `wizard-footer.tsx`**
+- [x] **Step 6: `wizard-frame.tsx` y `wizard-footer.tsx`**
 
 ```tsx
 // src/app/(onboarding)/empezar/wizard-frame.tsx
@@ -1221,7 +1221,7 @@ export function WizardFooter({
 }
 ```
 
-- [ ] **Step 7: Sesión en `/empezar`**
+- [x] **Step 7: Sesión en `/empezar`**
 
 En `src/proxy.ts` cambia el matcher:
 
@@ -1229,12 +1229,12 @@ En `src/proxy.ts` cambia el matcher:
   matcher: ['/inicio', '/configuracion/:path*', '/empezar/:path*', '/prototipo/:path*'],
 ```
 
-- [ ] **Step 8: Correr pruebas y puerta**
+- [x] **Step 8: Correr pruebas y puerta**
 
 Run: `pnpm test -- tests/unit/wizard-nav.test.ts tests/unit/no-brand-hex.test.ts && pnpm typecheck && pnpm lint`
 Expected: PASS. (`pnpm build` se corre al terminar la Task 6, cuando ya hay una página en el grupo.)
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add "src/app/(onboarding)" src/proxy.ts tests/unit/wizard-nav.test.ts
@@ -1262,7 +1262,7 @@ git commit -m "feat(onboarding): marco del asistente a pantalla completa"
   - `saveCompanyStepAction(prev: Result<null> | null, fd: FormData): Promise<Result<null>>` — termina en `redirect(neighbours(plan,'empresa').next)`.
   - `zoneOptions(current: string): { value: string; label: string }[]` — zonas de México más la actual si no está en la lista.
 
-- [ ] **Step 1: Pruebas**
+- [x] **Step 1: Pruebas**
 
 ```ts
 // tests/unit/time-zones.test.ts
@@ -1335,12 +1335,12 @@ describe('confirmCompanyStep', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que fallan**
+- [x] **Step 2: Verificar que fallan**
 
 Run: `pnpm test -- tests/unit/time-zones.test.ts && pnpm test:db -- tests/db/confirm-company-step.test.ts`
 Expected: FAIL (módulos inexistentes).
 
-- [ ] **Step 3: `time-zones.ts` y el caso de uso**
+- [x] **Step 3: `time-zones.ts` y el caso de uso**
 
 ```ts
 // src/app/(onboarding)/empezar/empresa/time-zones.ts
@@ -1389,7 +1389,7 @@ export async function confirmCompanyStep(
 }
 ```
 
-- [ ] **Step 4: La acción**
+- [x] **Step 4: La acción**
 
 ```ts
 // src/app/(onboarding)/empezar/empresa/actions.ts
@@ -1447,7 +1447,7 @@ export async function saveCompanyStepAction(
 
 (El `return ok(null)` final nunca se alcanza porque `redirect` lanza; lo exige el tipo de retorno.)
 
-- [ ] **Step 5: La página y el formulario**
+- [x] **Step 5: La página y el formulario**
 
 ```tsx
 // src/app/(onboarding)/empezar/empresa/page.tsx
@@ -1650,12 +1650,12 @@ export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked
 
 Nota: `Field` clona su único hijo para ponerle `id`. En la zona fija el hijo es un fragmento, que `cloneElement` no usa como control; el hint y el texto igual se ven. Si `Field` rechaza un fragmento, envuelve el texto en `<div>` en vez del fragmento.
 
-- [ ] **Step 6: Correr pruebas, puerta y build**
+- [x] **Step 6: Correr pruebas, puerta y build**
 
 Run: `pnpm test -- tests/unit/time-zones.test.ts && pnpm test:db -- tests/db/confirm-company-step.test.ts && pnpm typecheck && pnpm lint && pnpm build`
 Expected: PASS y build exit 0 (primera vez con el grupo `(onboarding)`; confirma que `/empezar/empresa` compila).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/usecases/confirm-company-step.ts "src/app/(onboarding)" tests/unit/time-zones.test.ts tests/db/confirm-company-step.test.ts
@@ -1683,7 +1683,7 @@ git commit -m "feat(onboarding): paso Empresa con vista previa y zona horaria"
   - `venueStepFromForm(fd: FormData): VenueInput` — nombre, capacidad, `occupancyMode`, turnos (solo si `SHIFTS`), `bufferBeforeMin`, `bufferAfterMin`. **No incluye campos de anticipo**: en alta nacen en `null` y en edición se conservan (`venuesService.update` mantiene el valor cuando llega `undefined`).
   - `saveVenueStepAction(prev: Result<null> | null, fd: FormData): Promise<Result<null>>` — si hay un salón activo (el más antiguo) lo actualiza; si no, lo crea. Termina en `redirect` al siguiente paso.
 
-- [ ] **Step 1: Pruebas**
+- [x] **Step 1: Pruebas**
 
 ```ts
 // tests/unit/wizard-venue-parse.test.ts
@@ -1764,12 +1764,12 @@ describe('saveVenueStep', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que fallan**
+- [x] **Step 2: Verificar que fallan**
 
 Run: `pnpm test -- tests/unit/wizard-venue-parse.test.ts && pnpm test:db -- tests/db/wizard-venue.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: `parse.ts` y `save-venue.ts`**
+- [x] **Step 3: `parse.ts` y `save-venue.ts`**
 
 ```ts
 // src/app/(onboarding)/empezar/salon/parse.ts
@@ -1818,7 +1818,7 @@ export async function saveVenueStep(ctx: Ctx, input: VenueInput): Promise<void> 
 
 y en `save-venue.ts` usa `const existing = await venuesQueries.firstActive(ctx)`.
 
-- [ ] **Step 4: La acción, la página y el formulario**
+- [x] **Step 4: La acción, la página y el formulario**
 
 ```ts
 // src/app/(onboarding)/empezar/salon/actions.ts
@@ -2006,12 +2006,12 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
 }
 ```
 
-- [ ] **Step 5: Correr pruebas y puerta**
+- [x] **Step 5: Correr pruebas y puerta**
 
 Run: `pnpm test -- tests/unit/wizard-venue-parse.test.ts && pnpm test:db -- tests/db/wizard-venue.test.ts tests/db/plan-caps.test.ts && pnpm typecheck && pnpm lint`
 Expected: PASS (el tope de salones del plan sigue protegido por el servicio).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add "src/app/(onboarding)/empezar/salon" src/modules/venues/queries.ts tests/unit/wizard-venue-parse.test.ts tests/db/wizard-venue.test.ts
@@ -2034,7 +2034,7 @@ git commit -m "feat(onboarding): paso Salón (alta o edición del primer salón)
 - Consumes: `policiesFromForm(fd, showSales)` de `@/app/(app)/(v0)/configuracion/politicas/parse`; `settingsService.updateSettings(ctx, raw, { confirmOnboarding: true })` (Task 3); `settingsQueries.getSettings`.
 - Produces: `savePoliciesStepAction(prev, fd)` — `showSales = areaOn(currentPlan().name, 'catalog')`; confirma `policiesConfirmedAt` en la misma transacción y redirige al siguiente paso.
 
-- [ ] **Step 1: Prueba**
+- [x] **Step 1: Prueba**
 
 ```ts
 // tests/db/wizard-policies.test.ts
@@ -2092,12 +2092,12 @@ describe('paso Políticas', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar el estado**
+- [x] **Step 2: Verificar el estado**
 
 Run: `pnpm test:db -- tests/db/wizard-policies.test.ts`
 Expected: PASS (reutiliza lo ya construido; la prueba fija el contrato que usa la acción). Si falla algo, corrige el servicio, no la prueba.
 
-- [ ] **Step 3: Acción, página y formulario**
+- [x] **Step 3: Acción, página y formulario**
 
 ```ts
 // src/app/(onboarding)/empezar/politicas/actions.ts
@@ -2261,12 +2261,12 @@ export function PoliciesStepForm({
 }
 ```
 
-- [ ] **Step 4: Puerta**
+- [x] **Step 4: Puerta**
 
 Run: `pnpm typecheck && pnpm lint && pnpm test:db -- tests/db/wizard-policies.test.ts`
 Expected: exit 0 y PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "src/app/(onboarding)/empezar/politicas" tests/db/wizard-policies.test.ts
@@ -2293,7 +2293,7 @@ git commit -m "feat(onboarding): paso Políticas según el plan"
   - `catalogRowsFromForm(fd: FormData): { kind: 'package' | 'service'; name: string; price: string }[]` — ignora renglones vacíos; **valida todos antes de que la acción escriba nada**; el error lleva «Renglón N: …» con `field = 'itemName'`.
   - `saveCatalogStepAction(prev, fd)` — crea cada renglón; si no hay renglones y el catálogo está vacío, error «Agrega al menos un renglón o elige «Hacerlo después».»; con `volver=inicio` redirige a `/inicio`, si no, al siguiente paso. La acción rechaza el paso si el plan no incluye el catálogo (`assertArea(plan, 'catalog')`).
 
-- [ ] **Step 1: Pruebas**
+- [x] **Step 1: Pruebas**
 
 ```ts
 // tests/unit/wizard-catalog-parse.test.ts
@@ -2372,12 +2372,12 @@ describe('saveCatalogRows', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que fallan**
+- [x] **Step 2: Verificar que fallan**
 
 Run: `pnpm test -- tests/unit/wizard-catalog-parse.test.ts && pnpm test:db -- tests/db/wizard-catalog.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: `parse.ts` y `save-rows.ts`**
+- [x] **Step 3: `parse.ts` y `save-rows.ts`**
 
 ```ts
 // src/app/(onboarding)/empezar/catalogo/parse.ts
@@ -2433,7 +2433,7 @@ export async function saveCatalogRows(ctx: Ctx, rows: CatalogRow[]): Promise<voi
 }
 ```
 
-- [ ] **Step 4: Acción, página y formulario**
+- [x] **Step 4: Acción, página y formulario**
 
 ```ts
 // src/app/(onboarding)/empezar/catalogo/actions.ts
@@ -2576,12 +2576,12 @@ export function CatalogStepForm({
 }
 ```
 
-- [ ] **Step 5: Puerta**
+- [x] **Step 5: Puerta**
 
 Run: `pnpm test -- tests/unit/wizard-catalog-parse.test.ts && pnpm test:db -- tests/db/wizard-catalog.test.ts && pnpm typecheck && pnpm lint`
 Expected: PASS y exit 0.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add "src/app/(onboarding)/empezar/catalogo" tests/unit/wizard-catalog-parse.test.ts tests/db/wizard-catalog.test.ts
@@ -2605,7 +2605,7 @@ git commit -m "feat(onboarding): paso Catálogo con validación previa de todos 
 - Consumes: `authAccess.createUser`, `authAccessQueries.countActive` y `listUsers`, `venuesQueries.listForCtx`, `userCapMessage`/`currentPlan` de `@/lib/plan`.
 - Produces: `addTeamMemberAction(prev: Result<{ id: string }> | null, fd: FormData): Promise<Result<{ id: string }>>` — crea un Administrador o Vendedor (`OWNER` se rechaza con «El rol no es válido.»), con `mustChangePassword` verdadero (valor por defecto del esquema). **No avanza de paso**: el usuario ve la lista y pulsa «Continuar» (un enlace). No hay acción de guardado en «Continuar».
 
-- [ ] **Step 1: Prueba**
+- [x] **Step 1: Prueba**
 
 ```ts
 // tests/db/wizard-team.test.ts
@@ -2648,12 +2648,12 @@ describe('addTeamMember', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test:db -- tests/db/wizard-team.test.ts`
 Expected: FAIL (módulo inexistente).
 
-- [ ] **Step 3: `add-member.ts` y la acción**
+- [x] **Step 3: `add-member.ts` y la acción**
 
 ```ts
 // src/app/(onboarding)/empezar/equipo/add-member.ts
@@ -2720,7 +2720,7 @@ export async function addTeamMemberAction(
 
 (`assertArea(plan, 'catalog')` reutiliza la frontera Plus/Max: el paso Equipo existe en los mismos planes que el Catálogo.)
 
-- [ ] **Step 4: Página y formulario**
+- [x] **Step 4: Página y formulario**
 
 ```tsx
 // src/app/(onboarding)/empezar/equipo/page.tsx
@@ -2862,12 +2862,12 @@ export function TeamStepForm({
 }
 ```
 
-- [ ] **Step 5: Puerta**
+- [x] **Step 5: Puerta**
 
 Run: `pnpm test:db -- tests/db/wizard-team.test.ts tests/db/plan-caps.test.ts && pnpm typecheck && pnpm lint`
 Expected: PASS y exit 0.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add "src/app/(onboarding)/empezar/equipo" tests/db/wizard-team.test.ts
@@ -2889,7 +2889,7 @@ git commit -m "feat(onboarding): paso Equipo con el conteo del plan"
 - Consumes: `ChecklistRow`, `checklistRows` (Task 2); `loadWizard` (Task 5).
 - Produces: `<OnboardingChecklist rows={ChecklistRow[]} />` (servidor o cliente, sin hooks): lista con estado hecho/pendiente por texto, y un botón por pendiente con enlace; una fila sin enlace muestra su pista («Tras apartar»).
 
-- [ ] **Step 1: Prueba**
+- [x] **Step 1: Prueba**
 
 ```ts
 // tests/unit/onboarding-checklist.test.ts
@@ -2923,12 +2923,12 @@ describe('OnboardingChecklist', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test -- tests/unit/onboarding-checklist.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: El componente**
+- [x] **Step 3: El componente**
 
 ```tsx
 // src/components/onboarding/checklist.tsx
@@ -2972,7 +2972,7 @@ export function OnboardingChecklist({ rows }: { rows: ChecklistRow[] }) {
 }
 ```
 
-- [ ] **Step 4: La página Listo**
+- [x] **Step 4: La página Listo**
 
 ```tsx
 // src/app/(onboarding)/empezar/listo/page.tsx
@@ -3011,12 +3011,12 @@ export default async function ReadyStepPage() {
 }
 ```
 
-- [ ] **Step 5: Puerta y build**
+- [x] **Step 5: Puerta y build**
 
 Run: `pnpm test -- tests/unit/onboarding-checklist.test.ts tests/unit/no-brand-hex.test.ts && pnpm typecheck && pnpm lint && pnpm build`
 Expected: PASS, exit 0 y build exit 0 con las seis rutas `/empezar/*`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/components/onboarding "src/app/(onboarding)/empezar/listo" tests/unit/onboarding-checklist.test.ts
@@ -3038,7 +3038,7 @@ git commit -m "feat(onboarding): paso Listo y lista de pendientes compartida"
 - Consumes: `OnboardingChecklist` (Task 11), `checklistRows`, `ITEM_LABEL` (Task 2), `loadOnboarding` (Task 4).
 - Produces: `<OnboardingStrip rows doneCount total nextLabel />` (cliente). Plegada muestra «Primeros pasos · N de M» y «Sigue: <siguiente>»; el botón tiene `aria-expanded` y `aria-controls`; el panel desplegado es la lista completa. Estado local, no se guarda.
 
-- [ ] **Step 1: Prueba**
+- [x] **Step 1: Prueba**
 
 ```ts
 // tests/unit/onboarding-strip.test.ts
@@ -3069,12 +3069,12 @@ describe('OnboardingStrip', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test -- tests/unit/onboarding-strip.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: La franja**
+- [x] **Step 3: La franja**
 
 ```tsx
 // src/app/(app)/(v0)/inicio/onboarding-strip.tsx
@@ -3132,7 +3132,7 @@ export function OnboardingStrip({
 }
 ```
 
-- [ ] **Step 4: Montarla en Inicio**
+- [x] **Step 4: Montarla en Inicio**
 
 En `src/app/(app)/(v0)/inicio/page.tsx` agrega los imports:
 
@@ -3168,12 +3168,12 @@ async function OnboardingSection({ ctx }: { ctx: Ctx }) {
 }
 ```
 
-- [ ] **Step 5: Puerta**
+- [x] **Step 5: Puerta**
 
 Run: `pnpm test -- tests/unit/onboarding-strip.test.ts && pnpm typecheck && pnpm lint && pnpm test -- tests/unit/home-kpis.test.ts tests/unit/home-pending.test.ts`
 Expected: PASS y exit 0 (Inicio no cambia sus cifras).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add "src/app/(app)/(v0)/inicio" tests/unit/onboarding-strip.test.ts
@@ -3196,7 +3196,7 @@ git commit -m "feat(onboarding): franja plegable de pendientes en Inicio"
 - Consumes: `needsOnboarding(ctx)` (Task 4).
 - Produces: el layout manda al Propietario a `/empezar` cuando `needsOnboarding` es verdadero, **después** del desvío de `mustChangePassword`. La siembra de e2e y la de desarrollo ponen las dos marcas para no quedar atrapadas.
 
-- [ ] **Step 1: Prueba del contrato del desvío**
+- [x] **Step 1: Prueba del contrato del desvío**
 
 ```ts
 // tests/db/onboarding-redirect.test.ts
@@ -3228,12 +3228,12 @@ describe('desvío al asistente', () => {
 })
 ```
 
-- [ ] **Step 2: Correr la prueba**
+- [x] **Step 2: Correr la prueba**
 
 Run: `pnpm test:db -- tests/db/onboarding-redirect.test.ts`
 Expected: PASS (el contrato ya existe desde la Task 4; esta prueba lo fija para el layout).
 
-- [ ] **Step 3: El desvío en `(app)/layout.tsx`**
+- [x] **Step 3: El desvío en `(app)/layout.tsx`**
 
 Importa `needsOnboarding` (`import { needsOnboarding } from '@/usecases/onboarding-progress'`) y, justo después del bloque de `mustChangePassword`, dentro del mismo `if (ctx.actor.kind === 'user')`:
 
@@ -3242,7 +3242,7 @@ Importa `needsOnboarding` (`import { needsOnboarding } from '@/usecases/onboardi
     if (await needsOnboarding(ctx)) redirect('/empezar')
 ```
 
-- [ ] **Step 4: Siembras**
+- [x] **Step 4: Siembras**
 
 En `tests/e2e/global-setup.ts`, después de insertar el salón «Salón E2E» (en el mismo `withPgClient`), agrega:
 
@@ -3271,12 +3271,12 @@ En `scripts/dev/seed-local.ts`, al final de `main()` (después de crear los salo
 
 (Si el script ya usa `settingsService`, el `prisma.company.update` directo es válido: es un script, no un módulo de producto.)
 
-- [ ] **Step 5: Puerta**
+- [x] **Step 5: Puerta**
 
 Run: `pnpm typecheck && pnpm lint && pnpm test:db -- tests/db/onboarding-redirect.test.ts && pnpm build`
 Expected: PASS y build exit 0. Comprueba a mano en `pnpm dev` con una base nueva (`pnpm db:reset`, `pnpm cli create-owner …`) que `/inicio` manda a `/empezar/empresa` y que un Administrador entra a Inicio.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add "src/app/(app)/layout.tsx" tests/e2e/global-setup.ts scripts/dev/seed-local.ts tests/db/onboarding-redirect.test.ts
