@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ValidationError } from '@/lib/errors'
-import { setPhoneSchema } from '@/modules/auth-access/schemas'
+import { mxPhoneSchema } from '@/lib/phone-mx-zod'
+import { formError } from '@/app/(app)/form-error'
+import { ownProfileSchema, setPhoneSchema } from '@/modules/auth-access/schemas'
 import { scheduleAppointmentSchema } from '@/modules/appointments/schemas'
 import { customerInputSchema } from '@/modules/customers/schemas'
 import { newCustomerSchema } from '@/modules/events/schemas'
@@ -113,5 +115,61 @@ describe('teléfono en los esquemas', () => {
     )
     expect(setPhoneSchema.safeParse({ userId: 'u', phone: '+1 664 123 4567' }).success).toBe(false)
     expect(setPhoneSchema.safeParse({ userId: 'u', phone: '123' }).success).toBe(false)
+  })
+})
+
+describe('teléfono opcional del personal (Equipo y Perfil)', () => {
+  const MSG = 'Teléfono a 10 dígitos'
+  const bad = ['12345', '+1 664 123 4567', 'abc', '66412345678', '664 123 45a7']
+  const own = (phone: string) => ownProfileSchema.safeParse({ name: 'Ana', email: 'a@x.co', phone })
+  const set = (phone: string) => setPhoneSchema.safeParse({ userId: 'u', phone })
+
+  it.each(bad)('un teléfono inválido (%s) da el mensaje en español en la ruta phone', (phone) => {
+    for (const r of [set(phone), own(phone)]) {
+      expect(r.success).toBe(false)
+      if (!r.success) {
+        expect(r.error.issues).toHaveLength(1)
+        expect(r.error.issues[0]?.message).toBe(MSG)
+        expect(r.error.issues[0]?.path).toEqual(['phone'])
+      }
+    }
+  })
+
+  it('vacío o solo espacios queda vacío; las formas válidas dan 10 dígitos', () => {
+    for (const blank of ['', '   ']) {
+      expect(set(blank).success && set(blank).data?.phone).toBe('')
+      expect(own(blank).success && own(blank).data?.phone).toBe('')
+    }
+    for (const ok of [
+      '6641234567',
+      '(664) 123-4567',
+      '+52 664 123 4567',
+      '01 664 123 4567',
+      '5216641234567',
+      '+52 1 (664) 123-4567',
+    ]) {
+      expect(set(ok).success && set(ok).data?.phone, ok).toBe('6641234567')
+      expect(own(ok).success && own(ok).data?.phone, ok).toBe('6641234567')
+    }
+  })
+
+  it('mxPhoneSchema sin opción sigue exigiendo el teléfono (vacío no pasa)', () => {
+    const r = mxPhoneSchema().safeParse('')
+    expect(r.success).toBe(false)
+    if (!r.success) expect(r.error.issues[0]?.message).toBe(MSG)
+    expect(mxPhoneSchema({ allowEmpty: true }).parse('')).toBe('')
+    expect(mxPhoneSchema({ allowEmpty: true }).parse(' 664 123 4567 ')).toBe('6641234567')
+  })
+
+  it('el mapeo de formError que ve la interfaz conserva el mensaje y el campo', () => {
+    for (const r of [set('12345'), own('+1 664 123 4567')]) {
+      expect(r.success).toBe(false)
+      if (!r.success) {
+        expect(formError(r.error)).toEqual({
+          ok: false,
+          error: { code: 'VALIDATION', message: MSG, field: 'phone' },
+        })
+      }
+    }
   })
 })

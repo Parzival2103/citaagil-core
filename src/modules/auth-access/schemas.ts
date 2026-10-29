@@ -24,7 +24,7 @@ export const setAssignmentsSchema = z.object({
 })
 
 /** Decisión 12 de V5: el teléfono del personal recibe los avisos; vacío lo borra. */
-const profilePhoneSchema = z.union([z.literal(''), mxPhoneSchema()])
+const profilePhoneSchema = mxPhoneSchema({ allowEmpty: true })
 
 export const setPhoneSchema = z.object({
   userId: z.string().min(1),
