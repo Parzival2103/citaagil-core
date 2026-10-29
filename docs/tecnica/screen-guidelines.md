@@ -10,7 +10,7 @@ Revisado: 2026-10-28 contra `main` en `9880805` y el registro de `docs/status.md
 
 La cifra del mes y el pendiente a 30 días usan `KpiCard`: etiqueta arriba, número debajo, sin la palabra «Ver» en la cifra. La tarjeta del día abre el mes. Las listas de citas y eventos próximos comparten `ScheduleList` con la agenda.
 
-La cabecera móvil va en dos niveles, sin el nombre comercial ni «Mis salones» cuando hay un solo salón. El menú de la cuenta lleva «Cerrar sesión». En escritorio los módulos van en la barra lateral. Perfil se abre desde la cuenta, no desde Más.
+La cabecera móvil va en dos niveles, sin el nombre comercial ni «Mis salones» cuando hay un solo salón. El menú de la cuenta lleva «Cerrar sesión». En escritorio los módulos van en la barra lateral. Perfil se abre desde la cuenta, no desde Más. Tiene dos superficies, Datos y Contraseña, como los formularios de Configuración. El correo se edita. Restablecer la contraseña cierra las sesiones.
 
 **Verificación.** Anotada el 2026-10-27, en `main` (`78a54b5`): 390 y 1280, propietario, claro, primario de esa instalación. No se recorrió carga, error, vacío largo, vendedor, oscuro ni primario claro.
 
@@ -32,7 +32,7 @@ En el detalle, el resumen (fecha, hora, salón, contactos) va primero. «Gestion
 
 ## Clientes
 
-La lista es de tarjetas sueltas: iniciales, nombre, teléfono, etapa en `Badge` suave con punto, chevron. «+ Nuevo cliente» es el botón primario. La búsqueda es un campo con icono.
+La lista es de tarjetas sueltas: iniciales, nombre, teléfono, etapa en `Badge` suave con punto, chevron. «+ Nuevo cliente» es el botón primario, a la derecha del título, y el alta empieza oculta. Al abrirlo, en escritorio la lista se corre a la izquierda y el formulario queda al lado; en el teléfono es una hoja desde abajo, con la X roja. La búsqueda es un campo con icono.
 
 La ficha abre con iniciales, nombre, teléfono y la etapa en `Badge` suave. En la fila de acciones, «Nueva cita» es el botón primario, a su lado está el teléfono para marcar, y «Archivar» queda a la derecha en rojo. «Editar» solo está en la tarjeta de información. Debajo, esa tarjeta y «Nueva reserva». Eventos, Citas y Pagos son tres pestañas: se ve una a la vez. Sin datos, esa pestaña muestra el indicador con icono y la acción.
 
@@ -76,7 +76,7 @@ Hay siete secciones. No usan el control deslizante: la subnavegación es el subr
 
 El hub es una lista de tarjetas sueltas, con el nombre, la descripción y un chevron. Equipo es una tarjeta por persona: iniciales, nombre, salones y el rol. «Nuevo usuario» va en la misma fila que el título. La comisión y el teléfono se ven en la tarjeta (icono, etiqueta y valor) y se editan dentro de «Editar», junto con el rol, los salones y «Generar enlace de recuperación». Quien entra con la contraseña del alta elige otra antes de Inicio. Sin personas, la pantalla muestra el vacío ilustrado. Salones y Catálogo usan el mismo vacío cuando no hay filas.
 
-Empresa, Políticas y Apariencia dejan el formulario como formulario, sobre `Surface`. Salones es una tarjeta por salón: iniciales, nombre, capacidad, cómo se renta, montaje, limpieza y anticipo. «Nuevo salón» va en la misma fila que el título. «Editar» es contorno y queda arriba a la derecha. «Archivar» está dentro de la hoja de edición, debajo de «Guardar»; los dos usan el ancho de la hoja. Catálogo es una tarjeta por paquete o servicio, con el precio a la derecha del nombre. «Nuevo paquete» es el botón primario y «Nuevo servicio» es contorno; los dos van juntos a la derecha, en una fila. «Editar» es contorno y «Archivar» es rojo. La introducción de Plantillas de WhatsApp lleva el logo de WhatsApp. Cada plantilla es una tarjeta cerrada: icono, título, destinatarios y la insignia «Habilitada» o «Deshabilitada». Se abre una a la vez, en el mismo lugar. Dentro están el texto, el selector «Insertar variable» (muestra el nombre, por ejemplo «Nombre de cliente», e inserta el marcador), la vista previa, los destinatarios, el interruptor y «Cancelar» / «Guardar».
+Empresa, Políticas y Apariencia dejan el formulario como formulario, sobre `Surface`. Políticas, en escritorio, usa dos columnas como Empresa. Salones es una tarjeta por salón: iniciales, nombre, capacidad, cómo se renta, montaje, limpieza y anticipo. «Nuevo salón» va en la misma fila que el título. «Editar» es contorno y queda arriba a la derecha. «Archivar» está dentro de la hoja de edición, debajo de «Guardar»; los dos usan el ancho de la hoja. Catálogo es una tarjeta por paquete o servicio, con el precio a la derecha del nombre. «Nuevo paquete» es el botón primario y «Nuevo servicio» es contorno; los dos van juntos a la derecha, en una fila. «Editar» es contorno y «Archivar» es rojo. La introducción de Plantillas de WhatsApp lleva el logo de WhatsApp. Cada plantilla es una tarjeta cerrada: icono, título, destinatarios y la insignia «Habilitada» o «Deshabilitada». Se abre una a la vez, en el mismo lugar. Dentro están el texto, el selector «Insertar variable» (muestra el nombre, por ejemplo «Nombre de cliente», e inserta el marcador), la vista previa, los destinatarios, el interruptor y «Cancelar» / «Guardar».
 
 Nada de esto cambia permisos, campos ni lo que se guarda.
 

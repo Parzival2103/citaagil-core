@@ -370,7 +370,7 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
     .getByRole('group', { name: 'Acciones' })
     .getByRole('link', { name: 'Nuevo cliente' })
     .click()
-  await expect(page).toHaveURL(/#nuevo-cliente$/)
+  await expect(page).toHaveURL(/nuevo=1/)
   await expect(
     page
       .getByRole('group', { name: 'Acciones' })

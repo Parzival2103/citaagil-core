@@ -29,7 +29,7 @@ Lo que no ves en tu pantalla no es para tu rol: lo hace un administrador. Al fin
 **Quién:** Vendedor, Administrador y Propietario.
 
 1. En el menú, toca «Clientes».
-2. En el formulario «Nuevo cliente», escribe el «Nombre».
+2. Toca «Nuevo cliente». En el formulario, escribe el «Nombre».
 3. Escribe el «Teléfono»: 10 dígitos seguidos, sin espacios ni guiones, por ejemplo `5500000000`.
 4. Si quieres, escribe el «Origen» (cómo llegó, por ejemplo una recomendación).
 5. Toca «Crear cliente».
@@ -292,7 +292,7 @@ No ves los botones de estas acciones, porque las hace un administrador o el prop
 - archivar un cliente;
 - escribir una línea de «Importe libre» o quitar líneas cuando ya hay abonos.
 
-Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Políticas», «Salones», «Catálogo» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)). Para corregir tu nombre o tu teléfono toca el icono de persona y elige **Perfil** ([regla ACC-RN-17](../funciones/acceso-y-equipo.md#reglas)).
+Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Políticas», «Salones», «Catálogo» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)). Para corregir tu nombre, tu correo, tu teléfono o tu contraseña toca el icono de persona y elige **Perfil** ([regla ACC-RN-17](../funciones/acceso-y-equipo.md#reglas)).
 
 **Al terminar ves:** en la sección «Reserva» de un evento, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pasa en un evento Apartado o Confirmado y también en uno Realizado o Cancelado, donde ya no queda nada por hacer. Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
 **Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pide al propietario que te asigne ese salón en Equipo ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).

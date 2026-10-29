@@ -196,19 +196,28 @@ export const authAccess = {
     })
   },
 
-  async updateOwnProfile(ctx: Ctx, raw: { name: string; phone: string }): Promise<void> {
+  async updateOwnProfile(
+    ctx: Ctx,
+    raw: { name: string; email: string; phone: string },
+  ): Promise<void> {
     if (ctx.actor.kind !== 'user') throw new ForbiddenError()
     const parsed = ownProfileSchema.safeParse(raw)
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? 'Datos inválidos', 'name')
     }
     const phone = parsed.data.phone === '' ? null : parsed.data.phone
+    const email = parsed.data.email
     const id = ctx.actor.id
+    const taken = await prisma.user.findFirst({
+      where: { email, NOT: { id } },
+      select: { id: true },
+    })
+    if (taken) throw new ValidationError('Ese correo ya está registrado', 'email')
     await withTx(async (tx) => {
       const rows = await tx.$queryRaw<
-        { id: string; name: string; phone: string | null; archivedAt: Date | null }[]
+        { id: string; name: string; email: string; phone: string | null; archivedAt: Date | null }[]
       >`
-        SELECT id, name, phone, "archivedAt" AS "archivedAt"
+        SELECT id, name, email, phone, "archivedAt" AS "archivedAt"
         FROM "user"
         WHERE id = ${id}
         FOR UPDATE`
@@ -216,7 +225,7 @@ export const authAccess = {
       if (!u || u.archivedAt !== null) throw new NotFoundError('Usuario')
       await tx.user.update({
         where: { id },
-        data: { name: parsed.data.name, phone },
+        data: { name: parsed.data.name, email, phone },
       })
       await audit.record(tx, {
         actorId: actorId(ctx),
@@ -224,8 +233,40 @@ export const authAccess = {
         action: 'user.profile',
         entity: 'User',
         entityId: id,
-        before: { name: u.name, phone: u.phone },
-        after: { name: parsed.data.name, phone },
+        before: { name: u.name, email: u.email, phone: u.phone },
+        after: { name: parsed.data.name, email, phone },
+      })
+    })
+  },
+
+  /** Igual que el enlace de recuperación: contraseña nueva y se cierran todas las sesiones. */
+  async resetOwnPassword(ctx: Ctx, password: string, confirm: string): Promise<void> {
+    if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+    if (password.length < 10 || password.length > 128) {
+      throw new ValidationError('La contraseña debe tener al menos 10 caracteres', 'password')
+    }
+    if (password !== confirm) throw new ValidationError('Las contraseñas no coinciden', 'password')
+    const userId = ctx.actor.id
+    const account = await prisma.account.findFirst({
+      where: { userId, providerId: 'credential' },
+    })
+    if (!account?.password) throw new NotFoundError('Usuario')
+    if (await verifyPassword({ hash: account.password, password })) {
+      throw new ValidationError('Elige una contraseña distinta a la actual', 'password')
+    }
+    const hashed = await hashPassword(password)
+    await withTx(async (tx) => {
+      const u = await tx.user.findUnique({ where: { id: userId } })
+      if (!u || u.archivedAt) throw new NotFoundError('Usuario')
+      await tx.account.update({ where: { id: account.id }, data: { password: hashed } })
+      await tx.user.update({ where: { id: userId }, data: { mustChangePassword: false } })
+      await tx.session.deleteMany({ where: { userId } })
+      await audit.record(tx, {
+        actorId: userId,
+        actorLabel: actorLabel(ctx),
+        action: 'user.password',
+        entity: 'User',
+        entityId: userId,
       })
     })
   },
