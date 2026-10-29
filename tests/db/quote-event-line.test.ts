@@ -112,18 +112,18 @@ describe('quoteEventLine', () => {
       quoteEventLine(seller, event.id, {
         kind: 'DISCOUNT',
         description: 'Promo',
-        amount: '-1500.00',
+        amount: '1500.00',
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     await quoteEventLine(seller, event.id, {
       kind: 'DISCOUNT',
       description: 'Promo',
-      amount: '-1000.00',
+      amount: '1000.00',
     })
     await quoteEventLine(owner, event.id, {
       kind: 'DISCOUNT',
       description: 'Extra P',
-      amount: '-5000.00',
+      amount: '5000.00',
     })
     expect(await prisma.eventLine.count()).toBe(3)
   })
@@ -139,24 +139,57 @@ describe('quoteEventLine', () => {
     await quoteEventLine(seller, event.id, {
       kind: 'DISCOUNT',
       description: 'Promo 1',
-      amount: '-600.00',
+      amount: '600.00',
     })
-    // 60 000 ya usados; -500.00 (50 000) es individualmente menor al tope, pero 60 000 + 50 000 = 110 000 lo excede
+    // 60 000 ya usados; 500.00 (50 000) es individualmente menor al tope, pero 60 000 + 50 000 = 110 000 lo excede
     await expect(
       quoteEventLine(seller, event.id, {
         kind: 'DISCOUNT',
         description: 'Promo 2',
-        amount: '-500.00',
+        amount: '500.00',
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect(await prisma.eventLine.count()).toBe(2)
+  })
+
+  it('el descuento se escribe en positivo y se guarda como línea negativa', async () => {
+    const { event, pkg } = await seedDraft()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    const { lineId } = await quoteEventLine(owner, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Promo',
+      amount: '500.00',
+    })
+    const line = await prisma.eventLine.findUniqueOrThrow({ where: { id: lineId } })
+    expect(line.amount).toBe(-50_000n)
+    expect(line.unitAmount).toBe(-50_000n)
+  })
+
+  it('un descuento con signo, en cero o vacío se rechaza sin guardar nada', async () => {
+    const { event, pkg } = await seedDraft()
+    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    await expect(
+      quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-500.00' }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'amount',
+      message: 'El descuento se escribe en positivo',
+    })
+    for (const amount of ['0', '0.00', '']) {
+      await expect(
+        quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount }),
+      ).rejects.toMatchObject({ code: 'VALIDATION', field: 'amount' })
+    }
+    expect(await prisma.eventLine.count()).toBe(1)
   })
 
   it('una línea de descuento sola se rechaza: el contratado no puede ser negativo (§5.6)', async () => {
     const { event, customer } = await seedDraft()
     const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
     await expect(
-      quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-100.00' }),
+      quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '100.00' }),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'amount' })
     expect(await prisma.eventLine.count()).toBe(0)
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('DRAFT')
@@ -222,16 +255,16 @@ describe('quoteEventLine', () => {
     const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
     await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
     await expect(
-      quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Exceso', amount: '-10000.01' }),
+      quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Exceso', amount: '10000.01' }),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'amount' })
-    await quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Todo', amount: '-10000.00' })
+    await quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Todo', amount: '10000.00' })
   })
 
   it('quitar la línea positiva que sostiene un descuento se rechaza (§5.6)', async () => {
     const { event, pkg } = await seedDraft()
     const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
     const positive = await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
-    await quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-500.00' })
+    await quoteEventLine(owner, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '500.00' })
     await expect(removeEventLine(owner, event.id, positive.lineId)).rejects.toMatchObject({
       code: 'VALIDATION',
       field: 'lineId',
@@ -267,7 +300,7 @@ describe('quoteEventLine', () => {
     const big = await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 2 })
     await quoteEventLine(seller, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
     // Positivas = 3 000 000 → tope 300 000; usa 250 000.
-    await quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-2500.00' })
+    await quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '2500.00' })
     // Sin la línea de 2 000 000, el tope sería 100 000 < 250 000.
     await expect(removeEventLine(seller, event.id, big.lineId)).rejects.toMatchObject({
       code: 'VALIDATION',

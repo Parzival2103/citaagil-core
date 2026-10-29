@@ -283,14 +283,8 @@ export function EventPriceTab({
             </Field>
           ) : null}
           {!singlePrice && kind === 'DISCOUNT' ? (
-            <Field label="Importe (negativo)" htmlFor="precio-importe">
-              <input
-                name="amount"
-                required
-                inputMode="decimal"
-                placeholder="-500.00"
-                className={controlClass}
-              />
+            <Field label="Importe" htmlFor="precio-importe">
+              <MoneyField name="amount" required placeholder="500.00" />
             </Field>
           ) : null}
           <div className="grid gap-3 sm:col-span-2">

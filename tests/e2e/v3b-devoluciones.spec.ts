@@ -64,7 +64,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await page.getByRole('tab', { name: 'Precio' }).click()
   await page.getByLabel('Tipo de línea').selectOption('DISCOUNT')
   await page.getByLabel('Descripción').fill('Descuento final')
-  await page.getByLabel('Importe (negativo)').fill('-1000.00')
+  await page.getByLabel('Importe').fill('1000.00')
   await page.getByRole('button', { name: 'Agregar línea' }).click()
   await expect(page.getByText('Escribe el motivo del cambio')).toBeVisible()
   await page.getByLabel('Motivo del cambio').fill('Negociación final con el cliente')

@@ -85,7 +85,7 @@ describe('CA-12 completo', () => {
     await quoteEventLine(
       owner,
       event.id,
-      { kind: 'DISCOUNT', description: 'Ajuste CA-12', amount: '-13000.00' },
+      { kind: 'DISCOUNT', description: 'Ajuste CA-12', amount: '13000.00' },
       { reason: 'Reducción pactada' },
     )
     expect(await prisma.commissionEntry.count({ where: { eventId: event.id } })).toBe(7)
