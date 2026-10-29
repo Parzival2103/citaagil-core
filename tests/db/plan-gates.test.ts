@@ -8,6 +8,10 @@ import { GET as getDocument } from '@/app/api/documents/[id]/route'
 import { GET as getExport } from '@/app/api/exports/[report]/route'
 import { GET as getProof } from '@/app/api/payment-proofs/[paymentId]/route'
 import { POST as postProof } from '@/app/api/payment-proofs/route'
+import ClienteFichaPage from '@/app/(app)/clientes/[id]/page'
+import CitaPage from '@/app/(app)/citas/[id]/page'
+import NuevaCitaPage from '@/app/(app)/citas/nueva/page'
+import CitasPage from '@/app/(app)/citas/page'
 import InicioPage from '@/app/(app)/(v0)/inicio/page'
 import { MessageLine } from '@/app/(app)/mensajes/message-line'
 import { systemCtx, type Ctx } from '@/lib/authz'
@@ -107,6 +111,47 @@ async function bookVisit() {
 }
 
 const inOneHour = () => new Date(Date.now() + 3_600_000)
+
+function isNotFound(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'digest' in error &&
+    (error as { digest?: string }).digest === 'NEXT_HTTP_ERROR_FALLBACK;404'
+  )
+}
+
+function walk(
+  node: unknown,
+  visit: (props: Record<string, unknown>) => void,
+  seen = new Set<unknown>(),
+) {
+  if (node == null || typeof node !== 'object') return
+  if (seen.has(node)) return
+  seen.add(node)
+  if (Array.isArray(node)) {
+    for (const item of node) walk(item, visit, seen)
+    return
+  }
+  const props = (node as { props?: Record<string, unknown> }).props
+  if (!props) return
+  visit(props)
+  for (const value of Object.values(props)) walk(value, visit, seen)
+}
+
+function collectText(value: unknown, text: string[]) {
+  if (typeof value === 'string') text.push(value)
+  else if (Array.isArray(value)) for (const item of value) collectText(item, text)
+}
+
+function citaLinks(node: ReactNode) {
+  const hrefs: string[] = []
+  const text: string[] = []
+  walk(node, (props) => {
+    if (typeof props.href === 'string') hrefs.push(props.href)
+    collectText(props.children, text)
+  })
+  return { hrefs, text }
+}
 
 async function htmlOf(node: ReactNode): Promise<string> {
   const { prelude } = await prerender(node)
@@ -496,6 +541,54 @@ describe('compuertas que el plan original no cerraba', () => {
       code: 'FORBIDDEN',
       message: 'Tu plan no incluye avisos de WhatsApp',
     })
+  })
+
+  it('Starter responde 404 en las tres rutas de citas', async () => {
+    active.name = 'max'
+    const venue = await seedVenue()
+    await assign('u-seller', venue.id)
+    const customer = await seedCustomer()
+    const { appointmentId } = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 180,
+      venueId: venue.id,
+    })
+    active.name = 'starter'
+    await expect(CitasPage({ searchParams: Promise.resolve({}) })).rejects.toSatisfy(isNotFound)
+    await expect(NuevaCitaPage({ searchParams: Promise.resolve({}) })).rejects.toSatisfy(isNotFound)
+    await expect(CitaPage({ params: Promise.resolve({ id: appointmentId }) })).rejects.toSatisfy(
+      isNotFound,
+    )
+  })
+
+  it('la ficha del cliente en Starter no muestra citas', async () => {
+    active.name = 'max'
+    const venue = await seedVenue()
+    await assign('u-seller', venue.id)
+    const customer = await seedCustomer()
+    const { appointmentId } = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 180,
+      venueId: venue.id,
+    })
+    active.name = 'starter'
+    const withVisit = citaLinks(
+      await ClienteFichaPage({ params: Promise.resolve({ id: customer.id }) }),
+    )
+    expect(withVisit.text.join(' ')).not.toContain('Nueva cita')
+    expect(withVisit.hrefs.some((href) => href.includes('/citas'))).toBe(false)
+    expect(withVisit.hrefs).not.toContain(`/citas/${appointmentId}`)
+
+    const bare = await seedCustomer('6645550901', 'Sin citas')
+    const empty = citaLinks(await ClienteFichaPage({ params: Promise.resolve({ id: bare.id }) }))
+    expect(empty.text.join(' ')).not.toContain('Nueva cita')
+    expect(empty.hrefs.some((href) => href.includes('/citas'))).toBe(false)
+
+    active.name = 'plus'
+    const plus = citaLinks(await ClienteFichaPage({ params: Promise.resolve({ id: customer.id }) }))
+    expect(plus.text.filter((line) => line === 'Nueva cita')).toHaveLength(2)
+    expect(plus.hrefs).toContain(`/citas/nueva?cliente=${customer.id}`)
+    expect(plus.hrefs).toContain(`/citas/${appointmentId}`)
   })
 
   it('Inicio en Starter no muestra agendar ni próximas citas, y en Plus sí', async () => {

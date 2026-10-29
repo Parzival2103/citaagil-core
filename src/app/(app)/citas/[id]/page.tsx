@@ -56,6 +56,7 @@ function hasStarted(startsAt: Date): boolean {
 export default async function CitaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireCtx()
+  if (!areaOn(currentPlan().name, 'appointments')) notFound()
   const appt = await appointmentsQueries.getForView(ctx, id).catch((e: unknown) => {
     if (isAppError(e) && e.code === 'NOT_FOUND') return null
     throw e

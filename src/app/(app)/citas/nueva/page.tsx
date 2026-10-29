@@ -1,7 +1,9 @@
+import { notFound } from 'next/navigation'
 import { Page } from '@/components/layout/page'
 import { PageHeader } from '@/components/ui/page-header'
 import { requireCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { customersQueries } from '@/modules/customers/queries'
@@ -21,6 +23,7 @@ export default async function NuevaCitaPage({
 }) {
   const q = await searchParams
   const ctx = await requireCtx()
+  if (!areaOn(currentPlan().name, 'appointments')) notFound()
   const clienteId = typeof q.cliente === 'string' ? q.cliente : ''
   const manage = appointmentsQueries.canManage(ctx)
   const noVenues = sinSalones(ctx, manage)

@@ -9,6 +9,7 @@ import { DateMark } from '@/components/ui/date-mark'
 import { can } from '@/lib/authz'
 import { isAppError } from '@/lib/errors'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { formatLongDate, formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
@@ -112,9 +113,10 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   ])
   if (!found) notFound()
   const { customer, events } = found
+  const appointmentsOn = areaOn(currentPlan().name, 'appointments')
   const [payments, appointments] = await Promise.all([
     paymentsQueries.listForCustomer(ctx, customer.id),
-    appointmentsQueries.forCustomer(ctx, customer.id),
+    appointmentsOn ? appointmentsQueries.forCustomer(ctx, customer.id) : Promise.resolve([]),
   ])
 
   const stage = STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage
@@ -157,10 +159,12 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
           </div>
         </div>
         <div role="group" aria-label="Acciones" className="flex flex-wrap items-center gap-2">
-          <Link href={nuevaCita} className={buttonVariants()}>
-            <Plus aria-hidden="true" />
-            Nueva cita
-          </Link>
+          {appointmentsOn ? (
+            <Link href={nuevaCita} className={buttonVariants()}>
+              <Plus aria-hidden="true" />
+              Nueva cita
+            </Link>
+          ) : null}
           <a
             href={`tel:${customer.phone.replace(/[^\d+]/g, '')}`}
             aria-label={`Llamar al ${customer.phone}`}
@@ -240,45 +244,47 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
           </section>
         }
         citas={
-          <section id="citas" className={CARD}>
-            {appointments.length === 0 ? (
-              <FichaEmpty
-                icon={<CalendarDays className="size-14" strokeWidth={1.5} />}
-                title="Sin citas registradas"
-                description="Agrega una cita para llevar un mejor control."
-                action={
-                  <Link href={nuevaCita} className={buttonVariants()}>
-                    <Plus aria-hidden="true" />
-                    Nueva cita
-                  </Link>
-                }
-              />
-            ) : (
-              <>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold">Citas</h2>
-                  <Link href={nuevaCita} className={buttonVariants()}>
-                    <Plus aria-hidden="true" />
-                    Nueva cita
-                  </Link>
-                </div>
-                <ul className="grid gap-2">
-                  {appointments.map((appointment) => {
-                    const at = instantToLocal(appointment.startsAt, appointment.timeZone)
-                    return (
-                      <HistoryRow
-                        key={appointment.id}
-                        href={`/citas/${appointment.id}`}
-                        date={at.date as LocalDate}
-                        title={`${KIND_LABEL[appointment.kind]} · ${at.time}`}
-                        meta={`${appointment.venue?.name ?? 'Sin salón'} · ${STATUS_LABEL[appointment.status]}`}
-                      />
-                    )
-                  })}
-                </ul>
-              </>
-            )}
-          </section>
+          appointmentsOn ? (
+            <section id="citas" className={CARD}>
+              {appointments.length === 0 ? (
+                <FichaEmpty
+                  icon={<CalendarDays className="size-14" strokeWidth={1.5} />}
+                  title="Sin citas registradas"
+                  description="Agrega una cita para llevar un mejor control."
+                  action={
+                    <Link href={nuevaCita} className={buttonVariants()}>
+                      <Plus aria-hidden="true" />
+                      Nueva cita
+                    </Link>
+                  }
+                />
+              ) : (
+                <>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold">Citas</h2>
+                    <Link href={nuevaCita} className={buttonVariants()}>
+                      <Plus aria-hidden="true" />
+                      Nueva cita
+                    </Link>
+                  </div>
+                  <ul className="grid gap-2">
+                    {appointments.map((appointment) => {
+                      const at = instantToLocal(appointment.startsAt, appointment.timeZone)
+                      return (
+                        <HistoryRow
+                          key={appointment.id}
+                          href={`/citas/${appointment.id}`}
+                          date={at.date as LocalDate}
+                          title={`${KIND_LABEL[appointment.kind]} · ${at.time}`}
+                          meta={`${appointment.venue?.name ?? 'Sin salón'} · ${STATUS_LABEL[appointment.status]}`}
+                        />
+                      )
+                    })}
+                  </ul>
+                </>
+              )}
+            </section>
+          ) : null
         }
         pagos={
           <section id="pagos" className={CARD}>

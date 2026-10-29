@@ -19,9 +19,10 @@ export function FichaTabs({
   pagos,
 }: {
   eventos: ReactNode
-  citas: ReactNode
+  citas: ReactNode | null
   pagos: ReactNode
 }) {
+  const tabs = citas ? TABS : TABS.filter((item) => item.id !== 'citas')
   const [tab, setTab] = useState<TabId>('eventos')
   const panel = tab === 'eventos' ? eventos : tab === 'citas' ? citas : pagos
 
@@ -32,7 +33,7 @@ export function FichaTabs({
         aria-label="Historial del cliente"
         className="sticky top-0 z-10 -mx-4 flex border-b border-border bg-background px-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
       >
-        {TABS.map((item) => {
+        {tabs.map((item) => {
           const Icon = item.icon
           const selected = tab === item.id
           return (
