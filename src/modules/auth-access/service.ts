@@ -96,12 +96,18 @@ export const authAccess = {
     if (!persisted || persisted.email !== input.email) {
       throw new AppError('USER_CREATE_FAILED', 'Ese correo ya está registrado', 422, 'email')
     }
+    let overCap = false
     try {
-      await withTx(async (tx) => {
-        const plan = currentPlan()
+      overCap = await withTx(async (tx) => {
+        // La cuenta ya existe fuera de la transacción. El candado se suelta al confirmar:
+        // si no cabe, el borrado va en la misma transacción para que la otra alta en espera
+        // no cuente esta fila.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'plan-cap:user'}::text))`
+        const cap = currentPlan()
         const others = await tx.user.count({ where: { archivedAt: null, id: { not: id } } })
-        if (others + 1 > plan.maxUsers) {
-          throw new ValidationError(userCapMessage(plan.maxUsers))
+        if (others + 1 > cap.maxUsers) {
+          await tx.user.delete({ where: { id } })
+          return true
         }
         await tx.user.update({
           where: { id },
@@ -124,16 +130,13 @@ export const authAccess = {
           entityId: id,
           after: { email: input.email, role: input.role, venueIds: input.venueIds },
         })
+        return false
       })
     } catch (error) {
-      if (
-        error instanceof ValidationError &&
-        error.message === userCapMessage(currentPlan().maxUsers)
-      ) {
-        await prisma.user.delete({ where: { id } })
-      }
+      await prisma.user.deleteMany({ where: { id } })
       throw error
     }
+    if (overCap) throw new ValidationError(userCapMessage(currentPlan().maxUsers))
     return { id }
   },
 
