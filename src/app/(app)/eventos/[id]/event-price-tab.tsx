@@ -21,6 +21,7 @@ export function EventPriceTab({
   catalogOnly,
   reasonRequired,
   lockedMessage,
+  singlePrice = false,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -31,6 +32,8 @@ export function EventPriceTab({
   catalogOnly: boolean
   reasonRequired: boolean
   lockedMessage: string | null
+  /** Starter: un solo importe, sin paquete, servicio ni descuento. */
+  singlePrice?: boolean
 }) {
   const [kind, setKind] = useState<'PACKAGE' | 'SERVICE' | 'BASE' | 'DISCOUNT'>('PACKAGE')
   const [pending, setPending] = useState(false)
@@ -157,24 +160,36 @@ export function EventPriceTab({
         </p>
       </div>
 
-      {editable && noCatalogAtAll ? (
+      {editable && !singlePrice && noCatalogAtAll ? (
         <p className="text-muted-foreground">El catálogo aún no tiene precios.</p>
       ) : null}
 
-      {editable && !canRemove ? (
+      {editable && !singlePrice && !canRemove ? (
         <p className="text-sm text-muted-foreground">
           Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un
           administrador, con motivo.
         </p>
       ) : null}
 
-      {editable ? (
+      {editable && singlePrice && catalogOnly ? (
+        <p className="text-sm text-muted-foreground">
+          Con abonos, el precio lo cambia un administrador, con motivo.
+        </p>
+      ) : null}
+
+      {editable && !(singlePrice && catalogOnly) ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()
             const form = e.currentTarget
             const fd = new FormData(form)
-            fd.set('kind', kind)
+            if (singlePrice) {
+              fd.set('kind', 'BASE')
+              fd.set('quantity', '1')
+              fd.set('description', 'Precio del evento')
+            } else {
+              fd.set('kind', kind)
+            }
             if (reasonRequired) fd.set('reason', reason)
             // §5.5 (Task 7): la clave se crea en el primer envío y se conserva ante error o fallo de
             // red; solo un éxito la renueva.
@@ -199,19 +214,26 @@ export function EventPriceTab({
           }}
           className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
         >
-          <Field label="Tipo de línea" htmlFor="precio-tipo">
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as typeof kind)}
-              className={controlClass}
-            >
-              <option value="PACKAGE">Paquete del catálogo</option>
-              <option value="SERVICE">Servicio del catálogo</option>
-              {canFreePrice && !catalogOnly ? <option value="BASE">Importe libre</option> : null}
-              {catalogOnly ? null : <option value="DISCOUNT">Descuento</option>}
-            </select>
-          </Field>
-          {kind === 'PACKAGE' && packages.length > 0 ? (
+          {singlePrice ? (
+            <Field label="Importe" htmlFor="precio-unitario">
+              <input name="unitAmount" required inputMode="decimal" className={controlClass} />
+            </Field>
+          ) : null}
+          {singlePrice ? null : (
+            <Field label="Tipo de línea" htmlFor="precio-tipo">
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as typeof kind)}
+                className={controlClass}
+              >
+                <option value="PACKAGE">Paquete del catálogo</option>
+                <option value="SERVICE">Servicio del catálogo</option>
+                {canFreePrice && !catalogOnly ? <option value="BASE">Importe libre</option> : null}
+                {catalogOnly ? null : <option value="DISCOUNT">Descuento</option>}
+              </select>
+            </Field>
+          )}
+          {!singlePrice && kind === 'PACKAGE' && packages.length > 0 ? (
             <Field label="Paquete" htmlFor="precio-paquete">
               <select name="sourceId" className={controlClass}>
                 {packages.map((p) => (
@@ -222,7 +244,7 @@ export function EventPriceTab({
               </select>
             </Field>
           ) : null}
-          {kind === 'SERVICE' && services.length > 0 ? (
+          {!singlePrice && kind === 'SERVICE' && services.length > 0 ? (
             <Field label="Servicio" htmlFor="precio-servicio">
               <select name="sourceId" className={controlClass}>
                 {services.map((s) => (
@@ -233,10 +255,12 @@ export function EventPriceTab({
               </select>
             </Field>
           ) : null}
-          {noOptionsForKind ? (
+          {!singlePrice && noOptionsForKind ? (
             <p className="text-muted-foreground sm:col-span-2">El catálogo aún no tiene precios.</p>
           ) : null}
-          {(kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') && !noOptionsForKind ? (
+          {!singlePrice &&
+          (kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') &&
+          !noOptionsForKind ? (
             <Field label="Cantidad" htmlFor="precio-cantidad">
               <input
                 name="quantity"
@@ -247,17 +271,17 @@ export function EventPriceTab({
               />
             </Field>
           ) : null}
-          {kind === 'BASE' || kind === 'DISCOUNT' ? (
+          {!singlePrice && (kind === 'BASE' || kind === 'DISCOUNT') ? (
             <Field label="Descripción" htmlFor="precio-descripcion">
               <input name="description" required className={controlClass} />
             </Field>
           ) : null}
-          {kind === 'BASE' ? (
+          {!singlePrice && kind === 'BASE' ? (
             <Field label="Importe unitario" htmlFor="precio-unitario">
               <input name="unitAmount" required inputMode="decimal" className={controlClass} />
             </Field>
           ) : null}
-          {kind === 'DISCOUNT' ? (
+          {!singlePrice && kind === 'DISCOUNT' ? (
             <Field label="Importe (negativo)" htmlFor="precio-importe">
               <input
                 name="amount"
@@ -270,8 +294,19 @@ export function EventPriceTab({
           ) : null}
           <div className="grid gap-3 sm:col-span-2">
             <FormError message={addError} />
-            <Button type="submit" loading={pending} disabled={noOptionsForKind} className="w-fit">
-              {pending ? 'Agregando…' : 'Agregar línea'}
+            <Button
+              type="submit"
+              loading={pending}
+              disabled={!singlePrice && noOptionsForKind}
+              className="w-fit"
+            >
+              {pending
+                ? singlePrice
+                  ? 'Guardando…'
+                  : 'Agregando…'
+                : singlePrice
+                  ? 'Guardar precio'
+                  : 'Agregar línea'}
             </Button>
           </div>
         </form>

@@ -3,8 +3,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ForbiddenError, ValidationError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { manualAdj } from '@/modules/commissions/domain/entries'
 import {
@@ -26,11 +25,7 @@ export async function adjustCommission(
 
   return withTx(async (tx) => {
     await lockEventInScope(tx, ctx, eventId)
-    const settings = await tx.settings.findUniqueOrThrow({
-      where: { id: 1 },
-      select: { enabledModules: true },
-    })
-    assertModule(parseEnabledModules(settings.enabledModules), 'commissions')
+    assertArea(currentPlan().name, 'commissions')
 
     const event = await tx.event.findUniqueOrThrow({
       where: { id: eventId },

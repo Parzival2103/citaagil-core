@@ -2,6 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { inverseOf } from '@/modules/commissions/domain/entries'
 import { commissionsService } from '@/modules/commissions/service'
@@ -18,6 +19,7 @@ export async function voidRefund(
   raw: VoidRefundInput,
 ): Promise<{ refundId: string; eventId: string }> {
   authorize(ctx, 'refund.manage')
+  assertArea(currentPlan().name, 'cobros')
   const input = parseInput(voidRefundSchema, raw)
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const byId = ctx.actor.id

@@ -45,8 +45,8 @@ export async function sendReminder(
       include: { appointment: { include: { customer: true, seller: true, venue: true } } },
     })
     if (!msg || (msg.status !== 'PENDING' && msg.status !== 'SENDING')) return 'skipped'
-    if (!(await notificationsOn(tx))) {
-      await notificationsService.cancel(tx, msg.id, 'MODULE_DISABLED')
+    if (!(await notificationsOn())) {
+      await notificationsService.cancel(tx, msg.id, 'PLAN')
       return 'cancelled'
     }
     const appt = msg.appointment

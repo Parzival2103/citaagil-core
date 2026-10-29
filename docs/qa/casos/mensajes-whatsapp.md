@@ -6,7 +6,7 @@ V5 ya está en `main`, pero estos casos todavía no se contrastaron con la panta
 
 Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
-Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», el Vendedor Prueba asignado solo al Jardín, el cliente «Ana Ejemplo» y el módulo Notificaciones encendido. El Propietario escribe el teléfono `5500000040` del Vendedor Prueba en «Equipo». Estos casos usan el proveedor simulado (`WHATSAPP_PROVIDER=fake`): nada sale a WhatsApp. Para ver los avisos «Pendiente» antes de que salgan, deja el worker detenido; para verlos salir, arráncalo (`pnpm worker`). Las citas se agendan como en [Citas](citas.md). El envío real con el proveedor Lebytek lo prueba el responsable del proyecto en staging, no se reproduce aquí.
+Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», el Vendedor Prueba asignado solo al Jardín, el cliente «Ana Ejemplo» y el plan Max (incluye avisos). El Propietario escribe el teléfono `5500000040` del Vendedor Prueba en «Equipo». Estos casos usan el proveedor simulado (`WHATSAPP_PROVIDER=fake`): nada sale a WhatsApp. Para ver los avisos «Pendiente» antes de que salgan, deja el worker detenido; para verlos salir, arráncalo (`pnpm worker`). Las citas se agendan como en [Citas](citas.md). El envío real con el proveedor Lebytek lo prueba el responsable del proyecto en staging, no se reproduce aquí.
 
 ### QA-MSG-01 — Una cita nueva genera sus cuatro avisos
 
@@ -217,7 +217,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 | Dispositivo  | Ambos                                                                                                               |
 | Automatizado | no                                                                                                                  |
 
-**Precondición:** el módulo Notificaciones encendido; nadie ha editado las plantillas.
+**Precondición:** el plan es Max; nadie ha editado las plantillas.
 
 **Pasos:**
 
@@ -258,7 +258,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 | Dispositivo  | Escritorio                                               |
 | Automatizado | no                                                       |
 
-**Precondición:** el módulo Notificaciones encendido.
+**Precondición:** el plan es Max.
 
 **Pasos:**
 
@@ -389,27 +389,26 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 **Resultado esperado:** Paso 1: seis pestañas, «Pendientes», «Aceptados», «Enviados», «Fallidos», «Inciertos» y «Cancelados»; cada fila trae el aviso, el destinatario, la cita, el estado en texto, el motivo o el error, los intentos y la marca «La cita cambió después del envío». Solo los avisos de citas de sus salones; no los de la Terraza. Paso 2: «Más» no trae «Mensajes». Paso 3: no se abre la pantalla: una página no encontrada o «No tienes permiso para ver esto». Paso 4: ve los de todos los salones. Una pestaña sin avisos dice, según el plan, «Sin avisos en esta pestaña.».
 
-### QA-MSG-20 — Con el módulo Notificaciones apagado no nacen avisos
+### QA-MSG-20 — En Plus no nacen avisos y uno que despierta queda cancelado
 
 | Campo        | Valor                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------- |
 | Prioridad    | normal                                                                                                          |
-| Cubre        | [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
+| Cubre        | [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) · [CIT-RN-22](../../funciones/citas.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
 | Rol          | Propietario                                                                                                     |
 | Dispositivo  | Escritorio                                                                                                      |
-| Automatizado | no                                                                                                              |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                          |
 
-**Precondición:** una cita con avisos «Pendientes» (worker detenido).
+**Precondición:** en Max, una cita con avisos «Pendientes» (worker detenido). Quien opera reinició con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`.
 
 **Pasos:**
 
-1. En «Apariencia», sección «Módulos», desmarca «Notificaciones» y toca «Guardar».
-2. Mira «Más» y «Configuración». Escribe `/mensajes` en la barra de direcciones.
-3. Agenda otra cita y revisa sus avisos en el detalle.
-4. Arranca el worker y espera a que despierte el aviso de la primera cita.
-5. Vuelve a marcar «Notificaciones», guarda y abre «Mensajes».
+1. Mira «Más» y «Configuración». Escribe `/mensajes` en la barra de direcciones.
+2. Agenda otra cita y revisa sus avisos en el detalle.
+3. Arranca el worker y espera a que despierte el aviso de la primera cita.
+4. Quien opera vuelve a Max (`PLAN=max`, `MAX_VENUES=5`, `MAX_USERS=20`), reinicia y abre «Mensajes».
 
-**Resultado esperado:** Paso 2: «Mensajes» y «Plantillas de WhatsApp» desaparecen de la navegación; `/mensajes` responde página no encontrada (404); en las plantillas por dirección, el plan prevé «Los mensajes están apagados». Paso 3: la cita se agenda normal, pero no nacen avisos. Paso 4: el aviso programado antes queda «Cancelado» con «Mensajes apagados» y no se envía. Paso 5: «Mensajes» vuelve con ese aviso en «Cancelados».
+**Resultado esperado:** Paso 1: «Mensajes» y «Plantillas de WhatsApp» no están; `/mensajes` no abre la pantalla. Paso 2: la cita se agenda (Plus incluye citas) y no nacen avisos. Paso 3: el aviso que ya estaba pendiente queda «Cancelado» y no se envía. Paso 4: «Mensajes» lo muestra en «Cancelados» con «Tu plan no incluye avisos de WhatsApp».
 
 ### QA-MSG-21 — El Administrador y el Vendedor no editan plantillas ni teléfonos
 

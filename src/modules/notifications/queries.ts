@@ -2,9 +2,8 @@ import type { Prisma } from '@/generated/prisma/client'
 import type { MessageStatus } from '@/generated/prisma/enums'
 import { authorize, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
-import { ForbiddenError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { appointmentScopeWhere, assertAppointmentScope } from '@/modules/appointments/access'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
 
 export const MESSAGE_TABS = ['pendientes', 'aceptados', 'enviados', 'fallidos', 'inciertos', 'cancelados'] as const
 export type MessageTab = (typeof MESSAGE_TABS)[number]
@@ -49,10 +48,9 @@ const messageSelect = {
   },
 } as const
 
-/** D-24: con el módulo apagado la pantalla no existe. Sin importar `appearance/service` (frontera de módulo). */
+/** Sin el área de WhatsApp la pantalla no existe. */
 async function assertOn(): Promise<void> {
-  const row = await prisma.settings.findUniqueOrThrow({ where: { id: 1 }, select: { enabledModules: true } })
-  if (!parseEnabledModules(row.enabledModules).notifications) throw new ForbiddenError('Módulo apagado')
+  assertArea(currentPlan().name, 'whatsapp')
 }
 
 export const notificationsQueries = {

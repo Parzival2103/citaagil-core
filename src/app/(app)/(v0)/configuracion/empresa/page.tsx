@@ -5,6 +5,7 @@ import { PageSkeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { settingsQueries } from '@/modules/settings/queries'
 import { CompanyForm } from './company-form'
 import { DocumentSettingsForm } from './document-settings-form'
@@ -22,11 +23,15 @@ export default async function CompanyPage() {
 }
 
 async function CompanySettings({ ctx }: { ctx: Ctx }) {
+  const documents = areaOn(currentPlan().name, 'documents')
   const company = await settingsQueries.getCompanyPrivate(ctx)
-  const settings = await settingsQueries.getSettings(ctx)
+  const settings = documents ? await settingsQueries.getSettings(ctx) : null
   return (
     <>
-      <PageHeader title="Empresa" description="Datos del negocio y documentos" />
+      <PageHeader
+        title="Empresa"
+        description={documents ? 'Datos del negocio y documentos' : 'Datos del negocio'}
+      />
       <div className="grid gap-section">
         <Section id="datos-empresa" title="Datos de la empresa">
           <Surface>
@@ -43,7 +48,7 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
           />
           </Surface>
         </Section>
-        <DocumentSettingsForm autoIssueContract={settings.autoIssueContract} />
+        {settings ? <DocumentSettingsForm autoIssueContract={settings.autoIssueContract} /> : null}
       </div>
     </>
   )

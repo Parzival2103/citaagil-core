@@ -5,8 +5,7 @@ import { env } from '@/lib/config'
 import { prisma, withTx } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { sha256 } from '@/modules/documents/domain/hash'
 import { DOCUMENT_TITLE } from '@/modules/documents/domain/labels'
@@ -18,13 +17,9 @@ export type DocumentDownload =
   | { kind: 'file'; bytes: Buffer; filename: string }
   | { kind: 'generating' | 'regenerating' | 'failed' }
 
-/** Decisión 5 de V4: módulo apagado → la descarga y el reintento se rechazan; la emisión sigue. */
+/** Descarga y reintento exigen el área de documentos del plan; la emisión sigue. */
 export async function assertDocumentsOn(): Promise<void> {
-  const row = await prisma.settings.findUniqueOrThrow({
-    where: { id: 1 },
-    select: { enabledModules: true },
-  })
-  assertModule(parseEnabledModules(row.enabledModules), 'documents')
+  assertArea(currentPlan().name, 'documents')
 }
 
 async function markMissing(ctx: Ctx, documentId: string, reason: string): Promise<void> {

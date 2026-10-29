@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/ui/page-header'
 import { Surface } from '@/components/ui/surface'
 import { env } from '@/lib/config'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { AppearanceForm } from './appearance-form'
@@ -38,23 +39,20 @@ async function logoDataUrl(logoPath: string | null): Promise<string | null> {
 export default async function AppearancePage() {
   const ctx = await requireCtx()
   if (ctx.actor.kind !== 'user' || ctx.actor.role !== 'OWNER') notFound()
-  const [appearance, modules] = await Promise.all([
-    appearanceQueries.getAppearance(),
-    appearanceQueries.getModules(ctx),
-  ])
+  const appearance = await appearanceQueries.getAppearance()
   return (
     <>
-      <PageHeader title="Apariencia" description="Color, logo, esquema y módulos" />
+      <PageHeader title="Apariencia" description="Color, logo y esquema" />
       <Surface>
         <AppearanceForm
-        appearance={{
-          name: appearance.name,
-          primaryColor: appearance.primaryColor,
-          menuScheme: appearance.menuScheme,
-          logoSrc: await logoDataUrl(appearance.logoPath),
-        }}
-        modules={modules}
-      />
+          documentsOn={areaOn(currentPlan().name, 'documents')}
+          appearance={{
+            name: appearance.name,
+            primaryColor: appearance.primaryColor,
+            menuScheme: appearance.menuScheme,
+            logoSrc: await logoDataUrl(appearance.logoPath),
+          }}
+        />
       </Surface>
     </>
   )

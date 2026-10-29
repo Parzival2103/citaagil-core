@@ -67,7 +67,7 @@ Realizada, No asistió y Cancelada son finales: no se reabren (spec §3.5).
 - **CIT-RN-19** La pestaña «Citas» de la ficha del cliente lista las citas del cliente que están en el alcance de la persona (fecha y hora, tipo, salón o «Sin salón» y estado), dice «Sin citas registradas» cuando no hay ninguna y trae «Nueva cita» con el cliente ya puesto. Fuente: spec §7.2; alcance de V5. Ver CLI-RN-11.
 - **CIT-RN-20** Inicio muestra «Próximas citas» con las 5 citas Programadas más próximas (las propias para el Vendedor; las de su alcance para el Propietario y el Administrador). Sin citas, la sección muestra «No tienes citas próximas», la frase «Las citas que agendes aparecerán aquí para que las tengas siempre a la mano.» y el botón «Nueva cita». Fuente: spec §7.2; alcance de V5.
 - **CIT-RN-21** La lista de Citas muestra un día o una semana a elección («Día» / «Semana», con «Anterior», «Hoy» y «Siguiente»). Las citas se agrupan por día. Cada fila trae la fecha, la hora, el cliente, «Visita» o «Llamada», el salón o «Sin salón», el estado con color (Programada, Realizada, No asistió, Cancelada) y, para el Propietario y el Administrador, el vendedor. Ellos filtran por vendedor al elegirlo, y por salón con el selector de la cabecera. Sin citas, la pantalla ofrece «Nueva cita». Fuente: spec §7.2; alcance de V5.
-- **CIT-RN-22** Con el módulo Notificaciones apagado, Citas funciona igual: se agenda, edita, reprograma y cierra, pero no nacen avisos. Las citas no son un módulo conmutable. ⚠ difiere del spec: D-24 no clasifica las citas ni dice que el núcleo las incluya (H-30). Fuente: alcance de V5 (decisión 3); spec D-24, §2.1.
+- **CIT-RN-22** Las citas son de Plus y Max. En Starter no se muestran Citas, «Nueva cita» ni «Próximas citas», y agendar se rechaza con «Tu plan no incluye citas». En Plus la pantalla Citas sigue y no nacen avisos de WhatsApp: eso es solo de Max (MSG-RN-22). Fuente: spec §8.1.1, D-24.
 
 ## Límites actuales
 
@@ -79,7 +79,7 @@ Realizada, No asistió y Cancelada son finales: no se reabren (spec §3.5).
 
 ## Dónde se ve
 
-- Citas: `/citas` (lista), `/citas/nueva` (alta) y `/citas/[id]` (detalle). En el detalle, el nombre va con el estado, la fecha con la hora y el salón, y «Gestionar cita» (reprogramar, editar, cambiar vendedor, cerrar y cancelar, solo si la cita sigue Programada) queda antes de los avisos. El motivo de cancelación se ve en su propio recuadro. Los avisos de WhatsApp se resumen y se abren uno por uno. En el menú: Citas.
+- Citas: `/citas` (lista), `/citas/nueva` (alta) y `/citas/[id]` (detalle), en Plus y Max. En el detalle, el nombre va con el estado, la fecha con la hora y el salón, y «Gestionar cita» (reprogramar, editar, cambiar vendedor, cerrar y cancelar, solo si la cita sigue Programada) queda antes de los avisos. El motivo de cancelación se ve en su propio recuadro. Los avisos de WhatsApp se resumen y se abren uno por uno cuando el plan es Max. En el menú: Citas.
 - Ficha del cliente (`/clientes/[id]`): sección Citas.
 - Inicio (`/inicio`): tarjeta «Próximas citas».
 

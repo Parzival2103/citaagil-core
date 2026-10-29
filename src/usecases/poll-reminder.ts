@@ -1,6 +1,6 @@
 import { authorize, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { getWhatsAppProvider } from '@/modules/notifications/providers'
 
 const DAY_MS = 24 * 3_600_000
@@ -36,11 +36,10 @@ export async function pollReminder(
   return opts.finalAttempt ? 'done' : 'retry'
 }
 
-/** §8.3 `reminders.reconcile` (cron diario): `ACCEPTED` de más de 24 h. Con el módulo apagado no hace nada. */
+/** §8.3 `reminders.reconcile` (cron diario): `ACCEPTED` de más de 24 h. Sin WhatsApp en el plan no hace nada. */
 export async function reconcileReminders(ctx: Ctx, now = new Date()): Promise<{ checked: number }> {
   authorize(ctx, 'system.pollMessage')
-  const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 }, select: { enabledModules: true } })
-  if (!parseEnabledModules(settings.enabledModules).notifications) return { checked: 0 }
+  if (!areaOn(currentPlan().name, 'whatsapp')) return { checked: 0 }
   const stale = await prisma.outboundMessage.findMany({
     where: { status: 'ACCEPTED', acceptedAt: { lt: new Date(now.getTime() - DAY_MS) } },
     select: { id: true },

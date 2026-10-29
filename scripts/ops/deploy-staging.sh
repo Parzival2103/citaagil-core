@@ -15,7 +15,7 @@
 #   DEPLOY_DIR=/docker/staging-citaagil   directorio de la instalación en el VPS
 #
 # Qué hace (mismo procedimiento que el deploy manual del 2026-10-23):
-#   1. Verifica el VPS (directorio, proyecto Compose, versión actual).
+#   1. Verifica el VPS (directorio, proyecto Compose, versión actual). Si el .env remoto no trae PLAN, MAX_VENUES o MAX_USERS, se detiene antes de construir y dice cuáles faltan.
 #   2. Respaldo de la base:  backup-pre-<sha>.sql.gz  (se valida con gzip -t).
 #   3. Sube `git archive <ref>` (solo archivos versionados) y comprueba el sha256.
 #   4. Rota src -> src.prev-<shaAnterior> (nunca borra) y extrae el código nuevo en src.
@@ -64,7 +64,21 @@ img="$(grep -E '^CITAAGIL_IMAGE=' .env | cut -d= -f2)"
 port="$(grep -E '^WEB_PORT=' .env | cut -d= -f2)"
 url="$(grep -E '^APP_URL=' .env | cut -d= -f2)"
 mode="$(grep -E '^APP_MODE=' .env | cut -d= -f2)"
+gaps=""
+note_gap() {
+  if [ -n "$gaps" ]; then gaps="$gaps, $1"; else gaps="$1"; fi
+}
+for key in PLAN MAX_VENUES MAX_USERS; do
+  if grep -qE "^${key}=.+" .env; then
+    continue
+  elif grep -qE "^${key}=" .env; then
+    note_gap "${key} (sin valor)"
+  else
+    note_gap "$key"
+  fi
+done
 echo "proj=$proj"; echo "img=$img"; echo "port=$port"; echo "url=$url"; echo "mode=$mode"
+echo "plan_gaps=$gaps"
 EOF
 )"
 echo "$INFO" | grep -q MISSING_INSTALL && die "no hay instalación en $HOST:$DIR (.env/docker-compose.yml)"
@@ -93,6 +107,13 @@ EOF
   for _ in $(seq 1 30); do remote "curl -fsS http://127.0.0.1:$PORT/api/health" && { echo; echo "rollback ok"; exit 0; }; sleep 3; done
   die "health no respondió tras el rollback"
 fi
+
+# ---------------------------------------------------------------- plan en el .env remoto (antes de construir; el rollback no pasa por aquí)
+PLAN_GAPS="$(get plan_gaps)"
+if [ -n "$PLAN_GAPS" ]; then
+  die "el .env de $HOST:$DIR no trae: $PLAN_GAPS. Sin PLAN, MAX_VENUES y MAX_USERS la web no arranca. Me detengo antes de construir."
+fi
+echo "el .env remoto trae PLAN, MAX_VENUES y MAX_USERS"
 
 # ---------------------------------------------------------------- preparar versión
 git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || die "ref desconocida: $REF"

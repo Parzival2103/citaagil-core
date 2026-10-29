@@ -76,6 +76,7 @@ function PaymentOption({
   onAmountChange,
   canBackdate,
   today,
+  requireProof,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -83,6 +84,7 @@ function PaymentOption({
   onAmountChange: (value: string) => void
   canBackdate: boolean
   today: string
+  requireProof: boolean
 }) {
   return (
     <>
@@ -106,6 +108,7 @@ function PaymentOption({
             onAmountChange={onAmountChange}
             canBackdate={canBackdate}
             today={today}
+            requireProof={requireProof}
           />
         </fieldset>
       ) : null}
@@ -118,11 +121,13 @@ function HoldForm({
   canManage,
   canBackdate,
   today,
+  requireProof,
 }: {
   event: SchedulingEvent
   canManage: boolean
   canBackdate: boolean
   today: string
+  requireProof: boolean
 }) {
   const [withPayment, setWithPayment] = useState(false)
   const [amount, setAmount] = useState('')
@@ -159,6 +164,7 @@ function HoldForm({
           onAmountChange={setAmount}
           canBackdate={canBackdate}
           today={today}
+          requireProof={requireProof}
         />
       ) : null}
       {reHold && withPayment ? (
@@ -178,10 +184,12 @@ function ExtendForm({
   eventId,
   canBackdate,
   today,
+  requireProof,
 }: {
   eventId: string
   canBackdate: boolean
   today: string
+  requireProof: boolean
 }) {
   const [withPayment, setWithPayment] = useState(false)
   const [amount, setAmount] = useState('')
@@ -205,6 +213,7 @@ function ExtendForm({
         onAmountChange={setAmount}
         canBackdate={canBackdate}
         today={today}
+        requireProof={requireProof}
       />
       <FormError message={error} />
       <Button loading={pending} type="submit">
@@ -315,6 +324,7 @@ export function SchedulingActions({
   venues,
   canBackdate,
   today,
+  requireProof,
 }: {
   event: SchedulingEvent
   canHold: boolean
@@ -323,6 +333,7 @@ export function SchedulingActions({
   venues: VenueOption[]
   canBackdate: boolean
   today: string
+  requireProof: boolean
 }) {
   const s = event.status
   const showHold = canHold && (s === 'DRAFT' || s === 'QUOTED' || s === 'EXPIRED')
@@ -341,7 +352,13 @@ export function SchedulingActions({
         Reserva
       </h2>
       {showHold ? (
-        <HoldForm event={event} canManage={canManage} canBackdate={canBackdate} today={today} />
+        <HoldForm
+          event={event}
+          canManage={canManage}
+          canBackdate={canBackdate}
+          today={today}
+          requireProof={requireProof}
+        />
       ) : null}
       {showHoldManagement ? (
         <>
@@ -351,7 +368,12 @@ export function SchedulingActions({
             pendingLabel="Confirmando…"
             run={(fd) => confirmWithoutDepositAction(event.id, fd)}
           />
-          <ExtendForm eventId={event.id} canBackdate={canBackdate} today={today} />
+          <ExtendForm
+            eventId={event.id}
+            canBackdate={canBackdate}
+            today={today}
+            requireProof={requireProof}
+          />
         </>
       ) : null}
       {showReschedule ? <RescheduleForm event={event} venues={reschedulable} /> : null}

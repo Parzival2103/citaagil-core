@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
-import { ALL_MODULES_ON } from '@/modules/appearance/schemas'
 import { registerExpense } from '@/usecases/register-expense'
 import { adminOf, owner, resetScheduling, seedVenue } from '../helpers/scheduling-seed'
 
@@ -68,25 +67,6 @@ describe('registerExpense (sin evento)', () => {
       }),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' })
     expect(await prisma.expense.count()).toBe(1)
-  })
-
-  it('con el módulo apagado rechaza un gasto de salón y no inserta', async () => {
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: { enabledModules: { ...ALL_MODULES_ON, expenses: false } },
-    })
-    const venue = await seedVenue()
-    await expect(
-      registerExpense(adminOf(venue.id), {
-        idempotencyKey: '00000000-0000-4000-8000-0000000000b2',
-        amount: '100',
-        category: 'MAINTENANCE',
-        method: 'CASH',
-        concept: 'Foco',
-        venueId: venue.id,
-      }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'Módulo apagado' })
-    expect(await prisma.expense.count()).toBe(0)
   })
 
   it('fecha futura en spentOn → PAID_AT_INVALID', async () => {

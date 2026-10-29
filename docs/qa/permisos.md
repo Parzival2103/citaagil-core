@@ -43,11 +43,11 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Salones: crear un salón («Crear salón»)                                                                                                                                          | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-05, CFG-RN-06                                  |
 | Salones: «Archivar» un salón                                                                                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-08                                             |
 | Apariencia: cambiar nombre, color, esquema y logo («Vista previa», «Guardar», «Restablecer»)                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-14, CFG-RN-15, CFG-RN-16, CFG-RN-17, CFG-RN-19 |
-| Apariencia: encender o apagar los módulos                                                                                                                                        | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
+| Apariencia: encender o apagar áreas                                                                                                                                              | No existe: el plan lo fija quien opera el servidor                             | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
 | Equipo: ver la lista y dar de alta un usuario con sus salones («Crear usuario»)                                                                                                  | Permitido                                                                      | Oculto                                       | Oculto                                       | ACC-RN-06, ACC-RN-07                                  |
 | Equipo: editar el teléfono de un usuario («Guardar teléfono»)                                                                                                                    | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-10                                             |
-| Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), con Notificaciones encendido                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
-| Abrir `/configuracion/plantillas-whatsapp` con Notificaciones apagado                                                                                                            | Bloqueado: «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
+| Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), si el plan es Max                                                                                | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
+| Abrir `/configuracion/plantillas-whatsapp` fuera de Max                                                                                                                          | Bloqueado: «Tu plan no incluye avisos de WhatsApp»                             | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
 | Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido                                                                      | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
 
 ### Clientes
@@ -116,7 +116,7 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 
 ### Documentos
 
-La pestaña Documentos existe solo si el módulo Documentos está encendido; apagado, nadie la ve (CFG-RN-21, DCM-RN-17).
+La pestaña Documentos existe en Plus y Max. En Starter nadie la ve (CFG-RN-21, DCM-RN-17).
 
 | Acción (en palabras de la interfaz)                                          | Propietario | Administrador            | Vendedor                 | Regla                |
 | ---------------------------------------------------------------------------- | ----------- | ------------------------ | ------------------------ | -------------------- |
@@ -145,7 +145,7 @@ La lista vive en «Más» → «Citas» (`/citas`). Las citas no ocupan el saló
 
 ### Mensajes de WhatsApp
 
-La pantalla Mensajes y las acciones de reintento existen solo si el módulo Notificaciones está encendido; apagado, nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
+La pantalla Mensajes y las acciones de reintento existen solo en Max. Fuera de Max nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
 
 | Acción (en palabras de la interfaz)                                                        | Propietario | Administrador            | Vendedor                              | Regla     |
 | ------------------------------------------------------------------------------------------ | ----------- | ------------------------ | ------------------------------------- | --------- |
@@ -153,19 +153,19 @@ La pantalla Mensajes y las acciones de reintento existen solo si el módulo Noti
 | «Reintentar» → «Sí, reintentar» un aviso Fallido o «El proveedor no lo entregó»            | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-19 |
 | «Confirmar enviado» → «Sí, marcar enviado» (con «Cómo lo confirmaste»)                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
 | «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
-| Abrir `/mensajes` sin `message.manage` o con Notificaciones apagado                        | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
+| Abrir `/mensajes` sin `message.manage` o fuera de Max                                  | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
 
 ### Reportes
 
 La pantalla vive en «Más» en el celular y en la barra lateral en la computadora (`/reportes`), después de Citas. El Vendedor no ve la entrada.
 
-| Acción (en palabras de la interfaz)                                                                       | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
-| Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                       | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
-| «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                     | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
+| Acción (en palabras de la interfaz)                                                                                | Propietario                    | Administrador                  | Vendedor                                                 | Regla                |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------ | -------------------------------------------------------- | -------------------- |
+| Abrir «Reportes» y cambiar de mes («Mes anterior», «Mes siguiente»)                                                | Permitido                      | Permitido en sus salones       | Oculto; `/reportes` es página no encontrada              | REP-RN-10            |
+| «Exportar CSV» y, en el flujo, «Exportar movimientos»                                                              | Permitido                      | Permitido en sus salones       | Oculto (no hay Reportes); la descarga no entrega archivo | REP-RN-10            |
 | Ver «Pendiente a 30 días» en Inicio (sin la frase «Cuenta desde hoy»; en Reportes siguen «A 7 días» y «A 30 días») | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-02, REP-RN-07 |
-| Ver «Ventas por vendedor»                                                                                 | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
-| Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar» | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
+| Ver «Ventas por vendedor»                                                                                          | Solo en Reportes, no en Inicio | Solo en Reportes, no en Inicio | Oculto                                                   | REP-RN-02, REP-RN-05 |
+| Ver en Inicio «Apartado vencido con abono», «Confirmado con anticipo insuficiente» y «No se pudo generar»          | Permitido                      | Permitido en sus salones       | Oculto                                                   | REP-RN-04            |
 
 ## Qué ve quien no puede cuando no hay un botón que ocultar
 
@@ -178,7 +178,7 @@ Algunas pantallas no esconden un botón: lo reemplazan por un aviso. Para el cas
 | Pagos, Borrador, Cotizado o Vencido | Todos                                         | «Aparta la fecha y registra el abono en el mismo paso.»                                                    | PAG-RN-01 |
 | Pagos, Cancelado                    | Vendedor                                      | «Solo un administrador cobra el cargo de un evento cancelado.»                                             | PAG-RN-02 |
 | Precio, con abonos                  | Vendedor                                      | «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.» | EVT-RN-14 |
-| Precio, Confirmado sin abonos       | Vendedor                                      | «Con el evento confirmado, solo un administrador cambia el precio.»                                        | EVT-RN-14 |
+| Precio, Confirmado sin abonos       | Vendedor                                      | «Solo un administrador cambia el precio.»                                                                  | EVT-RN-14 |
 | Precio, con abonos                  | Vendedor                                      | Ya no ve «Importe libre» ni «Descuento» al agregar una línea; solo el catálogo.                            | EVT-RN-14 |
 | Reserva, evento sin acciones        | Vendedor, con el evento Apartado o Confirmado | Solo ve las acciones que su rol tiene; si no queda ninguna, dice «Sin acciones de reserva en este estado.» | CAL-RN-05 |
 

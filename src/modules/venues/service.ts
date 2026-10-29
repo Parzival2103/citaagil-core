@@ -2,6 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors'
 import { MAX_ABS_CENTS } from '@/lib/money'
+import { currentPlan, venueCapMessage } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { lockVenue } from './lock'
 import { venueSchema, type VenueInput } from './schemas'
@@ -68,6 +69,11 @@ export const venuesService = {
     const input = parse(raw)
     assertDeposit(input.depositRuleType ?? null, input.depositRuleValue ?? null)
     return withTx(async (tx) => {
+      // READ COMMITTED: sin este candado dos altas ven el mismo conteo y ambas pasan el tope.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'plan-cap:venue'}::text))`
+      const plan = currentPlan()
+      const venues = await tx.venue.count({ where: { archivedAt: null } })
+      if (venues >= plan.maxVenues) throw new ValidationError(venueCapMessage(plan.maxVenues))
       const v = await tx.venue.create({ data: venueData(input) })
       await audit.record(tx, {
         actorId: actorId(ctx),

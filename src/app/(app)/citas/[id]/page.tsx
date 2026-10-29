@@ -12,8 +12,8 @@ import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
-import { appearanceQueries } from '@/modules/appearance/queries'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { notificationsQueries } from '@/modules/notifications/queries'
@@ -56,17 +56,16 @@ function hasStarted(startsAt: Date): boolean {
 export default async function CitaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireCtx()
+  if (!areaOn(currentPlan().name, 'appointments')) notFound()
   const appt = await appointmentsQueries.getForView(ctx, id).catch((e: unknown) => {
     if (isAppError(e) && e.code === 'NOT_FOUND') return null
     throw e
   })
   if (!appt) notFound()
   const manage = can(ctx, 'appointment.manage')
-  const [venueList, modules] = await Promise.all([
-    venuesQueries.listForCtx(ctx),
-    appearanceQueries.getModules(ctx),
-  ])
-  const showMessages = modules.notifications && can(ctx, 'message.manage')
+  const venueList = await venuesQueries.listForCtx(ctx)
+  const showMessages =
+    areaOn(currentPlan().name, 'whatsapp') && can(ctx, 'message.manage')
   const [sellers, messages] = await Promise.all([
     manage ? appointmentsQueries.sellerOptions(ctx, appt.venueId) : Promise.resolve(null),
     showMessages ? notificationsQueries.forAppointment(ctx, appt.id) : Promise.resolve([]),

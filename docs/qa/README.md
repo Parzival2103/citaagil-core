@@ -19,7 +19,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | Archivo                                                             | Estado                  | Casos         |
 | ------------------------------------------------------------------- | ----------------------- | ------------- |
 | [Acceso y equipo](casos/acceso-y-equipo.md)                         | Disponible (V0)         | 17 (`QA-ACC`) |
-| [Configuración](casos/configuracion.md)                             | Disponible (V0, V0.5)   | 17 (`QA-CFG`) |
+| [Configuración](casos/configuracion.md)                             | Disponible (V0, V0.5)   | 20 (`QA-CFG`) |
 | [Clientes](casos/clientes.md)                                       | Disponible (V1, V2)     | 15 (`QA-CLI`) |
 | [Eventos y cotizaciones](casos/eventos-y-cotizaciones.md)           | Disponible (V1, V2, V3) | 20 (`QA-EVT`) |
 | [Calendario y disponibilidad](casos/calendario-y-disponibilidad.md) | Disponible (V1, V2, V3) | 24 (`QA-CAL`) |

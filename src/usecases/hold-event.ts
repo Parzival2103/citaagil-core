@@ -3,6 +3,7 @@ import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ForbiddenError, ValidationError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { paymentInputSchema, toPaymentDraft } from '@/modules/payments/schemas'
@@ -39,7 +40,9 @@ export async function holdEvent(
 ): Promise<HoldEventResult> {
   authorize(ctx, 'event.hold')
   const input = parseInput(holdRequestSchema, raw)
-  const draft = input.payment ? toPaymentDraft(input.payment) : null
+  const draft = input.payment
+    ? toPaymentDraft(input.payment, { skipProof: currentPlan().name === 'starter' })
+    : null
   return withInlineExpiry(ctx, 'inline:event.hold', () =>
     withTx(async (tx) => {
       // §5.5: el candado y el alcance van antes de la idempotencia, así la repetición de una clave

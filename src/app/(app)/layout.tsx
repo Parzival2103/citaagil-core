@@ -5,7 +5,7 @@ import { moreItems } from '@/components/shell/more-items'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
-import { appearanceQueries } from '@/modules/appearance/queries'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 
@@ -20,18 +20,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     })
     if (pending?.mustChangePassword) redirect('/cambiar-contrasena')
   }
-  const [company, venues, modules] = await Promise.all([
+  const plan = currentPlan().name
+  const [company, venues] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
-    appearanceQueries.getModules(ctx),
   ])
   return (
     <AppShell
       companyName={company.name}
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
       venues={venues.map(({ id, name }) => ({ id, name }))}
-      more={moreItems(ctx, modules)}
-      cobros={can(ctx, 'cash.read')}
+      more={moreItems(ctx, plan)}
+      cobros={can(ctx, 'cash.read') && areaOn(plan, 'cobros')}
+      includeCobros={areaOn(plan, 'cobros')}
     >
       {children}
     </AppShell>

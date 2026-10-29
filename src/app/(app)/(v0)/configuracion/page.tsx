@@ -1,33 +1,18 @@
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
-import { Suspense } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
-import { PageSkeleton } from '@/components/ui/skeleton'
 import { listStackClass } from '@/components/ui/surface'
-import { authorize, type Ctx } from '@/lib/authz'
+import { authorize } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { appearanceQueries } from '@/modules/appearance/queries'
-import { CONFIG_ITEMS } from './config-items'
-
-const TEMPLATES_HREF = '/configuracion/plantillas-whatsapp'
+import { currentPlan } from '@/lib/plan'
+import { configItems } from './config-items'
 
 export const metadata = { title: 'Configuración' }
 
 export default async function ConfiguracionHubPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'settings.manage')
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Hub ctx={ctx} />
-    </Suspense>
-  )
-}
-
-async function Hub({ ctx }: { ctx: Ctx }) {
-  const modules = await appearanceQueries.getModules(ctx)
-  const cards = CONFIG_ITEMS.filter((item) =>
-    item.href === TEMPLATES_HREF ? modules.notifications : true,
-  )
+  const cards = configItems(currentPlan().name)
   return (
     <>
       <PageHeader title="Configuración" description="Ajustes de tu instalación" />

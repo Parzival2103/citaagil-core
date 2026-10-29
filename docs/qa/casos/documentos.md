@@ -6,7 +6,7 @@ Casos para los recibos, el contrato, el estado de cuenta, la descarga y «Compar
 
 Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» en «Salón Jardín Demo», a 30 días o más, con una línea de «Importe libre» `Renta del salón` de `15000` que agregó el Propietario o el Administrador (el catálogo no tiene pantalla, H-12). El anticipo mínimo es `$4,500.00`. Los pasos de PDF no usan ningún programa fuera de la aplicación: el PDF se abre con «Descargar», que lo muestra en otra pestaña del navegador. Los textos de los PDF se leen en esa pestaña.
 
-Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el PDF generado por el worker bajo fallos se cubren solo con pruebas automáticas ([README](../README.md#cubierto-solo-por-pruebas-automáticas)). Los avisos «Módulo apagado» de emitir a mano o reintentar tampoco se alcanzan: con el módulo apagado la pestaña no existe y solo la descarga por dirección los deja ver (QA-DCM-16). La respuesta «Se está generando» de la descarga directa tampoco: el enlace «Descargar» aparece solo cuando el PDF está listo.
+Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el PDF generado por el worker bajo fallos se cubren solo con pruebas automáticas ([README](../README.md#cubierto-solo-por-pruebas-automáticas)). En Starter no se emite el recibo ni el contrato; un PDF ya emitido no se descarga y la respuesta es «Tu plan no incluye documentos» (QA-DCM-16). La respuesta «Se está generando» de la descarga directa tampoco se alcanza a mano: el enlace «Descargar» aparece solo cuando el PDF está listo.
 
 ### QA-DCM-01 — El recibo de un abono: «Generando…», «Descargar» y su contenido
 
@@ -18,7 +18,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 | Dispositivo  | Ambos                                                                                                                                                                                                                                                                                                                                                                        |
 | Automatizado | sí: `tests/e2e/v4a-recibos.spec.ts` (el abono emite su recibo y se descarga)                                                                                                                                                                                                                                                                                                 |
 
-**Precondición:** un evento Apartado vigente de «Ana Ejemplo» con la línea de `15000`, sin abonos. El módulo Documentos está encendido y el worker corre.
+**Precondición:** un evento Apartado vigente de «Ana Ejemplo» con la línea de `15000`, sin abonos. El plan incluye documentos (Plus o Max; la preparación local es Max) y el worker corre.
 
 **Pasos:**
 
@@ -356,7 +356,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 
 - Un Administrador con solo el Jardín recibe «Documento no encontrado» con el documento de la Terraza.
 
-### QA-DCM-16 — Con el módulo Documentos apagado se sigue emitiendo, pero no se ve
+### QA-DCM-16 — En Starter no se emiten documentos y un PDF ya hecho no se descarga
 
 | Campo        | Valor                                                                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -364,19 +364,18 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 | Cubre        | [DCM-RN-17](../../funciones/documentos.md#reglas) · [PAG-RN-26](../../funciones/pagos-y-saldo.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) |
 | Rol          | Propietario; repetir los pasos 2 y 3 con Vendedor                                                                                                               |
 | Dispositivo  | Escritorio                                                                                                                                                      |
-| Automatizado | parcial: `tests/db/document-access.test.ts`, `tests/db/receipt-issue.test.ts`, `tests/db/auto-contract.test.ts`                                                 |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`, `tests/db/starter-account.test.ts`                                                                                      |
 
-**Precondición:** un evento Confirmado de «Ana Ejemplo» con la línea de `15000`, un abono de `4500`, su recibo y su contrato en «Descargar». Copiaste la dirección del enlace «Descargar» del recibo.
+**Precondición:** en Max, un evento Confirmado de «Ana Ejemplo» con la línea de `15000`, un abono de `4500`, su recibo y su contrato en «Descargar». Copiaste la dirección del enlace «Descargar» del recibo. Quien opera reinició con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`. El salón y los usuarios que ya existían siguen.
 
 **Pasos:**
 
-1. Como Propietario, en «Apariencia», sección «Módulos», desmarca «Documentos» y toca «Guardar».
-2. Abre el evento y mira las pestañas y «Pagos».
-3. En «Pagos» registra un abono de `100`.
-4. Abre la dirección de descarga que copiaste.
-5. Vuelve a marcar «Documentos», toca «Guardar» y abre el evento.
+1. Abre el evento y mira las pestañas y «Pagos».
+2. En «Pagos» registra un abono en efectivo de `100`.
+3. Abre la dirección de descarga que copiaste.
+4. Quien opera vuelve a Plus (`PLAN=plus`, `MAX_VENUES=3`, `MAX_USERS=8`) y reinicia. Abre el evento y descarga el recibo anterior.
 
-**Resultado esperado:** Paso 2: no hay pestaña «Documentos» y los abonos no muestran recibo ni «Sin recibo». Paso 3: el abono se registra con normalidad. Paso 4: un mensaje que dice «Módulo apagado», sin PDF. Paso 5: vuelve la pestaña «Documentos» con el contrato y los recibos, y el abono de `100` ya trae su recibo, con el folio siguiente.
+**Resultado esperado:** Paso 1: no hay pestaña «Documentos» y los abonos no muestran recibo. Paso 2: el abono queda cobrado y no nace recibo. Paso 3: «Tu plan no incluye documentos», sin PDF. Paso 4: vuelve la pestaña «Documentos» con el contrato y el recibo de `4500`, y ese PDF se descarga. El abono de `100` no trae recibo: nació en Starter.
 
 ### QA-DCM-17 — Documentos con mucho contenido y sus estados de pantalla
 

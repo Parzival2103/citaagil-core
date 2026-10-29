@@ -286,7 +286,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 | Dispositivo  | Ambos                                                                 |
 | Automatizado | parcial: `tests/db/reports-pending.test.ts`                           |
 
-**Precondición:** con el módulo Documentos encendido, prepara uno de cada uno si puedes: un apartado vencido que ya tiene un abono cobrado, un confirmado que no cubre el anticipo y un documento que dice «No se pudo generar». Si falta alguno, anótalo y comprueba solo los que existan.
+**Precondición:** con un plan que incluye documentos (Plus o Max), prepara uno de cada uno si puedes: un apartado vencido que ya tiene un abono cobrado, un confirmado que no cubre el anticipo y un documento que dice «No se pudo generar». Si falta alguno, anótalo y comprueba solo los que existan.
 
 **Pasos:**
 

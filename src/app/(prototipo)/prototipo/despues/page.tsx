@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 import { PrototypeShell, prototypeClock, type PrototypeNav } from '@/components/prototype/shell'
 import { requireCtx } from '@/lib/authz/server'
-import { appearanceQueries } from '@/modules/appearance/queries'
+import { currentPlan } from '@/lib/plan'
 import { settingsQueries } from '@/modules/settings/queries'
 import type { ProtoVenue } from '@/modules/prototypes/kpis'
+import { prototypeMasItems } from './mas-items'
 
 export const instant = false
 
@@ -22,8 +23,6 @@ const VENUES = [
   { id: 'lago', name: 'Jardín del Lago' },
   { id: 'roble', name: 'Salón Roble' },
 ]
-
-const MAS_ITEMS = ['Citas', 'Reportes', 'Mensajes', 'Configuración', 'Perfil']
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
@@ -48,8 +47,7 @@ export default async function PrototipoDespuesPage({
     salones === '1' ? 'lago' : salon === 'lago' || salon === 'roble' ? salon : 'todos'
   const ctx = await requireCtx()
   const company = await settingsQueries.getCompany()
-  const modules = titulo === 'Más' ? await appearanceQueries.getModules(ctx) : null
-  const items = MAS_ITEMS.filter((item) => item !== 'Mensajes' || modules?.notifications === true)
+  const items = prototypeMasItems(currentPlan().name)
   const userName = ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'
   const current: PrototypeNav = TITLES[titulo]
   return (

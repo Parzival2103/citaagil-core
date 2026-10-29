@@ -2,10 +2,9 @@ import type { DocumentKind } from '@/generated/prisma/enums'
 import { queueHref } from '@/app/(app)/cobros/skip'
 import { can, type Ctx } from '@/lib/authz'
 import { formatShortDate } from '@/lib/calendar-format'
-import { prisma } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import type { LocalDate } from '@/lib/time'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { DOCUMENT_TITLE } from '@/modules/documents/domain/labels'
 import { documentsQueries } from '@/modules/documents/queries'
@@ -75,13 +74,17 @@ export function describeHomePendings(input: {
  */
 export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomePending[]> {
   if (!can(ctx, 'payment.review')) return []
+  const plan = currentPlan().name
+  const cobros = areaOn(plan, 'cobros')
   const [count, stuck, overBase, uncertain] = await Promise.all([
-    reviewQueries.count(ctx, venueId),
-    reviewQueries.holdsExpiredInReview(ctx, venueId),
-    can(ctx, 'commission.manage')
+    cobros ? reviewQueries.count(ctx, venueId) : Promise.resolve(0),
+    cobros ? reviewQueries.holdsExpiredInReview(ctx, venueId) : Promise.resolve([]),
+    areaOn(plan, 'commissions') && can(ctx, 'commission.manage')
       ? commissionsQueries.countOverBaseEvents(ctx, venueId)
       : Promise.resolve(0),
-    can(ctx, 'message.manage') ? countUncertainOrZero(ctx) : Promise.resolve(0),
+    areaOn(plan, 'whatsapp') && can(ctx, 'message.manage')
+      ? countUncertainOrZero(ctx)
+      : Promise.resolve(0),
   ])
   const items: HomePending[] = []
   if (count > 0) {
@@ -126,16 +129,19 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
 }
 
 async function collectHomePendings(ctx: Ctx, venueId?: string) {
-  const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
-  const modules = parseEnabledModules(settings.enabledModules)
+  const plan = currentPlan().name
   const { apartadosConAbono, anticiposCortos } = await paymentsQueries.homeBalancePendings(
     ctx,
     venueId,
   )
-  const documentosFallidos = modules.documents
+  const documentosFallidos = areaOn(plan, 'documents')
     ? await documentsQueries.failedForHome(ctx, venueId)
     : []
-  return { apartadosConAbono, anticiposCortos, documentosFallidos }
+  return {
+    apartadosConAbono,
+    anticiposCortos: areaOn(plan, 'cobros') ? anticiposCortos : [],
+    documentosFallidos,
+  }
 }
 
 async function countUncertainOrZero(ctx: Ctx): Promise<number> {

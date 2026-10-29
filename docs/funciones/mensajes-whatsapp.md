@@ -12,13 +12,12 @@ V5 está en `main`. Las reglas de abajo se escribieron desde el alcance y el pla
 
 | Acción                                                                    | Propietario | Administrador      | Vendedor |
 | ------------------------------------------------------------------------- | ----------- | ------------------ | -------- |
-| Ver Mensajes (con el módulo Notificaciones encendido)                     | Sí          | Sí, en sus salones | No       |
+| Ver Mensajes (si el plan incluye avisos: Max)                             | Sí          | Sí, en sus salones | No       |
 | Ver los avisos de una cita en su detalle                                  | Sí          | Sí, en sus salones | No       |
 | Reintentar un aviso fallido o incierto                                    | Sí          | Sí, en sus salones | No       |
 | Conciliar un aviso incierto («Confirmar enviado» o «Reenviar como nuevo») | Sí          | Sí, en sus salones | No       |
-| Editar las plantillas de WhatsApp (con el módulo encendido)               | Sí          | No                 | No       |
+| Editar las plantillas de WhatsApp (si el plan es Max)                     | Sí          | No                 | No       |
 | Editar el teléfono de un usuario en Equipo                                | Sí          | No                 | No       |
-| Encender o apagar el módulo Notificaciones                                | Sí          | No                 | No       |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
@@ -49,7 +48,7 @@ stateDiagram-v2
 | ------------------- | ---------------------- | ---------- | --------------------------------------------------------------------------------------------- |
 | (alta)              | Pendiente              | El sistema | Agendar o reprogramar una cita (MSG-RN-01, MSG-RN-05).                                        |
 | (alta)              | Cancelado              | El sistema | El aviso nace con la hora ya pasada (MSG-RN-03).                                              |
-| Pendiente           | Cancelado              | El sistema | Reprogramar, cancelar o cerrar la cita; módulo apagado; plantilla deshabilitada; llegó tarde. |
+| Pendiente           | Cancelado              | El sistema | Reprogramar, cancelar o cerrar la cita; el plan no incluye avisos; plantilla deshabilitada; llegó tarde. |
 | Pendiente           | Enviando               | El worker  | Llega la hora del aviso.                                                                      |
 | Enviando            | Aceptado               | El worker  | El proveedor acepta el mensaje.                                                               |
 | Aceptado            | Enviado / No entregado | El worker  | Consulta del estado al proveedor (MSG-RN-17).                                                 |
@@ -73,7 +72,7 @@ stateDiagram-v2
 - **MSG-RN-10** El teléfono del personal sale de su ficha de usuario y el del cliente, de su ficha de cliente. Un usuario sin teléfono no recibe avisos: sus avisos fallan por teléfono inválido y al agendar se advierte «No recibirá avisos por WhatsApp». El Propietario podrá escribir el teléfono de cada usuario en Equipo. Fuente: alcance de V5 (decisión 12, pantalla Nueva cita); ver ACC-RN-15 y CIT-RN-18; H-32.
 - **MSG-RN-11** El número de destino se normaliza a `52` seguido de 10 dígitos: se quitan espacios, guiones, paréntesis y el signo `+`; un número de 10 dígitos recibe el `52` al inicio (por ejemplo, `5500000000` sale como `525500000000`); uno de 12 o 13 dígitos que ya empieza con `52` se deja igual; cualquier otro valor es inválido, el aviso queda Falló y no se reintenta solo. Fuente: alcance de V5 (decisión 4); spec §8.1.
 - **MSG-RN-12** Si el vendedor y el cliente tienen el mismo teléfono para un mismo aviso, solo se envía el del vendedor y el del cliente queda Cancelado («Mismo teléfono que el vendedor»). Fuente: spec §8.1.
-- **MSG-RN-13** Hay cinco plantillas fijas: «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación». Solo el Propietario las edita, en Configuración → Plantillas de WhatsApp, y solo con el módulo encendido. La lista nace cerrada; se abre una plantilla a la vez. Puede cambiar el texto, los destinatarios y si la plantilla está habilitada, y ve una vista previa con datos de ejemplo. Las variables se eligen en «Insertar variable» por su nombre (por ejemplo «Nombre de cliente») y el texto guarda el marcador. Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`; una variable desconocida se rechaza al guardar. Fuente: spec §8.1, §4.3, D-06, D-21; alcance de V5 (decisión 13).
+- **MSG-RN-13** Hay cinco plantillas fijas: «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación». Solo el Propietario las edita, en Configuración → Plantillas de WhatsApp, y solo si el plan es Max. La lista nace cerrada; se abre una plantilla a la vez. Puede cambiar el texto, los destinatarios y si la plantilla está habilitada, y ve una vista previa con datos de ejemplo. Las variables se eligen en «Insertar variable» por su nombre (por ejemplo «Nombre de cliente») y el texto guarda el marcador. Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`; una variable desconocida se rechaza al guardar. Fuente: spec §8.1, §4.3, D-06, D-21; alcance de V5 (decisión 13).
 - **MSG-RN-14** Las variables siempre producen texto: sin salón dicen «sin salón»; sin fecha de interés, «sin fecha»; el tipo dice «Visita» o «Llamada»; la fecha es larga con el día de la semana; la hora va como `HH:mm`. Fuente: alcance de V5 (decisión 13).
 - **MSG-RN-15** Los textos de partida de las plantillas son los siguientes, todos dirigidos al Vendedor y habilitados:
 
@@ -93,7 +92,7 @@ stateDiagram-v2
 - **MSG-RN-19** El Propietario y el Administrador pueden «Reintentar» un aviso Falló o «El proveedor no lo entregó». El reintento usa una clave de envío nueva y cuenta los intentos desde cero; si el plan de implementación se mantiene, un aviso que ya no admite reintento dice «Este aviso no se puede reintentar.». Un aviso Incierto dentro de sus primeras 24 horas se reintenta con la misma clave. Cada acción pide confirmación con resumen y queda auditada. Fuente: spec §8.1, §7.2; alcance de V5 (`retryMessage`).
 - **MSG-RN-20** Un aviso Incierto nunca se reenvía solo. El Propietario y el Administrador lo concilian con «Confirmar enviado» (pide una nota obligatoria y pasa a Enviado) o «Reenviar como nuevo» (clave nueva, vuelve a Pendiente). Ambas quedan auditadas. Fuente: spec §8.1, §3.7, CA-19.
 - **MSG-RN-21** La pantalla Mensajes tiene seis pestañas: Pendientes, Aceptados, Enviados, Fallidos (incluye «El proveedor no lo entregó»), Inciertos y Cancelados. Cada fila indica el aviso («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» o «Reprogramación»), el destinatario (Vendedor o Cliente y su teléfono), la cita (cliente y fecha), el estado en texto, el motivo o el error, los intentos y la marca de que la cita cambió. Solo la ven el Propietario y el Administrador, con el alcance de la cita. Fuente: spec §7.2, CA-1; alcance de V5 (pantallas).
-- **MSG-RN-22** Con el módulo Notificaciones apagado: Mensajes y Plantillas de WhatsApp desaparecen de la navegación y sus acciones se rechazan; las citas no generan avisos nuevos; un aviso ya programado que despierta queda Cancelado («Mensajes apagados») sin enviarse; y los trabajos programados del worker siguen existiendo pero no hacen nada. La pantalla Citas sigue igual. ⚠ difiere del spec: D-24 dice que el worker no programa las colas del módulo apagado y el alcance las deja programadas (H-30). Fuente: alcance de V5 (decisiones 3 y 7); spec D-24.
+- **MSG-RN-22** Los avisos de WhatsApp son de Max. En Plus la pantalla Citas sigue y no nacen mensajes: Mensajes y Plantillas de WhatsApp no se muestran y sus acciones se rechazan con «Tu plan no incluye avisos de WhatsApp». Los trabajos `reminders.*` siguen programados y no hacen nada si el plan no es Max. Un aviso que despierta sin esa área queda Cancelado con motivo `PLAN` y, al verlo en Max, la etiqueta «Tu plan no incluye avisos de WhatsApp». Lo ya guardado sigue. Nadie enciende los avisos en Apariencia. Fuente: spec §8.1.1, D-24.
 - **MSG-RN-23** El envío usa un proveedor simulado en desarrollo y en pruebas, y el de Lebytek en una instalación real, según la variable de entorno de la instalación. La puerta de V5 prueba solo el simulado y un servidor local que imita a Lebytek; el envío real lo prueba el usuario en staging. Cita Ágil no crea las instancias de Lebytek. Fuente: spec §8.1; alcance de V5 (decisiones 10 y 11).
 
 ## Límites actuales
@@ -109,8 +108,7 @@ stateDiagram-v2
 
 - Mensajes: `/mensajes`, dentro del menú «Más».
 - Detalle de una cita (`/citas/[id]`): los avisos de la cita con estado, motivo y marca de cambio.
-- Configuración → Plantillas de WhatsApp (`/configuracion/plantillas-whatsapp`) y Equipo (`/configuracion/equipo`), para el teléfono del usuario. Rutas del plan de implementación; pueden cambiar.
-- Configuración → Apariencia, sección Módulos: el interruptor Notificaciones (existe hoy, sin efecto visible hasta V5; ver CFG-RN-20).
+- Configuración → Plantillas de WhatsApp (`/configuracion/plantillas-whatsapp`), solo en Max, y Equipo (`/configuracion/equipo`), para el teléfono del usuario.
 
 ## Referencias
 

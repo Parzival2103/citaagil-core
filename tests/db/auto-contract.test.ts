@@ -88,16 +88,6 @@ describe('contrato automático al confirmar (O-02, §3.2)', () => {
     expect(await contractsOf(event.id)).toHaveLength(0)
   })
 
-  it('decisión 5: con el módulo apagado se emite igual', async () => {
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: { enabledModules: { commissions: true, expenses: true, notifications: true, documents: false } },
-    })
-    const { event } = await heldEvent()
-    await registerPayment(owner, event.id, pay('4500.00'))
-    expect(await contractsOf(event.id)).toHaveLength(1)
-  })
-
   it('CA-16 (a): dos abonos simultáneos que confirman → un solo contrato', async () => {
     const { event } = await heldEvent()
     await prisma.settings.update({

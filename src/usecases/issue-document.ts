@@ -3,6 +3,7 @@ import { enqueueInTx, QUEUES } from '@/jobs/boss'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import {
   contractSnapshotSchema,
@@ -12,7 +13,11 @@ import {
 } from '@/modules/documents/domain/snapshot'
 import { documentsService } from '@/modules/documents/service'
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
-import { buildContractSnapshot, buildReceiptSnapshot, buildStatementSnapshot } from './document-snapshot'
+import {
+  buildContractSnapshot,
+  buildReceiptSnapshot,
+  buildStatementSnapshot,
+} from './document-snapshot'
 
 export type IssuedRef = { documentId: string; folio: string }
 
@@ -63,12 +68,13 @@ async function issueInTx(
   return { documentId: doc.id, folio: doc.folio }
 }
 
-/** §5.4 `registerPayment`: recibo del abono. Decisión 5 de V4: aunque el módulo esté apagado. */
+/** §5.4 `registerPayment`: recibo del abono. Sin el área de documentos (Starter) no se emite. */
 export async function issueReceiptInTx(
   tx: Tx,
   ctx: Ctx,
   p: { eventId: string; paymentId: string; reviewStatus: ReviewStatusName },
-): Promise<IssuedRef> {
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   issuerId(ctx)
   const issuedAt = new Date()
   const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
@@ -92,7 +98,8 @@ export async function reissueReceiptInTx(
   tx: Tx,
   ctx: Ctx,
   p: { eventId: string; paymentId: string; reviewStatus: 'ACCEPTED' | 'REJECTED' },
-): Promise<IssuedRef> {
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   issuerId(ctx)
   const current = await tx.issuedDocument.findFirst({
     where: { paymentId: p.paymentId, kind: 'RECEIPT', supersededBy: { is: null } },
@@ -150,7 +157,9 @@ export async function issueContractInTx(
 export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Promise<IssuedRef> {
   issuerId(ctx)
   const issuedAt = new Date()
-  const snapshot = statementSnapshotSchema.parse(await buildStatementSnapshot(tx, eventId, issuedAt))
+  const snapshot = statementSnapshotSchema.parse(
+    await buildStatementSnapshot(tx, eventId, issuedAt),
+  )
   return issueInTx(tx, ctx, {
     kind: 'STATEMENT',
     eventId,
@@ -165,13 +174,14 @@ export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Pro
 /**
  * O-02 (decisión 3 de V4): al quedar CONFIRMED, si `autoIssueContract` está encendido y el evento no
  * tiene contrato original. Bajo el candado del evento: dos confirmaciones no pueden ocurrir, y
- * `original_of` único es la última línea. Decisión 5: aunque el módulo esté apagado.
+ * `original_of` único es la última línea. Sin el área de documentos (Starter) no se emite.
  */
 export async function autoIssueContractInTx(
   tx: Tx,
   ctx: Ctx,
   eventId: string,
 ): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
   const settings = await tx.settings.findUniqueOrThrow({
     where: { id: 1 },
     select: { autoIssueContract: true },

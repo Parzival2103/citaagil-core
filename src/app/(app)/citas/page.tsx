@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { notFound } from 'next/navigation'
 import { Page } from '@/components/layout/page'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -8,6 +9,7 @@ import { cn } from 'cn'
 import { AppointmentList, citaCount, rangeCaption } from './appointment-list'
 import { SellerFilter } from './seller-filter'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { mondayOffset } from '@/lib/calendar-format'
 import {
   addLocalDays,
@@ -34,6 +36,7 @@ export default async function CitasPage({
 }) {
   const q = await searchParams
   const ctx = await requireCtx()
+  if (!areaOn(currentPlan().name, 'appointments')) notFound()
   const [company, venueList] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),

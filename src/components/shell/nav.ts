@@ -12,10 +12,14 @@ const NAV: readonly NavItem[] = [
   { id: 'mas', href: null, label: 'Más', enabled: true },
 ]
 
-export function navItems(opts: { cobros: boolean } = { cobros: false }): NavItem[] {
-  return NAV.map((item) => ({
+export function navItems(
+  opts: { cobros?: boolean; includeCobros?: boolean } = {},
+): NavItem[] {
+  const cobros = opts.cobros ?? false
+  const includeCobros = opts.includeCobros ?? true
+  return NAV.filter((item) => includeCobros || item.id !== 'cobros').map((item) => ({
     ...item,
-    enabled: item.id === 'cobros' ? opts.cobros : item.enabled,
+    enabled: item.id === 'cobros' ? cobros : item.enabled,
   }))
 }
 

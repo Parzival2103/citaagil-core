@@ -4,6 +4,7 @@ import { PageSkeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { formatMoney } from '@/lib/money'
 import { settingsQueries } from '@/modules/settings/queries'
 import { PoliciesForm } from './policies-form'
@@ -21,6 +22,7 @@ export default async function PoliciesPage() {
 }
 
 async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
+  const showSales = areaOn(currentPlan().name, 'catalog')
   const settings = await settingsQueries.getSettings(ctx)
   const depositPercent =
     settings.depositRuleType === 'PERCENT'
@@ -33,7 +35,11 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
     <>
       <PageHeader
         title="Políticas"
-        description="Horas de apartado, anticipo, liquidación y descuento"
+        description={
+          showSales
+            ? 'Horas de apartado, anticipo, liquidación y descuento'
+            : 'Horas de apartado'
+        }
       />
       <Surface>
         <PoliciesForm
@@ -45,6 +51,7 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
           settlementDaysBefore: settings.settlementDaysBefore,
           sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
         }}
+        showSales={showSales}
       />
       </Surface>
     </>

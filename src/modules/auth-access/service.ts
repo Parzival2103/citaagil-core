@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
 import { prisma, type Tx, withTx } from '@/lib/db'
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { currentPlan, userCapMessage } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { issueResetLink } from './reset-link'
 import { createUserSchema, ownProfileSchema, setPhoneSchema, type CreateUserInput } from './schemas'
@@ -68,6 +69,12 @@ export const authAccess = {
     authorize(ctx, 'user.manage')
     const input = createUserSchema.parse(raw)
     await assertVenuesExist(input.venueIds)
+    // Conteo rápido: si ya no cabe, no se crea la cuenta en Better Auth.
+    const plan = currentPlan()
+    const activeUsers = await prisma.user.count({ where: { archivedAt: null } })
+    if (activeUsers >= plan.maxUsers) {
+      throw new ValidationError(userCapMessage(plan.maxUsers))
+    }
     // Better Auth crea el usuario fuera de nuestra transacción; después fijamos rol y asignaciones en una.
     let created: { user: { id: string } }
     try {
@@ -89,29 +96,47 @@ export const authAccess = {
     if (!persisted || persisted.email !== input.email) {
       throw new AppError('USER_CREATE_FAILED', 'Ese correo ya está registrado', 422, 'email')
     }
-    await withTx(async (tx) => {
-      await tx.user.update({
-        where: { id },
-        data: {
-          role: input.role,
-          phone: input.phone ?? null,
-          defaultCommissionBps: input.defaultCommissionBps,
-          mustChangePassword: input.mustChangePassword,
-        },
-      })
-      if (input.venueIds.length)
-        await tx.userVenueAssignment.createMany({
-          data: input.venueIds.map((venueId) => ({ userId: id, venueId })),
+    let overCap = false
+    try {
+      overCap = await withTx(async (tx) => {
+        // La cuenta ya existe fuera de la transacción. El candado se suelta al confirmar:
+        // si no cabe, el borrado va en la misma transacción para que la otra alta en espera
+        // no cuente esta fila.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'plan-cap:user'}::text))`
+        const cap = currentPlan()
+        const others = await tx.user.count({ where: { archivedAt: null, id: { not: id } } })
+        if (others + 1 > cap.maxUsers) {
+          await tx.user.delete({ where: { id } })
+          return true
+        }
+        await tx.user.update({
+          where: { id },
+          data: {
+            role: input.role,
+            phone: input.phone ?? null,
+            defaultCommissionBps: input.defaultCommissionBps,
+            mustChangePassword: input.mustChangePassword,
+          },
         })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'user.create',
-        entity: 'User',
-        entityId: id,
-        after: { email: input.email, role: input.role, venueIds: input.venueIds },
+        if (input.venueIds.length)
+          await tx.userVenueAssignment.createMany({
+            data: input.venueIds.map((venueId) => ({ userId: id, venueId })),
+          })
+        await audit.record(tx, {
+          actorId: actorId(ctx),
+          actorLabel: actorLabel(ctx),
+          action: 'user.create',
+          entity: 'User',
+          entityId: id,
+          after: { email: input.email, role: input.role, venueIds: input.venueIds },
+        })
+        return false
       })
-    })
+    } catch (error) {
+      await prisma.user.deleteMany({ where: { id } })
+      throw error
+    }
+    if (overCap) throw new ValidationError(userCapMessage(currentPlan().maxUsers))
     return { id }
   },
 

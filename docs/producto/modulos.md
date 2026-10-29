@@ -29,7 +29,7 @@ Detalle: [Acceso y equipo](../funciones/acceso-y-equipo.md).
 - Defines los datos de la empresa que salen en los documentos.
 - Creas y archivas salones, y eliges cómo se ocupan.
 - Personalizas nombre, logo, color y menú claro u oscuro.
-- Enciendes o apagas módulos opcionales (por ejemplo Documentos).
+- No enciendes áreas: el plan (Starter, Plus o Max) lo fija quien opera el servidor.
 - El recorrido guiado de arranque está En el plan.
 
 Detalle: [Configuración](../funciones/configuracion.md).
@@ -158,3 +158,13 @@ Detalle: [Panel y reportes](../funciones/panel-y-reportes.md).
 - Nada de esto es pantalla de la aplicación: lo hace quien administra el servidor.
 
 Detalle: [Operación](../funciones/operacion.md).
+
+## Qué incluye cada plan
+
+Quien opera el servidor elige el plan. Dentro de la aplicación no se cambia ni se cobra.
+
+- **Starter.** Un salón y tres usuarios. Clientes, calendario, apartado, un precio y abonos en el evento.
+- **Plus.** Tres salones y ocho usuarios. Lo de Starter, más catálogo, cotización, anticipo que confirma solo, documentos, citas y Cobros, sin gastos.
+- **Max.** Cinco salones y veinte usuarios. Lo de Plus, más comisiones, gastos, reportes y avisos de WhatsApp.
+
+Por encima de Max, cada paso suma un salón y seis usuarios, con las mismas áreas. Si el plan baja, lo guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Los asientos de comisión se anotan en los tres planes; las pantallas de comisión son de Max.

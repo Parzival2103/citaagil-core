@@ -21,10 +21,12 @@ export function NavLinks({
   venueCount,
   more,
   cobros,
+  includeCobros,
 }: {
   venueCount: number
   more: MoreItem[]
   cobros: boolean
+  includeCobros: boolean
 }) {
   const pathname = usePathname()
   const venue = useSearchParams().get('salon') ?? 'todos'
@@ -36,11 +38,18 @@ export function NavLinks({
     withActive: true,
     more,
     cobros,
+    includeCobros,
     pathname,
   })
 }
 
-export function NavLinksFallback({ cobros }: { cobros: boolean }) {
+export function NavLinksFallback({
+  cobros,
+  includeCobros,
+}: {
+  cobros: boolean
+  includeCobros: boolean
+}) {
   return renderItems({
     venueCount: 1,
     venue: 'todos',
@@ -48,6 +57,7 @@ export function NavLinksFallback({ cobros }: { cobros: boolean }) {
     withActive: false,
     more: [],
     cobros,
+    includeCobros,
     pathname: '/',
   })
 }
@@ -59,6 +69,7 @@ function renderItems({
   withActive,
   more,
   cobros,
+  includeCobros,
   pathname,
 }: {
   venueCount: number
@@ -67,9 +78,10 @@ function renderItems({
   withActive: boolean
   more: MoreItem[]
   cobros: boolean
+  includeCobros: boolean
   pathname: string
 }) {
-  return navItems({ cobros }).map((item) => {
+  return navItems({ cobros, includeCobros }).map((item) => {
     const Icon = ICONS[item.id]
     const active =
       withActive &&

@@ -3,6 +3,7 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { currentPlan } from '@/lib/plan'
 import { withIdempotency } from '@/lib/idempotency'
 import { applyBps, parseMoney } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
@@ -17,6 +18,11 @@ type ParsedAddLine = z.output<typeof addLineSchema>
 
 /** Permisos por tipo de línea, antes de abrir la transacción (D-20). */
 function authorizeLineKind(ctx: Ctx, kind: ParsedAddLine['kind']): void {
+  if (currentPlan().name === 'starter') {
+    if (kind !== 'BASE') throw new ForbiddenError('Tu plan no incluye catálogo')
+    authorize(ctx, 'event.write')
+    return
+  }
   authorize(ctx, kind === 'BASE' ? 'event.price.free' : 'event.price.catalog')
 }
 
@@ -132,14 +138,48 @@ export async function quoteEventLine(
     const run = async (): Promise<{ lineId: string }> => {
       const gate = await assertLineChange(tx, ctx, locked, opts, 'add')
       if (gate.catalogOnly && input.kind !== 'PACKAGE' && input.kind !== 'SERVICE') {
-        throw new ForbiddenError('Con abonos solo puedes agregar paquetes y servicios del catálogo.')
+        // Starter no tiene catálogo: el vendedor no puede sustituir el precio con abono cobrado.
+        throw new ForbiddenError(
+          currentPlan().name === 'starter'
+            ? 'Con un abono ya cobrado, solo un administrador cambia el precio.'
+            : 'Con abonos solo puedes agregar paquetes y servicios del catálogo.',
+        )
       }
       const reason = gate.reason
       const resolved = await resolveLine(tx, input)
+      if (currentPlan().name === 'starter' && resolved.kind === 'BASE') {
+        resolved.description = 'Precio del evento'
+        resolved.quantity = 1
+        resolved.amount = resolved.unitAmount
+      }
       const event = await tx.event.findUniqueOrThrow({
         where: { id: eventId },
         include: { lines: { where: { removedAt: null } } },
       })
+      let lines = event.lines
+      if (currentPlan().name === 'starter') {
+        const retired = lines.filter((line) => line.kind === 'BASE')
+        if (retired.length > 0) {
+          // Con cobrado 0 se sustituye el precio. Con cobrado > 0, `assertLineChange` ya aplicó
+          // `lineChangePolicy` (motivo de P/A); si no pasó, no llegamos aquí. Nunca dos BASE vigentes.
+          await tx.eventLine.updateMany({
+            where: { id: { in: retired.map((line) => line.id) } },
+            data: { removedAt: new Date(), removedById: actorId(ctx) },
+          })
+          for (const line of retired) {
+            await audit.record(tx, {
+              actorId: actorId(ctx),
+              actorLabel: actorLabel(ctx),
+              action: 'event.removeLine',
+              entity: 'Event',
+              entityId: eventId,
+              before: { lineId: line.id, amount: line.amount.toString() },
+              ...(reason ? { reason } : {}),
+            })
+          }
+          lines = lines.filter((line) => line.kind !== 'BASE')
+        }
+      }
 
       if (
         resolved.kind === 'DISCOUNT' &&
@@ -147,10 +187,10 @@ export async function quoteEventLine(
         ctx.actor.role === 'SELLER'
       ) {
         const settings = await settingsQueries.getSettings(ctx)
-        const positiveSum = event.lines
+        const positiveSum = lines
           .filter((l) => l.amount > 0n)
           .reduce((sum, l) => sum + l.amount, 0n)
-        const existingDiscounts = event.lines
+        const existingDiscounts = lines
           .filter((l) => l.kind === 'DISCOUNT')
           .reduce((sum, l) => sum + -l.amount, 0n)
         const cap = applyBps(positiveSum, settings.sellerMaxDiscountBps)
@@ -161,7 +201,7 @@ export async function quoteEventLine(
       }
 
       // §5.6: el total contratado nunca queda negativo, sea quien sea el actor.
-      const activeTotal = event.lines.reduce((sum, l) => sum + l.amount, 0n)
+      const activeTotal = lines.reduce((sum, l) => sum + l.amount, 0n)
       if (activeTotal + resolved.amount < 0n) {
         throw new ValidationError('El total contratado no puede quedar negativo', 'amount')
       }
@@ -180,7 +220,7 @@ export async function quoteEventLine(
 
       // Cotizar exige dejar algo positivo que cobrar: una línea de descuento sola (o cualquier
       // combinación que no deje ninguna línea con importe > 0) no cuenta como cotización todavía.
-      const hasPositiveLine = resolved.amount > 0n || event.lines.some((l) => l.amount > 0n)
+      const hasPositiveLine = resolved.amount > 0n || lines.some((l) => l.amount > 0n)
       if (event.status === 'DRAFT' && hasPositiveLine) {
         const moved = await tx.event.updateMany({
           where: { id: eventId, status: 'DRAFT' },

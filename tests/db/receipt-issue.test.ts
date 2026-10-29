@@ -116,15 +116,6 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     expect(snapshot.event.statusLabel).toBe('Confirmado')
   })
 
-  it('decisión 5: con el módulo de documentos apagado el recibo se emite igual', async () => {
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: { enabledModules: { commissions: true, expenses: true, notifications: true, documents: false } },
-    })
-    const { doc } = await seedPaidReceipt()
-    expect(doc.renderStatus).toBe('PENDING')
-  })
-
   it('CA-23: el actor de sistema no emite', async () => {
     const { event, paymentId } = await seedPaidReceipt()
     await expect(

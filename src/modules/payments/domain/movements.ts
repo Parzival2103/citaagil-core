@@ -145,7 +145,7 @@ export function lineChangePolicy(p: {
       message:
         p.collected > 0n && p.action === 'remove'
           ? 'Quitar una línea la hace un administrador, con motivo.'
-          : 'Con el evento confirmado, solo un administrador cambia el precio.',
+          : 'Solo un administrador cambia el precio.',
     }
   }
   return {

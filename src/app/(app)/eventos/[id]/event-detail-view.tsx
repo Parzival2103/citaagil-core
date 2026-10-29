@@ -51,6 +51,10 @@ export function EventDetailView({
   refundAllowed,
   overBase,
   today,
+  singlePrice = false,
+  requireProof = true,
+  documentsArea = true,
+  showDepositWarning = true,
   pricePolicy,
   dataFields,
   eventExpenses,
@@ -78,6 +82,14 @@ export function EventDetailView({
   refundAllowed: boolean
   overBase: boolean
   today: string
+  /** Starter: un importe, sin catálogo. */
+  singlePrice?: boolean
+  /** Transferencia y depósito piden comprobante fuera de Starter. */
+  requireProof?: boolean
+  /** Pestaña Documentos y el aviso de liquidar. Starter no tiene documentos. */
+  documentsArea?: boolean
+  /** Aviso de anticipo insuficiente. Starter no tiene Cobros. */
+  showDepositWarning?: boolean
   pricePolicy: {
     editable: boolean
     canRemove: boolean
@@ -94,11 +106,13 @@ export function EventDetailView({
   const [tab, setTab] = useState<TabId>(initialTab ?? 'datos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
   const showSettle =
-    (event.status === 'HOLD' || event.status === 'CONFIRMED') && BigInt(money.pending) > 0n
+    documentsArea &&
+    (event.status === 'HOLD' || event.status === 'CONFIRMED') &&
+    BigInt(money.pending) > 0n
   const canManage = role !== 'SELLER'
   const visibleTabs = TABS.filter(
     (t) =>
-      (t.id !== 'documentos' || documents.enabled) &&
+      (t.id !== 'documentos' || (documents.enabled && documentsArea)) &&
       (t.id !== 'acciones' ||
         hasEventActions(event.status, canManage, { commissionAdjust: showCommissionActions })),
   )
@@ -107,7 +121,13 @@ export function EventDetailView({
 
   return (
     <div>
-      <EventHeader event={event} money={money} showSettle={showSettle} overBase={overBase} />
+      <EventHeader
+        event={event}
+        money={money}
+        showSettle={showSettle}
+        overBase={overBase}
+        showDepositWarning={showDepositWarning}
+      />
       <Tabs
         label="Secciones del evento"
         tabs={visibleTabs.map((t) => ({ ...t }))}
@@ -143,6 +163,7 @@ export function EventDetailView({
               venues={venues}
               canBackdate={canBackdate}
               today={today}
+              requireProof={requireProof}
             />
           </div>
         ) : null}
@@ -157,6 +178,7 @@ export function EventDetailView({
             catalogOnly={pricePolicy.catalogOnly}
             reasonRequired={pricePolicy.reasonRequired}
             lockedMessage={pricePolicy.message}
+            singlePrice={singlePrice}
           />
         ) : null}
         {current === 'pagos' ? (
@@ -173,9 +195,10 @@ export function EventDetailView({
             refundAllowed={refundAllowed}
             today={today}
             eventExpenses={eventExpenses}
+            requireProof={requireProof}
           />
         ) : null}
-        {current === 'documentos' && documents.enabled ? (
+        {current === 'documentos' && documents.enabled && documentsArea ? (
           <DocumentsTab eventId={event.id} view={documentsTab} share={documents} />
         ) : null}
         {current === 'historial' ? <EventHistoryTab rows={history} /> : null}

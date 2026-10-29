@@ -1,6 +1,6 @@
 # Cita Ágil — Especificación funcional y técnica (single tenant)
 
-Fecha: 2026-10-12 · Estado: **r9 — alcance de V6.5 aprobado, sin implementar; V0 a V7 en `main`; el avance vigente está en `docs/status.md`**
+Fecha: 2026-10-12 · Estado: **r10 — planes por instalación, D-24; V0 a V7 en `main`; el avance vigente está en `docs/status.md`**
 
 Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los sistemas anteriores (`../crmsalones`, `../villanovenasur`) permanecen intactos y solo se consultan en lectura.
 
@@ -16,6 +16,7 @@ Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los 
 | r7 | 2026-10-24 | Parche de V6a y V6b (`docs/superpowers/plans/2026-10-24-v6-propuesta-parche-spec-r7.md`), aprobado por el usuario. V6a (ya en `main`): D-27 precisado; `PENDING_REVIEW` y `REJECTED`; `PaymentReview` y `PaymentProof`; confirmación y comisión al aceptar; `payment.review`; CA-27. V6b (alcance aprobado, sin código aún): gastos con categoría fija, anulación del pago de comisión, `PAYOUT` sin evento, vista `cash_movements` leída por `reports`, `cash.read`, 10 % de comisión por defecto, Cobros e Inicio. |
 | r8 | 2026-10-26 | Parche de V7, aprobado con `docs/superpowers/specs/2026-10-26-v7-panel-reportes-design.md`. Precisa §7.2, §8.4, §8.5 y CA-8: venta contratada, ventas por vendedor, pendiente a 7 y 30 días, resultado operativo, ocupación por fechas y CSV con `;` y coma decimal. No agrega D-xx. |
 | r9 | 2026-10-27 | Parche de V6.5, aprobado con `docs/superpowers/specs/2026-10-27-v6.5-pantallas-pendientes-design.md`. Precisa §4.2, §4.3 y §7.2: no se puede dejar la instalación sin un propietario activo; al guardar como propietario se borran las asignaciones; Políticas, Catálogo y edición de salón (turnos sin apartado); Perfil edita nombre y teléfono. No agrega D-xx ni CA-xx. |
+| r10 | 2026-10-28 | Planes por instalación, D-24. |
 | r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
 | r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
 
@@ -65,7 +66,7 @@ Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y polític
 - **D-21 Aviso de reprogramación (B-08).** Plantilla `appointment.rescheduled` (default STAFF, deshabilitable); no se repite `appointment.created`.
 - **D-22 Demo separada (B-09).** Datos de ejemplo solo en una instalación demo (perfil `demo` de Compose, `APP_MODE=rehearsal`, seed propio). No existe `isDemo` en el modelo.
 - **D-23 Zona horaria bloqueada (B-10).** Se elige en onboarding y se bloquea al crear la primera ocupación; en v1 no se cambia. `cli change-timezone` asistido queda para v1.1.
-- **D-24 Módulos por instalación.** El mismo repo e imagen exponen todo el producto. Cada instalación habilita o deshabilita módulos de producto en `Settings.enabledModules` (solo P) y, cuando aplique, por variables de esa instalación (`WHATSAPP_PROVIDER`, `APP_MODE`). Default de v1: todos en `true`. Núcleo no conmutable: clientes, calendario, eventos, pagos, citas, configuración. Conmutables: `commissions`, `expenses`, `notifications`, `documents`. Módulo off = oculto en navegación, `authorize` rechaza y el worker no programa sus colas (excepción: los cron `reminders.*` siguen programados y no hacen nada con `notifications` apagado, §8.1.1). No hay forks, planes comerciales, feature flags de suscripción ni panel que cobre módulos.
+- **D-24 Plan por instalación.** El mismo repo e imagen exponen todo el producto. Cada instalación declara en su `.env` el plan contratado (`PLAN=starter|plus|max`) y los topes `MAX_VENUES` y `MAX_USERS`. Starter es 1 salón y 3 usuarios: clientes, calendario, apartado, un precio y abonos en el evento. Plus es 3 y 8, y suma catálogo, cotización, anticipo que confirma solo, documentos, citas y Cobros. Max es 5 y 20, y suma comisiones, gastos, reportes y avisos de WhatsApp. Por encima de Max, cada paso suma 1 salón y 6 usuarios con las mismas áreas de Max (`5+n` salones y `20+6n` usuarios). Otra combinación no arranca. El Propietario no enciende áreas. `Settings.enabledModules` deja de autorizar. Un área fuera del plan se oculta, `authorize` la rechaza y el worker no envía sus avisos. Sus filas siguen guardadas. Los salones y usuarios que ya existían siguen operando aunque pasen el tope, y no se crean más hasta volver a caber. No hay forks, multitenant, ni cobro de la suscripción dentro de la aplicación. La tarifa del paso se cobra fuera.
 - **D-25 Sistema visual temprano.** Tokens semánticos centralizados (color, tipografía, espaciado, componentes). Propuestas de Inicio, Calendario y Detalle del evento con pagos (móvil y escritorio, datos realistas) se aprueban visualmente **antes** de implementar pantallas de negocio. Personalización por instalación, solo P: nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz); vista previa y restablecer. Variantes del color principal con contraste verificable; se rechaza o ajusta un color que no permita pares legibles. La configuración se persiste y se aplica desde la primera pintura. DoD de cada pantalla: revisión renderizada móvil + escritorio (carga, error, vacío, contenido extenso).
 - **D-26 Con cobrado > 0, el vendedor agrega paquete o servicio del catálogo y no quita líneas (V3).** Quitar pide motivo de P/A. Confirmado sin abono sigue cerrado para el vendedor. Motivo: lo vendido no se deshace solo; un extra de última hora no espera a un administrador (§4.3).
 - **D-27 Comprobante y revisión de transferencias y depósitos (V6a).** Piden comprobante `TRANSFER` y `OTHER` (etiqueta «Depósito u otro»: depósito bancario, no el anticipo) y nacen `PENDING_REVIEW` hasta que el Propietario o el Administrador (en sus salones) los acepta, rechaza o salta; quien los registró también puede revisarlos. `CASH` nace `POSTED` y cuenta al momento. Lo Pendiente no cuenta como cobrado, no confirma, no genera comisión y no deja vencer el apartado. La caja fecha el abono por `paidAt`, no por el día en que se acepta; la comisión sigue el orden de aceptación. El recibo muestra Pendiente, Aceptado o Rechazado. Motivo: la contabilidad no trata como cobrado un depósito que nadie revisó (§3.4, §3.6, §7.2, §8.2, §8.5).
@@ -87,7 +88,7 @@ Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y polític
 
 | Módulo | Incluye |
 |---|---|
-| Configuración y onboarding | Empresa, identidad visual (D-25: nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz), preview/reset), zona horaria, moneda, módulos habilitados de esa instalación (D-24), salones (modo de ocupación, buffers, capacidad, turnos), políticas (horas de apartado, anticipo, días de liquidación, descuento máximo de vendedor), paquetes y servicios, plantillas, canales de contacto, usuarios y asignaciones. Onboarding de 6 pasos con barra de progreso (reutiliza la apariencia ya definida). |
+| Configuración y onboarding | Empresa, identidad visual (D-25: nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz), preview/reset), zona horaria, moneda, salones (modo de ocupación, buffers, capacidad, turnos), políticas (horas de apartado, anticipo, días de liquidación, descuento máximo de vendedor), paquetes y servicios, plantillas, canales de contacto, usuarios y asignaciones. El plan no se elige en esta pantalla: vive en el `.env` y el Propietario no enciende áreas (D-24). Onboarding de 6 pasos con barra de progreso (reutiliza la apariencia ya definida). |
 | Clientes | Datos, origen, notas, etapa comercial, aviso de duplicados, historial filtrado por alcance. |
 | Citas comerciales | Visita o llamada, vendedor, salón opcional, fecha de interés, duración, aviso de solapamiento por vendedor serializado. |
 | Calendario y disponibilidad | Vista mes y agenda/lista, filtros, captura rápida, borrador, apartado con vencimiento, reserva confirmada, bloqueo administrativo, reprogramación atómica en sitio, cancelación con cargo manual, evento realizado con ocupación histórica conservada, re-apartado de vencidos. |
@@ -106,7 +107,7 @@ Proveedores como entidad · inventario básico · importación Excel/CSV · sinc
 
 ### 2.3 Exclusiones (salvo aprobación expresa)
 
-Multitenancy compartido; facturación de suscripciones de Cita Ágil; planes y feature flags comerciales (distinto de D-24: un interruptor local de módulo no es un plan de cobro); app nativa; marketplace; contabilidad fiscal; CFDI; pagos en línea; firma electrónica avanzada; IA integrada; automatizador genérico; inventario avanzado; panel central de instalaciones. Los pagos de un evento no se confunden con los pagos por contratar el software. El mismo código corre en la instalación demo y en las reales (D-22).
+Multitenancy compartido; facturación de suscripciones de Cita Ágil; el plan vive en el `.env` de cada instalación; dentro de la aplicación no se cobra ni se administra la suscripción; app nativa; marketplace; contabilidad fiscal; CFDI; pagos en línea; firma electrónica avanzada; IA integrada; automatizador genérico; inventario avanzado; panel central de instalaciones. Los pagos de un evento no se confunden con los pagos por contratar el software. El mismo código corre en la instalación demo y en las reales (D-22).
 
 ---
 
@@ -179,7 +180,7 @@ Decisiones del alcance de V3 (`docs/superpowers/plans/2026-10-16-v3-pagos-saldo-
 - **Anticipo fijo topado.** Si la regla de anticipo es `FIXED`, el importe mínimo se topa al contratado. Con contratado 0 ningún abono confirma por anticipo.
 - **Fecha efectiva por rol.** V solo registra con fecha de hoy. P/A pueden registrar hoy o un día pasado, y el instante queda a las 12:00 locales del evento. Nadie registra una fecha futura.
 - **Liquidación solo avisa.** `settlementDaysBefore` produce un aviso («Liquidar antes del…», «Liquidación vencida…»); no bloquea ni cambia estados.
-- **Asientos de comisión siempre.** Los asientos de comisión (§5.6) se escriben aunque `Settings.enabledModules.commissions` esté apagado. El interruptor no detiene esa escritura.
+- **Asientos de comisión siempre.** Los asientos de comisión (§5.6) se escriben en todos los planes. Fuera de Max se apagan las pantallas y se rechazan pagar, ajustar y anular un pago de comisión. `Settings.enabledModules` no autoriza. Las filas ya guardadas siguen.
 - **Fecha efectiva de gastos y pagos de comisión (V6b).** Igual que el abono de P/A: hoy o un día pasado, nunca futura, a las 12:00 locales. La zona es la del evento si lo hay; si no, `Company.timeZone`.
 - **Comisión por defecto (H-34, V6b).** `User.defaultCommissionBps` nace en 1000 (10 %). El Propietario lo edita en Configuración → Equipo (0–10000). No altera eventos ya asignados (I-07).
 
@@ -236,7 +237,7 @@ Un cambio de rol se rechaza si después no quedaría ningún usuario con rol de 
 
 | Acción | Estados | P | A | V |
 |---|---|---|---|---|
-| Configurar empresa, apariencia (nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz)), módulos habilitados, salones, usuarios (incluido su teléfono, que sirve para los avisos al personal), roles, asignaciones, políticas, % de comisión por defecto, plantillas | — | ✔ | — | — |
+| Configurar empresa, apariencia (nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz)), salones, usuarios (incluido su teléfono, que sirve para los avisos al personal), roles, asignaciones, políticas, % de comisión por defecto, plantillas | — | ✔ | — | — |
 | Catálogo de paquetes/servicios: editar | — | ✔ | — | — |
 | Clientes: crear/editar | — | ✔ | ✔ | ✔ |
 | Clientes: archivar, fusionar duplicados | — | ✔ | ✔ | — |
@@ -289,7 +290,7 @@ El worker y la CLI operan con `ctx.actor = { kind: 'system', name: 'worker:<job>
 
 ### 5.1 Entidades
 
-**Compartidas:** `Company` (una sola fila: nombre, datos para contratos, logo, `primaryColor`, `menuScheme: LIGHT | DARK`, `timeZone`, `timeZoneLockedAt`, moneda, canales de contacto; ninguna tabla la referencia), `Settings` (`holdHours`, `depositRule {type: PERCENT|FIXED, value}`, `settlementDaysBefore`, `sellerMaxDiscountBps`, `reminderLateToleranceMin`, `appointmentDefaultDurationMin`, `autoIssueContract`, `enabledModules { commissions, expenses, notifications, documents }` todos `true` por defecto; D-24), `User` (Better Auth + `role`, `defaultCommissionBps` default 1000, `phone`, `archivedAt`), `Customer`, `Package`, `Service`, `DocumentTemplate`, `MessageTemplate`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`.
+**Compartidas:** `Company` (una sola fila: nombre, datos para contratos, logo, `primaryColor`, `menuScheme: LIGHT | DARK`, `timeZone`, `timeZoneLockedAt`, moneda, canales de contacto; ninguna tabla la referencia), `Settings` (`holdHours`, `depositRule {type: PERCENT|FIXED, value}`, `settlementDaysBefore`, `sellerMaxDiscountBps`, `reminderLateToleranceMin`, `appointmentDefaultDurationMin`, `autoIssueContract`, `enabledModules { commissions, expenses, notifications, documents }` sigue en la fila y ya no autoriza; el plan del `.env` enciende las áreas, D-24), `User` (Better Auth + `role`, `defaultCommissionBps` default 1000, `phone`, `archivedAt`), `Customer`, `Package`, `Service`, `DocumentTemplate`, `MessageTemplate`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`.
 
 **Con `venueId`:** `Venue` (nombre, capacidad, `occupancyMode: FULL_DAY | SHIFTS | TIME_RANGE`, `shifts[]`, `bufferBeforeMin`, `bufferAfterMin`, `depositRule?`, `archivedAt`), `UserVenueAssignment`, `Appointment` (`venueId?`), `Event`, `Occupancy`, `Expense` (`venueId` nulo = general).
 
@@ -492,7 +493,7 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 
 ### 7.2 Navegación y pantallas de producto
 
-**Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración). Perfil está en el menú de la cuenta, no en Más. Los ítems de módulos deshabilitados (D-24) no se muestran. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos los salones" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
+**Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración). Perfil está en el menú de la cuenta, no en Más. Las áreas fuera del plan (D-24) no se muestran. `Settings.enabledModules` no autoriza esa navegación. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos los salones" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
 
 **Onboarding (P, primer inicio, barra de progreso, pasos guardables y retomables):** 1 Empresa (zona horaria + apariencia ya persistible desde V0.5: nombre, logo, color, menú) → 2 Primer salón → 3 Políticas → 4 Paquetes/servicios (opcional) → 5 Equipo (opcional) → 6 Primera operación guiada. Checklist en Inicio hasta completar. No hay datos de ejemplo en instalaciones reales: la demostración se hace en la instalación demo separada (D-22, §10).
 
@@ -506,10 +507,10 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 - **Clientes:** búsqueda nombre/teléfono; ficha con Datos · Citas · Eventos · Pagos (en alcance); aviso de duplicados al crear.
 - **Citas:** lista día/semana del vendedor; alta con cliente, salón opcional, tipo, fecha/hora, duración, fecha de interés; aviso de solapamiento.
 - **Cobros (P/A; el Vendedor no entra):** tres pestañas. «Movimientos» lista el periodo por fecha efectiva, con signo escrito, filtro por tipo y por método, y totales de entradas, salidas y neto; anular o devolver un abono usa los mismos formularios de la pestaña Pagos, y un gasto se anula con motivo. «Por día» separa efectivo, transferencia y depósito. «Por revisar» es la cola de abonos Pendientes, del más antiguo al más nuevo: comprobante grande, datos del abono, y Aceptar, Rechazar o Saltar. Saltar no cambia el estado ni deja rastro. Rechazar no tiene efecto contable y deja el motivo. El gasto de un evento se registra en su detalle, no desde Cobros; desde Cobros se registran gastos de salón o generales (estos, solo P).
-- **Comisiones (V6b, en «Más», si el módulo está encendido):** el Propietario ve saldos, asientos, pagos y paga; el Administrador ve lo generado en sus salones, sin saldo global; el Vendedor ve «Mis comisiones». El ajuste manual se hace desde el evento, con motivo.
+- **Comisiones (V6b, en «Más», si el plan incluye comisiones — Max, D-24):** el Propietario ve saldos, asientos, pagos y paga; el Administrador ve lo generado en sus salones, sin saldo global; el Vendedor ve «Mis comisiones». El ajuste manual se hace desde el evento, con motivo.
 - **Reportes (P/A, V7):** siete bloques del mes elegido (anterior y siguiente). Cada uno lleva su definición de una línea y «Exportar CSV». El flujo incluye además «Exportar movimientos». El pendiente a 7 y 30 días ignora el mes y cuenta desde hoy. Fórmulas en §8.5. El Vendedor no entra.
 - **Mensajes (P/A):** pendientes/aceptados/enviados/fallidos/inciertos; reintentar; conciliar incierto ("confirmar enviado" / "reenviar como nuevo"); ver error.
-- **Configuración (P):** secciones del onboarding (sin pantalla en V6.5), Empresa, Apariencia (preview/reset, D-25), Políticas (horas de apartado, anticipo, días de liquidación, descuento máximo del vendedor), módulos habilitados (D-24; sin pantalla en V6.5), Salones (alta y edición, con turnos; «Por turnos» se guarda y todavía no se aparta desde la app), Catálogo (paquetes y servicios: nombre y precio), Equipo (alta, rol, salones, archivar, comisión y teléfono), plantillas de documentos (editor de texto con variables y vista previa PDF; sin pantalla en V6.5), plantillas de WhatsApp si el módulo está encendido, auditoría (sin pantalla en V6.5). El enlace de recuperación no está en la pantalla. El contrato automático sigue en Empresa.
+- **Configuración (P):** secciones del onboarding (sin pantalla en V6.5), Empresa, Apariencia (preview/reset, D-25), Políticas (horas de apartado, anticipo, días de liquidación, descuento máximo del vendedor), Salones (alta y edición, con turnos; «Por turnos» se guarda y todavía no se aparta desde la app), Catálogo (paquetes y servicios: nombre y precio), Equipo (alta, rol, salones, archivar, comisión y teléfono), plantillas de documentos (editor de texto con variables y vista previa PDF; sin pantalla en V6.5), plantillas de WhatsApp si el plan incluye avisos (Max, D-24), auditoría (sin pantalla en V6.5). El enlace de recuperación no está en la pantalla. El contrato automático sigue en Empresa.
 - **Perfil (cualquier usuario con sesión):** nombre, correo y teléfono propios, y restablecer la contraseña (cierra las sesiones, como el enlace de recuperación). Sin rol ni salones. Vive en el menú de la cuenta (icono de persona), fuera de Configuración y de Más.
 
 **Reglas transversales:** confirmación con resumen en acciones irreversibles; errores en lenguaje llano; estados vacíos con acción; skeletons; foco/teclado/etiquetas accesibles; táctil ≥ 44 px; tipografía base 16 px; etiquetas textuales además de color; nunca éxito antes de confirmar. Colores solo vía tokens (D-25). DoD de pantalla: §7.1.
@@ -553,7 +554,7 @@ Consecuencias: (a) reintento con la **misma** clave dentro de 24 h es seguro y r
 | `ACCEPTED` | Proveedor respondió 202 con `providerMessageId` | worker |
 | `SENT` / `FAILED_PROVIDER` | `getStatus` devolvió `sent` / `failed` | job `reminders.status` |
 | `FAILED` | Error definitivo local o del proveedor (`rejected`, teléfono inválido, plantilla deshabilitada al enviar) | worker |
-| `CANCELLED` | Cancelado antes de reclamarse: `TOO_LATE`, `LATE`, `RESCHEDULED`, `APPOINTMENT_CANCELLED`, `TEMPLATE_DISABLED`, `DUPLICATE_PHONE` | caso de uso / worker |
+| `CANCELLED` | Cancelado antes de reclamarse: `TOO_LATE`, `LATE`, `RESCHEDULED`, `APPOINTMENT_CANCELLED`, `TEMPLATE_DISABLED`, `DUPLICATE_PHONE`, `PLAN` | caso de uso / worker |
 | `UNCERTAIN` | Sin respuesta concluyente tras agotar intentos o ventana de 24 h | worker / cron de conciliación |
 
 Comprobaciones **antes de enviar** (en el handler, fuera de transacción larga): la cita sigue `SCHEDULED`, `scheduleVersion` coincide, plantilla habilitada, destinatario resuelto **en ese momento** (vendedor actual → `User.phone`; cliente actual → `Customer.phone`), `now − scheduledFor ≤ reminderLateToleranceMin`. Cuerpo renderizado con los datos actuales. Si `STAFF` y `CUSTOMER` resuelven al mismo teléfono para el mismo `(appointment, templateKey, version)`, se envía solo el de `STAFF` y el otro queda `CANCELLED(DUPLICATE_PHONE)`.
@@ -566,7 +567,7 @@ Reintentos y clasificación: `rejected` → `FAILED`, sin reintento; `throttled`
 
 Cierran puntos que §8.1 dejaba abiertos o contradictorios; el alcance y las razones están en `docs/superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md`.
 
-- **Las citas son núcleo; `notifications` solo apaga los avisos.** D-24 no lista las citas. Con `notifications` apagado: la pantalla Citas no cambia, no nacen mensajes, Mensajes y Plantillas de WhatsApp desaparecen de la navegación y sus acciones reciben `Forbidden`; los crons `reminders.*` siguen programados pero no hacen nada, y un `reminders.send` que despierta con el módulo apagado deja el mensaje en `CANCELLED(MODULE_DISABLED)`.
+- **Las citas y los avisos siguen el plan (D-24).** Plus y Max incluyen citas; solo Max incluye avisos de WhatsApp. En Plus la pantalla Citas sigue y no nacen mensajes: Mensajes y Plantillas de WhatsApp no se muestran y sus acciones se rechazan. Los crons `reminders.*` siguen programados y no hacen nada si el plan no es Max. Un `reminders.send` que despierta sin esa área deja el mensaje en `CANCELLED` con motivo `PLAN`. `Settings.enabledModules` no autoriza. Lo ya guardado sigue.
 - **Plantilla deshabilitada al enviar → `CANCELLED(TEMPLATE_DISABLED)`**, no `FAILED`: es decisión del propietario, no un error.
 - **`CANCELLED(APPOINTMENT_CLOSED)`.** Marcar la cita `DONE` o `NO_SHOW` cancela sus `PENDING` con ese motivo y marca los ya enviados o aceptados con `staleAt/staleReason = APPOINTMENT_CLOSED`.
 - **Reintento manual.** Un reintento de P/A no aplica `reminderLateToleranceMin`: lo decide una persona viendo el mensaje.
@@ -597,7 +598,7 @@ Decisiones del alcance de V4 (`docs/superpowers/plans/2026-10-19-v4-documentos-s
 - **Plantillas fijas.** Hay una plantilla por tipo de documento (recibo, contrato, estado de cuenta), igual para todas las instalaciones y sin editor.
 - **Contrato automático (O-02 cerrado).** `autoIssueContract` nace encendido; el Propietario lo apaga en Empresa.
 - **Folios (O-04 cerrado).** `C-000123`, `R-000123`, `E-000123`: una letra por tipo y seis dígitos, cada tipo con su secuencia; con huecos.
-- **Módulo Documentos apagado.** El recibo y el contrato se emiten aunque `documents` esté apagado; el interruptor solo oculta la pestaña Documentos y los recibos de la pestaña Pagos, y emitir a mano, descargar y reintentar responden «Módulo apagado».
+- **Documentos fuera del plan.** Los documentos son de Plus y Max (D-24). Si el plan no los incluye, no se emiten el recibo ni el contrato. Lo ya emitido sigue guardado; emitir a mano, descargar y reintentar se rechazan. `Settings.enabledModules` no autoriza. Al volver a un plan que incluye documentos, lo guardado se muestra otra vez.
 - **Recibo original por pago.** Hay un recibo original por pago, re-emitible en V6 (D-27); el scope de la re-emisión es `document.reissue` (P/A).
 - **Estados en que se emite.** El contrato manual solo en `CONFIRMED` o `COMPLETED`; el estado de cuenta, en cualquier estado menos `DRAFT`.
 - **Compartir.** Ver §8.2: hoja nativa del teléfono con el PDF y `wa.me` como respaldo.
@@ -663,7 +664,7 @@ Las pruebas descritas **se especifican para la implementación; ninguna se ha ej
 | R-13 | Caja sin doble ingreso; KPIs con fórmula | CA-8, CA-13 |
 | R-14 | Carreras financieras resueltas por bloqueo de fila | CA-16 |
 | R-15 | Recuperación de acceso del propietario sin puertas traseras | CA-22 |
-| R-16 | Sistema visual centralizado, marca por instalación con contraste, módulos conmutables sin fork | CA-25, CA-26 |
+| R-16 | Sistema visual centralizado, marca por instalación con contraste, plan por instalación sin fork (D-24) | CA-25, CA-26 |
 
 ### 9.2 Criterios de aceptación
 
@@ -710,10 +711,10 @@ Las pruebas de concurrencia usan **dos conexiones PostgreSQL distintas** y sincr
 
 ## 10. Despliegue, configuración, migraciones, respaldos y recuperación
 
-- **Instalación demo (D-22):** una instalación más del mismo tipo (`/srv/citaagil/demo/`) con **la misma imagen y el mismo código** que producción; perfil `demo` de Compose: `APP_MODE=rehearsal` (proveedor fake forzado, SMTP apagado) y `pnpm cli seed-demo` que carga clientes, eventos, pagos y citas ficticios; se reinicia con `cli reset-demo`. Ninguna instalación real contiene datos de ejemplo ni la marca `isDemo`. Los módulos se encienden en esa instalación como en cualquier otra (D-24).
+- **Instalación demo (D-22):** una instalación más del mismo tipo (`/srv/citaagil/demo/`) con **la misma imagen y el mismo código** que producción; perfil `demo` de Compose: `APP_MODE=rehearsal` (proveedor fake forzado, SMTP apagado) y `pnpm cli seed-demo` que carga clientes, eventos, pagos y citas ficticios; se reinicia con `cli reset-demo`. Ninguna instalación real contiene datos de ejemplo ni la marca `isDemo`. El plan de esa instalación se declara en su `.env`, como en cualquier otra (D-24). El Propietario no enciende áreas.
 - **Instalación:** `/srv/citaagil/<cliente>/` con `docker-compose.yml` del repo (por versión) y `.env` propio con credenciales de PostgreSQL únicas. Servicios: `web`, `worker` (misma imagen, comandos distintos), `postgres:16` con volumen `pgdata_<cliente>`, volumen `files_<cliente>`. PostgreSQL **sin puertos publicados**; `web` publica solo `127.0.0.1:<puerto>` para el reverse proxy del host (`cliente.dominio → 127.0.0.1:<puerto>`). El mismo `docker-compose.yml` con perfil `dev` sirve para desarrollo y CI desde V0 (P-21).
-- **Imagen única:** `ghcr.io/<org>/citaagil:<semver>` con la aplicación, el worker y el CLI (el `standalone` y `worker.js` compilados quedan para V9, §6.1); `APP_VERSION` en `.env`; cero forks. Las diferencias entre clientes son `.env`, volúmenes, plantillas, `Company`/`Settings` (incluidos `enabledModules` y apariencia) — no otra rama.
-- **Configuración validada** con Zod al arrancar: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_URL`, `FILES_DIR`, `WHATSAPP_PROVIDER`, `LEBYTEK_*`, `APP_MODE=production|rehearsal|dev`, `ALERT_WEBHOOK_URL?`, `SMTP_*?`, `LOG_LEVEL`. Falla rápido si falta algo; `APP_MODE=rehearsal` fuerza `WHATSAPP_PROVIDER=fake` y deshabilita SMTP.
+- **Imagen única:** `ghcr.io/<org>/citaagil:<semver>` con la aplicación, el worker y el CLI (el `standalone` y `worker.js` compilados quedan para V9, §6.1); `APP_VERSION` en `.env`; cero forks. Las diferencias entre clientes son `.env` (plan y topes, D-24), volúmenes, plantillas y `Company`/`Settings` (apariencia) — no otra rama. `Settings.enabledModules` no autoriza.
+- **Configuración validada** con Zod al arrancar: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_URL`, `FILES_DIR`, `WHATSAPP_PROVIDER`, `LEBYTEK_*`, `APP_MODE=production|rehearsal|dev`, `PLAN=starter|plus|max`, `MAX_VENUES`, `MAX_USERS`, `ALERT_WEBHOOK_URL?`, `SMTP_*?`, `LOG_LEVEL`. Falla rápido si falta algo o si el plan y los topes no cuadran (D-24); `APP_MODE=rehearsal` fuerza `WHATSAPP_PROVIDER=fake` y deshabilita SMTP.
 - **Recuperación de acceso (P-19, cierra O-01):** (1) autoservicio por correo solo si `SMTP_*` está configurado (Better Auth, enlace con caducidad); (2) P genera desde Configuración un enlace de un solo uso (30 min) para cualquier usuario, auditado; (3) para el propio P o sin SMTP: `docker compose exec web node cli reset-access --email <correo>` ejecutado por el operador en el servidor (`OPERATOR=<nombre>`), que imprime un enlace de un solo uso, 30 min, audita y, al usarse, invalida todas las sesiones del usuario. Sin contraseñas por defecto ni cuentas de servicio con login web.
 - **Actualización con ventana de mantenimiento (P-20, `upgrade.sh <cliente> <versión>`):** 1) activar modo mantenimiento (archivo `MAINTENANCE` en volumen compartido: `web` responde `503` a mutaciones y muestra aviso); 2) `worker` apagado ordenado (`boss.stop graceful`, espera ≤ 60 s a trabajos activos); 3) respaldo consistente: `pg_dump -Fc` (snapshot de una transacción) y después `tar` de `files` (los PDF son inmutables y solo se añaden, por lo que el orden dump→archivos garantiza que todo documento del dump tenga archivo); 4) `docker pull` de la imagen; 5) `prisma migrate deploy` como paso explícito; 6) levantar `web` y `worker`; 7) smoke: `/api/health`, login de prueba del operador, lectura de un evento; 8) desactivar mantenimiento. Si falla en 4–7 **antes de reabrir**: restaurar el respaldo del paso 3 y la imagen anterior (no hubo escrituras nuevas). Si algo falla **después** de reabrir: no se restaura automáticamente; runbook de conciliación manual. El dump incluye el esquema `pgboss`, las tablas de Better Auth y las secuencias (misma base).
 - **Migraciones:** una por tarea, solo hacia adelante, compatibles con la versión anterior durante la ventana (expand/contract); SQL manual permitido para exclusión, FK compuesta, checks, índices parciales y secuencias; prohibido editar migraciones aplicadas; revertir código no revierte datos.
@@ -747,7 +748,7 @@ Las pruebas de concurrencia usan **dos conexiones PostgreSQL distintas** y sincr
 | ID | Pregunta | Resolución | Decisión | Afecta |
 |---|---|---|---|---|
 | — | ¿Demo y producto comparten código? | Sí: misma imagen; instalación aparte; `APP_MODE=rehearsal` | D-22 (reafirmado) | §10 |
-| — | ¿Módulos distintos por cliente sin fork ni suscripciones? | `Settings.enabledModules` + env de esa instalación; default todos on; sin planes comerciales | D-24 | §2.1, §5.1, §7 |
+| — | ¿Plan distinto por instalación sin fork ni cobro dentro de la app? | El plan y los topes viven en el `.env`; el Propietario no enciende áreas; `Settings.enabledModules` no autoriza | D-24 | §1.3, §2.3 |
 | — | ¿Cuándo se fija el diseño visual? | V0.5, con aprobación de propuestas, antes de pantallas de negocio | D-25 | §7.1, CA-25, CA-26 |
 
 ### 11.2 Detalles diferibles (O-xx; se resuelven en la entrega indicada)
@@ -789,7 +790,7 @@ Las pruebas de concurrencia usan **dos conexiones PostgreSQL distintas** y sincr
 - Comisión sobre todo pago sin límite por contratado (más simple; descartada por D-19).
 - Tasa de comisión editable por evento en v1 (descartada por D-19).
 - Pipeline único que mezcla etapa comercial, reserva y pago; borrado físico de pagos.
-- Forks por cliente o plataforma de suscripciones / feature flags comerciales para encender módulos (D-24).
+- Forks por cliente, o cobrar la suscripción dentro de la aplicación (D-24).
 - Hex de marca incrustado en cada pantalla; diseñar el producto después de cablear Inicio/Calendario/Detalle (D-25).
 
 ---

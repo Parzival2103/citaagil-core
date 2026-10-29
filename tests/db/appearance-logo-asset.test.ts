@@ -24,19 +24,19 @@ describe('logo por contenido para los PDF (decisión 12)', () => {
   })
 
   it('guardar un logo deja su copia por hash y el hash en Company; la copia vieja se queda', async () => {
-    await appearanceService.save(owner, {}, {}, png(PNG_1PX))
+    await appearanceService.save(owner, {}, png(PNG_1PX))
     const first = sha256(PNG_1PX)
     expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(first)
     expect(await readFile(assetOf(first))).toEqual(PNG_1PX)
 
     const other = Buffer.concat([PNG_1PX, Buffer.from([0])])
-    await appearanceService.save(owner, {}, {}, png(other))
+    await appearanceService.save(owner, {}, png(other))
     expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(sha256(other))
     expect(await readFile(assetOf(first))).toEqual(PNG_1PX)
   })
 
   it('restablecer quita el hash', async () => {
-    await appearanceService.save(owner, {}, {}, png(PNG_1PX))
+    await appearanceService.save(owner, {}, png(PNG_1PX))
     await appearanceService.reset(owner)
     expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBeNull()
   })

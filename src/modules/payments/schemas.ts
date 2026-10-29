@@ -36,13 +36,14 @@ export type PaymentDraft = {
 }
 
 /** Importe en centavos (> 0) y campos opcionales normalizados; se usa también en el hash idempotente. */
-export function toPaymentDraft(raw: PaymentInput): PaymentDraft {
+export function toPaymentDraft(raw: PaymentInput, opts?: { skipProof?: boolean }): PaymentDraft {
   const input = parseInput(paymentInputSchema, raw)
   const amount = parseMoney(input.amount)
   if (amount <= 0n) throw new ValidationError('El importe debe ser mayor que cero', 'amount')
-  // Decisión 13: el efectivo no lleva comprobante; si llega uno, se ignora (queda en espera y se limpia).
-  const proofId = requiresProof(input.method) ? (input.proofId ?? null) : null
-  if (requiresProof(input.method) && !proofId) {
+  // Decisión 13: el efectivo no lleva comprobante; si llega uno, se ignora. Starter tampoco exige
+  // comprobante: la cuenta corta cobra al momento.
+  const proofId = opts?.skipProof || !requiresProof(input.method) ? null : (input.proofId ?? null)
+  if (!opts?.skipProof && requiresProof(input.method) && !proofId) {
     throw new ValidationError('Adjunta el comprobante del abono', 'proofId')
   }
   return {

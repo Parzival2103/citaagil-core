@@ -3,6 +3,7 @@ import { authorize, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { sha256 } from '@/modules/documents/domain/hash'
 import { assertProofBytes } from '@/modules/payments/domain/proof-file'
 import { compactProofImage } from '@/modules/payments/proof-image'
@@ -18,11 +19,17 @@ export type StagedProof = { proofId: string; kind: 'IMAGE' | 'PDF'; bytes: numbe
  */
 export async function stagePaymentProof(ctx: Ctx, input: Uint8Array): Promise<StagedProof> {
   authorize(ctx, 'payment.register')
+  assertArea(currentPlan().name, 'cobros')
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const kind = assertProofBytes(input)
   const stored = kind === 'IMAGE' ? await compactProofImage(input) : input
   const id = randomUUID()
-  const relativePath = await writeProofFile(env.FILES_DIR, id, kind === 'IMAGE' ? 'jpg' : 'pdf', stored)
+  const relativePath = await writeProofFile(
+    env.FILES_DIR,
+    id,
+    kind === 'IMAGE' ? 'jpg' : 'pdf',
+    stored,
+  )
   try {
     await paymentsService.stageProof(prisma, {
       id,

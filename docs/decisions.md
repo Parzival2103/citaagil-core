@@ -16,7 +16,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4)
 |---|---|---|---|
 | D-01 | Single tenant. Una instalación = una empresa. Mismo repo e imagen. | Evita `tenant_id`, selector de empresas y membresías. Operar N clientes es repetir Compose, no compartir base. | §1.3, §6.5 |
 | D-22 | Demo en instalación separada (`APP_MODE=rehearsal`, seed propio). Sin `isDemo`. | Los datos de ejemplo no pueden mezclarse con una instalación real ni exigir un fork. | §7, §10 |
-| D-24 | Módulos de producto se habilitan por instalación (Settings + env). Sin forks ni plataforma de suscripciones. | El mismo código sirve a quien usa o no comisiones, gastos o WhatsApp. “Feature flags comerciales” y facturación de Cita Ágil siguen excluidos (§2.3). | §2.1, §5.1, §10 |
+| D-24 | El plan y los topes están en el `.env`. El Propietario no enciende áreas. No hay cobro dentro de la app. | La misma imagen sirve a Starter, Plus y Max; quien opera el servidor fija el plan. | §1.3, §2.3 |
 | D-02 | El salón es dimensión real; clientes y catálogos son compartidos. | La disponibilidad y los permisos son por espacio; el cliente no se duplica por salón. | §1.3 |
 
 ## Dominio y estados

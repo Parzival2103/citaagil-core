@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { EMPTY_COPY } from '@/modules/reports/domain/copy'
 import { contractedTotal } from '@/modules/reports/domain/sales'
@@ -46,7 +47,7 @@ export default async function ReportesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const ctx = await requireCtx()
-  if (!can(ctx, 'report.read')) notFound()
+  if (!areaOn(currentPlan().name, 'reports') || !can(ctx, 'report.read')) notFound()
   const q = await searchParams
   const mes = typeof q.mes === 'string' ? q.mes : undefined
   const [company, venues] = await Promise.all([

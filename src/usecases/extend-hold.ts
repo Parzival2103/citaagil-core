@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { withIdempotency } from '@/lib/idempotency'
+import { currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { paymentInputSchema, toPaymentDraft } from '@/modules/payments/schemas'
@@ -33,7 +34,9 @@ export async function extendHold(
 ): Promise<ExtendHoldResult> {
   authorize(ctx, 'event.manage')
   const input = parseInput(extendRequestSchema, raw)
-  const draft = input.payment ? toPaymentDraft(input.payment) : null
+  const draft = input.payment
+    ? toPaymentDraft(input.payment, { skipProof: currentPlan().name === 'starter' })
+    : null
   return withTx(async (tx) => {
     const locked = await lockEventInScope(tx, ctx, eventId)
     const run = async (): Promise<ExtendHoldResult> => {

@@ -13,7 +13,6 @@ import {
   resetAppointments,
   scheduleIn,
   seedCustomer,
-  setNotifications,
 } from '../helpers/appointments-seed'
 import { testDatabaseUrl } from '../helpers/db'
 import { adminOf, owner, seedVenue, sellerOf, TZ } from '../helpers/scheduling-seed'
@@ -184,17 +183,5 @@ describe('agendar una cita (§5.4, D-07)', () => {
         ...localIn(400),
       }),
     ).rejects.toMatchObject({ code: 'CUSTOMER_PHONE_EXISTS' })
-  })
-
-  it('decisión 3: con notifications apagado la cita se crea sin mensajes ni trabajos', async () => {
-    const { venue, customer } = await setup()
-    await setNotifications(false)
-    const { appointmentId } = await scheduleIn(sellerOf(venue.id), {
-      customerId: customer.id,
-      minutes: 180,
-      venueId: venue.id,
-    })
-    expect(await messagesOf(appointmentId)).toHaveLength(0)
-    expect(await jobsOf('reminders.send')).toBe(0)
   })
 })

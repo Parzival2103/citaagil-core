@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
-import { appearanceService, assertModule } from '@/modules/appearance/service'
+import { appearanceService } from '@/modules/appearance/service'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { settingsService } from '@/modules/settings/service'
 import { truncateAll } from '../helpers/db'
@@ -28,9 +28,6 @@ describe('appearance', () => {
     await expect(
       appearanceService.update(seller, { primaryColor: '#0B5FFF' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(appearanceService.setModules(admin, { commissions: false })).rejects.toMatchObject(
-      { code: 'FORBIDDEN' },
-    )
   })
   it('no guarda #F5F5F5', async () => {
     await expect(
@@ -58,13 +55,12 @@ describe('appearance', () => {
     expect(back.menuScheme).toBe('LIGHT')
     expect(back.name).toBe('Jardines del Valle')
   })
-  it('guarda marca y módulos en una sola confirmación', async () => {
+  it('guarda marca y logo en una sola confirmación', async () => {
     await rm(publishedLogo, { force: true })
     await rm(incomingLogo, { force: true })
     await appearanceService.save(
       owner,
       { name: 'Norte', primaryColor: '#0B5FFF', menuScheme: 'DARK' },
-      { documents: false },
       { type: 'image/png', size: 4, bytes: Buffer.from('logo') },
     )
     const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
@@ -74,20 +70,15 @@ describe('appearance', () => {
     expect(row.logoPath).toBe('brand/logo.png')
     expect((await readFile(publishedLogo)).toString()).toBe('logo')
     await expect(access(incomingLogo)).rejects.toThrow()
-    const mods = await appearanceQueries.getModules(owner)
-    expect(mods.documents).toBe(false)
-    expect(mods.commissions).toBe(true)
     await rm(publishedLogo, { force: true })
   })
-  it('un color ilegible no cambia marca, módulos ni el archivo', async () => {
+  it('un color ilegible no cambia marca ni el archivo', async () => {
     await rm(publishedLogo, { force: true })
     await rm(incomingLogo, { force: true })
-    await appearanceService.setModules(owner, { commissions: false })
     await expect(
       appearanceService.save(
         owner,
         { name: 'Otra', primaryColor: '#F5F5F5', menuScheme: 'LIGHT' },
-        { documents: false },
         { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) },
       ),
     ).rejects.toMatchObject({ code: 'CONTRAST_UNSAFE' })
@@ -97,26 +88,16 @@ describe('appearance', () => {
     expect(row.logoPath).toBeNull()
     await expect(access(incomingLogo)).rejects.toThrow()
     await expect(access(publishedLogo)).rejects.toThrow()
-    const mods = await appearanceQueries.getModules(owner)
-    expect(mods.commissions).toBe(false)
-    expect(mods.documents).toBe(true)
   })
   it('quien no es propietario no escribe el logo', async () => {
     await rm(incomingLogo, { force: true })
     await expect(
-      appearanceService.save(
-        admin,
-        { name: 'X' },
-        { documents: false },
-        { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) },
-      ),
+      appearanceService.save(admin, { name: 'X' }, { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
     expect(row.name).toBe('Mi empresa')
     expect(row.logoPath).toBeNull()
     await expect(access(incomingLogo)).rejects.toThrow()
-    const mods = await appearanceQueries.getModules(owner)
-    expect(mods.documents).toBe(true)
   })
   it('preview autoriza igual que las demás mutaciones: A/V reciben Forbidden', async () => {
     await expect(
@@ -133,12 +114,5 @@ describe('appearance', () => {
     await expect(
       appearanceService.preview(owner, { primaryColor: '#F5F5F5', menuScheme: 'LIGHT' }),
     ).rejects.toMatchObject({ code: 'CONTRAST_UNSAFE' })
-  })
-  it('apagar comisiones se lee y assertModule rechaza', async () => {
-    await appearanceService.setModules(owner, { commissions: false })
-    const mods = await appearanceQueries.getModules(seller)
-    expect(mods.commissions).toBe(false)
-    expect(mods.expenses).toBe(true)
-    expect(() => assertModule(mods, 'commissions')).toThrow(/apagado/i)
   })
 })

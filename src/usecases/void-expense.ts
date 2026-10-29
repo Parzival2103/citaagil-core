@@ -2,8 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { voidExpenseSchema, type VoidExpenseInput } from '@/modules/expenses/schemas'
 import { expensesService } from '@/modules/expenses/service'
@@ -33,11 +32,7 @@ export async function voidExpense(
     authorize(ctx, 'expense.venue', head.venueId)
   }
 
-  const settings = await prisma.settings.findUniqueOrThrow({
-    where: { id: 1 },
-    select: { enabledModules: true },
-  })
-  assertModule(parseEnabledModules(settings.enabledModules), 'expenses')
+  assertArea(currentPlan().name, 'expenses')
 
   return withTx(async (tx) => {
     if (head.eventId !== null) {

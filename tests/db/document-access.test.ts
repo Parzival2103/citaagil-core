@@ -105,14 +105,4 @@ describe('descarga y reintento de documentos (§8.2, CA-20, CA-1)', () => {
       await prisma.auditLog.count({ where: { entity: 'IssuedDocument', entityId: b.doc.id } }),
     ).toBe(1)
   })
-
-  it('decisión 5: con el módulo apagado no se descarga ni se reintenta', async () => {
-    const { doc } = await readyReceipt()
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: { enabledModules: { commissions: true, expenses: true, notifications: true, documents: false } },
-    })
-    await expect(openDocument(owner, doc.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(retryRender(owner, doc.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  })
 })

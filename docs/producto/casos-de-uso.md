@@ -2,7 +2,7 @@
 
 Situaciones reales de un salón y cómo las resuelve Cita Ágil. Sirven para explicar el producto con ejemplos, no como texto de venta. Las reglas exactas están en el [catálogo](../funciones/README.md): [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md), [Comisiones](../funciones/comisiones.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
 
-**Etiqueta de esta página:** Disponible (V6b: caja, gastos y comisiones; V7: reportes). Los escenarios describen el comportamiento actual, incluidos los de Reportes.
+**Etiqueta de esta página:** Disponible (V6b: caja, gastos y comisiones; V7: reportes). Los escenarios describen el plan Max. Plus tiene Cobros sin gastos y sin estos reportes. Starter no incluye Cobros, gastos, comisiones ni reportes. Los asientos de comisión se anotan igual en los tres planes; las pantallas son de Max.
 
 Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargado de uno de los salones (Administrador); **Sofía**, vendedora (Vendedor).
 

@@ -21,7 +21,6 @@ import {
   resetAppointments,
   scheduleIn,
   seedCustomer,
-  setNotifications,
   setPhone,
 } from '../helpers/appointments-seed'
 import { adminOf, seedVenue, sellerOf } from '../helpers/scheduling-seed'
@@ -202,17 +201,6 @@ describe('CA-19: avisos ya enviados, cambio de vendedor e inciertos', () => {
       code: 'MESSAGE_NOT_RETRYABLE',
     })
     expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN' })
-  })
-
-  it('retryMessage con el módulo de notificaciones apagado → FORBIDDEN', async () => {
-    const { venue, byKey } = await setup()
-    const h1 = await byKey('appointment.h1')
-    await prisma.outboundMessage.update({ where: { id: h1.id }, data: { status: 'FAILED', attempts: 5 } })
-    await setNotifications(false)
-    await expect(retryMessage(adminOf(venue.id), h1.id, { idempotencyKey: key() })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
-    expect(await row(h1.id)).toMatchObject({ status: 'FAILED' })
   })
 
   it('reminders.status: sent → SENT; failed → FAILED_PROVIDER; queued → reintenta', async () => {

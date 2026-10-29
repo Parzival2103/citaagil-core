@@ -8,10 +8,7 @@ import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/modules/payments/domain/labels'
 import type { PaymentMethodName, PaymentStatusName } from '@/modules/payments/domain/review'
-import {
-  registerPaymentAction,
-  voidRefundAction,
-} from './actions'
+import { registerPaymentAction, voidRefundAction } from './actions'
 import { PaymentFields } from './payment-fields'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
@@ -285,12 +282,14 @@ function RegisterPaymentForm({
   money,
   canBackdate,
   today,
+  requireProof,
 }: {
   eventId: string
   status: EventStatus
   money: MoneyView
   canBackdate: boolean
   today: string
+  requireProof: boolean
 }) {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethodName>('CASH')
@@ -299,12 +298,14 @@ function RegisterPaymentForm({
     onSuccess: () => setAmount(''),
   })
   const typed = typedCents(amount)
-  const counts = method === 'CASH'
+  // Starter cobra cualquier método al momento y no confirma el evento por anticipo.
+  const counts = !requireProof || method === 'CASH'
   const collectedAfter = BigInt(money.collected) + typed
   const exigible = BigInt(money.exigible)
   const pendingAfter = exigible > collectedAfter ? exigible - collectedAfter : 0n
   const creditAfter = collectedAfter > exigible ? collectedAfter - exigible : 0n
   const confirms =
+    requireProof &&
     counts &&
     status === 'HOLD' &&
     typed > 0n &&
@@ -319,6 +320,7 @@ function RegisterPaymentForm({
         onMethodChange={setMethod}
         canBackdate={canBackdate}
         today={today}
+        requireProof={requireProof}
       />
       {counts ? (
         <p aria-live="polite">
@@ -348,13 +350,7 @@ function RegisterPaymentForm({
   )
 }
 
-function EventExpensesSection({
-  eventId,
-  view,
-}: {
-  eventId: string
-  view: EventExpensesView
-}) {
+function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
   if (view.kind === 'pending') {
     return (
       <section className="mt-8 border-t border-border pt-6">
@@ -387,9 +383,7 @@ function EventExpensesSection({
               <li key={expense.id} className={raisedStackClass}>
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-semibold [overflow-wrap:anywhere]">{expense.concept}</p>
-                  <p
-                    className={`whitespace-nowrap tabular-nums ${voided ? 'line-through' : ''}`}
-                  >
+                  <p className={`whitespace-nowrap tabular-nums ${voided ? 'line-through' : ''}`}>
                     {formatMoney(BigInt(expense.amount))}
                   </p>
                 </div>
@@ -419,6 +413,7 @@ export function PaymentsTab({
   refundAllowed,
   today,
   eventExpenses,
+  requireProof,
 }: {
   eventId: string
   status: EventStatus
@@ -432,6 +427,7 @@ export function PaymentsTab({
   refundAllowed: boolean
   today: string
   eventExpenses: EventExpensesView | null
+  requireProof: boolean
 }) {
   const waiting =
     documents.enabled &&
@@ -473,6 +469,7 @@ export function PaymentsTab({
           money={money}
           canBackdate={canBackdate}
           today={today}
+          requireProof={requireProof}
         />
       ) : (
         <p className="mt-6 text-muted-foreground">{availability.message}</p>

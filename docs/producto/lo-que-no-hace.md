@@ -11,7 +11,7 @@ Para que nadie prometa lo que el producto no incluye. Las exclusiones vienen del
 - Sin firma electrónica avanzada.
 - Sin inteligencia artificial integrada.
 - Una sola empresa por instalación (otra empresa usa otra instalación del mismo programa).
-- Sin marketplace, sin panel central de muchas instalaciones y sin planes comerciales que cobren módulos: los módulos opcionales los enciende o apaga el Propietario en su propia instalación.
+- Sin marketplace, sin panel central de muchas instalaciones y sin panel de suscripciones: el plan (Starter, Plus o Max) lo fija quien opera el servidor. El propietario no enciende áreas ni paga la suscripción dentro de la aplicación.
 - Sin automatizador genérico ni inventario avanzado.
 
 ## Para más adelante

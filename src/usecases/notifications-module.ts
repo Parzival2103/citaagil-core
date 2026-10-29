@@ -1,18 +1,11 @@
-import { prisma, type Tx } from '@/lib/db'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { areaOn, assertArea, currentPlan } from '@/lib/plan'
 
-/** Decisión 3 de V5: con `notifications` apagado no nacen mensajes; las citas siguen. */
-export async function notificationsOn(tx: Tx): Promise<boolean> {
-  const row = await tx.settings.findUniqueOrThrow({ where: { id: 1 }, select: { enabledModules: true } })
-  return parseEnabledModules(row.enabledModules).notifications
+/** Con el área de WhatsApp apagada no nacen mensajes. */
+export async function notificationsOn(): Promise<boolean> {
+  return areaOn(currentPlan().name, 'whatsapp')
 }
 
-/** Mensajes y plantillas reciben `Forbidden` con el módulo apagado (D-24). */
+/** Mensajes y plantillas reciben Forbidden si el plan no incluye avisos de WhatsApp. */
 export async function assertNotificationsOn(): Promise<void> {
-  const row = await prisma.settings.findUniqueOrThrow({
-    where: { id: 1 },
-    select: { enabledModules: true },
-  })
-  assertModule(parseEnabledModules(row.enabledModules), 'notifications')
+  assertArea(currentPlan().name, 'whatsapp')
 }

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx, type Tx } from '@/lib/db'
 import { env } from '@/lib/config'
-import { ForbiddenError, ValidationError } from '@/lib/errors'
+import { ValidationError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { deriveBrand } from '@/lib/theme/contrast'
 import { DEFAULT_PRIMARY } from '@/lib/theme/tokens'
@@ -17,17 +17,9 @@ import {
   type LogoExt,
   type StagedLogo,
 } from './logo'
-import {
-  ALL_MODULES_ON,
-  LOGO_PATH_PATTERN,
-  appearanceUpdateSchema,
-  parseEnabledModules,
-  setModulesSchema,
-  type EnabledModules,
-  type ModuleKey,
-} from './schemas'
+import { LOGO_PATH_PATTERN, appearanceUpdateSchema } from './schemas'
 
-export type { EnabledModules, ModuleKey }
+export type { EnabledModules, ModuleKey } from './schemas'
 export { MODULE_KEYS } from './schemas'
 
 /** `exactOptionalPropertyTypes`: Prisma no acepta `campo?: T | undefined` explícito. */
@@ -48,20 +40,6 @@ function parseUpdate(raw: unknown) {
       String(parsed.error.issues[0]?.path[0] ?? ''),
     )
   return parsed.data
-}
-
-function parseModules(raw: unknown) {
-  const parsed = setModulesSchema.safeParse(raw)
-  if (!parsed.success)
-    throw new ValidationError(
-      parsed.error.issues[0]?.message ?? 'Datos inválidos',
-      String(parsed.error.issues[0]?.path[0] ?? ''),
-    )
-  return parsed.data
-}
-
-export function assertModule(modules: EnabledModules, key: ModuleKey): void {
-  if (!modules[key]) throw new ForbiddenError('Módulo apagado')
 }
 
 type AppearanceInput = {
@@ -105,31 +83,6 @@ async function writeAppearance(tx: Tx, ctx: Ctx, input: AppearanceInput): Promis
   })
 }
 
-async function writeModules(
-  tx: Tx,
-  ctx: Ctx,
-  input: { [K in ModuleKey]?: boolean | undefined },
-): Promise<void> {
-  const before = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
-  const next: EnabledModules = {
-    ...parseEnabledModules(before.enabledModules),
-    ...definedFields(input),
-  }
-  const after = await tx.settings.update({
-    where: { id: 1 },
-    data: { enabledModules: next },
-  })
-  await audit.record(tx, {
-    actorId: actorId(ctx),
-    actorLabel: actorLabel(ctx),
-    action: 'modules.update',
-    entity: 'Settings',
-    entityId: '1',
-    before,
-    after,
-  })
-}
-
 export const appearanceService = {
   /** Valida y autoriza una combinación color/esquema sin persistir nada. Para la vista previa. */
   async preview(
@@ -155,7 +108,7 @@ export const appearanceService = {
   },
 
   /**
-   * Marca y módulos en una sola transacción. El logo se publica (se mueve a su ruta final)
+   * Marca en una sola transacción. El logo se publica (se mueve a su ruta final)
    * ANTES de confirmar esa transacción: así, si algo falla, la base nunca queda con un
    * `logoPath` apuntando a un archivo que nunca llegó a existir.
    */
@@ -166,12 +119,10 @@ export const appearanceService = {
       primaryColor?: string
       menuScheme?: 'LIGHT' | 'DARK'
     },
-    modulesRaw: Partial<EnabledModules>,
     logo?: { type: string; size: number; bytes: Uint8Array },
   ): Promise<void> {
     authorize(ctx, 'settings.manage')
     const appearance = parseUpdate(appearanceRaw)
-    const modules = parseModules(modulesRaw)
     const ext: LogoExt | null = logo ? assertLogo(logo) : null
     const current = await prisma.company.findUniqueOrThrow({
       where: { id: 1 },
@@ -193,7 +144,6 @@ export const appearanceService = {
           ctx,
           ext ? { ...appearance, logoPath: `brand/logo.${ext}`, logoSha256 } : appearance,
         )
-        await writeModules(tx, ctx, modules)
       })
     } catch (error) {
       if (staged) await discardStagedLogo(env.FILES_DIR, staged)
@@ -223,28 +173,7 @@ export const appearanceService = {
         before: beforeCompany,
         after: afterCompany,
       })
-
-      const beforeSettings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
-      const afterSettings = await tx.settings.update({
-        where: { id: 1 },
-        data: { enabledModules: ALL_MODULES_ON },
-      })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'appearance.reset',
-        entity: 'Settings',
-        entityId: '1',
-        before: beforeSettings,
-        after: afterSettings,
-      })
     })
-  },
-
-  async setModules(ctx: Ctx, raw: Partial<EnabledModules>): Promise<void> {
-    authorize(ctx, 'settings.manage')
-    const input = parseModules(raw)
-    await withTx((tx) => writeModules(tx, ctx, input))
   },
 
   /**

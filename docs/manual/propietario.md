@@ -167,19 +167,20 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 1. En «Apariencia», toca «Restablecer».
 
 **Al terminar ves:** el color verde y el esquema claro del producto. El nombre no cambia.
-**Si algo sale mal:** ⚠ La pantalla dice «Vuelve al color y al menú de producto. El nombre no cambia.», pero «Restablecer» también quita el logo y vuelve a encender los cuatro módulos. Úsalo solo si quieres todo eso (hallazgo H-20, [regla CFG-RN-17](../funciones/configuracion.md#reglas)).
+**Si algo sale mal:** la pantalla dice «Vuelve al color y al menú de producto. El nombre no cambia.», y «Restablecer» también quita el logo ([regla CFG-RN-17](../funciones/configuracion.md#reglas)).
 
-### Encender o apagar módulos
+### El plan de la instalación
 
-**Para qué:** mostrar solo las funciones que usa tu negocio.
-**Quién:** Propietario.
+**Para qué:** saber qué áreas tiene esta instalación y qué ve cada quien.
+**Quién:** quien opera la instalación. Tú no enciendes ni apagas áreas en Apariencia.
 
-1. En «Apariencia», baja a la sección «Módulos».
-2. Marca o desmarca «Comisiones», «Gastos», «Notificaciones» y «Documentos». Los cuatro vienen encendidos.
-3. Toca «Guardar».
+El plan (Starter, Plus o Max) y los topes de salones y usuarios los escribe quien opera la instalación ([regla CFG-RN-20](../funciones/configuracion.md#reglas)). Apariencia solo cambia el nombre, el logo, el color y el esquema.
 
-**Al terminar ves:** «Guardado». Con «Documentos» apagado, el evento oculta la pestaña «Documentos» y los recibos de «Pagos», y no se pueden descargar PDF (dice «Módulo apagado»); los recibos y contratos se siguen emitiendo y se guardan. Al volver a encenderlo, todo reaparece. Con «Notificaciones» apagado, desaparecen «Mensajes» y «Plantillas WhatsApp», las citas nuevas no generan avisos y los avisos pendientes que despiertan se cancelan; la pantalla «Citas» sigue igual.
-**Si algo sale mal:** con «Comisiones» o «Gastos» apagados, desaparecen sus pantallas y acciones, pero los asientos automáticos y los gastos ya registrados en la caja siguen visibles donde corresponda ([regla CFG-RN-20](../funciones/configuracion.md#reglas) y [regla CFG-RN-21](../funciones/configuracion.md#reglas)).
+- **Starter** (1 salón y 3 usuarios). Ves Inicio (la fecha, los eventos del mes y los próximos eventos), Calendario, Clientes y el evento con un precio y sus abonos. En Configuración: Empresa, Apariencia, Políticas (solo las horas de apartado), Salones y Equipo. No ves Cobros, Citas, Reportes, Mensajes, Comisiones, Catálogo ni Plantillas de WhatsApp.
+- **Plus** (3 salones y 8 usuarios). Lo de Starter, más Citas, Cobros sin gastos, Catálogo, el anticipo, la liquidación y el descuento en Políticas, el contrato automático en Empresa, y los documentos del evento. Inicio suma las próximas citas y «Cobros del mes».
+- **Max** (5 salones y 20 usuarios). Lo de Plus, más gastos en Cobros, Comisiones, Reportes, Mensajes y Plantillas de WhatsApp. Inicio suma «Flujo neto del mes» y «Pendiente a 30 días».
+
+Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas de Max. Si el plan baja, lo ya guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Crear un salón o un usuario por encima del tope se rechaza y te pide archivar uno.
 
 ## Equipo
 
@@ -255,7 +256,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 ### Editar las plantillas de WhatsApp
 
 **Para qué:** cambiar el texto, los destinatarios o apagar un aviso de cita.
-**Quién:** Propietario. Hace falta tener «Notificaciones» encendido en Apariencia.
+**Quién:** Propietario. Las plantillas aparecen cuando el plan incluye avisos de WhatsApp. Ese plan lo fija quien opera la instalación.
 
 1. En Inicio, toca «Plantillas WhatsApp» (o abre Más → Configuración y vuelve a Inicio si hace falta).
 2. Toca la plantilla que quieres cambiar («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» o «Reprogramación»). Solo se abre esa.
@@ -265,7 +266,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 6. Toca «Guardar». «Cancelar» cierra la tarjeta sin guardar.
 
 **Al terminar ves:** «Guardado» (o el estado del formulario). La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
-**Si algo sale mal:** con Notificaciones apagado ves «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
+**Si algo sale mal:** si el plan no incluye avisos de WhatsApp, esta pantalla no está: el plan lo fija quien opera la instalación ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
 
 ### Ayudar a alguien que olvidó su contraseña
 

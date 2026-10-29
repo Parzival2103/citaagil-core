@@ -6,6 +6,9 @@ env:
   BETTER_AUTH_URL: http://localhost:3000
   APP_URL: http://localhost:3000
   APP_MODE: dev
+  PLAN: max
+  MAX_VENUES: '5'
+  MAX_USERS: '20'
   FILES_DIR: ./files
   WHATSAPP_PROVIDER: fake
 jobs:

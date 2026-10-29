@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { cn } from 'cn'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { appearanceQueries } from '@/modules/appearance/queries'
+import { areaOn, currentPlan } from '@/lib/plan'
 import {
   MESSAGE_STATUS_LABEL,
   TEMPLATE_LABEL,
@@ -54,9 +54,7 @@ export default async function MensajesPage({
 }) {
   const q = await searchParams
   const ctx = await requireCtx()
-  const modules = await appearanceQueries.getModules(ctx)
-  // D-24 y §4.3: sin módulo o sin permiso, la pantalla no existe.
-  if (!modules.notifications || !can(ctx, 'message.manage')) notFound()
+  if (!areaOn(currentPlan().name, 'whatsapp') || !can(ctx, 'message.manage')) notFound()
   const tab = (MESSAGE_TABS as readonly string[]).includes(String(q.estado))
     ? (q.estado as MessageTab)
     : 'pendientes'
