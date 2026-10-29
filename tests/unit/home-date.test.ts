@@ -18,6 +18,7 @@ describe('tarjeta de fecha de Inicio', () => {
     expect(html).toContain('>Hoy<')
     expect(html).toContain('>Miércoles<')
     expect(html).not.toContain("'26")
+    expect(html).toContain('color-mix(in_srgb,var(--primary)')
   })
 
   it('pinta el día grande y el día de la semana, sin año', () => {

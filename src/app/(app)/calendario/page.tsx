@@ -422,6 +422,7 @@ export default async function CalendarioPage({
       day: row.eventDate,
       title: row.customer.name,
       meta: CALENDAR_PAINT[kind].label,
+      mark: CALENDAR_PAINT[kind].rail,
       detail: row.venue.name,
     })
   }

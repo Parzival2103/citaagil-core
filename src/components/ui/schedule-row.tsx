@@ -18,6 +18,7 @@ export function ScheduleRow({
   detail,
   metaIcon,
   tone = 'raised',
+  mark,
 }: {
   href: string
   date: LocalDate
@@ -27,13 +28,16 @@ export function ScheduleRow({
   metaIcon?: ReactNode
   /** `raised`: tarjeta suelta. `inset`: celda hundida. `flush`: fila de una lista compartida. */
   tone?: 'raised' | 'inset' | 'flush'
+  /** Franja del estado, por ejemplo `border-l-info`. El texto del estado sigue en `meta`. */
+  mark?: string
 }) {
   return (
     <li>
       <Link
         href={href}
         className={cn(
-          'flex min-h-11 items-center gap-inset',
+          'flex min-h-11 items-center gap-inset border-l-4 border-l-transparent',
+          mark,
           tone === 'flush'
             ? 'min-h-20 rounded-none bg-transparent px-3 py-4'
             : cn(
@@ -47,7 +51,6 @@ export function ScheduleRow({
           date={date}
           className={cn(
             tone === 'flush' ? 'h-auto min-h-16 w-14 px-1 py-2.5' : 'size-14 gap-tight',
-            tone === 'inset' && 'bg-card',
           )}
         />
         <span className="min-w-0 flex-1">
@@ -57,7 +60,7 @@ export function ScheduleRow({
           {meta ? (
             <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
               {metaIcon ? (
-                <span className="shrink-0 [&_svg]:size-3.5" aria-hidden="true">
+                <span className="shrink-0 text-primary-on-page [&_svg]:size-3.5" aria-hidden="true">
                   {metaIcon}
                 </span>
               ) : null}

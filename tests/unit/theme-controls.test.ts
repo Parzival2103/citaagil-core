@@ -15,6 +15,7 @@ describe('bordes de control', () => {
   it('el tema emite el borde de control', () => {
     const light = themeStyle({ scheme: 'LIGHT', primary: '#1F4D3A' })
     expect(light['--border-control']).toBe(PRODUCT_LIGHT.borderControl)
+    expect(light['--lilac']).toBe(PRODUCT_LIGHT.lilac)
     const dark = themeStyle({ scheme: 'DARK', primary: '#1F4D3A' })
     expect(dark['--border-control']).toBe(PRODUCT_DARK.borderControl)
   })

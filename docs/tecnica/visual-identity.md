@@ -17,7 +17,7 @@ Paleta clara actual (`PRODUCT_LIGHT`):
 | `--background` | `#EEF1F4` | Fondo de página |
 | `--foreground` | `#1B2430` | Texto |
 | `--card` | `#F8F9FB` | Superficie elevada |
-| `--muted` | `#E2E7EC` | Relleno suave, carril, fecha |
+| `--muted` | `#E2E7EC` | Relleno suave y carril |
 | `--muted-foreground` | `#4E5966` | Texto secundario |
 | `--border` | `#D5DCE3` | Divisiones |
 | `--border-control` | `#7E8A96` | Borde de campo y de hoja |
@@ -25,8 +25,9 @@ Paleta clara actual (`PRODUCT_LIGHT`):
 | `--warning` | `#6E4A12` | Aviso |
 | `--danger` | `#8C2F2F` | Salida, error, daño |
 | `--info` | `#1E3A5F` | Información |
+| `--lilac` | `#6B538F` | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
 
-En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`). `--destructive` apunta a `--danger`.
+En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`). `--destructive` apunta a `--danger`.
 
 El primario de producto, si la instalación no eligió otro, es `#1F4D3A` (`DEFAULT_PRIMARY`). No es un azul del sistema. Un azul en pantalla es el color guardado de esa instalación. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
 

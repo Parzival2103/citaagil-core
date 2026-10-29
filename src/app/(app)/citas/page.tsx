@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { Page } from '@/components/layout/page'
 import { buttonVariants } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/empty-state'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from 'cn'
 import { AppointmentList, citaCount, rangeCaption } from './appointment-list'
@@ -85,7 +85,8 @@ export default async function CitasPage({
   )
   const todayStep = cn(
     step,
-    onCurrent && 'border-transparent bg-primary/10 font-semibold text-primary-on-page hover:bg-primary/15',
+    onCurrent &&
+      'border-transparent bg-primary/10 font-semibold text-primary-on-page hover:bg-primary/15',
   )
 
   return (
@@ -116,7 +117,11 @@ export default async function CitasPage({
                 <ChevronLeft aria-hidden="true" />
                 Anterior
               </Link>
-              <Link href={href({ fecha: today })} className={todayStep} aria-current={onCurrent ? 'true' : undefined}>
+              <Link
+                href={href({ fecha: today })}
+                className={todayStep}
+                aria-current={onCurrent ? 'true' : undefined}
+              >
                 Hoy
               </Link>
               <Link href={href({ fecha: addLocalDays(start, days) })} className={step}>
@@ -137,8 +142,10 @@ export default async function CitasPage({
         </div>
       </div>
       {rows.length === 0 ? (
-        <EmptyState
+        <IllustratedEmpty
+          icon={<CalendarDays className="relative size-12" strokeWidth={1.5} />}
           title="Sin citas en estos días."
+          description="Las citas de este periodo aparecerán aquí."
           action={
             <Link href="/citas/nueva" className={cn(buttonVariants(), 'w-fit')}>
               Agenda una
@@ -149,7 +156,10 @@ export default async function CitasPage({
         <div className="grid gap-3">
           <div className="flex items-start justify-between gap-3 px-1 text-sm">
             <p className="flex min-w-0 items-start gap-2">
-              <CalendarDays className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <CalendarDays
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>{rangeCaption(vista, start)}</span>
             </p>
             <span className="shrink-0 text-muted-foreground">{citaCount(rows.length)}</span>
