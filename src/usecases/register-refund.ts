@@ -9,6 +9,7 @@ import {
 } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { formatMoney, parseMoney } from '@/lib/money'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { refundAdjFor } from '@/modules/commissions/domain/entries'
 import { commissionsService } from '@/modules/commissions/service'
@@ -30,6 +31,7 @@ export async function registerRefund(
   raw: RegisterRefundInput,
 ): Promise<RegisterRefundResult> {
   authorize(ctx, 'refund.manage')
+  assertArea(currentPlan().name, 'cobros')
   const input = parseInput(registerRefundSchema, raw)
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const actor = ctx.actor

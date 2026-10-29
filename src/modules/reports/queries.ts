@@ -2,6 +2,7 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import type { Cents } from '@/lib/money'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { addLocalDays, startOfLocalDay, type LocalDate } from '@/lib/time'
 import { balanceOf } from '@/modules/payments/domain/balance'
 import {
@@ -87,6 +88,7 @@ async function fetchMovements(
     venueId?: string
   },
 ): Promise<CashMovement[]> {
+  assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'cash.read')
   const method = range.method ?? null
   const source = range.source ?? null
@@ -162,6 +164,7 @@ function confirmedInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
 }
 
 async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<ContractedSale[]> {
+  assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'report.read', range.venueId)
   const rows = await prisma.$queryRaw<ContractedRow[]>`
     SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
@@ -187,6 +190,7 @@ async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<Contra
 }
 
 async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<OperatingRow[]> {
+  assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'report.read', range.venueId)
   const rows = await prisma.$queryRaw<OperatingRaw[]>`
     SELECT e.id AS event_id, e.event_date, v.name AS venue_name, c.name AS customer_name,
@@ -248,6 +252,7 @@ async function fetchPendingCollection(
   ctx: Ctx,
   input: { today: LocalDate; timeZone: string; venueId?: string },
 ): Promise<{ seven: Cents; thirty: Cents; rows: PendingEvent[] }> {
+  assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'report.read', input.venueId)
   const span = rollingWindow(input.today, 30)
   const week = rollingWindow(input.today, 7)
@@ -360,6 +365,7 @@ async function fetchOccupancy(
   ctx: Ctx,
   input: { month: string; timeZone: string; venueId?: string },
 ): Promise<ReturnType<typeof occupancyOf>[]> {
+  assertArea(currentPlan().name, 'reports')
   if (input.venueId) authorize(ctx, 'report.read', input.venueId)
   else authorize(ctx, 'report.read')
   const venues = await venuesQueries.listForCtx(ctx)

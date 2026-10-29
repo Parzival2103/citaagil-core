@@ -208,10 +208,10 @@ describe('estado de cuenta (decisión 11)', () => {
   })
 })
 
-describe('alcance, sistema y módulo apagado (CA-1, CA-23, decisión 5)', () => {
+describe('alcance y sistema (CA-1, CA-23)', () => {
   beforeEach(resetScheduling)
 
-  it('fuera de alcance, actor de sistema o módulo apagado → Forbidden', async () => {
+  it('fuera de alcance o actor de sistema → Forbidden', async () => {
     const a = await confirmedEvent('Salón A')
     const b = await confirmedEvent('Salón B')
     const sellerA = sellerOf(a.venue.id)
@@ -223,14 +223,5 @@ describe('alcance, sistema y módulo apagado (CA-1, CA-23, decisión 5)', () => 
     await expect(issueStatement(systemCtx('worker:prueba'), a.event.id, key())).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
-
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: { enabledModules: { commissions: true, expenses: true, notifications: true, documents: false } },
-    })
-    await expect(issueStatement(owner, a.event.id, key())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(
-      reissueContract(owner, a.event.id, { ...key(), reason: 'Módulo apagado' }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 })

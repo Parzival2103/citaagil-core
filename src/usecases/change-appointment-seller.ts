@@ -2,6 +2,7 @@ import { actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertAppointmentScope } from '@/modules/appointments/access'
 import { appointmentChanged, lockAppointment, lockSellers } from '@/modules/appointments/lock'
@@ -24,6 +25,7 @@ export async function changeAppointmentSeller(
   raw: ChangeAppointmentSellerInput,
 ): Promise<{ appointmentId: string }> {
   authorize(ctx, 'appointment.manage')
+  assertArea(currentPlan().name, 'appointments')
   const input = parseInput(changeAppointmentSellerSchema, raw)
   const seen = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { sellerId: true } })
   if (!seen) throw new NotFoundError('Cita')

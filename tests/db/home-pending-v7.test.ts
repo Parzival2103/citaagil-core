@@ -118,29 +118,4 @@ describe('pendientes nuevos de Inicio', () => {
     expect(items.some((item) => item.href === `/eventos/${live.id}`)).toBe(false)
     expect(items.some((item) => item.href === `/eventos/${covered.id}`)).toBe(false)
   })
-
-  it('con el módulo de documentos apagado el FAILED no aparece', async () => {
-    const venue = await seedVenue()
-    const hold = await seedHeldEvent(venue.id, {
-      eventDate: '2030-07-10',
-      holdExpiresAt: new Date(Date.now() - 3_600_000),
-    })
-    await posted(hold.id, 50_000n)
-    await statement(hold.id, 'E-900003', 'FAILED')
-    await prisma.settings.update({
-      where: { id: 1 },
-      data: {
-        enabledModules: {
-          commissions: true,
-          expenses: true,
-          notifications: true,
-          documents: false,
-        },
-      },
-    })
-
-    const items = await loadHomePending(owner)
-    expect(items.map((item) => item.title)).toEqual(['Apartado vencido con abono'])
-    expect(items.some((item) => item.href.includes('tab=documentos'))).toBe(false)
-  })
 })

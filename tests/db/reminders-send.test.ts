@@ -19,7 +19,6 @@ import {
   resetAppointments,
   scheduleIn,
   seedCustomer,
-  setNotifications,
   setPhone,
 } from '../helpers/appointments-seed'
 import { seedVenue, sellerOf } from '../helpers/scheduling-seed'
@@ -217,8 +216,8 @@ describe('reminders.send (§8.1, CA-7)', () => {
     )
   })
 
-  it('plantilla deshabilitada o módulo apagado al enviar → CANCELLED con su motivo (decisiones 3 y 5)', async () => {
-    const { created, appointmentId } = await scheduled()
+  it('plantilla deshabilitada al enviar → CANCELLED(TEMPLATE_DISABLED)', async () => {
+    const { created } = await scheduled()
     await prisma.messageTemplate.update({
       where: { key: 'appointment.created' },
       data: { enabled: false },
@@ -228,14 +227,6 @@ describe('reminders.send (§8.1, CA-7)', () => {
       status: 'CANCELLED',
       cancelReason: 'TEMPLATE_DISABLED',
     })
-    const h1 = (await messagesOf(appointmentId)).find((m) => m.templateKey === 'appointment.h1')!
-    await prisma.outboundMessage.update({
-      where: { id: h1.id },
-      data: { scheduledFor: new Date() },
-    })
-    await setNotifications(false)
-    expect(await sendReminder(sys, h1.id, { finalAttempt: false })).toBe('cancelled')
-    expect(await row(h1.id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'MODULE_DISABLED' })
   })
 
   it('STAFF y CUSTOMER al mismo teléfono → solo STAFF; el de CUSTOMER queda CANCELLED(DUPLICATE_PHONE)', async () => {

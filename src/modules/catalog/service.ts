@@ -1,6 +1,7 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { NotFoundError, ValidationError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { catalogItemSchema, type CatalogItemInput } from './schemas'
 
@@ -17,6 +18,7 @@ function parse(raw: CatalogItemInput) {
 export const catalogService = {
   async createPackage(ctx: Ctx, raw: CatalogItemInput): Promise<{ id: string }> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     const input = parse(raw)
     return withTx(async (tx) => {
       const row = await tx.package.create({ data: input })
@@ -33,6 +35,7 @@ export const catalogService = {
   },
   async updatePackage(ctx: Ctx, id: string, raw: CatalogItemInput): Promise<void> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     const input = parse(raw)
     await withTx(async (tx) => {
       const before = await tx.package.findUnique({ where: { id } })
@@ -51,6 +54,7 @@ export const catalogService = {
   },
   async archivePackage(ctx: Ctx, id: string): Promise<void> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     await withTx(async (tx) => {
       const before = await tx.package.findUnique({ where: { id } })
       if (!before) throw new NotFoundError('Paquete')
@@ -66,6 +70,7 @@ export const catalogService = {
   },
   async createService(ctx: Ctx, raw: CatalogItemInput): Promise<{ id: string }> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     const input = parse(raw)
     return withTx(async (tx) => {
       const row = await tx.service.create({ data: input })
@@ -82,6 +87,7 @@ export const catalogService = {
   },
   async updateService(ctx: Ctx, id: string, raw: CatalogItemInput): Promise<void> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     const input = parse(raw)
     await withTx(async (tx) => {
       const before = await tx.service.findUnique({ where: { id } })
@@ -100,6 +106,7 @@ export const catalogService = {
   },
   async archiveService(ctx: Ctx, id: string): Promise<void> {
     authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
     await withTx(async (tx) => {
       const before = await tx.service.findUnique({ where: { id } })
       if (!before) throw new NotFoundError('Servicio')

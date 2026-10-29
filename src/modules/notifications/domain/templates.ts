@@ -130,5 +130,6 @@ export const CANCEL_REASON_LABEL: Record<string, string> = {
   APPOINTMENT_CLOSED: 'Cita cerrada',
   TEMPLATE_DISABLED: 'Plantilla deshabilitada',
   MODULE_DISABLED: 'Mensajes apagados',
+  PLAN: 'Tu plan no incluye avisos de WhatsApp',
   DUPLICATE_PHONE: 'Mismo teléfono que el vendedor',
 }

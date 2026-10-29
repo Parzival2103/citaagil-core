@@ -2,6 +2,7 @@ import { actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { localToInstant } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
 import { lockSellers } from '@/modules/appointments/lock'
@@ -46,6 +47,7 @@ export async function scheduleAppointment(
   raw: ScheduleAppointmentInput,
 ): Promise<{ appointmentId: string }> {
   authorize(ctx, 'appointment.write')
+  assertArea(currentPlan().name, 'appointments')
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const actor = ctx.actor
   const input = parseInput(scheduleAppointmentSchema, raw)

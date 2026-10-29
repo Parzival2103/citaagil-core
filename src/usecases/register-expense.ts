@@ -1,10 +1,9 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
-import { prisma, withTx } from '@/lib/db'
+import { withTx } from '@/lib/db'
 import { AppError, ForbiddenError, ValidationError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
 import { parseMoney } from '@/lib/money'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { canRegisterEventExpense } from '@/modules/expenses/domain'
 import { registerExpenseSchema, type RegisterExpenseInput } from '@/modules/expenses/schemas'
@@ -51,11 +50,7 @@ export async function registerExpense(
           409,
         )
       }
-      const settings = await tx.settings.findUniqueOrThrow({
-        where: { id: 1 },
-        select: { enabledModules: true },
-      })
-      assertModule(parseEnabledModules(settings.enabledModules), 'expenses')
+      assertArea(currentPlan().name, 'expenses')
 
       const event = await tx.event.findUniqueOrThrow({
         where: { id: locked.id },
@@ -134,11 +129,7 @@ export async function registerExpense(
   } else {
     authorize(ctx, 'expense.venue', venueId)
   }
-  const settings = await prisma.settings.findUniqueOrThrow({
-    where: { id: 1 },
-    select: { enabledModules: true },
-  })
-  assertModule(parseEnabledModules(settings.enabledModules), 'expenses')
+  assertArea(currentPlan().name, 'expenses')
 
   const company = await settingsQueries.getCompany()
   let spentAt: Date

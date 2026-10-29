@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { authAccess } from '@/modules/auth-access/service'
 import { updateMessageTemplate } from '@/usecases/update-message-template'
-import { setNotifications } from '../helpers/appointments-seed'
 import { adminOf, owner, resetScheduling } from '../helpers/scheduling-seed'
 
 const input = {
@@ -27,7 +26,7 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
     expect(log.after).toEqual({ body: input.body, recipients: 'BOTH', enabled: false })
   })
 
-  it('A no edita; variable desconocida → VALIDATION en body; módulo apagado → Forbidden', async () => {
+  it('A no edita; variable desconocida → VALIDATION en body', async () => {
     await expect(updateMessageTemplate(adminOf('v1'), input)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
@@ -38,8 +37,6 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
       field: 'body',
       message: 'Variable desconocida: {{cliente.rfc}}',
     })
-    await setNotifications(false)
-    await expect(updateMessageTemplate(owner, input)).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
   it('clave o destinatarios desconocidos → VALIDATION; no se edita otra plantilla', async () => {

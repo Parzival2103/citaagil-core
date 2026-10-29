@@ -2,6 +2,7 @@ import { actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ConflictError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { localToInstant } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
 import { assertAppointmentAccess } from '@/modules/appointments/access'
@@ -29,6 +30,7 @@ export async function rescheduleAppointment(
   raw: RescheduleAppointmentInput,
 ): Promise<{ appointmentId: string; scheduleVersion: number }> {
   authorize(ctx, 'appointment.write')
+  assertArea(currentPlan().name, 'appointments')
   const input = parseInput(rescheduleAppointmentSchema, raw)
   if (input.overlapOverrideReason) authorize(ctx, 'appointment.manage')
   const seen = await prisma.appointment.findUnique({

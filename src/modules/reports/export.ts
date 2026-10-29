@@ -1,6 +1,7 @@
 import { authorize, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
 import type { Cents } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
@@ -288,6 +289,7 @@ async function movimientosFile(
 }
 
 export async function buildExport(ctx: Ctx, slug: string, query: ExportQuery): Promise<ExportFile> {
+  assertArea(currentPlan().name, 'reports')
   if (!isExportSlug(slug)) throw new NotFoundError('Reporte')
   if (slug === 'pendiente') {
     authorize(ctx, 'report.read', query.venueId)

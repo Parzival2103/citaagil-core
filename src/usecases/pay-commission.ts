@@ -2,8 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ConflictError, ForbiddenError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
-import { parseEnabledModules } from '@/modules/appearance/schemas'
-import { assertModule } from '@/modules/appearance/service'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { payoutEntry } from '@/modules/commissions/domain/entries'
 import { lockBeneficiary } from '@/modules/commissions/lock'
@@ -23,11 +22,7 @@ export async function payCommission(
 
   return withTx(async (tx) => {
     await lockBeneficiary(tx, input.beneficiaryUserId)
-    const settings = await tx.settings.findUniqueOrThrow({
-      where: { id: 1 },
-      select: { enabledModules: true },
-    })
-    assertModule(parseEnabledModules(settings.enabledModules), 'commissions')
+    assertArea(currentPlan().name, 'commissions')
 
     const company = await tx.company.findUniqueOrThrow({
       where: { id: 1 },
