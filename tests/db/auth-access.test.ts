@@ -240,7 +240,7 @@ describe('auth-access', () => {
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect(await authAccessQueries.getOwn(sellerCtx)).toMatchObject({
       name: 'Vendedora',
-      email: 'vende@test.local',
+      email: 'vende.nueva@test.local',
       phone: null,
     })
   })
