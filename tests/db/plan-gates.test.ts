@@ -9,6 +9,7 @@ import { adjustCommission } from '@/usecases/adjust-commission'
 import { openDocument } from '@/usecases/document-access'
 import { registerExpense } from '@/usecases/register-expense'
 import { RENDER_ACTOR, renderDocument } from '@/usecases/render-document'
+import { REMINDER_ACTOR, sendReminder } from '@/usecases/send-reminder'
 import { assign, messagesOf, scheduleIn, seedCustomer } from '../helpers/appointments-seed'
 import { seedPaidReceipt } from '../helpers/documents-seed'
 import {
@@ -150,5 +151,20 @@ describe('puertas de plan', () => {
     const { appointmentId } = await bookVisit()
     expect(await prisma.appointment.count()).toBe(1)
     expect(await messagesOf(appointmentId)).not.toHaveLength(0)
+  })
+
+  it('plus cancela un aviso pendiente nacido en Max con PLAN', async () => {
+    active.name = 'max'
+    const { appointmentId } = await bookVisit()
+    const pending = (await messagesOf(appointmentId))[0]!
+    expect(pending.status).toBe('PENDING')
+    active.name = 'plus'
+    expect(await sendReminder(systemCtx(REMINDER_ACTOR), pending.id, { finalAttempt: false })).toBe(
+      'cancelled',
+    )
+    expect(await prisma.outboundMessage.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({
+      status: 'CANCELLED',
+      cancelReason: 'PLAN',
+    })
   })
 })
