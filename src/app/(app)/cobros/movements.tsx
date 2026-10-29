@@ -1,11 +1,9 @@
-import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from 'cn'
 import { can, inScope, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { refundAvailable } from '@/modules/payments/domain/balance'
 import { monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries, type CashMovement } from '@/modules/reports/queries'
+import { MonthSwitch } from '@/components/month-switch'
 import { monthRange } from './month'
 import { CashSummary } from './cash-summary'
 import { MovementsView, type MovementRowView } from './movements-view'
@@ -19,13 +17,6 @@ function canVoidExpenseRow(ctx: Ctx, row: CashMovement): boolean {
 }
 
 const PATH = '/cobros'
-
-function withQuery(path: string, values: Record<string, string | undefined>): string {
-  const params = new URLSearchParams()
-  for (const [key, value] of Object.entries(values)) if (value) params.set(key, value)
-  const query = params.toString()
-  return query ? `${path}?${query}` : path
-}
 
 export async function CobrosMovements({
   ctx,
@@ -48,41 +39,23 @@ export async function CobrosMovements({
   const range = monthRange(mes, timeZone, now)
   const rows = await reportsQueries.movements(
     ctx,
-    salon
-      ? { from: range.from, to: range.to, venueId: salon }
-      : { from: range.from, to: range.to },
+    salon ? { from: range.from, to: range.to, venueId: salon } : { from: range.from, to: range.to },
   )
   const totals = monthTotals(rows)
 
   const rowViews = await movementViews(ctx, rows)
 
-  const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
-  const monthLink = (targetMes: string) =>
-    withQuery(PATH, { mes: targetMes, tab: 'movimientos', salon })
-
   const monthName = range.label.replace(/\s+\d{4}$/, '')
 
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex min-w-0 items-center gap-2">
-        <Link
-          href={monthLink(range.prev)}
-          aria-label={`Mes anterior, ${range.prev}`}
-          className={cn(monthNavClass, 'rounded-full')}
-        >
-          ‹
-        </Link>
-        <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold capitalize shadow-sm ring-1 ring-foreground/10">
-          {range.label}
-        </h2>
-        <Link
-          href={monthLink(range.next)}
-          aria-label={`Mes siguiente, ${range.next}`}
-          className={cn(monthNavClass, 'rounded-full')}
-        >
-          ›
-        </Link>
-      </div>
+      <MonthSwitch
+        base={PATH}
+        params={{ tab: 'movimientos', ...(salon ? { salon } : {}) }}
+        today={today}
+        selected={`${range.current}-01`}
+        monthParam="month"
+      />
 
       <CashSummary title={`Resumen de ${monthName}`} totals={totals} />
 
@@ -104,7 +77,9 @@ export async function movementViews(
   ctx: Ctx,
   rows: CashMovement[],
 ): Promise<{ rows: MovementRowView[]; customerByEvent: Record<string, string> }> {
-  const eventIds = [...new Set(rows.map((r) => r.eventId).filter((id): id is string => id !== null))]
+  const eventIds = [
+    ...new Set(rows.map((r) => r.eventId).filter((id): id is string => id !== null)),
+  ]
   const events =
     eventIds.length > 0
       ? await prisma.event.findMany({

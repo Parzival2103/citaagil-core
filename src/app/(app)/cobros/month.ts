@@ -30,7 +30,7 @@ export function monthRange(
   mes: string | undefined,
   timeZone: string,
   now: Date,
-): { from: Date; to: Date; label: string; prev: string; next: string } {
+): { from: Date; to: Date; label: string; current: string; prev: string; next: string } {
   const fallback = mesOfDate(instantToLocal(now, timeZone).date)
   const resolved = mes && parseMes(mes) ? mes : fallback
   const start = monthStart(resolved)
@@ -40,6 +40,8 @@ export function monthRange(
     from: startOfLocalDay(start, timeZone),
     to: startOfLocalDay(nextStart, timeZone),
     label: `${monthNameOf(start)} ${year}`,
+    /** El mes resuelto, `YYYY-MM`. */
+    current: resolved,
     prev: prevMes(resolved),
     next: nextMes(resolved),
   }

@@ -7,13 +7,13 @@ import { requireCtx } from '@/lib/authz/server'
 import {
   daysInMonth,
   formatLongDate,
-  formatMonthTitle,
   formatShortDate,
   mondayOffset,
   monthNameOf,
 } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
 import { Page } from '@/components/layout/page'
+import { MonthSwitch } from '@/components/month-switch'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -156,16 +156,6 @@ export default async function CalendarioPage({
     .filter((v) => v.occupancyMode !== 'SHIFTS')
     .map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))
 
-  const prevMonth = monthStartOf(addLocalDays(monthStart, -1))
-  const nextMonth = nextMonthStartOf(monthStart)
-  const monthLink = (target: LocalDate) =>
-    withQuery(PATH, {
-      salon: viewQuery.salon,
-      vista: viewQuery.vista,
-      mes: target !== monthStartOf(today) ? target : undefined,
-    })
-  const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
-
   const header = (
     <PageHeader
       title="Calendario"
@@ -203,25 +193,18 @@ export default async function CalendarioPage({
     />
   )
 
+  // Salón y vista se conservan; `dia` y el resto no, igual que las flechas de siempre.
   const monthNav = (
-    <div className="mb-3 flex items-center gap-2">
-      <Link
-        href={monthLink(prevMonth)}
-        aria-label={`Mes anterior, ${formatMonthTitle(prevMonth)}`}
-        className={cn(monthNavClass, 'rounded-full')}
-      >
-        ‹
-      </Link>
-      <h2 className="inline-flex min-h-11 min-w-0 items-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
-        {formatMonthTitle(monthStart)}
-      </h2>
-      <Link
-        href={monthLink(nextMonth)}
-        aria-label={`Mes siguiente, ${formatMonthTitle(nextMonth)}`}
-        className={cn(monthNavClass, 'rounded-full')}
-      >
-        ›
-      </Link>
+    <MonthSwitch
+      base={PATH}
+      params={{
+        ...(viewQuery.salon ? { salon: viewQuery.salon } : {}),
+        ...(viewQuery.vista ? { vista: viewQuery.vista } : {}),
+      }}
+      today={today}
+      selected={monthStart}
+      className="mb-3"
+    >
       <Link
         href={withQuery(PATH, { salon: viewQuery.salon, vista: viewQuery.vista })}
         aria-label={`Ir a hoy, ${formatLongDate(today)}`}
@@ -229,7 +212,7 @@ export default async function CalendarioPage({
       >
         Hoy
       </Link>
-    </div>
+    </MonthSwitch>
   )
 
   const frame = (children: ReactNode) => (
