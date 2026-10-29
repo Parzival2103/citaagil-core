@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
-import { pastDay } from '@/components/calendar/past-day'
+import { pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 
 const DAY: MonthDay = {
   iso: '2026-10-23',
@@ -64,5 +64,32 @@ describe('día pasado', () => {
 
   it('ayer sí', () => {
     expect(pastDay('2026-10-27', '2026-10-28')).toBe(true)
+  })
+})
+
+describe('reserva y día pasado', () => {
+  const base = { today: '2026-10-28', reserva: false, showBlockForm: false, dayIsFree: true }
+
+  it('un día pasado libre o con reserva=1 no muestra la hoja', () => {
+    expect(showsReservation({ ...base, dia: '2026-10-27' })).toBe(false)
+    expect(showsReservation({ ...base, dia: '2026-10-27', reserva: true })).toBe(false)
+  })
+
+  it('el enlace «Nueva reserva» no conserva un día pasado', () => {
+    expect(reserveDay('2026-10-27', '2026-10-28')).toBeUndefined()
+    // Sin día, el enlace abre la hoja (reserva=1) en la fecha por defecto.
+    expect(showsReservation({ ...base, dia: undefined, reserva: true })).toBe(true)
+  })
+
+  it('hoy y el futuro no cambian', () => {
+    expect(reserveDay('2026-10-28', '2026-10-28')).toBe('2026-10-28')
+    expect(reserveDay('2026-10-30', '2026-10-28')).toBe('2026-10-30')
+    expect(reserveDay(undefined, '2026-10-28')).toBeUndefined()
+    expect(showsReservation({ ...base, dia: '2026-10-28' })).toBe(true)
+    expect(showsReservation({ ...base, dia: '2026-10-30', dayIsFree: false })).toBe(false)
+    expect(showsReservation({ ...base, dia: '2026-10-30', dayIsFree: false, reserva: true })).toBe(
+      true,
+    )
+    expect(showsReservation({ ...base, dia: '2026-10-30', showBlockForm: true })).toBe(false)
   })
 })

@@ -23,7 +23,7 @@ import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
-import { pastDay } from '@/components/calendar/past-day'
+import { pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -120,7 +120,13 @@ export default async function CalendarioPage({
     mes: monthStart !== monthStartOf(today) ? monthStart : undefined,
   }
   const closeHref = withQuery(PATH, viewQuery)
-  const reserveHref = withQuery(PATH, { ...viewQuery, ...(dia ? { dia } : {}), reserva: '1' })
+  // Un día pasado no se conserva en «Nueva reserva»: el botón abre la hoja en la fecha por defecto.
+  const reserveDia = reserveDay(dia, today)
+  const reserveHref = withQuery(PATH, {
+    ...viewQuery,
+    ...(reserveDia ? { dia: reserveDia } : {}),
+    reserva: '1',
+  })
   const blockHref = canBlock && dia ? withQuery(PATH, { ...viewQuery, dia, bloqueo: '1' }) : null
   const retryHref = withQuery(PATH, {})
 
@@ -143,9 +149,7 @@ export default async function CalendarioPage({
   const dayIsFree = dayEvents.length === 0 && spillover.length === 0 && dayBlocks.length === 0
   const showBlockForm = bloqueo && Boolean(dia)
   // Un día pasado no abre una reserva nueva aunque esté libre; se abre para ver lo que ya hay.
-  const dayIsPast = dia !== undefined && pastDay(dia, today)
-  const showReservation =
-    !dayIsPast && !showBlockForm && (reserva || (Boolean(dia) && dayIsFree))
+  const showReservation = showsReservation({ dia, today, reserva, showBlockForm, dayIsFree })
   const showDetail = !showBlockForm && !showReservation && Boolean(dia)
 
   const blockVenues = venueList
