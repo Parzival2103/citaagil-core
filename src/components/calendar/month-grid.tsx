@@ -35,7 +35,7 @@ export function MonthGrid({
             className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1"
           >
             <span
-              className={`size-1.5 shrink-0 rounded-full ${item.className}`}
+              className={`size-3 shrink-0 rounded-full ${item.className}`}
               aria-hidden="true"
             />
             {item.label}
@@ -79,11 +79,11 @@ export function MonthGrid({
                 {day.day}
               </span>
               <span
-                className="flex min-h-1.5 justify-center gap-[3px] @min-[30rem]:justify-start"
+                className="flex min-h-3 flex-wrap justify-center gap-[3px] @min-[30rem]:justify-start"
                 aria-hidden="true"
               >
                 {day.dots.map((dot) => (
-                  <span key={dot.id} className={`size-1.5 rounded-full ${dot.className}`} />
+                  <span key={dot.id} className={`size-3 shrink-0 rounded-full ${dot.className}`} />
                 ))}
               </span>
               {day.labels?.length ? (
