@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
+import { pastDay } from '@/components/calendar/past-day'
 
 const DAY: MonthDay = {
   iso: '2026-10-23',
@@ -10,6 +11,7 @@ const DAY: MonthDay = {
   ariaLabel: '23 de octubre: 1 apartado',
   today: false,
   selected: false,
+  past: false,
   dots: [{ id: 'apartado', className: 'bg-warning' }],
 }
 
@@ -33,5 +35,34 @@ describe('calendario del mes', () => {
 
   it('el día conserva su nombre accesible', () => {
     expect(render()).toContain('aria-label="23 de octubre: 1 apartado"')
+  })
+
+  it('un día pasado se ve apagado; hoy, el elegido y el futuro no', () => {
+    const cell = (overrides: Partial<MonthDay>) => render(overrides).match(/<a [^>]*>/)![0]
+    const past = cell({ past: true })
+    expect(past).toContain('bg-muted')
+    expect(past).toContain('text-muted-foreground')
+    expect(past).not.toContain('bg-background')
+    expect(cell({ past: true, today: true })).not.toContain('bg-muted')
+    expect(cell({ past: true, selected: true })).not.toContain('bg-muted')
+    expect(cell({ past: false })).toContain('bg-background')
+    expect(cell({ past: false })).not.toContain('bg-muted')
+  })
+
+  it('un día pasado conserva su enlace y su nombre accesible', () => {
+    const html = render({ past: true })
+    expect(html).toContain('href="/calendario?dia=2026-10-23"')
+    expect(html).toContain('aria-label="23 de octubre: 1 apartado"')
+  })
+})
+
+describe('día pasado', () => {
+  it('hoy y el futuro no son pasados', () => {
+    expect(pastDay('2026-10-28', '2026-10-28')).toBe(false)
+    expect(pastDay('2026-10-29', '2026-10-28')).toBe(false)
+  })
+
+  it('ayer sí', () => {
+    expect(pastDay('2026-10-27', '2026-10-28')).toBe(true)
   })
 })

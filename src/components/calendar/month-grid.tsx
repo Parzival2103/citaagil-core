@@ -11,6 +11,8 @@ export type MonthDay = {
   ariaLabel: string
   today: boolean
   selected: boolean
+  /** Anterior a hoy en la zona de la empresa: se ve apagado, pero sigue abriendo el día. */
+  past: boolean
   dots: MonthDot[]
   /** Hasta 2 etiquetas ya recortadas; solo se ven en `lg`. */
   labels?: string[]
@@ -67,7 +69,9 @@ export function MonthGrid({
                   ? 'bg-primary/15 ring-2 ring-primary-on-page ring-inset'
                   : day.today
                     ? 'bg-primary/10'
-                    : 'bg-background',
+                    : day.past
+                      ? 'bg-muted text-muted-foreground'
+                      : 'bg-background',
               )}
             >
               <span

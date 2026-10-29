@@ -23,6 +23,7 @@ import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
+import { pastDay } from '@/components/calendar/past-day'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -141,7 +142,10 @@ export default async function CalendarioPage({
   // "Libre" = sin interés ni ocupación real. Un día con solo un bloqueo abre la hoja de día.
   const dayIsFree = dayEvents.length === 0 && spillover.length === 0 && dayBlocks.length === 0
   const showBlockForm = bloqueo && Boolean(dia)
-  const showReservation = !showBlockForm && (reserva || (Boolean(dia) && dayIsFree))
+  // Un día pasado no abre una reserva nueva aunque esté libre; se abre para ver lo que ya hay.
+  const dayIsPast = dia !== undefined && pastDay(dia, today)
+  const showReservation =
+    !dayIsPast && !showBlockForm && (reserva || (Boolean(dia) && dayIsFree))
   const showDetail = !showBlockForm && !showReservation && Boolean(dia)
 
   const blockVenues = venueList
@@ -323,17 +327,19 @@ export default async function CalendarioPage({
     for (let d = 1; d <= total; d++) {
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
       const onDate = marks.get(iso) ?? []
+      const past = pastDay(iso, today)
       days.push({
         iso,
         day: d,
         href: withQuery(PATH, {
           ...viewQuery,
           dia: iso,
-          reserva: onDate.length === 0 ? '1' : undefined,
+          reserva: onDate.length === 0 && !past ? '1' : undefined,
         }),
         ariaLabel: `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
         today: iso === today,
         selected: iso === dia,
+        past,
         dots: onDate.map((m) => ({ id: m.id, className: CALENDAR_PAINT[m.kind].dot })),
         labels: (labelsByDate.get(iso) ?? []).slice(0, 2),
       })
