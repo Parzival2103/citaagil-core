@@ -232,7 +232,11 @@ describe('auth-access', () => {
       }),
     ).rejects.toMatchObject({ message: 'Ese correo ya está registrado' })
     await expect(
-      authAccess.updateOwnProfile(sellerCtx, { name: '', phone: '123' }),
+      authAccess.updateOwnProfile(sellerCtx, {
+        name: '',
+        email: 'vende.nueva@test.local',
+        phone: '123',
+      }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect(await authAccessQueries.getOwn(sellerCtx)).toMatchObject({
       name: 'Vendedora',
