@@ -1,4 +1,5 @@
-export const DEFAULT_PRIMARY = '#1F4D3A'
+/** Color de fábrica de la marca (el del logo actual). Cada instalación puede cambiarlo. */
+export const DEFAULT_PRIMARY = '#366EDD'
 
 /** Verde oficial de WhatsApp. Es marca de un tercero: no se deriva del primario ni cambia con el esquema. */
 export const WHATSAPP = '#25D366'

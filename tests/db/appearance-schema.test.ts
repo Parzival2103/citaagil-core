@@ -10,7 +10,7 @@ describe('appearance schema', () => {
   })
   it('la empresa nace con el sello y el menú claro', async () => {
     const c = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
-    expect(c.primaryColor).toBe('#1F4D3A')
+    expect(c.primaryColor).toBe('#366EDD')
     expect(c.menuScheme).toBe('LIGHT')
   })
   it('los cuatro módulos nacen encendidos', async () => {

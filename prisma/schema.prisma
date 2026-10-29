@@ -109,7 +109,7 @@ model Company {
   email            String?
   logoPath         String?    @map("logo_path")
   logoSha256       String?    @map("logo_sha256")
-  primaryColor     String     @default("#1F4D3A") @map("primary_color")
+  primaryColor     String     @default("#366EDD") @map("primary_color")
   menuScheme       MenuScheme @default(LIGHT) @map("menu_scheme")
   timeZone         String     @default("America/Tijuana") @map("time_zone")
   timeZoneLockedAt DateTime?  @map("time_zone_locked_at")
