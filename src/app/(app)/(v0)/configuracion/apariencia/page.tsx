@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/ui/page-header'
 import { Surface } from '@/components/ui/surface'
 import { env } from '@/lib/config'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { requireCtx } from '@/lib/authz/server'
 import { appearanceQueries } from '@/modules/appearance/queries'
 import { AppearanceForm } from './appearance-form'
@@ -44,6 +45,7 @@ export default async function AppearancePage() {
       <PageHeader title="Apariencia" description="Color, logo y esquema" />
       <Surface>
         <AppearanceForm
+          documentsOn={areaOn(currentPlan().name, 'documents')}
           appearance={{
             name: appearance.name,
             primaryColor: appearance.primaryColor,

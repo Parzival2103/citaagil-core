@@ -35,7 +35,11 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
     <>
       <PageHeader
         title="Políticas"
-        description="Horas de apartado, anticipo, liquidación y descuento"
+        description={
+          showSales
+            ? 'Horas de apartado, anticipo, liquidación y descuento'
+            : 'Horas de apartado'
+        }
       />
       <Surface>
         <PoliciesForm

@@ -39,12 +39,22 @@ const PLANTILLAS: ConfigItem = {
 }
 
 export function configItems(plan: PlanName): ConfigItem[] {
+  const documents = areaOn(plan, 'documents')
+  const catalog = areaOn(plan, 'catalog')
   return [
-    EMPRESA,
+    {
+      ...EMPRESA,
+      hint: documents ? 'Datos del negocio y documentos' : 'Datos del negocio',
+    },
     APARIENCIA,
-    POLITICAS,
+    {
+      ...POLITICAS,
+      hint: catalog
+        ? 'Horas de apartado, anticipo, liquidación y descuento'
+        : 'Horas de apartado',
+    },
     SALONES,
-    ...(areaOn(plan, 'catalog') ? [CATALOGO] : []),
+    ...(catalog ? [CATALOGO] : []),
     EQUIPO,
     ...(areaOn(plan, 'whatsapp') ? [PLANTILLAS] : []),
   ]

@@ -28,7 +28,10 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
   const settings = documents ? await settingsQueries.getSettings(ctx) : null
   return (
     <>
-      <PageHeader title="Empresa" description="Datos del negocio y documentos" />
+      <PageHeader
+        title="Empresa"
+        description={documents ? 'Datos del negocio y documentos' : 'Datos del negocio'}
+      />
       <div className="grid gap-section">
         <Section id="datos-empresa" title="Datos de la empresa">
           <Surface>

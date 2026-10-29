@@ -19,7 +19,13 @@ type Appearance = {
 
 type Notice = 'save' | 'preview' | 'reset'
 
-export function AppearanceForm({ appearance }: { appearance: Appearance }) {
+export function AppearanceForm({
+  appearance,
+  documentsOn,
+}: {
+  appearance: Appearance
+  documentsOn: boolean
+}) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [previewState, previewAction, previewPending] = useActionState(
     async (prev: Result<null> | null, fd: FormData) => {
@@ -55,6 +61,7 @@ export function AppearanceForm({ appearance }: { appearance: Appearance }) {
       <AppearanceFields
         key={syncKey}
         appearance={appearance}
+        documentsOn={documentsOn}
         previewAction={previewAction}
         saveAction={saveAction}
         busy={busy}
@@ -81,11 +88,13 @@ export function AppearanceForm({ appearance }: { appearance: Appearance }) {
 
 function AppearanceFields({
   appearance,
+  documentsOn,
   previewAction,
   saveAction,
   busy,
 }: {
   appearance: Appearance
+  documentsOn: boolean
   previewAction: (payload: FormData) => void
   saveAction: (payload: FormData) => void
   busy: boolean
@@ -160,8 +169,9 @@ function AppearanceFields({
             className={`${controlClass} cursor-pointer py-0 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-muted file:px-3 file:text-foreground`}
           />
           <p className="text-sm text-muted-foreground">
-            Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se
-            ve en la app.
+            {documentsOn
+              ? 'Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.'
+              : 'Usa PNG o JPEG. Un logo WebP solo se ve en la app.'}
           </p>
         </div>
 
