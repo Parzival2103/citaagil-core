@@ -32,6 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       venues={venues.map(({ id, name }) => ({ id, name }))}
       more={moreItems(ctx, plan)}
       cobros={can(ctx, 'cash.read') && areaOn(plan, 'cobros')}
+      includeCobros={areaOn(plan, 'cobros')}
     >
       {children}
     </AppShell>

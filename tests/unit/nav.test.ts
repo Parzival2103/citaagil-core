@@ -22,6 +22,12 @@ describe('navegación', () => {
       'mas',
     ])
     expect(on.find((i) => i.id === 'cobros')).toMatchObject({ enabled: true, href: '/cobros' })
+    expect(navItems({ includeCobros: false }).map((i) => i.id)).toEqual([
+      'inicio',
+      'calendario',
+      'clientes',
+      'mas',
+    ])
   })
 
   it('marca la sección por ruta', () => {

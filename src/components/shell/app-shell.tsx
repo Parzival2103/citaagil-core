@@ -24,6 +24,7 @@ export function AppShell({
   venues,
   more,
   cobros,
+  includeCobros,
   children,
 }: {
   companyName: string
@@ -31,6 +32,7 @@ export function AppShell({
   venues: { id: string; name: string }[]
   more: MoreItem[]
   cobros: boolean
+  includeCobros: boolean
   children: ReactNode
 }) {
   const identity = shellIdentity({ companyName, venues })
@@ -94,8 +96,13 @@ export function AppShell({
           aria-label="Principal"
           className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          <Suspense fallback={<NavLinksFallback cobros={cobros} />}>
-            <NavLinks venueCount={venues.length} more={more} cobros={cobros} />
+          <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
+            <NavLinks
+              venueCount={venues.length}
+              more={more}
+              cobros={cobros}
+              includeCobros={includeCobros}
+            />
           </Suspense>
         </nav>
       </div>
