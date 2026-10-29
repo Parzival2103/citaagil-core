@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { e2eDate, monthStart } from './dates'
 import { createDraftAndOpen, login, test } from './helpers'
 
 test('C-7: el aviso de duplicado del servidor no sobrevive a un cambio de teléfono', async ({
@@ -8,14 +9,14 @@ test('C-7: el aviso de duplicado del servidor no sobrevive a un cambio de teléf
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Ana Ruiz')
   await page.getByLabel('Teléfono').fill('6645550101')
-  await page.getByLabel('Fecha de interés').fill('2027-01-10')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('v2DuplicadoPrimero'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Ana R.')
   await page.getByLabel('Teléfono').fill('6645550101')
-  await page.getByLabel('Fecha de interés').fill('2027-01-11')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('v2DuplicadoSegundo'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   // Aviso del servidor (role=alert) con "Crear uno nuevo de todos modos".
   await expect(page.getByRole('button', { name: 'Crear uno nuevo de todos modos' })).toBeVisible()
@@ -30,7 +31,7 @@ test('C-9: cancelar con error conserva motivo y cargo', async ({ page }) => {
   await createDraftAndOpen(page, {
     name: 'Cliente Cancela',
     phone: '6645550102',
-    date: '2027-01-20',
+    date: e2eDate('v2Cancela'),
   })
   await page.getByRole('tab', { name: 'Acciones' }).click()
   await page.getByLabel('Motivo de cancelación').fill('Cliente desistió')
@@ -46,11 +47,12 @@ test('C-9: bloquear una fecha ocupada conserva el motivo', async ({ page }) => {
   await createDraftAndOpen(page, {
     name: 'Cliente Bloqueo',
     phone: '6645550103',
-    date: '2027-01-22',
+    date: e2eDate('v2Bloqueo'),
   })
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(page.getByText('Apartado vence:')).toBeVisible()
-  await page.goto('/calendario?mes=2027-01-01&dia=2027-01-22&bloqueo=1')
+  const bloqueo = e2eDate('v2Bloqueo')
+  await page.goto(`/calendario?mes=${monthStart(bloqueo)}&dia=${bloqueo}&bloqueo=1`)
   await page.getByLabel('Motivo').fill('Fumigación')
   await page.getByRole('button', { name: 'Bloquear fecha' }).click()
   await expect(page.getByText(/ya está ocupado/)).toBeVisible()
@@ -59,7 +61,11 @@ test('C-9: bloquear una fecha ocupada conserva el motivo', async ({ page }) => {
 
 test('C-8: si la red falla, el reintento de Apartar reutiliza la misma clave', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Red', phone: '6645550104', date: '2027-01-24' })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Red',
+    phone: '6645550104',
+    date: e2eDate('v2Red'),
+  })
   const keys: string[] = []
   let abortNext = true
   await page.route(/\/eventos\//, async (route) => {

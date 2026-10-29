@@ -96,9 +96,9 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 1. Como Vendedor, registra una transferencia de `3000` con una foto de comprobante.
 2. Como Administrador, abre «Cobros» → «Movimientos».
 3. En «Por revisar», acepta la transferencia.
-4. Vuelve a «Movimientos».
+4. Vuelve a «Movimientos» y abre la transferencia.
 
-**Resultado esperado:** Paso 2: la transferencia no aparece en los movimientos ni en los totales. Paso 4: aparece como entrada de `$3,000.00`, «Transferencia», en el día en que el Vendedor la registró.
+**Resultado esperado:** Paso 2: la transferencia no aparece en los movimientos ni en los totales. Paso 4: aparece como entrada de `$3,000.00`, «Transferencia», en el día en que el Vendedor la registró; su detalle trae «Revisión» `Aceptado por` y el nombre del Administrador.
 
 **Negativos:**
 
@@ -141,10 +141,10 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 **Pasos:**
 
 1. En «Cobros», toca «Registrar gasto».
-2. Escribe importe `850`, categoría «Mantenimiento», método «Efectivo», concepto `Reparación del aire acondicionado`, proveedor `Clima Norte`. El destino es «Salón Jardín Demo». Deja la fecha de hoy.
+2. Escribe importe `850`, categoría «Mantenimiento», método «Efectivo», concepto `Reparación del aire acondicionado`, proveedor `Clima Norte` y «Nota» `Pagado al técnico`. El destino es «Salón Jardín Demo». Deja la fecha de hoy.
 3. Toca «Guardar gasto».
 
-**Resultado esperado:** Paso 2: como Administrador, el destino solo ofrece sus salones; no aparece «General». Paso 3: mientras se guarda, el botón no se puede volver a tocar. El gasto aparece en Movimientos como salida de `$850.00`, «Gasto · Mantenimiento», con el concepto. El neto del mes baja `$850.00`.
+**Resultado esperado:** Paso 2: como Administrador, el destino solo ofrece sus salones; no aparece «General». Paso 3: mientras se guarda, el botón no se puede volver a tocar. El gasto aparece en Movimientos como salida de `$850.00`, «Gasto · Mantenimiento», con el concepto. El neto del mes baja `$850.00`. Al abrir el gasto, el detalle trae «Nota» `Pagado al técnico`.
 
 **Negativos:**
 
@@ -166,10 +166,10 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 **Pasos:**
 
 1. Abre el evento, pestaña «Pagos», sección de gastos del evento, y toca «Registrar gasto».
-2. Escribe importe `2500`, categoría «Proveedores del evento», «Efectivo», concepto `DJ de la boda`.
+2. Escribe importe `2500`, categoría «Proveedores del evento», «Efectivo», concepto `DJ de la boda` y «Nota» `Anticipo pagado`.
 3. Guarda y vuelve a «Cobros» → «Movimientos».
 
-**Resultado esperado:** Paso 1: el formulario ya trae el evento y su salón; no se puede cambiar el salón. Paso 3: el gasto aparece en la sección del evento y en Movimientos, con enlace al evento.
+**Resultado esperado:** Paso 1: el formulario ya trae el evento y su salón; no se puede cambiar el salón. Paso 3: el gasto aparece en la sección del evento, con su nota `Anticipo pagado` y el botón «Anular gasto», y en Movimientos, con enlace al evento.
 
 **Negativos:**
 
@@ -215,8 +215,9 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 1. En «Movimientos», abre el gasto.
 2. Busca cómo cambiar el importe.
 3. Anula el gasto con el motivo `Importe equivocado`.
+4. Registra otro gasto desde el detalle de un evento (QA-CAJ-07) y, en la sección de gastos del evento, toca «Anular gasto», escribe el motivo y toca «Confirmar anulación».
 
-**Resultado esperado:** Paso 2: no hay opción para editar ni borrar, solo para anular. Paso 3: el gasto original sigue en la lista, marcado como anulado, y aparece una entrada nueva «Anulación de gasto» de `$850.00` con la fecha de hoy. El neto vuelve a como estaba antes del gasto.
+**Resultado esperado:** Paso 2: no hay opción para editar ni borrar, solo para anular. Paso 3: el gasto original sigue en la lista, marcado como anulado, y aparece una entrada nueva «Anulación de gasto» de `$850.00` con la fecha de hoy. El neto vuelve a como estaba antes del gasto. Paso 4: el gasto del evento queda marcado como anulado, sin el botón «Anular gasto», y en Movimientos aparece su anulación.
 
 **Negativos:**
 

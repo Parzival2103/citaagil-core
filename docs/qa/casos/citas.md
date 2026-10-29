@@ -55,6 +55,11 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 **Resultado esperado:** Paso 2: aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el botón «Usar este cliente». Paso 3: la cita queda a nombre de Ana Ejemplo y no se crea otro cliente. Paso 4: la cita se agenda y crea al cliente nuevo. Paso 5: hay un solo «Carla Ejemplo».
 
+**Negativos:**
+
+- Repite el paso 4 con «Teléfono» `+52 55 0000 0031`: se agenda y el cliente queda con `5500000031`. Con `+1 555 123 4567` dice «Teléfono a 10 dígitos» y no se crea nada.
+- La «Fecha» de la cita no deja elegir un día anterior a hoy. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubre `tests/db/schedule-appointment.test.ts`.
+
 ### QA-CIT-03 — Una llamada sin salón y con otra duración
 
 | Campo        | Valor                                                                                                                                                                                     |
@@ -175,7 +180,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Reprograma de nuevo a las `13:00` del día de la otra cita.
 4. Toca «Editar datos», cambia las «Notas» y guarda.
 
-**Resultado esperado:** Paso 1: el plan prevé los textos `Nueva fecha` y `Nueva hora` y el botón `Guardar nueva hora`. Paso 2: la cita queda con la fecha y la hora nuevas (la hora junto a «60 minutos») y la insignia «Programada». Paso 3: se encima con la otra cita del mismo vendedor y no se guarda («Se encima con otra cita del mismo vendedor el … a las 13:00.»); la propia cita no cuenta contra sí misma. Paso 4: «Editar» cambia las notas sin tocar la fecha ni la hora.
+**Resultado esperado:** Paso 1: el plan prevé los textos `Nueva fecha` y `Nueva hora` y el botón `Guardar nueva hora`. Paso 2: la cita queda con la fecha y la hora nuevas (la hora junto a «60 minutos») y la insignia «Programada»; «Nueva fecha» no deja elegir un día anterior a hoy (el aviso del servidor «Elige hoy o un día posterior» lo cubre `tests/db/appointment-lifecycle.test.ts`). Paso 3: se encima con la otra cita del mismo vendedor y no se guarda («Se encima con otra cita del mismo vendedor el … a las 13:00.»); la propia cita no cuenta contra sí misma. Paso 4: «Editar» cambia las notas sin tocar la fecha ni la hora.
 
 ### QA-CIT-09 — Editar los datos sin reprogramar
 

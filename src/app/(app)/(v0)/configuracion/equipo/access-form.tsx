@@ -4,6 +4,8 @@ import { useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert, FormError } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import type { Role } from '@/lib/authz'
@@ -30,9 +32,16 @@ export function UserAccessActions({
   commissionBps: number
   phone: string | null
 }) {
+  const toast = useToast()
   const [editOpen, setEditOpen] = useState(false)
-  const [updateState, updateAction, updatePending] = useActionState(updateMemberAction, null)
-  const [archiveState, archiveAction, archivePending] = useActionState(archiveUserAction, null)
+  const [updateState, updateAction, updatePending] = useActionState(
+    withToast(updateMemberAction, toast, 'Acceso guardado'),
+    null,
+  )
+  const [archiveState, archiveAction, archivePending] = useActionState(
+    withToast(archiveUserAction, toast, 'Usuario archivado'),
+    null,
+  )
   const [updateSeen, setUpdateSeen] = useState(updateState)
   const [archiveSeen, setArchiveSeen] = useState(archiveState)
   const [selectedRole, setSelectedRole] = useState<Role>(role)
@@ -69,8 +78,6 @@ export function UserAccessActions({
       >
         Editar
       </Button>
-      <FormAlert tone="success" message={updateState?.ok && !editOpen ? 'Acceso guardado' : null} />
-      <FormAlert tone="success" message={archiveState?.ok ? 'Usuario archivado' : null} />
       <Sheet
         open={editOpen}
         onOpenChange={(next) => {
@@ -139,13 +146,11 @@ export function UserAccessActions({
             />
           </Field>
           <Field label="Teléfono de aviso" htmlFor={`acceso-${userId}-telefono`}>
-            <input
+            <PhoneField
               id={`acceso-${userId}-telefono`}
               name="phone"
-              inputMode="numeric"
               defaultValue={phone ?? ''}
               placeholder="10 dígitos"
-              className={controlClass}
             />
           </Field>
           {phone ? null : (

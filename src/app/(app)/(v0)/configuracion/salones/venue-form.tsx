@@ -5,6 +5,7 @@ import { type ReactNode, type RefObject, useActionState, useId, useRef, useState
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import type { Result } from '@/lib/result'
@@ -290,9 +291,13 @@ function VenueFormBody({
   )
 }
 
-/** «Nuevo salón»: el alta vive en una hoja modal; con éxito se cierra y el aviso queda junto al botón. */
+/** «Nuevo salón»: el alta vive en una hoja modal; con éxito se cierra y sale el aviso flotante. */
 export function NewVenue() {
-  const [state, action, pending] = useActionState(createVenueAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createVenueAction, toast, 'Salón creado'),
+    null,
+  )
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(state)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -307,7 +312,6 @@ export function NewVenue() {
           <Plus aria-hidden="true" />
           Nuevo salón
         </Button>
-        <FormAlert tone="success" message={state?.ok ? 'Salón creado' : null} />
       </div>
       <Sheet open={open} onOpenChange={setOpen} title="Nuevo salón" initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)}>
@@ -336,7 +340,11 @@ export function EditVenue({
   /** Si se pasa, sustituye al botón «Editar». Recibe la función que abre la hoja. */
   actions?: (openEdit: () => void) => ReactNode
 }) {
-  const [state, action, pending] = useActionState(updateVenueAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateVenueAction, toast, 'Salón guardado'),
+    null,
+  )
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(state)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -353,11 +361,6 @@ export function EditVenue({
           Editar
         </Button>
       )}
-      {state?.ok && !open ? (
-        <div className="px-4 pb-4">
-          <FormAlert tone="success" message="Salón guardado" />
-        </div>
-      ) : null}
       <Sheet open={open} onOpenChange={setOpen} title={values.name} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)}>
           <input type="hidden" name="id" value={id} />

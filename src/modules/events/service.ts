@@ -1,6 +1,7 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { assertNotPastDate } from '@/lib/past-date'
 import { audit } from '@/modules/audit/service'
 import { nonMonetaryFields } from './domain/non-monetary'
 import {
@@ -61,6 +62,11 @@ export const eventsService = {
         throw new ForbiddenError('En un evento confirmado solo puedes cambiar asistentes y notas')
       }
       const before = await tx.event.findUniqueOrThrow({ where: { id } })
+      // Hallazgo 22: solo un cambio real de fecha; guardar el formulario con la fecha que ya tenía
+      // (evento pasado: asistentes, notas) no es mover el evento a un día anterior.
+      if (input.interestDate !== undefined && input.interestDate !== before.eventDate) {
+        assertNotPastDate(input.interestDate, before.timeZone, new Date())
+      }
       await tx.event.update({
         where: { id },
         data: {

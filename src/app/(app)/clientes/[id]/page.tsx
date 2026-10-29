@@ -199,6 +199,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
             venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
             showVenueField={venueList.length > 1}
             defaultDate={instantToLocal(new Date(), company.timeZone).date}
+            today={instantToLocal(new Date(), company.timeZone).date}
           />
         </section>
       </div>

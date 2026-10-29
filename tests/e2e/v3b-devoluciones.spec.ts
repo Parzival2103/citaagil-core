@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
 
 test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
@@ -9,7 +10,7 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
   await createDraftAndOpen(page, {
     name: 'Cliente Devolución',
     phone: '6645550401',
-    date: '2026-12-26',
+    date: e2eDate('v3bDevolucion'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
@@ -47,7 +48,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await createDraftAndOpen(page, {
     name: 'Cliente Precio',
     phone: '6645550402',
-    date: '2026-12-27',
+    date: e2eDate('v3bPrecio'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
@@ -64,7 +65,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await page.getByRole('tab', { name: 'Precio' }).click()
   await page.getByLabel('Tipo de línea').selectOption('DISCOUNT')
   await page.getByLabel('Descripción').fill('Descuento final')
-  await page.getByLabel('Importe (negativo)').fill('-1000.00')
+  await page.getByLabel('Importe').fill('1000.00')
   await page.getByRole('button', { name: 'Agregar línea' }).click()
   await expect(page.getByText('Escribe el motivo del cambio')).toBeVisible()
   await page.getByLabel('Motivo del cambio').fill('Negociación final con el cliente')
@@ -74,7 +75,11 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
 
 test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Ficha Pagos', phone: '6645550403', date: '2026-12-28' })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Ficha Pagos',
+    phone: '6645550403',
+    date: e2eDate('v3bFichaPagos'),
+  })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByLabel('Registrar abono ahora').check()
@@ -87,8 +92,12 @@ test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({
     return r.rows[0]!.id
   })
   await page.goto(`/clientes/${customerId}`)
-  await expect(page.getByText('Sin abonos en tus salones.')).toHaveCount(0)
-  const row = page.getByRole('link', { name: /\$2,000\.00/ })
+  // El historial de la ficha va en pestañas (Eventos, Citas, Pagos): los abonos están en «Pagos».
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await expect(page.getByRole('tab', { name: 'Pagos' })).toHaveAttribute('aria-selected', 'true')
+  const pagos = page.getByRole('tabpanel', { name: 'Pagos' })
+  await expect(pagos.getByText('Sin pagos registrados')).toHaveCount(0)
+  const row = pagos.getByRole('link', { name: /\$2,000\.00/ })
   await expect(row).toBeVisible()
   await row.click()
   await expect(page.getByRole('heading', { name: 'Cliente Ficha Pagos' })).toBeVisible()

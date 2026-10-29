@@ -60,6 +60,7 @@ export default async function NuevaCitaPage({
         selfId={ctx.actor.kind === 'user' ? ctx.actor.id : ''}
         selfHasPhone={selfHasPhone}
         defaultDate={instantToLocal(new Date(), company.timeZone).date}
+        today={instantToLocal(new Date(), company.timeZone).date}
         defaultDurationMin={settings.appointmentDefaultDurationMin}
       />
     </Page>

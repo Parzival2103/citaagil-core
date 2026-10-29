@@ -1,64 +1,21 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { voidExpenseAction } from '@/app/(app)/cobros/expense-actions'
 import { RefundPaymentForm } from '@/app/(app)/eventos/[id]/refund-payment-form'
 import type { ReversePaymentFormProps } from '@/app/(app)/eventos/[id]/reverse-payment-form'
 import { ReversePaymentForm } from '@/app/(app)/eventos/[id]/reverse-payment-form'
-import { useSubmit } from '@/app/(app)/use-submit'
 import { buttonVariants } from '@/components/ui/button'
-import { Button } from '@/components/ui/button'
-import { Field, controlClass } from '@/components/ui/field'
-import { FormError } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import { formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { movementLabel } from '@/modules/reports/domain/cash'
+import { expenseNoteLine } from './expense-note'
 import type { MovementRowView } from './movements-view'
+import { VoidExpenseForm } from './void-expense-form'
 
 export type { ReversePaymentFormProps }
-
-function VoidExpenseForm({ expenseId }: { expenseId: string }) {
-  const [open, setOpen] = useState(false)
-  const { onSubmit, pending, error } = useSubmit((fd) => voidExpenseAction(expenseId, fd), {
-    idempotent: true,
-    onSuccess: () => setOpen(false),
-  })
-  if (!open) {
-    return (
-      <Button variant="destructive" type="button" onClick={() => setOpen(true)}>
-        Anular gasto
-      </Button>
-    )
-  }
-  return (
-    <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-destructive p-3">
-      <p className="font-semibold">Anular gasto</p>
-      <Field label="Motivo de la anulación" htmlFor="exp-void-reason">
-        <input
-          id="exp-void-reason"
-          name="reason"
-          required
-          minLength={3}
-          maxLength={500}
-          className={controlClass}
-        />
-      </Field>
-      <FormError message={error} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" loading={pending} type="submit">
-          {pending ? 'Anulando…' : 'Confirmar anulación'}
-        </Button>
-        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
-          No anular
-        </Button>
-      </div>
-    </form>
-  )
-}
 
 export function MovementDetail({
   row,
@@ -94,6 +51,7 @@ export function MovementDetail({
   const abs = signedAmount < 0n ? -signedAmount : signedAmount
   const isPostedPayment = row.source === 'PAYMENT' && row.factStatus === 'POSTED'
   const isPostedExpense = row.source === 'EXPENSE' && row.factStatus === 'POSTED'
+  const note = row.source === 'EXPENSE' ? expenseNoteLine(row.note) : null
 
   return (
     <Sheet
@@ -110,6 +68,12 @@ export function MovementDetail({
           <div>
             <dt className="text-muted-foreground">Registrado por</dt>
             <dd className="font-medium">{registeredByName}</dd>
+          </div>
+        ) : null}
+        {row.reviewLine ? (
+          <div>
+            <dt className="text-muted-foreground">Revisión</dt>
+            <dd className="font-medium">{row.reviewLine}</dd>
           </div>
         ) : null}
         <div>
@@ -132,6 +96,12 @@ export function MovementDetail({
           <div>
             <dt className="text-muted-foreground">Concepto</dt>
             <dd className="[overflow-wrap:anywhere]">{row.concept}</dd>
+          </div>
+        ) : null}
+        {note ? (
+          <div>
+            <dt className="text-muted-foreground">Nota</dt>
+            <dd className="[overflow-wrap:anywhere]">{note}</dd>
           </div>
         ) : null}
       </dl>
@@ -168,7 +138,10 @@ export function MovementDetail({
 
       {canVoidExpense && isPostedExpense ? (
         <div className="mt-4">
-          <VoidExpenseForm expenseId={row.sourceId} />
+          <VoidExpenseForm
+            expenseId={row.sourceId}
+            {...(row.eventId ? { eventId: row.eventId } : {})}
+          />
         </div>
       ) : null}
     </Sheet>

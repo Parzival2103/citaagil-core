@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, request as playwrightRequest, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, eventStatus, login, test } from './helpers'
 
 const REJECT_REASON = 'El monto no coincide con el comprobante'
@@ -90,16 +91,22 @@ async function registerTransfer(page: Page, amount: string, phone: string, attac
 test('V6a: transferencia con comprobante → «En revisión» → se acepta en Cobros → el evento queda confirmado', async ({
   page,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Revisión', phone: '6645550851', date: '2027-03-20' })
+  await heldEventOnPayments(page, { name: 'Cliente Revisión', phone: '6645550851', date: e2eDate('v6aRevision') })
   const eventUrl = page.url()
   await registerTransfer(page, '4500.00', '6645550851')
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
   await expect(page.getByText(/En revisión: \$4,500\.00/)).toBeVisible()
-  const proofLink = page.getByRole('link', { name: 'Ver comprobante' })
-  await expect(proofLink).toBeVisible()
+  // «Ver comprobante» es un botón que abre el archivo en un diálogo de la app (no un enlace).
+  const proofButton = page.getByRole('button', { name: 'Ver comprobante' })
+  await expect(proofButton).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ver comprobante' })).toHaveCount(0)
+  await proofButton.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused()
+  const href = await dialog.getByRole('img').getAttribute('src')
 
   // La ruta de descarga sirve el archivo con tipo fijo y sin que el navegador adivine otro.
-  const href = await proofLink.getAttribute('href')
   expect(href).toMatch(/^\/api\/payment-proofs\/[0-9a-f-]{36}$/)
   const proof = await page.request.get(href!)
   expect(proof.status()).toBe(200)
@@ -108,6 +115,11 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
   expect(proof.headers()['x-content-type-options']).toBe('nosniff')
   expect(proof.headers()['cache-control']).toContain('no-store')
   expect((await proof.body()).length).toBeGreaterThan(0)
+
+  // Escape cierra el diálogo y el foco vuelve al botón.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(proofButton).toBeFocused()
 
   await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cobros' })).toBeVisible()
@@ -145,7 +157,7 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
 test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apartado sigue', async ({
   page,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Rechazo', phone: '6645550852', date: '2027-03-21' })
+  await heldEventOnPayments(page, { name: 'Cliente Rechazo', phone: '6645550852', date: e2eDate('v6aRechazo') })
   const eventUrl = page.url()
   await registerTransfer(page, '1000.00', '6645550852')
 
@@ -185,7 +197,7 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
   page,
   browser,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Doble Revisión', phone: '6645550854', date: '2027-03-23' })
+  await heldEventOnPayments(page, { name: 'Cliente Doble Revisión', phone: '6645550854', date: e2eDate('v6aDobleRevision') })
   await registerTransfer(page, '800.00', '6645550854')
 
   // Dos revisores abren la misma tarjeta (es el único abono de la cola).
@@ -217,18 +229,35 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
 })
 
 test('V6a: el comprobante en PDF se puede abrir o descargar', async ({ page }) => {
-  // Dos enlaces a la misma ruta autenticada; «Descargar» lleva el atributo `download`.
-  await heldEventOnPayments(page, { name: 'Cliente Comprobante Pdf', phone: '6645550855', date: '2027-03-24' })
+  // «Abrir» es un botón que muestra el PDF en un diálogo; «Descargar» es un enlace a la misma
+  // ruta autenticada con el atributo `download`, y también está dentro del diálogo.
+  await heldEventOnPayments(page, { name: 'Cliente Comprobante Pdf', phone: '6645550855', date: e2eDate('v6aPdf') })
   await registerTransfer(page, '600.00', '6645550855', attachPdfProof)
   await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Comprobante Pdf' })).toBeVisible()
-  const open = page.getByRole('link', { name: 'Abrir el comprobante (PDF)' })
+  const open = page.getByRole('button', { name: 'Abrir el comprobante (PDF)' })
   const download = page.getByRole('link', { name: 'Descargar el PDF' })
   await expect(open).toBeVisible()
   await expect(download).toBeVisible()
-  expect(await download.getAttribute('href')).toBe(await open.getAttribute('href'))
+  const href = await download.getAttribute('href')
+  expect(href).toMatch(/^\/api\/payment-proofs\/[0-9a-f-]{36}$/)
   expect(await download.getAttribute('download')).not.toBeNull()
   expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+  await open.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused()
+  // El PDF del diálogo es el mismo archivo que el de la descarga.
+  expect(await dialog.locator('iframe').getAttribute('src')).toBe(href)
+  const dialogDownload = dialog.getByRole('link', { name: 'Descargar el PDF' })
+  await expect(dialogDownload).toBeVisible()
+  expect(await dialogDownload.getAttribute('href')).toBe(href)
+  expect(await dialogDownload.getAttribute('download')).not.toBeNull()
+  expect((await dialogDownload.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
   await page.getByLabel(/Motivo del rechazo/).fill(REJECT_REASON)
   await page.getByRole('button', { name: 'Confirmar rechazo' }).click()
@@ -237,13 +266,20 @@ test('V6a: el comprobante en PDF se puede abrir o descargar', async ({ page }) =
 
 test('V6a: la imagen del comprobante que no carga lo dice con palabras', async ({ page }) => {
   // La descarga falla (se aborta la petición de la imagen) → mensaje claro y enlace.
-  await heldEventOnPayments(page, { name: 'Cliente Imagen Rota', phone: '6645550856', date: '2027-03-25' })
+  await heldEventOnPayments(page, { name: 'Cliente Imagen Rota', phone: '6645550856', date: e2eDate('v6aImagenRota') })
   await registerTransfer(page, '700.00', '6645550856')
   await page.route(/\/api\/payment-proofs\/[0-9a-f-]{36}$/, (route) => route.abort())
   await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Imagen Rota' })).toBeVisible()
   await expect(page.getByText(/No se pudo cargar el comprobante/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Abrir la imagen completa' })).toBeVisible()
+  const openFull = page.getByRole('button', { name: 'Abrir la imagen completa' })
+  await expect(openFull).toBeVisible()
+  await openFull.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
   // Con la red de vuelta, la imagen carga y no hay mensaje; se deja la cola limpia.
   await page.unroute(/\/api\/payment-proofs\/[0-9a-f-]{36}$/)
   await page.goto('/cobros?tab=revisar')
@@ -256,7 +292,7 @@ test('V6a: la imagen del comprobante que no carga lo dice con palabras', async (
 })
 
 test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', async ({ page }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Reintento', phone: '6645550853', date: '2027-03-22' })
+  await heldEventOnPayments(page, { name: 'Cliente Reintento', phone: '6645550853', date: e2eDate('v6aReintento') })
   await page.getByLabel('Importe').fill('500.00')
   await page.getByLabel('Método').selectOption('TRANSFER')
   // La primera subida falla en el servidor; la siguiente pasa tal cual.

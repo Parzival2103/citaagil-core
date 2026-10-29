@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
+import { e2eDate } from './dates'
 import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 
 export { expect }
@@ -72,7 +73,7 @@ export async function createDraftAndOpen(
   await page.getByLabel('Teléfono').fill(p.phone)
   await page.getByLabel('Fecha de interés').fill(p.date)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
@@ -124,7 +125,7 @@ export async function appointmentFromCustomer(
   page: Page,
   p: { name: string; phone: string; date: string; time: string },
 ): Promise<string> {
-  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: '2027-03-15' })
+  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: e2eDate('citaBorrador') })
   await page.goto(`/clientes?q=${p.phone}`)
   await page.getByRole('link', { name: new RegExp(p.name) }).click()
   await page.getByRole('link', { name: 'Nueva cita' }).first().click()

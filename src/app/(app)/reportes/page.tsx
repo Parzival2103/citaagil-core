@@ -1,9 +1,8 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { resolveVenue } from '@/app/(app)/(v0)/inicio/home-kpis'
 import { monthRange } from '@/app/(app)/cobros/month'
 import { Page } from '@/components/layout/page'
-import { buttonVariants } from '@/components/ui/button'
+import { MonthSwitch } from '@/components/month-switch'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { can } from '@/lib/authz'
@@ -15,7 +14,6 @@ import { contractedTotal } from '@/modules/reports/domain/sales'
 import { reportsQueries } from '@/modules/reports/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
-import { cn } from 'cn'
 import {
   FlowBlock,
   NetBlock,
@@ -33,13 +31,6 @@ export const instant = false
 export const metadata = { title: 'Reportes' }
 
 const PATH = '/reportes'
-
-function withQuery(path: string, values: Record<string, string | undefined>): string {
-  const params = new URLSearchParams()
-  for (const [key, value] of Object.entries(values)) if (value) params.set(key, value)
-  const query = params.toString()
-  return query ? `${path}?${query}` : path
-}
 
 export default async function ReportesPage({
   searchParams,
@@ -99,36 +90,23 @@ export default async function ReportesPage({
       reportsQueries.operatingResults(ctx, prevQuery),
     ])
 
-  const monthLink = (target: string) => withQuery(PATH, { mes: target, salon })
   const operatingSum = operating.reduce((total, row) => total + row.result, 0n)
   const prevOperatingSum = prevOperating.reduce((total, row) => total + row.result, 0n)
   const salesSum = contractedTotal(sales)
   const prevSalesSum = contractedTotal(prevSales)
   const previousMonth = prev.label.replace(/\s+\d{4}$/, '').toLocaleLowerCase('es')
-  const monthNavClass = cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'rounded-full')
 
   return (
     <Page>
       <PageHeader title="Reportes" description="Resumen de la actividad de tu negocio por mes." />
-      <nav aria-label="Mes" className="mb-4 flex min-w-0 items-center gap-2">
-        <Link
-          href={monthLink(range.prev)}
-          aria-label={`Mes anterior, ${range.prev}`}
-          className={monthNavClass}
-        >
-          ‹
-        </Link>
-        <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold capitalize shadow-sm ring-1 ring-foreground/10">
-          {range.label}
-        </h2>
-        <Link
-          href={monthLink(range.next)}
-          aria-label={`Mes siguiente, ${range.next}`}
-          className={monthNavClass}
-        >
-          ›
-        </Link>
-      </nav>
+      <MonthSwitch
+        base={PATH}
+        params={salon ? { salon } : {}}
+        today={today}
+        selected={`${range.current}-01`}
+        monthParam="month"
+        className="mb-4"
+      />
       <div className="grid gap-4">
         <SummaryStrip
           net={totals.net}

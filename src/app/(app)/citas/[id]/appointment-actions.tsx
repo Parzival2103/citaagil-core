@@ -21,6 +21,8 @@ export function AppointmentActions(props: {
   summary: string
   date: string
   time: string
+  /** Hoy en la zona de la cita: reprogramar no elige un día anterior (Hallazgo 22). */
+  today: string
   durationMin: number
   kind: 'VISIT' | 'CALL'
   venueId: string | null
@@ -216,6 +218,7 @@ export function AppointmentActions(props: {
               type="date"
               name="date"
               required
+              min={props.today}
               defaultValue={props.date}
               onChange={clearOverlap('reschedule')}
               className={controlClass}

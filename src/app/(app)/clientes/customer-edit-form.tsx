@@ -3,6 +3,9 @@
 import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { samePhone } from '@/lib/phone-mx'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { updateCustomerAction } from './actions'
 
@@ -20,7 +23,13 @@ export function CustomerEditForm({
   }
 }) {
   const boundAction = updateCustomerAction.bind(null, customer.id)
-  const [state, action, pending] = useActionState(boundAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(boundAction, toast, (r) =>
+      r.ok && r.data.kind === 'updated' ? 'Cliente actualizado.' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState(customer.name)
   const [phone, setPhone] = useState(customer.phone)
   const [origin, setOrigin] = useState(customer.origin ?? '')
@@ -28,7 +37,6 @@ export function CustomerEditForm({
   const [pipelineStage, setPipelineStage] = useState(customer.pipelineStage)
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
   const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
-  const updated = state?.ok && state.data.kind === 'updated'
   const alertPhone =
     duplicate && duplicate.length > 0 && duplicate.every((m) => m.phone === duplicate[0]?.phone)
       ? (duplicate[0]?.phone ?? null)
@@ -40,7 +48,7 @@ export function CustomerEditForm({
     if (!showingDuplicate) setConfirmedPhone(null)
   }
   const confirmDuplicate =
-    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+    confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
@@ -56,17 +64,13 @@ export function CustomerEditForm({
         />
       </Field>
       <Field label="Teléfono" htmlFor="editar-2">
-        <input
+        <PhoneField
           name="phone"
           required
-          inputMode="tel"
-          autoComplete="tel"
-          className={controlClass}
           value={phone}
-          onChange={(event) => {
-            const next = event.target.value
+          onValueChange={(next) => {
             setPhone(next)
-            if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+            if (confirmedPhone !== null && !samePhone(next, confirmedPhone)) setConfirmedPhone(null)
           }}
         />
       </Field>
@@ -115,7 +119,7 @@ export function CustomerEditForm({
             variant="outline"
             className="mt-2"
             onClick={() => {
-              if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+              if (alertPhone && samePhone(phone, alertPhone)) setConfirmedPhone(alertPhone)
             }}
           >
             Guardar de todos modos
@@ -123,7 +127,6 @@ export function CustomerEditForm({
         </div>
       ) : null}
       <div className="grid gap-3 sm:col-span-2">
-        {updated ? <FormAlert tone="success" message="Cliente actualizado." /> : null}
         <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-fit">
           {pending ? 'Guardando…' : 'Guardar cambios'}

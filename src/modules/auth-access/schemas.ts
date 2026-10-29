@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mxPhoneSchema } from '@/lib/phone-mx-zod'
 import { ROLES } from '@/lib/authz'
 
 export const createUserSchema = z.object({
@@ -23,13 +24,7 @@ export const setAssignmentsSchema = z.object({
 })
 
 /** Decisión 12 de V5: el teléfono del personal recibe los avisos; vacío lo borra. */
-const profilePhoneSchema = z.union([
-  z.literal(''),
-  z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
-])
+const profilePhoneSchema = mxPhoneSchema({ allowEmpty: true })
 
 export const setPhoneSchema = z.object({
   userId: z.string().min(1),

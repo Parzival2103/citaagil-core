@@ -19,7 +19,7 @@ const event: EventDetail = {
   holdExpiresLabel: 'martes 27 de octubre de 2026, 12:10',
   occupancyLabel: 'domingo 25 de octubre de 2026, 00:00 a lunes 26 de octubre de 2026, 00:00',
   customer: { name: 'Nayely Michelle Garcia Sanchez' },
-  venue: { id: 'v1', name: 'Jardín Las Palmas', occupancyMode: 'FULL_DAY' },
+  venue: { id: 'v1', name: 'Jardín Las Palmas', occupancyMode: 'FULL_DAY', capacity: 0 },
   seller: { id: 's1', name: 'Brandon Martínez' },
   lines: [],
 }

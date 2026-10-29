@@ -69,14 +69,18 @@ async function resolveLine(tx: Tx, input: ParsedAddLine) {
       sourceId: null,
     }
   }
-  const amount = parseMoney(input.amount, { allowNegative: true })
-  if (amount >= 0n) throw new ValidationError('El descuento debe ser negativo', 'amount')
+  // El descuento se escribe en positivo; la línea se guarda en negativo (§5.6, D-20).
+  if (input.amount.trim().replace(/^\$/, '').startsWith('-')) {
+    throw new ValidationError('El descuento se escribe en positivo', 'amount')
+  }
+  const discount = parseMoney(input.amount)
+  if (discount === 0n) throw new ValidationError('El descuento debe ser mayor a cero', 'amount')
   return {
     kind: 'DISCOUNT' as const,
     description: input.description,
     quantity: 1,
-    unitAmount: amount,
-    amount,
+    unitAmount: -discount,
+    amount: -discount,
     sourceId: null,
   }
 }

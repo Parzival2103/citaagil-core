@@ -5,7 +5,9 @@ import { useActionState, useEffect } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { PhoneField } from '@/components/phone-field'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { Section } from '@/components/ui/section'
 import { Surface } from '@/components/ui/surface'
 import { resetOwnPasswordAction, updateProfileAction } from './actions'
@@ -34,7 +36,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 }
 
 function DataForm({ profile }: { profile: Profile }) {
-  const [state, action, pending] = useActionState(updateProfileAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateProfileAction, toast, 'Perfil guardado'),
+    null,
+  )
   return (
     <form onSubmit={submitWithoutReset(action)} className="grid gap-4">
       <Field label="Nombre" htmlFor="name">
@@ -60,18 +66,10 @@ function DataForm({ profile }: { profile: Profile }) {
         />
       </Field>
       <Field label="Teléfono" htmlFor="phone" hint="10 dígitos. Vacío para quitarlo.">
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel"
-          defaultValue={profile.phone ?? ''}
-          className={controlClass}
-        />
+        <PhoneField id="phone" name="phone" defaultValue={profile.phone ?? ''} />
       </Field>
       <div className="grid gap-3 md:flex md:items-center md:justify-end">
-        <FormMessage state={state} success="Perfil guardado" />
+        <FormError message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-full md:w-fit">
           {pending ? 'Guardando…' : 'Guardar'}
         </Button>
@@ -82,7 +80,11 @@ function DataForm({ profile }: { profile: Profile }) {
 
 function PasswordForm() {
   const router = useRouter()
-  const [state, action, pending] = useActionState(resetOwnPasswordAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(resetOwnPasswordAction, toast, 'Contraseña restablecida'),
+    null,
+  )
 
   useEffect(() => {
     if (!state?.ok) return
@@ -119,7 +121,7 @@ function PasswordForm() {
         />
       </Field>
       <div className="grid gap-3 md:flex md:items-center md:justify-end">
-        <FormMessage state={state} success="Contraseña restablecida" />
+        <FormError message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-full md:w-fit">
           {pending ? 'Guardando…' : 'Restablecer contraseña'}
         </Button>

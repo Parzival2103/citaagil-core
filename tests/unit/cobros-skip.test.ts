@@ -27,9 +27,11 @@ describe('Saltar en la cola (decisión 9 de V6a: no deja rastro, vive en la URL)
   })
 
   it('el enlace de saltar agrega el actual y conserva el salón', () => {
-    expect(skipHref({ skipped: [], currentId: 'a', venue: 'todos' })).toBe('/cobros?omitidos=a')
+    expect(skipHref({ skipped: [], currentId: 'a', venue: 'todos' })).toBe(
+      '/cobros?omitidos=a&tab=revisar',
+    )
     expect(skipHref({ skipped: ['a'], currentId: 'b', venue: 'v1' })).toBe(
-      '/cobros?omitidos=a%2Cb&salon=v1',
+      '/cobros?omitidos=a%2Cb&salon=v1&tab=revisar',
     )
     expect(restartHref('todos')).toBe('/cobros')
     expect(restartHref('v1')).toBe('/cobros?salon=v1')

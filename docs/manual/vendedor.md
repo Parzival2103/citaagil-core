@@ -38,15 +38,15 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 
 1. En el menú, toca «Clientes».
 2. Toca «Nuevo cliente». En el formulario, escribe el «Nombre».
-3. Escribe el «Teléfono»: 10 dígitos seguidos, sin espacios ni guiones, por ejemplo `5500000000`.
+3. Escribe el «Teléfono» de México. Puedes escribirlo con máscara, como `(664) 123-4567`, con lada (`52` o `+52`), con `01` o con `521`; siempre queda guardado en 10 dígitos, y al salir del campo se ve con máscara.
 4. Si quieres, escribe el «Origen» (cómo llegó, por ejemplo una recomendación).
 5. Toca «Crear cliente».
 
-**Al terminar ves:** «Cliente creado.» y el formulario se vacía. La etapa inicial del cliente es Contactado.
+**Al terminar ves:** un aviso al centro de la pantalla, «Cliente creado.», que se va solo a los 4 segundos, y el formulario se vacía. La etapa inicial del cliente es Contactado.
 **Si algo sale mal:**
 
-- «Teléfono a 10 dígitos» significa que el teléfono no tiene exactamente 10 dígitos seguidos. Quita espacios y guiones ([regla CLI-RN-01](../funciones/clientes.md#reglas)).
-- «Ya existe un cliente con este teléfono:» aparece apenas completas los 10 dígitos, con el nombre de quien ya lo tiene. Toca «Ver cliente existente» para abrirlo y no duplicarlo. Si de verdad es otra persona, toca «Crear uno nuevo de todos modos» y luego «Crear cliente» otra vez ([regla CLI-RN-04](../funciones/clientes.md#reglas)).
+- «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos; un `+1` o un número de otro largo se rechaza ([regla CLI-RN-01](../funciones/clientes.md#reglas)).
+- «Ya existe un cliente con este teléfono:» aparece apenas completas un teléfono válido, con el nombre de quien ya lo tiene. Toca «Ver cliente existente» para abrirlo y no duplicarlo. Si de verdad es otra persona, toca «Crear uno nuevo de todos modos» y luego «Crear cliente» otra vez ([regla CLI-RN-04](../funciones/clientes.md#reglas)).
 
 ### Editar un cliente y su etapa
 
@@ -58,7 +58,7 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 3. En «Etapa» elige Contactado, Cotizado, Seguimiento, Ganado o Perdido.
 4. Toca «Guardar cambios».
 
-**Al terminar ves:** «Cliente actualizado.».
+**Al terminar ves:** un aviso al centro de la pantalla, «Cliente actualizado.», que se va solo.
 **Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
 
 ### Ver el calendario
@@ -70,30 +70,31 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 
 1. En el menú, toca «Calendario». Abre en la vista «Mes» del mes actual.
 2. Si tienes más de un salón, elige uno en el selector «Salón», o deja «Todos».
-3. Mira los puntos de color de cada día. La leyenda dice qué significan: Interés (borradores y cotizaciones), Apartado, Confirmado, Realizado y Bloqueo. Un día sin puntos está libre.
+3. Mira los puntos de color de cada día. La leyenda dice qué significan: Interés (borradores y cotizaciones), Apartado, Confirmado, Realizado y Bloqueo. Un día sin puntos está libre. Los días anteriores a hoy se ven atenuados. Para cambiar de mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; «Hoy» regresa al mes actual.
 4. Para ver la lista de lo que viene, toca «Agenda»: muestra los próximos 60 días. Toca «Mes» para volver.
 5. Toca un día con eventos para abrir su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
 
 **Al terminar ves:** el mes con los puntos y, si tocaste un día, su lista.
-**Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ La pantalla solo muestra el mes actual: no tiene botones para pasar al mes siguiente (hallazgo H-24).
+**Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). Un día pasado no abre una reserva nueva: al tocarlo ves su hoja, y «Nueva reserva» abre en hoy.
 
 ### Guardar una reserva como borrador
 
 **Para qué:** anotar rápido a quién le interesa qué fecha, sin apartarla todavía.
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
-1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene eventos, toca «Nueva reserva» en la hoja del día.
+1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre y no es anterior a hoy, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene eventos, toca «Nueva reserva» en la hoja del día.
    Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
-3. Escribe el «Teléfono» (10 dígitos seguidos).
-4. Revisa la «Fecha de interés» y, si tienes más de un salón, elige el «Salón».
+3. Escribe el «Teléfono» (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos).
+4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón».
 5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
 6. Toca «Guardar borrador».
 
-**Al terminar ves:** «Guardado como borrador» y «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Interés».
+**Al terminar ves:** un aviso al centro, «Guardado como borrador», que se va solo, y en la hoja «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Interés».
 **Si algo sale mal:**
 
-- «Teléfono a 10 dígitos» significa que falta o sobra algún dígito.
+- «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos (un `+1` o un largo distinto se rechaza).
+- «Elige hoy o un día posterior» significa que la fecha de interés ya pasó.
 - «Fecha inválida» significa que la fecha no existe en el calendario, por ejemplo el 31 de febrero.
 - «Este salón está fuera de tu alcance» significa que ese salón no es de los que tienes asignados.
 - En la ficha, «No tienes salones asignados para crear una reserva.» significa que el propietario todavía no te asignó ninguno ([regla EVT-RN-03](../funciones/eventos-y-cotizaciones.md#reglas) y [regla CLI-RN-09](../funciones/clientes.md#reglas)).
@@ -120,8 +121,8 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés». Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
 3. Toca «Guardar datos».
 
-**Al terminar ves:** los datos guardados, sin mensaje aparte.
-**Si algo sale mal:** con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
+**Al terminar ves:** un aviso al centro, «Datos guardados», que se va solo. Si escribes más «Asistentes» de los que caben en el salón, el formulario avisa «Este salón cabe N personas. Puedes guardar de todas formas.» y puedes guardar igual.
+**Si algo sale mal:** «Elige hoy o un día posterior» aparece si cambias la «Fecha de interés» a un día que ya pasó; guardar asistentes o notas de un evento cuya fecha ya pasó sí se puede. Con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
 
 ### Armar el precio
 
@@ -163,13 +164,13 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 
 1. En el menú, toca «Más» y luego «Citas», o en Inicio abre «Ver citas». También puedes partir de la ficha del cliente con «Nueva cita».
 2. Toca «Nueva cita».
-3. Elige o da de alta al «Cliente» (nombre y «Teléfono» a 10 dígitos).
-4. En «Tipo» elige Visita o Llamada. Llena «Fecha», «Hora» y «Duración (minutos)».
+3. Elige o da de alta al «Cliente» (nombre y «Teléfono»; el teléfono se escribe como en «Dar de alta un cliente» y queda en 10 dígitos).
+4. En «Tipo» elige Visita o Llamada. Llena «Fecha» (hoy o un día posterior), «Hora» y «Duración (minutos)».
 5. Si quieres, elige «Salón» (o deja «Sin salón»), «Fecha de interés» y «Notas». Tú no eliges otro «Vendedor»: la cita queda a tu nombre.
 6. Toca «Agendar cita».
 
 **Al terminar ves:** el detalle de la cita Programada. En Inicio aparece bajo «Próximas citas» si está cerca. Si no tienes teléfono en Equipo, la pantalla avisa «No recibirá avisos por WhatsApp: el vendedor no tiene teléfono registrado.» y la cita se crea igual.
-**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» significa que se encima con otra cita tuya; cambia la hora (tú no puedes encimar con motivo). «Teléfono a 10 dígitos» pide corregir el número ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
+**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» significa que se encima con otra cita tuya; cambia la hora (tú no puedes encimar con motivo). «Teléfono a 10 dígitos» pide corregir el número, y «Elige hoy o un día posterior» pide una fecha de hoy en adelante ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
 
 ### Ver las citas de un cliente
 
@@ -210,6 +211,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Si algo sale mal:**
 
 - «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario, incluyendo el montaje y la limpieza. Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «Elige hoy o un día posterior» significa que la fecha del evento ya pasó; cambia la «Fecha de interés» en «Datos» si el evento es un borrador o una cotización; si ya está apartado, un administrador usa «Reprogramar» ([regla CAL-RN-05](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Indica la hora de inicio y la hora de fin», «El fin debe ser posterior al inicio (mínimo 15 min)» y «La ocupación no puede exceder 7 días» te dicen qué corregir del horario ([regla CAL-RN-07](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Este salón todavía no admite apartados desde la app.» significa que ese salón se renta por turnos, que aún no se pueden apartar desde la aplicación ([regla CAL-RN-24](../funciones/calendario-y-disponibilidad.md#reglas), hallazgo H-15).
 
@@ -249,7 +251,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor, Administrador y Propietario, en sus salones. Tú registras abonos con la fecha de hoy.
 
 1. Abre el evento y toca la pestaña «Pagos».
-2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
+2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500` o `4500.50`): el campo solo deja escribir dígitos y un punto con hasta 2 decimales.
 3. Elige el «Método»: Efectivo, Transferencia o Depósito u otro.
 4. En Plus y Max, con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 25 MB; la imagen se reduce al guardarla). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía. En Starter ningún método pide comprobante: el abono queda cobrado al guardarse.
 5. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
@@ -257,11 +259,11 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 7. En Plus y Max, antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.». En Starter no dice eso: no queda «En revisión» y no confirma solo.
 8. Toca «Registrar abono».
 
-**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, en Plus y Max, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado (en Starter no cambia sola).
-Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta como cobrado», «Cobrado» no sube, el apartado no se confirma y la cabecera dice «En revisión: $…». Toca «Ver comprobante» para abrirlo. Cuando un administrador lo acepta aparece «Aceptado el … por …»; si lo rechaza, «Rechazado el … · Motivo: …» y puedes registrar otro abono con otro comprobante.
+**Al terminar ves:** un aviso al centro, «Abono registrado», que se va solo; el abono en la lista, con su fecha, importe, método y quién lo registró, y, en Plus y Max, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado (en Starter no cambia sola).
+Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta como cobrado», «Cobrado» no sube, el apartado no se confirma y la cabecera dice «En revisión: $…». Toca «Ver comprobante» para abrirlo en un visor dentro de la aplicación; toca «Cerrar» para volver. Cuando un administrador lo acepta aparece «Aceptado el … por …»; si lo rechaza, «Rechazado el … · Motivo: …» y puedes registrar otro abono con otro comprobante.
 **Si algo sale mal:**
 
-- «Escribe el importe», «Importe inválido», «Máximo 2 decimales», «El importe no puede ser negativo» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
+- «Escribe el importe», «Importe inválido» y «El importe debe ser mayor que cero» te dicen cómo corregir el importe ([regla PAG-RN-07](../funciones/pagos-y-saldo.md#reglas)).
 - «Elige un método» aparece si falta el método ([regla PAG-RN-05](../funciones/pagos-y-saldo.md#reglas)).
 - «Adjunta el comprobante del abono» significa que falta el comprobante ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).
 - «El PDF no puede pasar de 5 MB» (un PDF pesa a lo más 5 MB; lo dice el servidor), «El comprobante no puede pasar de 25 MB», «Usa una imagen JPEG, PNG o WebP, o un PDF» y «El comprobante debe ser una imagen JPEG, PNG o WebP, o un PDF» te dicen qué archivo cambiar (las dos últimas son la misma idea; la segunda la dice el servidor y termina con «No se guardó nada.»); la foto de algunos teléfonos (HEIC) no sirve ([regla PAG-RN-30](../funciones/pagos-y-saldo.md#reglas)).

@@ -2,6 +2,7 @@ import pg from 'pg'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
+import { instantToLocal } from '@/lib/time'
 import { eventsService } from '@/modules/events/service'
 import { testDatabaseUrl, truncateAll } from '../helpers/db'
 import { waitForLockWait } from '../helpers/sync'
@@ -21,7 +22,7 @@ async function seedEvent() {
       venueId: venue.id,
       sellerId: seller.id,
       commissionRateBps: 0,
-      eventDate: '2026-11-14',
+      eventDate: '2030-11-14',
       timeZone: 'America/Tijuana',
     },
   })
@@ -41,12 +42,12 @@ describe('events service — no monetario', () => {
       attendees: 120,
       type: 'Boda',
       notes: 'Pide mariachi',
-      interestDate: '2026-11-21',
+      interestDate: '2030-11-21',
     })
     const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
     expect(updated.attendees).toBe(120)
     expect(updated.type).toBe('Boda')
-    expect(updated.eventDate).toBe('2026-11-21')
+    expect(updated.eventDate).toBe('2030-11-21')
   })
 
   it('cambiar vendedor exige motivo y es solo P/A', async () => {
@@ -250,7 +251,7 @@ describe('events service — no monetario', () => {
       notes: 'Pastel de tres pisos',
     })
     await expect(
-      eventsService.updateNonMonetary(seller, event.id, { interestDate: '2026-11-28' }),
+      eventsService.updateNonMonetary(seller, event.id, { interestDate: '2030-11-28' }),
     ).rejects.toMatchObject({
       code: 'VALIDATION',
       field: 'interestDate',
@@ -268,11 +269,49 @@ describe('events service — no monetario', () => {
       attendees: 160,
       type: 'Boda',
       notes: 'Confirmó menú',
-      eventDate: '2026-11-14',
+      eventDate: '2030-11-14',
     })
     await prisma.event.update({ where: { id: event.id }, data: { status: 'COMPLETED' } })
     await expect(
       eventsService.updateNonMonetary(admin, event.id, { notes: 'Tarde' }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
+  })
+
+  it('cambiar la fecha a un día pasado se rechaza; hoy y la misma fecha sí (Hallazgo 22)', async () => {
+    const { venue, event } = await seedEvent()
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    await expect(
+      eventsService.updateNonMonetary(seller, event.id, { interestDate: '2020-01-01' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).eventDate).toBe(
+      '2030-11-14',
+    )
+    const today = instantToLocal(new Date(), 'America/Tijuana').date
+    await eventsService.updateNonMonetary(seller, event.id, { interestDate: today })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).eventDate).toBe(
+      today,
+    )
+  })
+
+  it('un evento que ya quedó en el pasado sigue admitiendo asistentes y notas (no es mover la fecha)', async () => {
+    const { venue, event } = await seedEvent()
+    await prisma.event.update({ where: { id: event.id }, data: { eventDate: '2020-01-01' } })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'S1' },
+      venueIds: [venue.id],
+    }
+    await eventsService.updateNonMonetary(seller, event.id, {
+      attendees: 90,
+      notes: 'Anotado después',
+      interestDate: '2020-01-01',
+    })
+    expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({
+      attendees: 90,
+      notes: 'Anotado después',
+      eventDate: '2020-01-01',
+    })
   })
 })

@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { formatLongDate } from '@/lib/calendar-format'
+import { capacityWarning } from '@/modules/events/capacity-warning'
 import type { LocalDate } from '@/lib/time'
 import { updateNonMonetaryAction } from './actions'
 import type { EventDetail } from './event-types'
@@ -12,12 +14,21 @@ import type { EventDetail } from './event-types'
 export function EventDataForm({
   event,
   fields,
+  today,
 }: {
   event: EventDetail
   fields: { date: boolean; type: boolean }
+  today: string
 }) {
+  const toast = useToast()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [attendees, setAttendees] = useState(
+    event.attendees === null ? '' : String(event.attendees),
+  )
+  // Solo un aviso: guardar sigue permitido y el servidor no lee la capacidad.
+  const guests = attendees.trim() === '' ? Number.NaN : Number(attendees)
+  const warning = Number.isFinite(guests) ? capacityWarning(guests, event.venue.capacity) : null
   return (
     <form
       onSubmit={(e) => {
@@ -27,7 +38,8 @@ export function EventDataForm({
         setError(null)
         void updateNonMonetaryAction(event.id, fd)
           .then((result) => {
-            if (!result.ok) setError(result.error.message)
+            if (result.ok) toast('Datos guardados')
+            else setError(result.error.message)
           })
           .catch(() => setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'))
           .finally(() => setPending(false))
@@ -39,20 +51,29 @@ export function EventDataForm({
           <input
             name="interestDate"
             type="date"
+            // Un evento que ya quedó en el pasado conserva su fecha al editar asistentes o notas;
+            // el `min` solo evita elegir un día anterior a hoy (Hallazgo 22).
+            {...(event.eventDate >= today ? { min: today } : {})}
             defaultValue={event.eventDate}
             className={controlClass}
           />
         </Field>
       ) : null}
-      <Field label="Asistentes" htmlFor="evento-asistentes">
-        <input
-          name="attendees"
-          type="number"
-          min={0}
-          defaultValue={event.attendees ?? ''}
-          className={controlClass}
-        />
-      </Field>
+      <div className="grid content-start gap-1.5">
+        <Field label="Asistentes" htmlFor="evento-asistentes">
+          <input
+            name="attendees"
+            type="number"
+            min={0}
+            value={attendees}
+            onChange={(e) => setAttendees(e.target.value)}
+            className={controlClass}
+          />
+        </Field>
+        <p role="status" className={warning ? 'text-sm text-warning' : 'sr-only'}>
+          {warning}
+        </p>
+      </div>
       {fields.type ? (
         <Field label="Tipo" htmlFor="evento-tipo">
           <input name="type" defaultValue={event.type ?? ''} className={controlClass} />

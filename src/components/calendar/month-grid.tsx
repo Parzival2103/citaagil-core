@@ -11,6 +11,8 @@ export type MonthDay = {
   ariaLabel: string
   today: boolean
   selected: boolean
+  /** Anterior a hoy en la zona de la empresa: se ve apagado, pero sigue abriendo el día. */
+  past: boolean
   dots: MonthDot[]
   /** Hasta 2 etiquetas ya recortadas; solo se ven en `lg`. */
   labels?: string[]
@@ -35,7 +37,7 @@ export function MonthGrid({
             className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1"
           >
             <span
-              className={`size-1.5 shrink-0 rounded-full ${item.className}`}
+              className={`size-3 shrink-0 rounded-full ${item.className}`}
               aria-hidden="true"
             />
             {item.label}
@@ -67,7 +69,9 @@ export function MonthGrid({
                   ? 'bg-primary/15 ring-2 ring-primary-on-page ring-inset'
                   : day.today
                     ? 'bg-primary/10'
-                    : 'bg-background',
+                    : day.past
+                      ? 'bg-muted text-muted-foreground'
+                      : 'bg-background',
               )}
             >
               <span
@@ -79,11 +83,11 @@ export function MonthGrid({
                 {day.day}
               </span>
               <span
-                className="flex min-h-1.5 justify-center gap-[3px] @min-[30rem]:justify-start"
+                className="flex min-h-3 flex-wrap justify-center gap-[3px] @min-[30rem]:justify-start"
                 aria-hidden="true"
               >
                 {day.dots.map((dot) => (
-                  <span key={dot.id} className={`size-1.5 rounded-full ${dot.className}`} />
+                  <span key={dot.id} className={`size-3 shrink-0 rounded-full ${dot.className}`} />
                 ))}
               </span>
               {day.labels?.length ? (

@@ -129,7 +129,14 @@ export default async function EventoPage({
       const expenseRows = await prisma.expense.findMany({
         where: { eventId: event.id },
         orderBy: { spentAt: 'desc' },
-        select: { id: true, amount: true, category: true, concept: true, status: true },
+        select: {
+          id: true,
+          amount: true,
+          category: true,
+          concept: true,
+          note: true,
+          status: true,
+        },
       })
       eventExpenses = {
         kind: 'active',
@@ -138,6 +145,7 @@ export default async function EventoPage({
           amount: row.amount.toString(),
           categoryLabel: EXPENSE_CATEGORY_LABEL[row.category],
           concept: row.concept,
+          note: row.note,
           status: row.status,
         })),
         canBackdate: role !== 'SELLER',
@@ -190,6 +198,7 @@ export default async function EventoPage({
             id: event.venueId,
             name: event.venue.name,
             occupancyMode: event.venue.occupancyMode,
+            capacity: event.venue.capacity,
           },
           seller: { id: event.sellerId, name: event.seller.name },
           lines: event.lines.map((l) => ({
@@ -237,6 +246,7 @@ export default async function EventoPage({
               }
             : null,
           hasProof: p.hasProof,
+          proofKind: p.proofKind,
           available: p.available.toString(),
           refunds: p.refunds.map((f) => ({
             id: f.id,

@@ -29,6 +29,28 @@ describe('customers', () => {
     expect(await customersQueries.search(owner, '664')).toHaveLength(2)
   })
 
+  it('el teléfono se guarda en 10 dígitos desde +52, 01, 521 o la máscara; +1 se rechaza', async () => {
+    const written = ['+52 664 123 4567', '(664) 123-4568', '01 664 123 4569', '5216641234560']
+    for (const [i, raw] of written.entries()) {
+      const r = await customersService.create(owner, { name: `Cliente ${i}`, phone: raw })
+      expect(r).toMatchObject({ kind: 'created' })
+    }
+    const stored = (await customersQueries.search(owner, '664123')).map((c) => c.phone).sort()
+    expect(stored).toEqual(['6641234560', '6641234567', '6641234568', '6641234569'])
+
+    // El mismo número escrito de otra forma se detecta como duplicado.
+    const dup = await customersService.create(owner, { name: 'Otra', phone: '+52 (664) 123 4567' })
+    expect(dup).toMatchObject({ kind: 'duplicate' })
+
+    await expect(
+      customersService.create(owner, { name: 'Gringo', phone: '+1 664 123 4567' }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'phone',
+      message: 'Teléfono a 10 dígitos',
+    })
+  })
+
   it('buscar por nombre o teléfono; archivar solo P/A', async () => {
     await customersService.create(owner, { name: 'María López', phone: '6645551234' })
     expect(await customersQueries.search(owner, 'maría')).toHaveLength(1)

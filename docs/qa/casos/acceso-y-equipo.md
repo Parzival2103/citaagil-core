@@ -159,7 +159,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pe
 5. Toca «Crear usuario».
 6. En la ventana privada, entra en `/login` con `vendedor.dos@ejemplo.test` (en minúsculas) y esa contraseña.
 
-**Resultado esperado:** Al terminar dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y ve Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título; no ve «Equipo» en el menú.
+**Resultado esperado:** Al terminar, un aviso al centro dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y ve Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título; no ve «Equipo» en el menú.
 
 **Negativos:**
 

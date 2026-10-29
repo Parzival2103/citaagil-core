@@ -2,7 +2,7 @@
 
 > Estado: Disponible (V1, V2) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §2.1, §3.3, §4.2, §7.2; catálogo de [clientes](../../funciones/clientes.md); [manual del vendedor](../../manual/vendedor.md); [permisos](../permisos.md)
 
-Casos para dar de alta, buscar, editar y archivar clientes, y para la ficha con sus eventos y abonos. Los clientes son de toda la empresa; lo que se limita por salón es su historial. Prepara el entorno con [Preparación](../preparacion.md). Los teléfonos de los casos son de 10 dígitos seguidos, como `5500000000`. Fusionar clientes duplicados no tiene pantalla y no tiene caso.
+Casos para dar de alta, buscar, editar y archivar clientes, y para la ficha con sus eventos y abonos. Los clientes son de toda la empresa; lo que se limita por salón es su historial. Prepara el entorno con [Preparación](../preparacion.md). Los teléfonos de los casos son de México a 10 dígitos, como `5500000000` (también se aceptan con máscara, `52`, `+52` o `01`). Fusionar clientes duplicados no tiene pantalla y no tiene caso.
 
 La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se comprueba el texto que muestra.
 
@@ -25,11 +25,12 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Toca «Crear cliente».
 4. En «Buscar por nombre o teléfono» escribe `Carlos` y toca «Buscar». Toca el nombre.
 
-**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después dice «Cliente creado.» y el formulario se vacía. En la lista aparece «Carlos Ejemplo» con su teléfono. La ficha muestra la etapa Contactado.
+**Resultado esperado:** Mientras se envía, el botón dice «Guardando…». Después un aviso al centro dice «Cliente creado.» y se va solo a los 4 segundos, y el formulario se vacía. En la lista aparece «Carlos Ejemplo» con su teléfono. La ficha muestra la etapa Contactado.
 
 **Negativos:**
 
 - El «Origen» es opcional: repite con otro cliente y escribe `Recomendación`; se crea igual.
+- El teléfono admite máscara y lada: repite con «Teléfono» `(550) 000-0011`, luego con `+52 55 0000 0012`, con `01 55 0000 0013` y con `52 1 55 0000 0014`. Al salir del campo el número se ve con máscara, por ejemplo `(550) 000-0011`, y cada cliente se crea con el teléfono guardado en 10 dígitos (`5500000011`, `5500000012`, `5500000013`, `5500000014`).
 
 ### QA-CLI-02 — El alta rechaza datos inválidos
 
@@ -45,11 +46,11 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 **Pasos:**
 
-1. En «Nuevo cliente», «Nombre» `Beto Ejemplo`, «Teléfono» `55 0000 0001` (con espacios). Toca «Crear cliente».
+1. En «Nuevo cliente», «Nombre» `Beto Ejemplo`, «Teléfono» `+1 (555) 123-4567` (lada de Estados Unidos). Toca «Crear cliente».
 2. Cambia «Teléfono» a `550000000` (9 dígitos) y toca «Crear cliente».
 3. Cambia «Teléfono» a `5500000001` y «Nombre» a `B`. Toca «Crear cliente».
 
-**Resultado esperado:** Pasos 1 y 2: «Teléfono a 10 dígitos». El teléfono con espacios se rechaza aunque tenga los 10 dígitos (H-21): es lo esperado hoy. Paso 3: «El nombre debe tener al menos 2 caracteres.». En ningún caso se crea el cliente.
+**Resultado esperado:** Pasos 1 y 2: «Teléfono a 10 dígitos»: un `+1` y un largo distinto de 10 dígitos se rechazan. Paso 3: «El nombre debe tener al menos 2 caracteres.». En ningún caso se crea el cliente.
 
 ### QA-CLI-03 — Aviso de teléfono repetido al dar de alta
 
@@ -70,7 +71,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Regresa a «Clientes» y repite el paso 1. Esta vez toca «Crear cliente».
 4. Toca «Crear uno nuevo de todos modos» y vuelve a tocar «Crear cliente».
 
-**Resultado esperado:** Paso 1: apenas completas los 10 dígitos aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el enlace «Ver cliente existente». Paso 2: abre la ficha de Ana Ejemplo. Paso 3: no se crea nada; vuelve el aviso, ahora con el botón «Crear uno nuevo de todos modos». Paso 4: dice «Cliente creado.» y ahora hay dos clientes con ese teléfono en la lista.
+**Resultado esperado:** Paso 1: apenas completas un teléfono válido aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el enlace «Ver cliente existente». Paso 2: abre la ficha de Ana Ejemplo. Paso 3: no se crea nada; vuelve el aviso, ahora con el botón «Crear uno nuevo de todos modos». Paso 4: un aviso al centro dice «Cliente creado.» y ahora hay dos clientes con ese teléfono en la lista.
 
 **Negativos:**
 
@@ -124,7 +125,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 5. Recarga la ficha.
 6. Cambia «Etapa» a «Perdido» y luego a «Contactado», guardando cada vez.
 
-**Resultado esperado:** Al guardar dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Seguimiento y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
+**Resultado esperado:** Al guardar, un aviso al centro dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Seguimiento y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
 
 **Negativos:**
 
@@ -152,7 +153,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 6. Devuelve el «Teléfono» de «Beto Ejemplo» a `5500000001` y toca «Guardar cambios».
 7. Abre otra vez la ficha de «Ana Ejemplo», cambia solo «Notas» y toca «Guardar cambios».
 
-**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: dice «Cliente actualizado.» y el teléfono cambia. Paso 5: aunque Ana no cambió su teléfono, aparece «Ese teléfono ya pertenece a otro cliente:» con «Beto Ejemplo · 5500000000», porque otro cliente lo comparte; hoy el aviso salta aunque el teléfono no cambie (es lo esperado hoy). Paso 6: dice «Cliente actualizado.» sin aviso. Paso 7: dice «Cliente actualizado.» sin ningún aviso: guardar sin cambiar el teléfono nunca avisa contra el propio cliente.
+**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: un aviso al centro dice «Cliente actualizado.» y el teléfono cambia. Paso 5: aunque Ana no cambió su teléfono, aparece «Ese teléfono ya pertenece a otro cliente:» con «Beto Ejemplo · 5500000000», porque otro cliente lo comparte; hoy el aviso salta aunque el teléfono no cambie (es lo esperado hoy). Paso 6: dice «Cliente actualizado.» sin aviso. Paso 7: dice «Cliente actualizado.» sin ningún aviso: guardar sin cambiar el teléfono nunca avisa contra el propio cliente.
 
 ### QA-CLI-07 — La etapa comercial no mueve ninguna reserva
 
@@ -251,13 +252,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Pasos:**
 
 1. Como Vendedor Prueba, abre la ficha de «Ana Ejemplo».
-2. En «Nueva reserva» elige la «Fecha de interés» (a 30 días o más). Mira si hay un campo «Salón».
+2. En «Nueva reserva» elige la «Fecha de interés» (a 30 días o más; el selector no deja elegir un día anterior a hoy). Mira si hay un campo «Salón».
 3. Toca «Guardar borrador».
 4. Toca «Completar».
 5. Recarga la ficha de Ana Ejemplo y mira «Eventos».
 6. Repite como Propietario: ahora hay un campo «Salón»; elige «Salón Terraza Demo».
 
-**Resultado esperado:** El Vendedor, con un solo salón, no ve el campo «Salón». Al guardar ve «Guardado como borrador», «La fecha no está apartada.» y el botón «Completar». «Completar» abre el evento con la insignia «Borrador», el vendedor «Vendedor Prueba» y el salón «Salón Jardín Demo». La ficha lista el evento con su fecha, el salón y «Borrador». El Propietario elige el salón y el evento queda en «Salón Terraza Demo».
+**Resultado esperado:** El Vendedor, con un solo salón, no ve el campo «Salón». Al guardar, un aviso al centro dice «Guardado como borrador» y se va solo; la ficha dice «La fecha no está apartada.» y ofrece el botón «Completar». «Completar» abre el evento con la insignia «Borrador», el vendedor «Vendedor Prueba» y el salón «Salón Jardín Demo». La ficha lista el evento con su fecha, el salón y «Borrador». El Propietario elige el salón y el evento queda en «Salón Terraza Demo».
 
 **Negativos:**
 

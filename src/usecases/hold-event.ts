@@ -3,6 +3,7 @@ import { actorId, actorLabel, authorize, can, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ForbiddenError, ValidationError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertNotPastDate } from '@/lib/past-date'
 import { currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
@@ -79,6 +80,8 @@ export async function holdEvent(
           })
           if (event.venue.archivedAt)
             throw new ValidationError('El salón está archivado', 'venueId')
+          // Hallazgo 22: no se aparta un día que ya pasó (zona congelada del evento).
+          assertNotPastDate(event.eventDate, event.timeZone, new Date())
           const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
           const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
           const times = slotTimesFor(event.venue.occupancyMode, input)

@@ -58,7 +58,7 @@ describe('cambio de líneas según §4.3', () => {
       quantity: 1,
     })
     await expect(
-      quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '-10.00' }),
+      quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '10.00' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(removeEventLine(seller, event.id, base.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(
@@ -98,13 +98,13 @@ describe('cambio de líneas según §4.3', () => {
       quoteEventLine(sellerOf(venue.id), event.id, {
         kind: 'DISCOUNT',
         description: 'Promo',
-        amount: '-10.00',
+        amount: '10.00',
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await quoteEventLine(
       owner,
       event.id,
-      { kind: 'DISCOUNT', description: 'Promo', amount: '-100.00' },
+      { kind: 'DISCOUNT', description: 'Promo', amount: '100.00' },
       { reason: 'Negociación final' },
     )
   })

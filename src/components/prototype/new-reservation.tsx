@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { PhoneField } from '@/components/phone-field'
 
 const sheetFrame =
   'fixed inset-x-0 bottom-14 z-30 max-h-[70%] overflow-auto border-t border-foreground bg-card p-4 md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:border-t-0 md:border-l md:border-border md:bg-transparent md:p-0 md:pl-5'
@@ -50,13 +51,7 @@ export function NewReservation({
         </label>
         <label className="grid gap-1">
           <span>Teléfono</span>
-          <input
-            name="telefono"
-            required
-            inputMode="tel"
-            autoComplete="tel"
-            className={fieldClass}
-          />
+          <PhoneField name="telefono" required unstyled className={fieldClass} />
         </label>
         <label className="grid gap-1">
           <span>Fecha de interés</span>

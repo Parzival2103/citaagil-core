@@ -2,9 +2,11 @@
 
 import { Plus } from 'lucide-react'
 import { useActionState, useId, useRef, useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import type { Cents } from '@/lib/money'
@@ -54,7 +56,11 @@ export function NewCatalogItem({
   variant?: 'default' | 'outline'
 }) {
   const labels = LABEL[kind]
-  const [state, action, pending] = useActionState(createCatalogItemAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createCatalogItemAction, toast, labels.created),
+    null,
+  )
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(state)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -69,7 +75,6 @@ export function NewCatalogItem({
           <Plus aria-hidden="true" />
           {labels.new}
         </Button>
-        <FormAlert tone="success" message={state?.ok ? labels.created : null} />
       </div>
       <Sheet open={open} onOpenChange={setOpen} title={labels.new} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)} className="grid gap-4">
@@ -84,14 +89,7 @@ export function NewCatalogItem({
             />
           </Field>
           <Field label="Precio" htmlFor={`${kind}-nuevo-precio`}>
-            <input
-              id={`${kind}-nuevo-precio`}
-              name="price"
-              required
-              inputMode="decimal"
-              placeholder="0.00"
-              className={controlClass}
-            />
+            <MoneyField id={`${kind}-nuevo-precio`} name="price" required placeholder="0.00" />
           </Field>
           <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
           <Button type="submit" loading={pending} className="w-fit">
@@ -116,7 +114,11 @@ export function CatalogItemActions({
 }) {
   const labels = LABEL[kind]
   const [editOpen, setEditOpen] = useState(false)
-  const [updateState, updateAction, updatePending] = useActionState(updateCatalogItemAction, null)
+  const toast = useToast()
+  const [updateState, updateAction, updatePending] = useActionState(
+    withToast(updateCatalogItemAction, toast, labels.saved),
+    null,
+  )
   const [archiveState, archiveAction, archivePending] = useActionState(
     archiveCatalogItemAction,
     null,
@@ -137,7 +139,6 @@ export function CatalogItemActions({
         <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
           Editar
         </Button>
-        <FormAlert tone="success" message={updateState?.ok && !editOpen ? labels.saved : null} />
         {confirmingArchive ? null : (
           <Button
             type="button"
@@ -164,13 +165,11 @@ export function CatalogItemActions({
             />
           </Field>
           <Field label="Precio" htmlFor={`${kind}-${id}-precio`}>
-            <input
+            <MoneyField
               id={`${kind}-${id}-precio`}
               name="price"
               required
-              inputMode="decimal"
               defaultValue={centsToInput(price)}
-              className={controlClass}
             />
           </Field>
           <FormAlert

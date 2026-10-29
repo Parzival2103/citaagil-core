@@ -7,13 +7,13 @@ import { requireCtx } from '@/lib/authz/server'
 import {
   daysInMonth,
   formatLongDate,
-  formatMonthTitle,
   formatShortDate,
   mondayOffset,
   monthNameOf,
 } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
 import { Page } from '@/components/layout/page'
+import { MonthSwitch } from '@/components/month-switch'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -23,6 +23,7 @@ import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
+import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -119,7 +120,13 @@ export default async function CalendarioPage({
     mes: monthStart !== monthStartOf(today) ? monthStart : undefined,
   }
   const closeHref = withQuery(PATH, viewQuery)
-  const reserveHref = withQuery(PATH, { ...viewQuery, ...(dia ? { dia } : {}), reserva: '1' })
+  // Un día pasado no se conserva en «Nueva reserva»: el botón abre la hoja en la fecha por defecto.
+  const reserveDia = reserveDay(dia, today)
+  const reserveHref = withQuery(PATH, {
+    ...viewQuery,
+    ...(reserveDia ? { dia: reserveDia } : {}),
+    reserva: '1',
+  })
   const blockHref = canBlock && dia ? withQuery(PATH, { ...viewQuery, dia, bloqueo: '1' }) : null
   const retryHref = withQuery(PATH, {})
 
@@ -141,22 +148,13 @@ export default async function CalendarioPage({
   // "Libre" = sin interés ni ocupación real. Un día con solo un bloqueo abre la hoja de día.
   const dayIsFree = dayEvents.length === 0 && spillover.length === 0 && dayBlocks.length === 0
   const showBlockForm = bloqueo && Boolean(dia)
-  const showReservation = !showBlockForm && (reserva || (Boolean(dia) && dayIsFree))
+  // Un día pasado no abre una reserva nueva aunque esté libre; se abre para ver lo que ya hay.
+  const showReservation = showsReservation({ dia, today, reserva, showBlockForm, dayIsFree })
   const showDetail = !showBlockForm && !showReservation && Boolean(dia)
 
   const blockVenues = venueList
     .filter((v) => v.occupancyMode !== 'SHIFTS')
     .map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))
-
-  const prevMonth = monthStartOf(addLocalDays(monthStart, -1))
-  const nextMonth = nextMonthStartOf(monthStart)
-  const monthLink = (target: LocalDate) =>
-    withQuery(PATH, {
-      salon: viewQuery.salon,
-      vista: viewQuery.vista,
-      mes: target !== monthStartOf(today) ? target : undefined,
-    })
-  const monthNavClass = buttonVariants({ variant: 'outline', size: 'icon' })
 
   const header = (
     <PageHeader
@@ -195,25 +193,18 @@ export default async function CalendarioPage({
     />
   )
 
+  // Salón y vista se conservan; `dia` y el resto no, igual que las flechas de siempre.
   const monthNav = (
-    <div className="mb-3 flex items-center gap-2">
-      <Link
-        href={monthLink(prevMonth)}
-        aria-label={`Mes anterior, ${formatMonthTitle(prevMonth)}`}
-        className={cn(monthNavClass, 'rounded-full')}
-      >
-        ‹
-      </Link>
-      <h2 className="inline-flex min-h-11 min-w-0 items-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
-        {formatMonthTitle(monthStart)}
-      </h2>
-      <Link
-        href={monthLink(nextMonth)}
-        aria-label={`Mes siguiente, ${formatMonthTitle(nextMonth)}`}
-        className={cn(monthNavClass, 'rounded-full')}
-      >
-        ›
-      </Link>
+    <MonthSwitch
+      base={PATH}
+      params={{
+        ...(viewQuery.salon ? { salon: viewQuery.salon } : {}),
+        ...(viewQuery.vista ? { vista: viewQuery.vista } : {}),
+      }}
+      today={today}
+      selected={monthStart}
+      className="mb-3"
+    >
       <Link
         href={withQuery(PATH, { salon: viewQuery.salon, vista: viewQuery.vista })}
         aria-label={`Ir a hoy, ${formatLongDate(today)}`}
@@ -221,7 +212,7 @@ export default async function CalendarioPage({
       >
         Hoy
       </Link>
-    </div>
+    </MonthSwitch>
   )
 
   const frame = (children: ReactNode) => (
@@ -290,6 +281,7 @@ export default async function CalendarioPage({
       <QuickCaptureSheet
         closeHref={closeHref}
         date={dia ?? today}
+        today={today}
         venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
         showVenueField={venueCount > 1}
         defaultVenueId={venue !== 'todos' ? venue : (venueList[0]?.id ?? '')}
@@ -323,17 +315,23 @@ export default async function CalendarioPage({
     for (let d = 1; d <= total; d++) {
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
       const onDate = marks.get(iso) ?? []
+      const past = pastDay(iso, today)
       days.push({
         iso,
         day: d,
         href: withQuery(PATH, {
           ...viewQuery,
           dia: iso,
-          reserva: onDate.length === 0 ? '1' : undefined,
+          reserva: onDate.length === 0 && !past ? '1' : undefined,
         }),
-        ariaLabel: `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
+        ariaLabel: dayAriaLabel(
+          `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
+          past,
+          iso === today,
+        ),
         today: iso === today,
         selected: iso === dia,
+        past,
         dots: onDate.map((m) => ({ id: m.id, className: CALENDAR_PAINT[m.kind].dot })),
         labels: (labelsByDate.get(iso) ?? []).slice(0, 2),
       })

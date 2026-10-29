@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { cn } from 'cn'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
@@ -216,7 +217,7 @@ export function EventPriceTab({
         >
           {singlePrice ? (
             <Field label="Importe" htmlFor="precio-unitario">
-              <input name="unitAmount" required inputMode="decimal" className={controlClass} />
+              <MoneyField name="unitAmount" required />
             </Field>
           ) : null}
           {singlePrice ? null : (
@@ -278,18 +279,12 @@ export function EventPriceTab({
           ) : null}
           {!singlePrice && kind === 'BASE' ? (
             <Field label="Importe unitario" htmlFor="precio-unitario">
-              <input name="unitAmount" required inputMode="decimal" className={controlClass} />
+              <MoneyField name="unitAmount" required />
             </Field>
           ) : null}
           {!singlePrice && kind === 'DISCOUNT' ? (
-            <Field label="Importe (negativo)" htmlFor="precio-importe">
-              <input
-                name="amount"
-                required
-                inputMode="decimal"
-                placeholder="-500.00"
-                className={controlClass}
-              />
+            <Field label="Importe" htmlFor="precio-importe">
+              <MoneyField name="amount" required placeholder="500.00" />
             </Field>
           ) : null}
           <div className="grid gap-3 sm:col-span-2">

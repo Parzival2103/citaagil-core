@@ -53,13 +53,13 @@ Lo que cambia para ti respecto al vendedor:
 
 1. En el menú, toca «Más» y luego «Citas», o abre la ficha del cliente y toca «Nueva cita».
 2. Toca «Nueva cita» si estás en la lista.
-3. Elige o da de alta al «Cliente» (nombre y teléfono a 10 dígitos).
-4. En «Tipo» elige Visita o Llamada. Llena «Fecha», «Hora» y «Duración (minutos)» (por defecto 60).
+3. Elige o da de alta al «Cliente» (nombre y teléfono; el teléfono se puede escribir con máscara, con `52`, `+52`, `01` o `521` y queda en 10 dígitos).
+4. En «Tipo» elige Visita o Llamada. Llena «Fecha» (hoy o un día posterior), «Hora» y «Duración (minutos)» (por defecto 60).
 5. Si quieres, elige «Salón» (o deja «Sin salón»), «Vendedor», «Fecha de interés» y «Notas».
 6. Toca «Agendar cita». Si el vendedor ya tiene otra cita en ese tramo, aparece el aviso de encimado: escribe el «Motivo para encimar» y toca «Agendar de todos modos».
 
 **Al terminar ves:** el detalle de la cita Programada. Si Notificaciones está encendido, nacen los avisos de WhatsApp.
-**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» es lo que ve el vendedor (él no puede encimar). «Ya existe un cliente con ese teléfono. Elígelo en la lista.» pide que uses el cliente existente ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
+**Si algo sale mal:** «Elige otra hora: el vendedor ya tiene una cita en ese horario.» es lo que ve el vendedor (él no puede encimar). «Elige hoy o un día posterior» significa que la fecha de la cita ya pasó. «Teléfono a 10 dígitos» significa que el teléfono del cliente nuevo no es de México a 10 dígitos (un `+1` u otro largo se rechaza). «Ya existe un cliente con ese teléfono. Elígelo en la lista.» pide que uses el cliente existente ([regla CIT-RN-07](../funciones/citas.md#reglas) y [regla CIT-RN-08](../funciones/citas.md#reglas)).
 
 ### Reprogramar, editar o cancelar una cita
 
@@ -67,13 +67,13 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario, sobre cualquier cita de su alcance. El vendedor solo sobre las suyas, sin «Cambiar vendedor».
 
 1. Abre la cita desde «Citas», desde Inicio («Próximas citas») o desde la ficha del cliente.
-2. Para moverla: toca «Reprogramar», cambia «Nueva fecha», «Nueva hora» o «Duración (minutos)» y toca «Guardar nueva hora» (o «No cambiar»).
+2. Para moverla: toca «Reprogramar», cambia «Nueva fecha» (hoy o un día posterior), «Nueva hora» o «Duración (minutos)» y toca «Guardar nueva hora» (o «No cambiar»).
 3. Para corregir tipo, salón, fecha de interés o notas: toca «Editar datos» y «Guardar datos».
 4. Para pasar la cita a otra persona: toca «Cambiar vendedor», elige el «Vendedor», escribe el «Motivo del cambio» y toca «Cambiar vendedor».
 5. Para darla de baja: toca «Cancelar cita», escribe el «Motivo de la cancelación» y confirma con «Sí, cancelar la cita» (o «No cancelar»).
 
 **Al terminar ves:** la cita actualizada. Al reprogramar o cancelar, los avisos pendientes se cancelan; al reprogramar se programan otros para la nueva hora.
-**Si algo sale mal:** antes de la hora de inicio no aparecen «Marcar realizada» ni «No asistió». Fuera de tu alcance ves página no encontrada o «Esta cita está fuera de tu alcance» ([regla CIT-RN-10](../funciones/citas.md#reglas) y [regla CIT-RN-15](../funciones/citas.md#reglas)).
+**Si algo sale mal:** «Elige hoy o un día posterior» significa que la nueva fecha ya pasó. Antes de la hora de inicio no aparecen «Marcar realizada» ni «No asistió». Fuera de tu alcance ves página no encontrada o «Esta cita está fuera de tu alcance» ([regla CIT-RN-10](../funciones/citas.md#reglas) y [regla CIT-RN-15](../funciones/citas.md#reglas)).
 
 ### Cerrar una cita
 
@@ -147,7 +147,7 @@ Lo que cambia para ti respecto al vendedor:
 
 1. Abre el evento Apartado o Confirmado y toca «Datos». En «Reserva» busca «Reprogramar».
 2. Si tienes más de un salón, elige el «Salón» de destino.
-3. Elige la «Nueva fecha».
+3. Elige la «Nueva fecha» (hoy o un día posterior).
 4. Si el salón es por horario, escribe la «Hora de inicio» y la «Hora de fin»; marca «Termina al día siguiente (cruza la medianoche)» si hace falta.
 5. Toca «Reprogramar».
 
@@ -155,6 +155,7 @@ Lo que cambia para ti respecto al vendedor:
 **Si algo sale mal:**
 
 - «<Salón> ya está ocupado el <fecha>» significa que la nueva fecha choca con otra reserva o un bloqueo; todo queda como estaba ([regla CAL-RN-15](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «Elige hoy o un día posterior» significa que la nueva fecha ya pasó; elige otra ([regla CAL-RN-15](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «El apartado venció; extiéndelo primero» significa que el plazo se cumplió ([regla CAL-RN-16](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «El evento cambió de estado. Recarga la página e inténtalo de nuevo.» significa que otra persona cambió la reserva a la vez; recarga y revisa.
 - «Este salón está fuera de tu alcance» significa que el salón de destino no es de los tuyos.
@@ -204,11 +205,11 @@ Lo que cambia para ti respecto al vendedor:
 1. Abre el evento y toca «Precio».
 2. En «Tipo de línea» elige «Importe libre» o «Descuento».
 3. Con «Importe libre», escribe la «Cantidad», la «Descripción» y el «Importe unitario», en ese orden.
-4. Con «Descuento», escribe la «Descripción» (el motivo, es obligatoria) y el «Importe (negativo)», por ejemplo `-500.00`.
+4. Con «Descuento», escribe la «Descripción» (el motivo, es obligatoria) y el «Importe» en positivo, por ejemplo `500.00`. El sistema lo guarda como un renglón con importe negativo. No hay descuento en porcentaje.
 5. Toca «Agregar línea».
 
 **Al terminar ves:** la línea en la lista y el nuevo «Contratado:». Si es la primera línea positiva de un borrador, el evento pasa a Cotizado.
-**Si algo sale mal:** «El descuento debe ser negativo» significa que escribiste el importe sin signo menos. «El total contratado no puede quedar negativo» significa que el descuento es mayor que lo cotizado; un descuento solo, sin una línea positiva, no cotiza un borrador ([regla EVT-RN-10](../funciones/eventos-y-cotizaciones.md#reglas)). Una línea guardada no se edita: para cambiar un importe se quita la línea y se agrega otra (⚠ hallazgo H-25, [regla EVT-RN-17](../funciones/eventos-y-cotizaciones.md#reglas)).
+**Si algo sale mal:** el campo no deja escribir el signo menos; si un descuento llega con signo menos, dice «El descuento se escribe en positivo», y con cero, «El descuento debe ser mayor a cero». «El total contratado no puede quedar negativo» significa que el descuento es mayor que lo cotizado; un descuento solo, sin una línea positiva, no cotiza un borrador ([regla EVT-RN-10](../funciones/eventos-y-cotizaciones.md#reglas)). Una línea guardada no se edita: para cambiar un importe se quita la línea y se agrega otra (⚠ hallazgo H-25, [regla EVT-RN-17](../funciones/eventos-y-cotizaciones.md#reglas)).
 
 ### Cambiar el precio de un evento con abonos o confirmado
 
@@ -353,9 +354,9 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario ([permisos](../qa/permisos.md)).
 
 1. Toca «Cobros» en la barra, o el aviso «Abonos por revisar» de Inicio (con un salón elegido, te lleva a Cobros en ese salón). Si tienes varios salones, usa el selector de salón de arriba.
-2. Mira el comprobante grande y compáralo con el importe, el método, la fecha efectiva y la referencia. Toca «Abrir la imagen completa» o «Abrir el comprobante (PDF)» para verlo aparte; con un PDF también puedes tocar «Descargar el PDF». Si ves «No se pudo cargar el comprobante», abre la imagen aparte o recarga la página.
+2. Mira el comprobante grande y compáralo con el importe, el método, la fecha efectiva y la referencia. Toca «Abrir la imagen completa» o «Abrir el comprobante (PDF)» para verlo en un visor dentro de la aplicación (se cierra con «Cerrar»); con un PDF también puedes tocar «Descargar el PDF». Si ves «No se pudo cargar el comprobante», abre la imagen aparte o recarga la página.
 3. Lee qué pasaría al aceptar: «Con este abono el apartado se confirma.» o «Aún faltan $… de anticipo.», y el saldo que quedaría.
-4. Toca «Aceptar» y luego «Confirmar aceptación». O toca «Saltar» para dejarlo para después y ver el siguiente.
+4. Toca «Aceptar» y luego «Confirmar aceptación». O toca «Saltar» para dejarlo para después y ver el siguiente; sigues en la pestaña «Por revisar».
 
 **Al terminar ves:** el siguiente abono, o «No hay abonos por revisar.». En el evento, el abono dice «Aceptado el … por …», «Cobrado» sube y, si llegó al anticipo, queda Confirmado. Se emite un recibo nuevo que dice «Aceptado»; el anterior queda como versión anterior.
 **Si algo sale mal:**
@@ -414,7 +415,7 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador, solo en los salones que te asignaron.
 
 1. **Cobros**: «Movimientos» y «Por día» del mes, más «Por revisar». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
-2. En el **evento**, pestaña Pagos: gastos del evento; pestaña Acciones: «Ajustar comisión» con motivo.
+2. En el **evento**, pestaña Pagos: gastos del evento, cada uno con su nota y un botón «Anular gasto» (pide el motivo; un gasto guardado no se edita); pestaña Acciones: «Ajustar comisión» con motivo.
 3. **Comisiones** (Más): por cada vendedor ves lo generado este mes en tus salones y sus asientos; no hay saldo global ni botón «Pagar».
 4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes de tu alcance.
 
@@ -426,7 +427,7 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 **Quién:** Administrador, solo en los salones que te asignaron ([permisos](../qa/permisos.md)).
 
 1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
-2. La pantalla abre en el mes en curso. Toca «Mes anterior» o «Mes siguiente» para cambiar de mes. El salón es el del selector de arriba.
+2. La pantalla abre en el mes en curso. Toca «Mes anterior» o «Mes siguiente», o elige el mes en el selector, para cambiar de mes. El salón es el del selector de arriba.
 3. Lee los siete bloques y toca «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento.
 4. Aunque elijas «Todos», no ves gastos generales ni pagos de comisión: solo entran tus salones.
 

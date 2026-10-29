@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { payCommissionAction } from '@/app/(app)/comisiones/actions'
 import { useSubmit } from '@/app/(app)/use-submit'
 import { Button } from '@/components/ui/button'
@@ -52,16 +53,7 @@ export function PaySheet({
           <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
           <input type="hidden" name="beneficiaryUserId" value={beneficiaryUserId} />
           <Field label="Importe" htmlFor="pay-amount">
-            <input
-              id="pay-amount"
-              name="amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              required
-              defaultValue={defaultAmount}
-              className={controlClass}
-            />
+            <MoneyField id="pay-amount" name="amount" required defaultValue={defaultAmount} />
           </Field>
           <Field label="Método" htmlFor="pay-method">
             <select id="pay-method" name="method" required className={controlClass} defaultValue="CASH">

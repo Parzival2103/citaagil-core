@@ -4,7 +4,8 @@ import { useActionState, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { cn } from 'cn'
 import { updatePoliciesAction } from './actions'
 
@@ -79,11 +80,15 @@ export function PoliciesForm({
   policies: Policies
   showSales: boolean
 }) {
-  const [state, action, pending] = useActionState(updatePoliciesAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updatePoliciesAction, toast, 'Políticas guardadas'),
+    null,
+  )
   const [depositType, setDepositType] = useState(policies.depositRuleType)
   const save = (
     <div className="flex items-center justify-end gap-3 sm:min-h-14">
-      <FormMessage state={state} success="Políticas guardadas" />
+      <FormError message={state && !state.ok ? state.error.message : null} />
       <Button type="submit" loading={pending} className="w-full md:w-fit">
         {pending ? 'Guardando…' : 'Guardar'}
       </Button>

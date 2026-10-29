@@ -2,6 +2,7 @@ import { actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertNotPastDate } from '@/lib/past-date'
 import { assertArea, currentPlan } from '@/lib/plan'
 import { localToInstant } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
@@ -70,6 +71,10 @@ export async function scheduleAppointment(
       tx,
       { scope: 'appointment.schedule', key: idempotencyKey, actorId: actor.id, request },
       async () => {
+        // Hallazgo 22: antes de insertar nada, la cita no empieza en un día que ya pasó (hoy sí).
+        // Dentro de la idempotencia: un reintento con la misma llave pasada la medianoche recibe
+        // el resultado original, no un VALIDATION.
+        assertNotPastDate(input.date, timeZone, new Date())
         if (sellerId !== actor.id) await assertEligibleSeller(tx, ctx, sellerId, input.venueId ?? null)
         const customerId = await resolveCustomer(tx, ctx, input)
         const hit = await overlapFor(tx, { sellerId, startsAt, durationMin })

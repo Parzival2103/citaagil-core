@@ -5,13 +5,18 @@ import { useActionState, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import { createUserAction } from './actions'
 
-/** «Nuevo usuario»: alta en hoja modal; con éxito se cierra y el aviso queda junto al botón. */
+/** «Nuevo usuario»: alta en hoja modal; con éxito se cierra y sale el aviso flotante. */
 export function NewUser({ venues }: { venues: { id: string; name: string }[] }) {
-  const [state, action, pending] = useActionState(createUserAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createUserAction, toast, 'Usuario creado'),
+    null,
+  )
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(state)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -26,7 +31,6 @@ export function NewUser({ venues }: { venues: { id: string; name: string }[] }) 
           <Plus aria-hidden="true" />
           Nuevo usuario
         </Button>
-        <FormAlert tone="success" message={state?.ok ? 'Usuario creado' : null} />
       </div>
       <Sheet open={open} onOpenChange={setOpen} title="Nuevo usuario" initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(action)} className="grid gap-4">

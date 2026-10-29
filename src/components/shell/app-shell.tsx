@@ -7,7 +7,19 @@ import { SideNav, SideNavFallback } from './side-nav'
 import { UserMenu } from './user-menu'
 import { VenueSelect } from './venue-select'
 
-function ShellMark({ initials, venues }: { initials: string; venues: boolean }) {
+function ShellMark({
+  initials,
+  venues,
+  logoSrc,
+}: {
+  initials: string
+  venues: boolean
+  logoSrc: string | null
+}) {
+  if (logoSrc) {
+    // eslint-disable-next-line @next/next/no-img-element -- data URL local; el nombre ya está al lado
+    return <img src={logoSrc} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+  }
   return (
     <span
       className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 font-semibold text-primary-on-page"
@@ -20,6 +32,7 @@ function ShellMark({ initials, venues }: { initials: string; venues: boolean }) 
 
 export function AppShell({
   companyName,
+  logoSrc,
   userName,
   venues,
   more,
@@ -28,6 +41,7 @@ export function AppShell({
   children,
 }: {
   companyName: string
+  logoSrc: string | null
   userName: string
   venues: { id: string; name: string }[]
   more: MoreItem[]
@@ -37,7 +51,7 @@ export function AppShell({
 }) {
   const identity = shellIdentity({ companyName, venues })
   return (
-    <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
+    <div className="fixed inset-0 flex h-dvh flex-col overflow-hidden bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2"
@@ -49,7 +63,11 @@ export function AppShell({
         className="hidden shrink-0 flex-col overflow-y-auto border-r border-border bg-background p-3 md:flex md:w-60"
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
-          <ShellMark initials={identity.initials} venues={identity.mark === 'venues'} />
+          <ShellMark
+            initials={identity.initials}
+            venues={identity.mark === 'venues'}
+            logoSrc={logoSrc}
+          />
           <div className="min-w-0">
             <strong className="block truncate text-[0.95rem]">{identity.title}</strong>
             <span className="block truncate text-[0.8125rem] text-muted-foreground">
@@ -65,7 +83,11 @@ export function AppShell({
         <header className="shrink-0 border-b border-border">
           <div className="grid gap-2.5 px-4 py-3 md:hidden">
             <div className="flex min-w-0 items-center gap-3">
-              <ShellMark initials={identity.initials} venues={identity.mark === 'venues'} />
+              <ShellMark
+            initials={identity.initials}
+            venues={identity.mark === 'venues'}
+            logoSrc={logoSrc}
+          />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold leading-tight">{identity.title}</p>
                 <p className="truncate text-sm text-muted-foreground">{identity.subtitle}</p>
@@ -94,7 +116,7 @@ export function AppShell({
         </main>
         <nav
           aria-label="Principal"
-          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] touch-none md:hidden"
         >
           <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
             <NavLinks

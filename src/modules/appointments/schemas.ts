@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mxPhoneSchema } from '@/lib/phone-mx-zod'
 import { localDateSchema } from '@/modules/events/schemas'
 import { idempotencyKeySchema, reasonSchema } from '@/modules/scheduling/schemas'
 
@@ -19,7 +20,7 @@ export const scheduleAppointmentSchema = z
     newCustomer: z
       .object({
         name: z.string().trim().min(2, 'Escribe el nombre del cliente').max(120),
-        phone: z.string().trim().regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+        phone: mxPhoneSchema(),
       })
       .optional(),
     sellerId: z.string().min(1).optional(),

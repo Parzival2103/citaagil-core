@@ -165,8 +165,9 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 2. Agenda una cita para él (worker detenido) y abre «Mensajes», «Pendientes».
 3. Vuelve a «Equipo», borra el teléfono y guarda. Escribe `55 0000 0040` y guarda.
 4. Escribe `+52 55 0000 0040` y guarda.
+5. Escribe `+1 555 123 4567` y guarda.
 
-**Resultado esperado:** Paso 1: se guarda. Paso 2: el destinatario es el teléfono del vendedor; el plan prevé que el destino sea `52` más los diez dígitos (`525500000040`). Paso 3: borrar el teléfono lo deja vacío. El plan prevé que el campo del usuario solo acepte diez dígitos («Teléfono a 10 dígitos») y rechace `55 0000 0040`. Paso 4: se rechaza con el mismo aviso. Un número de 12 o 13 dígitos que ya empieza con `52` se deja igual al enviar, pero no se captura así en Equipo.
+**Resultado esperado:** Paso 1: se guarda. Paso 2: el destinatario es el teléfono del vendedor; el plan prevé que el destino sea `52` más los diez dígitos (`525500000040`). Paso 3: borrar el teléfono lo deja vacío; `55 0000 0040` se acepta y queda guardado como `5500000040`. Paso 4: `+52 55 0000 0040` también se acepta y queda en los mismos 10 dígitos. Paso 5: se rechaza con «Teléfono a 10 dígitos» (un `+1` u otro largo no es un teléfono de México). Al salir del campo, el teléfono se muestra con máscara.
 
 ### QA-MSG-09 — Un vendedor sin teléfono: sus avisos fallan y no se reintentan solos
 

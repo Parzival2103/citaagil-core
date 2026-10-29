@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mxPhoneSchema } from '@/lib/phone-mx-zod'
 import { isValidLocalDate } from '@/lib/time'
 
 export const localDateSchema = z
@@ -33,10 +34,7 @@ export type ChangeSellerInput = z.input<typeof changeSellerSchema>
 
 export const newCustomerSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Teléfono a 10 dígitos'),
+  phone: mxPhoneSchema(),
 })
 
 export const createDraftSchema = z

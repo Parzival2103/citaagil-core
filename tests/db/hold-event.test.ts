@@ -286,4 +286,16 @@ describe('holdEvent', () => {
       { code: 'IDEMPOTENCY_MISMATCH' },
     )
   })
+
+  it('un evento con fecha en un día pasado no se aparta: rechaza y no deja ocupación (Hallazgo 22)', async () => {
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id, { eventDate: '2020-01-01' })
+    await expect(holdEvent(owner, event.id, key())).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'date',
+      message: 'Elige hoy o un día posterior',
+    })
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('DRAFT')
+    expect(await occupancyOf(event.id)).toBeNull()
+  })
 })

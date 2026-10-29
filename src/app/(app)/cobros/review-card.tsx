@@ -9,6 +9,7 @@ import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import type { ReviewItem } from '@/modules/payments/review-queries'
 import { describeEffect } from './effect-text'
 import { ProofImage } from './proof-image'
+import { ProofViewer } from './proof-viewer'
 import { ReviewActions } from './review-actions'
 
 function when(at: Date, timeZone: string): string {
@@ -55,14 +56,14 @@ export function ReviewCard({
             />
           ) : item.proofKind === 'PDF' ? (
             <div className="flex flex-wrap gap-2">
-              <a
+              <ProofViewer
                 href={proofHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                label={`Comprobante del abono de ${item.customerName}`}
+                kind="pdf"
                 className={buttonVariants({ variant: 'outline' })}
               >
                 Abrir el comprobante (PDF)
-              </a>
+              </ProofViewer>
               {/* Misma ruta autenticada: `download` fuerza el guardado aunque la ruta sirva `inline`. */}
               <a
                 href={proofHref}

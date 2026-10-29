@@ -12,6 +12,7 @@ import { registerPaymentAction, voidRefundAction } from './actions'
 import { PaymentFields } from './payment-fields'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
+import { useToast } from '@/components/toast'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,10 @@ import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
+import { expenseNoteLine } from '@/app/(app)/cobros/expense-note'
 import { ExpenseSheet } from '@/app/(app)/cobros/expense-sheet'
+import { ProofViewer } from '@/app/(app)/cobros/proof-viewer'
+import { VoidExpenseForm } from '@/app/(app)/cobros/void-expense-form'
 import { EXPENSE_STATUS_LABEL } from '@/modules/expenses/labels'
 
 export type { DocumentsView, ReceiptView }
@@ -67,6 +71,7 @@ export type PaymentView = {
     byName: string
   } | null
   hasProof: boolean
+  proofKind: 'IMAGE' | 'PDF' | null
   available: string
   refunds: RefundView[]
   receipt: ReceiptView | null
@@ -79,6 +84,7 @@ export type ExpenseView = {
   amount: string
   categoryLabel: string
   concept: string
+  note: string | null
   status: 'POSTED' | 'VOIDED'
 }
 
@@ -205,14 +211,14 @@ function PaymentItem({
         </p>
       ) : null}
       {payment.hasProof ? (
-        <a
+        <ProofViewer
           href={`/api/payment-proofs/${payment.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          label={`Comprobante del abono de ${formatMoney(BigInt(payment.amount))}`}
+          kind={payment.proofKind === 'PDF' ? 'pdf' : 'image'}
           className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-on-page underline-offset-4 hover:underline"
         >
           Ver comprobante
-        </a>
+        </ProofViewer>
       ) : null}
       {documents.enabled ? (
         payment.receipt ? (
@@ -291,11 +297,15 @@ function RegisterPaymentForm({
   today: string
   requireProof: boolean
 }) {
+  const toast = useToast()
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethodName>('CASH')
   const { onSubmit, pending, error } = useSubmit((fd) => registerPaymentAction(eventId, fd), {
     idempotent: true,
-    onSuccess: () => setAmount(''),
+    onSuccess: () => {
+      setAmount('')
+      toast('Abono registrado')
+    },
   })
   const typed = typedCents(amount)
   // Starter cobra cualquier método al momento y no confirma el evento por anticipo.
@@ -350,7 +360,7 @@ function RegisterPaymentForm({
   )
 }
 
-function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
+export function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
   if (view.kind === 'pending') {
     return (
       <section className="mt-8 border-t border-border pt-6">
@@ -379,6 +389,7 @@ function EventExpensesSection({ eventId, view }: { eventId: string; view: EventE
         <ul className={`mt-3 ${listStackClass}`}>
           {view.expenses.map((expense) => {
             const voided = expense.status === 'VOIDED'
+            const note = expenseNoteLine(expense.note)
             return (
               <li key={expense.id} className={raisedStackClass}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -390,6 +401,12 @@ function EventExpensesSection({ eventId, view }: { eventId: string; view: EventE
                 <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
                 </p>
+                {note ? <p className="mt-0.5 text-sm [overflow-wrap:anywhere]">{note}</p> : null}
+                {voided ? null : (
+                  <div className="mt-2">
+                    <VoidExpenseForm expenseId={expense.id} eventId={eventId} />
+                  </div>
+                )}
               </li>
             )
           })}

@@ -1,6 +1,7 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { assertNotPastDate } from '@/lib/past-date'
 import { audit } from '@/modules/audit/service'
 import { customersQueries, type DuplicateMatch } from '@/modules/customers/queries'
 import { customersService } from '@/modules/customers/service'
@@ -35,6 +36,8 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
   const sellerRow = await prisma.user.findUnique({ where: { id: ctx.actor.id } })
   if (!sellerRow) throw new NotFoundError('Vendedor')
   const companyRow = await settingsQueries.getCompany()
+  // Hallazgo 22: la persona no anota una reserva nueva en un día que ya pasó (hoy sí).
+  assertNotPastDate(input.interestDate, companyRow.timeZone, new Date())
 
   if (!input.customerId) {
     const matches = await customersQueries.findDuplicatesByPhone(ctx, input.newCustomer!.phone)

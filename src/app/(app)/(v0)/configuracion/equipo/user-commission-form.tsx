@@ -4,7 +4,8 @@ import { useActionState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { updateUserCommissionAction } from './actions'
 
 export function UserCommissionForm({
@@ -14,7 +15,11 @@ export function UserCommissionForm({
   userId: string
   defaultCommissionBps: number
 }) {
-  const [state, action, pending] = useActionState(updateUserCommissionAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateUserCommissionAction, toast, 'Guardado'),
+    null,
+  )
   return (
     <form onSubmit={submitWithoutReset(action)} className="mt-2 flex flex-wrap items-end gap-2">
       <input type="hidden" name="userId" value={userId} />
@@ -34,7 +39,7 @@ export function UserCommissionForm({
       <Button type="submit" variant="outline" loading={pending}>
         {pending ? 'Guardando…' : 'Guardar comisión'}
       </Button>
-      <FormMessage state={state} />
+      <FormError message={state && !state.ok ? state.error.message : null} />
     </form>
   )
 }

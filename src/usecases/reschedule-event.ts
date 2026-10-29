@@ -2,6 +2,7 @@ import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
 import { withTx } from '@/lib/db'
 import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertNotPastDate } from '@/lib/past-date'
 import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { periodFor, slotTimesFor } from '@/modules/scheduling/period'
@@ -76,6 +77,8 @@ export async function rescheduleEvent(
             ) {
               throw new ConflictError('HOLD_EXPIRED', 'El apartado venció; extiéndelo primero')
             }
+            // Hallazgo 22: reprogramar es elegir un día nuevo; no puede ser uno que ya pasó.
+            assertNotPastDate(input.eventDate, before.timeZone, new Date())
             await lockVenue(tx, input.venueId, 'share')
             const venue = await tx.venue.findUnique({ where: { id: input.venueId } })
             if (!venue || venue.archivedAt) throw new NotFoundError('Salón')

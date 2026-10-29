@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
 
 test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anular un abono', async ({
@@ -9,7 +10,7 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   await createDraftAndOpen(page, {
     name: 'Cliente Abonos',
     phone: '6645550301',
-    date: '2026-12-23',
+    date: e2eDate('v3aAbonos'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
@@ -61,7 +62,7 @@ test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado 
   await createDraftAndOpen(page, {
     name: 'Cliente Anticipo',
     phone: '6645550302',
-    date: '2026-12-24',
+    date: e2eDate('v3aAnticipo'),
   })
   await addFreeLine(page, 'Paquete boda', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()

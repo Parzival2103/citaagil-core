@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate, longDayLabel, monthStart, nextMonthStart } from './dates'
+import { E2E_EMAIL } from './global-setup'
 import { appointmentFromCustomer, createDraftAndOpen, localDate, login, test } from './helpers'
 
 const venueSelect = (page: Page) =>
@@ -77,14 +79,16 @@ test('el selector de salón conserva los filtros y solo aparece donde filtra (M-
       'Salón E2E B',
     ]),
   )
+  // Solo una vista: no hay citas sembradas ese día; la fecha es relativa para no caducar.
+  const fecha = e2eDate('citasVistaDia')
   try {
-    await page.goto('/citas?vista=dia&fecha=2026-11-02')
+    await page.goto(`/citas?vista=dia&fecha=${fecha}`)
     await venueSelect(page).selectOption({ label: 'Salón E2E B' })
     await expect(page).toHaveURL(new RegExp(`salon=${id}`))
     const citas = new URL(page.url())
     expect(citas.pathname).toBe('/citas')
     expect(citas.searchParams.get('vista')).toBe('dia')
-    expect(citas.searchParams.get('fecha')).toBe('2026-11-02')
+    expect(citas.searchParams.get('fecha')).toBe(fecha)
 
     await page.goto('/calendario?vista=agenda')
     await venueSelect(page).selectOption({ label: 'Salón E2E B' })
@@ -155,9 +159,12 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
   await page.goto('/inicio')
   await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
   // El fixture tiene un solo salón: su nombre va bajo el título y no se repite en la fecha.
-  await expect(page.locator('main h1 + p')).toHaveText('Salón E2E')
+  // (PageHeader envuelve el título en su fila: el primer párrafo tras el h1 es la descripción.)
+  const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Inicio' })
+  await expect(title.locator('xpath=following::p[1]')).toHaveText('Salón E2E')
   const time = page.locator('main time[datetime]')
   await expect(time).toHaveCount(1)
+  await expect(time).not.toContainText('Salón E2E')
   await expect(time).toHaveText(/^Hoy es /)
   await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)
   await expect(page.getByText(/^Hoy es .* · /)).toHaveCount(0)
@@ -218,20 +225,26 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
 test('calendario: el panel del día no oculta la retícula y Escape lo cierra', async ({ page }) => {
   await login(page)
   // Un día con un borrador abre el panel del día; un día libre abriría la captura rápida.
-  await createDraftAndOpen(page, { name: 'Cliente Panel', phone: '6645550704', date: '2026-12-20' })
-  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-20')
-  const panel = page.getByRole('dialog', { name: /20 de diciembre/ })
+  // Mismo día que el apartado de quick-capture (E2E_SLOTS.calendarioApartado).
+  const dia = e2eDate('calendarioApartado')
+  const label = longDayLabel(dia)
+  await createDraftAndOpen(page, { name: 'Cliente Panel', phone: '6645550704', date: dia })
+  await page.goto(`/calendario?mes=${monthStart(dia)}&dia=${dia}`)
+  const panel = page.getByRole('dialog', { name: new RegExp(label) })
   await expect(panel).toBeVisible()
   await expect(panel).not.toHaveAttribute('aria-modal', 'true')
-  await expect(page.getByRole('link', { name: /^20 de diciembre/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).not.toHaveURL(/dia=/)
-  await expect(page.getByRole('dialog', { name: /20 de diciembre/ })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: new RegExp(label) })).toHaveCount(0)
 })
 
 test('calendario: vista, mes anterior/siguiente y Hoy conservan el contexto', async ({ page }) => {
   await login(page)
-  await page.goto('/calendario?mes=2026-12-01')
+  // Un mes futuro cualquiera y el siguiente, derivados de la misma fecha.
+  const mes = monthStart(e2eDate('calendarioApartado'))
+  const siguiente = nextMonthStart(mes)
+  await page.goto(`/calendario?mes=${mes}`)
   const vista = page.getByRole('navigation', { name: 'Vista' })
   await expect(vista.getByRole('link', { name: 'Mes' })).toHaveAttribute('aria-current', 'true')
   await expect(vista.getByRole('link', { name: 'Agenda' })).not.toHaveAttribute(
@@ -239,9 +252,9 @@ test('calendario: vista, mes anterior/siguiente y Hoy conservan el contexto', as
     'true',
   )
   await page.getByRole('link', { name: /^Mes siguiente/ }).click()
-  await expect(page).toHaveURL(/mes=2027-01-01/)
+  await expect(page).toHaveURL(new RegExp(`mes=${siguiente}`))
   await page.getByRole('link', { name: /^Mes anterior/ }).click()
-  await expect(page).toHaveURL(/mes=2026-12-01/)
+  await expect(page).toHaveURL(new RegExp(`mes=${mes}`))
   await page.getByRole('link', { name: /^Ir a hoy/ }).click()
   await expect(page).not.toHaveURL(/mes=/)
   await vista.getByRole('link', { name: 'Agenda' }).click()
@@ -254,8 +267,8 @@ test.describe('calendario en escritorio', () => {
 
   test('en lg el panel siempre está: sin día elegido muestra la pista', async ({ page }) => {
     await login(page)
-    // Un mes que nunca contiene «hoy», para que la pista sea determinista.
-    await page.goto('/calendario?mes=2030-01-01')
+    // Un mes que nunca contiene «hoy» (36 meses adelante), para que la pista sea determinista.
+    await page.goto(`/calendario?mes=${monthStart(e2eDate('mesLejano'))}`)
     await expect(page.getByText('Elige un día para ver sus eventos.')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'Vista' }).getByRole('link', { name: 'Mes' }),
@@ -275,7 +288,7 @@ test('detalle: pestañas con teclado y panel etiquetado', async ({ page }) => {
   await createDraftAndOpen(page, {
     name: 'Cliente Pestañas',
     phone: '6645550701',
-    date: '2027-02-10',
+    date: e2eDate('v55Pestanas'),
   })
   const datos = page.getByRole('tab', { name: 'Datos' })
   await expect(datos).toHaveAttribute('aria-selected', 'true')
@@ -304,7 +317,7 @@ test('detalle: las pestañas caben sin desplazarse (móvil) y «Acciones» es un
   await createDraftAndOpen(page, {
     name: 'Cliente Riel',
     phone: '6645550702',
-    date: '2027-02-11',
+    date: e2eDate('v55Riel'),
   })
   const tablist = page.getByRole('tablist', { name: 'Secciones del evento' })
   const fits = await tablist.evaluate((el) => el.scrollWidth - el.clientWidth)
@@ -332,7 +345,7 @@ test('detalle: al cancelar el evento en Acciones solo queda «Ajustar comisión�
   await createDraftAndOpen(page, {
     name: 'Cliente Cancela Tab',
     phone: '6645550711',
-    date: '2027-02-14',
+    date: e2eDate('v55CancelaTab'),
   })
   await page.getByRole('tab', { name: 'Acciones' }).click()
   await page.getByLabel('Motivo de cancelación').fill('Prueba de pestaña')
@@ -351,7 +364,7 @@ test.describe('detalle en escritorio', () => {
     await createDraftAndOpen(page, {
       name: 'Cliente Una Columna',
       phone: '6645550710',
-      date: '2027-02-15',
+      date: e2eDate('v55UnaColumna'),
     })
     await expect(page.getByRole('region', { name: 'Acciones de la reserva' })).toHaveCount(0)
     await page.getByRole('tab', { name: 'Acciones' }).click()
@@ -366,21 +379,24 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
   await page.goto('/clientes')
   await expect(page.getByRole('search', { name: 'Buscar clientes' })).toBeVisible()
   await expect(page.getByLabel('Buscar por nombre o teléfono')).toBeVisible()
-  await page
+  const nuevo = page
     .getByRole('group', { name: 'Acciones' })
     .getByRole('link', { name: 'Nuevo cliente' })
-    .click()
+  await expect(nuevo.locator('svg')).toBeVisible()
+  await nuevo.click()
   await expect(page).toHaveURL(/nuevo=1/)
-  await expect(
-    page
-      .getByRole('group', { name: 'Acciones' })
-      .getByRole('link', { name: 'Nuevo cliente' })
-      .locator('svg'),
-  ).toBeVisible()
-  await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
-  await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
-  await page.getByRole('button', { name: 'Crear cliente' }).click()
-  await expect(page.getByText('Cliente creado.')).toBeVisible()
+  // En el teléfono el alta es una hoja modal: mientras está abierta, la lista y sus acciones
+  // quedan detrás; al cerrarla vuelven el grupo «Acciones» y su enlace con icono.
+  const sheet = page.getByRole('dialog', { name: 'Nuevo cliente' })
+  await expect(sheet).toBeVisible()
+  await sheet.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
+  await sheet.getByLabel('Teléfono', { exact: true }).fill('6645550703')
+  await sheet.getByRole('button', { name: 'Crear cliente' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Cliente creado.' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page).not.toHaveURL(/nuevo=1/)
+  await expect(nuevo.locator('svg')).toBeVisible()
   await page.goto('/clientes?q=6645550703')
   await page.getByRole('link', { name: /Cliente Archivo/ }).click()
   await page.getByRole('button', { name: 'Archivar' }).click()
@@ -419,14 +435,42 @@ test('configuración: hub con tarjetas para P', async ({ page }) => {
 })
 
 test('M-1: un teléfono inválido en Equipo conserva lo tecleado', async ({ page }) => {
-  await login(page)
-  await page.goto('/configuracion/equipo')
-  const phone = page.getByLabel('Teléfono de E2E')
-  const form = page.locator('form').filter({ has: phone })
-  await phone.fill('12345')
-  await form.getByRole('button', { name: 'Guardar teléfono' }).click()
-  await expect(form.getByRole('alert')).toContainText('10 dígitos')
-  await expect(phone).toHaveValue('12345')
+  const ownerPhone = () =>
+    withPgClient(async (c) => {
+      const r = await c.query<{ phone: string | null }>(
+        'SELECT phone FROM "user" WHERE email = $1',
+        [E2E_EMAIL],
+      )
+      return r.rows[0]!.phone
+    })
+  // El teléfono del propietario lo leen los avisos de otros e2e: se deja como estaba.
+  const before = await ownerPhone()
+  try {
+    await login(page)
+    await page.goto('/configuracion/equipo')
+    // El teléfono de aviso vive en la hoja «Editar» de cada persona del equipo.
+    await page.getByRole('button', { name: 'Editar acceso de E2E' }).click()
+    const sheet = page.getByRole('dialog', { name: 'E2E', exact: true })
+    const phone = sheet.getByLabel('Teléfono de aviso')
+    await phone.fill('12345')
+    await sheet.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(sheet.getByRole('alert')).toContainText('10 dígitos')
+    await expect(phone).toHaveValue('12345')
+    expect(await ownerPhone()).toBe(before)
+
+    // Con lada +52 se acepta: al salir del campo queda con máscara y se guarda en 10 dígitos.
+    await phone.fill('+52 664 555 0791')
+    await phone.blur()
+    await expect(phone).toHaveValue('(664) 555-0791')
+    await sheet.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Acceso guardado' })).toBeVisible()
+    await expect(sheet).toHaveCount(0)
+    expect(await ownerPhone()).toBe('6645550791')
+  } finally {
+    await withPgClient((c) =>
+      c.query('UPDATE "user" SET phone = $1 WHERE email = $2', [before, E2E_EMAIL]),
+    )
+  }
 })
 
 test('hoja modal: foco dentro, Escape cierra, el foco vuelve y el fondo queda bloqueado', async ({
@@ -595,7 +639,7 @@ for (const [viewport, phone] of [
       await createDraftAndOpen(page, {
         name: `Cliente Medidas Con Un Nombre Muy Largo Para Probar El Ajuste ${viewport.width}`,
         phone,
-        date: '2027-02-12',
+        date: e2eDate('v55Medidas'),
       })
       const paths = [
         new URL(page.url()).pathname,

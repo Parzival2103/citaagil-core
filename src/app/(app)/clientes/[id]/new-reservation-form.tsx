@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { submitWithoutReset } from '../../submit-without-reset'
 import { createDraftAction } from '../../calendario/actions'
@@ -15,18 +16,27 @@ export function NewReservationForm({
   venues,
   showVenueField,
   defaultDate,
+  today,
 }: {
   customerId: string
   venues: { id: string; name: string }[]
   showVenueField: boolean
   defaultDate: string
+  /** Hoy en la zona de la empresa: el servidor no registra días anteriores (Hallazgo 22). */
+  today: string
 }) {
-  const [state, action, pending] = useActionState(createDraftAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createDraftAction, toast, (r) =>
+      r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
+    ),
+    null,
+  )
 
+  // «Guardado como borrador» sale en el aviso flotante; aquí queda el paso siguiente.
   if (state?.ok && state.data.kind === 'created') {
     return (
-      <Card role="status" className="px-4">
-        <p className="font-semibold">Guardado como borrador</p>
+      <Card className="px-4">
         <p>La fecha no está apartada.</p>
         <Link href={`/eventos/${state.data.eventId}`} className={`${buttonVariants()} w-fit`}>
           Completar
@@ -47,6 +57,7 @@ export function NewReservationForm({
           name="interestDate"
           type="date"
           required
+          min={today}
           defaultValue={defaultDate}
           className={controlClass}
         />

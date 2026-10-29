@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/lib/db'
 import { runEventsComplete } from '@/jobs/handlers/events-complete'
 import { completeEvent } from '@/usecases/complete-event'
@@ -18,10 +18,24 @@ import {
 
 const key = () => ({ idempotencyKey: randomUUID() })
 
+/** Ejecuta `fn` con el reloj en el día `date` (solo `Date`): apartar un día que ya pasó no es
+ * posible a mano (Hallazgo 22), pero un evento sí llega a ser pasado cuando corre el tiempo. */
+async function onDay<T>(date: string, fn: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(`${date}T12:00:00Z`))
+  try {
+    return await fn()
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
 async function confirmed(venueId: string, eventDate: string) {
   const event = await seedEvent(venueId, { eventDate })
-  await holdEvent(owner, event.id, key())
-  await confirmWithoutDeposit(owner, event.id, { reason: 'Confirmado por teléfono' })
+  await onDay(eventDate, async () => {
+    await holdEvent(owner, event.id, key())
+    await confirmWithoutDeposit(owner, event.id, { reason: 'Confirmado por teléfono' })
+  })
   return event
 }
 
@@ -44,9 +58,9 @@ describe('completeEvent', () => {
     const done = await confirmed(venue.id, '2020-01-10')
     await completeEvent(owner, done.id)
     const late = await seedEvent(venue.id, { eventDate: '2020-01-10' })
-    await expect(holdEvent(owner, late.id, key())).rejects.toMatchObject({
-      code: 'OCCUPANCY_CONFLICT',
-    })
+    await expect(onDay('2020-01-10', () => holdEvent(owner, late.id, key()))).rejects.toMatchObject(
+      { code: 'OCCUPANCY_CONFLICT' },
+    )
   })
 
   it('antes del fin → VALIDATION; V → Forbidden; HOLD → STATE_CHANGED', async () => {
@@ -57,7 +71,7 @@ describe('completeEvent', () => {
       code: 'FORBIDDEN',
     })
     const held = await seedEvent(venue.id, { eventDate: '2020-01-11' })
-    await holdEvent(owner, held.id, key())
+    await onDay('2020-01-11', () => holdEvent(owner, held.id, key()))
     await expect(completeEvent(owner, held.id)).rejects.toMatchObject({ code: 'STATE_CHANGED' })
   })
 

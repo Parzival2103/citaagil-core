@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { DuplicateMatches } from '../duplicate-matches'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
 import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../use-submit'
 import { usePhoneMatches } from '../use-phone-matches'
@@ -19,6 +20,8 @@ export function AppointmentForm(props: {
   selfId: string
   selfHasPhone: boolean
   defaultDate: string
+  /** Hoy en la zona de la empresa: el servidor no agenda días anteriores (Hallazgo 22). */
+  today: string
   defaultDurationMin: number
 }) {
   const router = useRouter()
@@ -73,15 +76,7 @@ export function AppointmentForm(props: {
             />
           </Field>
           <Field label="Teléfono" htmlFor="alta-2">
-            <input
-              name="customerPhone"
-              required
-              inputMode="numeric"
-              pattern="\d{10}"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              className={controlClass}
-            />
+            <PhoneField name="customerPhone" required value={phone} onValueChange={setPhone} />
           </Field>
           {matches.length > 0 ? (
             <DuplicateMatches
@@ -113,6 +108,7 @@ export function AppointmentForm(props: {
             type="date"
             name="date"
             required
+            min={props.today}
             defaultValue={props.defaultDate}
             onChange={clearOverlap}
             className={controlClass}
@@ -175,7 +171,7 @@ export function AppointmentForm(props: {
         </p>
       )}
       <Field label="Fecha de interés" htmlFor="alta-9">
-        <input type="date" name="interestDate" className={controlClass} />
+        <input type="date" name="interestDate" min={props.today} className={controlClass} />
       </Field>
       <Field label="Notas" htmlFor="alta-10">
         <textarea name="notes" maxLength={2000} rows={3} className={`${controlClass} py-2`} />

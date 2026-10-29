@@ -242,4 +242,15 @@ describe('rescheduleEvent (CA-5)', () => {
       rescheduleEvent(owner, event.id, { ...input, eventDate: '2030-03-30' }),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' })
   })
+
+  it('reprogramar a un día pasado se rechaza y no mueve nada (Hallazgo 22)', async () => {
+    const venue = await seedVenue()
+    const event = await confirmed(venue.id, '2030-03-16')
+    const occupancy = await occupancyOf(event.id)
+    await expect(
+      rescheduleEvent(owner, event.id, { ...key(), venueId: venue.id, eventDate: '2020-01-01' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    expect(await snapshot(event.id)).toMatchObject({ status: 'CONFIRMED', eventDate: '2030-03-16' })
+    expect(await occupancyOf(event.id)).toEqual(occupancy)
+  })
 })

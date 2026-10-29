@@ -184,4 +184,60 @@ describe('agendar una cita (§5.4, D-07)', () => {
       }),
     ).rejects.toMatchObject({ code: 'CUSTOMER_PHONE_EXISTS' })
   })
+
+  it('alta rápida con +52 y máscara guarda 10 dígitos; el mismo número con 01 se rechaza', async () => {
+    const { venue } = await setup()
+    const { appointmentId } = await scheduleAppointment(sellerOf(venue.id), {
+      idempotencyKey: key(),
+      newCustomer: { name: 'Con lada', phone: '+52 (664) 555-0888' },
+      kind: 'CALL',
+      ...localIn(300),
+    })
+    const appt = await prisma.appointment.findUniqueOrThrow({
+      where: { id: appointmentId },
+      include: { customer: true },
+    })
+    expect(appt.customer.phone).toBe('6645550888')
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        newCustomer: { name: 'Otra', phone: '01 664 555 0888' },
+        kind: 'CALL',
+        ...localIn(400),
+      }),
+    ).rejects.toMatchObject({ code: 'CUSTOMER_PHONE_EXISTS' })
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        newCustomer: { name: 'Gringo', phone: '+1 664 555 0999' },
+        kind: 'CALL',
+        ...localIn(500),
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', message: 'Teléfono a 10 dígitos' })
+  })
+
+  it('un día pasado se rechaza y no inserta la cita ni el cliente (Hallazgo 22)', async () => {
+    const { venue, customer } = await setup()
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        customerId: customer.id,
+        newCustomer: undefined,
+        kind: 'VISIT',
+        date: '2020-01-01',
+        time: '10:00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        newCustomer: { name: 'Nueva', phone: '6645550999' },
+        kind: 'CALL',
+        date: '2020-01-01',
+        time: '10:00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    expect(await prisma.appointment.count()).toBe(0)
+    expect(await prisma.customer.count({ where: { phone: '6645550999' } })).toBe(0)
+  })
 })

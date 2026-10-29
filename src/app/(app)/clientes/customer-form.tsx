@@ -5,13 +5,22 @@ import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { samePhone } from '@/lib/phone-mx'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { DuplicateMatches } from '../duplicate-matches'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createCustomerAction } from './actions'
 
 export function CustomerForm() {
-  const [state, action, pending] = useActionState(createCustomerAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createCustomerAction, toast, (r) =>
+      r.ok && r.data.kind === 'created' ? 'Cliente creado.' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [origin, setOrigin] = useState('')
@@ -39,7 +48,7 @@ export function CustomerForm() {
     if (!showingDuplicate) setConfirmedPhone(null)
   }
   const confirmDuplicate =
-    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+    confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   const renderViewCustomer = (m: DuplicateMatch) => (
     <Link
@@ -64,17 +73,13 @@ export function CustomerForm() {
         />
       </Field>
       <Field label="Teléfono" htmlFor="cliente-2">
-        <input
+        <PhoneField
           name="phone"
           required
-          inputMode="tel"
-          autoComplete="tel"
-          className={controlClass}
           value={phone}
-          onChange={(event) => {
-            const next = event.target.value
+          onValueChange={(next) => {
             setPhone(next)
-            if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+            if (confirmedPhone !== null && !samePhone(next, confirmedPhone)) setConfirmedPhone(null)
           }}
         />
       </Field>
@@ -93,7 +98,7 @@ export function CustomerForm() {
             variant="outline"
             className="mt-2"
             onClick={() => {
-              if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+              if (alertPhone && samePhone(phone, alertPhone)) setConfirmedPhone(alertPhone)
             }}
           >
             Crear uno nuevo de todos modos
@@ -102,7 +107,6 @@ export function CustomerForm() {
       ) : live.matches.length > 0 ? (
         <DuplicateMatches matches={live.matches} live renderAction={renderViewCustomer} />
       ) : null}
-      {created ? <FormAlert tone="success" message="Cliente creado." /> : null}
       <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
       <Button type="submit" loading={pending} className="w-fit">
         {pending ? 'Guardando…' : 'Crear cliente'}

@@ -7,6 +7,9 @@ import { panelFrame } from '@/components/calendar/day-sheet'
 import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { samePhone } from '@/lib/phone-mx'
+import { useToast, withToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
 import { DuplicateMatches } from '../duplicate-matches'
@@ -16,6 +19,7 @@ import { createDraftAction } from './actions'
 export function QuickCaptureSheet({
   closeHref,
   date,
+  today,
   venues,
   showVenueField,
   defaultVenueId,
@@ -23,21 +27,30 @@ export function QuickCaptureSheet({
 }: {
   closeHref: string
   date: string
+  /** Hoy en la zona de la empresa: el servidor no registra días anteriores (Hallazgo 22). */
+  today: string
   venues: { id: string; name: string }[]
   showVenueField: boolean
   defaultVenueId: string
   blockHref: string | null
 }) {
-  const [state, action, pending] = useActionState(createDraftAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createDraftAction, toast, (r) =>
+      r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
   const live = usePhoneMatches(phone)
 
+  // «Guardado como borrador» sale en el aviso flotante; la hoja queda con el paso siguiente.
   if (state?.ok && state.data.kind === 'created') {
     return (
       <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
-        <PanelHeader titleId="reserva-titulo" title="Guardado como borrador" closeHref={closeHref} />
+        <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
         <p className="mt-2">La fecha no está apartada.</p>
         <Link
           href={`/eventos/${state.data.eventId}`}
@@ -55,12 +68,12 @@ export function QuickCaptureSheet({
       ? (duplicate[0]?.phone ?? null)
       : null
   const confirmDuplicate =
-    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+    confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   // C-7: el aviso del servidor vale solo para el teléfono con que se guardó. Si el usuario lo
   // cambió, manda la sugerencia en vivo del número nuevo.
   const serverMatches =
-    duplicate && duplicate.length > 0 && alertPhone !== null && phone === alertPhone
+    duplicate && duplicate.length > 0 && alertPhone !== null && samePhone(phone, alertPhone)
       ? duplicate
       : null
 
@@ -100,17 +113,14 @@ export function QuickCaptureSheet({
           />
         </Field>
         <Field label="Teléfono" htmlFor="reserva-telefono">
-          <input
+          <PhoneField
             name="phone"
             required
-            inputMode="tel"
-            autoComplete="tel"
-            className={controlClass}
             value={phone}
-            onChange={(event) => {
-              const next = event.target.value
+            onValueChange={(next) => {
               setPhone(next)
-              if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+              if (confirmedPhone !== null && !samePhone(next, confirmedPhone))
+                setConfirmedPhone(null)
             }}
           />
         </Field>
@@ -121,7 +131,7 @@ export function QuickCaptureSheet({
               variant="outline"
               className="mt-2"
               onClick={() => {
-                if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+                if (alertPhone && samePhone(phone, alertPhone)) setConfirmedPhone(alertPhone)
               }}
             >
               Crear uno nuevo de todos modos
@@ -135,6 +145,7 @@ export function QuickCaptureSheet({
             name="interestDate"
             required
             type="date"
+            min={today}
             defaultValue={date}
             className={controlClass}
           />

@@ -249,7 +249,15 @@ function ReasonForm({
   )
 }
 
-function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: VenueOption[] }) {
+function RescheduleForm({
+  event,
+  venues,
+  today,
+}: {
+  event: SchedulingEvent
+  venues: VenueOption[]
+  today: string
+}) {
   const { onSubmit, pending, error } = useSubmit((fd) => rescheduleEventAction(event.id, fd), {
     idempotent: true,
   })
@@ -284,6 +292,7 @@ function RescheduleForm({ event, venues }: { event: SchedulingEvent; venues: Ven
           name="eventDate"
           type="date"
           required
+          min={today}
           defaultValue={event.eventDate}
           className={controlClass}
         />
@@ -376,7 +385,9 @@ export function SchedulingActions({
           />
         </>
       ) : null}
-      {showReschedule ? <RescheduleForm event={event} venues={reschedulable} /> : null}
+      {showReschedule ? (
+        <RescheduleForm event={event} venues={reschedulable} today={today} />
+      ) : null}
       {showComplete ? (
         canComplete ? (
           <CompleteForm eventId={event.id} />

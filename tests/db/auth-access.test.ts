@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { formError } from '@/app/(app)/form-error'
 import { authorize, type Ctx } from '@/lib/authz'
 import { buildUserCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
@@ -232,13 +233,49 @@ describe('auth-access', () => {
       }),
     ).rejects.toMatchObject({ message: 'Ese correo ya está registrado' })
     await expect(
-      authAccess.updateOwnProfile(sellerCtx, { name: '', phone: '123' }),
+      authAccess.updateOwnProfile(sellerCtx, {
+        name: '',
+        email: 'vende.nueva@test.local',
+        phone: '123',
+      }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect(await authAccessQueries.getOwn(sellerCtx)).toMatchObject({
       name: 'Vendedora',
-      email: 'vende@test.local',
+      email: 'vende.nueva@test.local',
       phone: null,
     })
+  })
+
+  it('un teléfono inválido en Equipo y Perfil llega a la interfaz con el mensaje en español', async () => {
+    const { id } = await authAccess.createUser(ownerCtx, {
+      email: 'tel@test.local',
+      name: 'Tel',
+      password: 'ContraseñaLarga123',
+      role: 'SELLER',
+      venueIds: [],
+    })
+    const sellerCtx: Ctx = {
+      actor: { kind: 'user', id, role: 'SELLER', name: 'Tel' },
+      venueIds: [],
+    }
+    for (const phone of ['12345', '+1 664 123 4567', 'abc']) {
+      const viaTeam = await authAccess.setPhone(ownerCtx, { userId: id, phone }).catch(formError)
+      expect(viaTeam).toEqual({
+        ok: false,
+        error: { code: 'VALIDATION', message: 'Teléfono a 10 dígitos', field: 'phone' },
+      })
+      const viaProfile = await authAccess
+        .updateOwnProfile(sellerCtx, { name: 'Tel', email: 'tel@test.local', phone })
+        .catch(formError)
+      expect(viaProfile).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION', message: 'Teléfono a 10 dígitos' },
+      })
+    }
+    await authAccess.setPhone(ownerCtx, { userId: id, phone: '+52 (664) 123-4567' })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).phone).toBe('6641234567')
+    await authAccess.setPhone(ownerCtx, { userId: id, phone: '' })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).phone).toBeNull()
   })
 
   it('un usuario archivado no se edita', async () => {

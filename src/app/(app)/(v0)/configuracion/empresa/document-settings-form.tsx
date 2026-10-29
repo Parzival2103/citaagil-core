@@ -4,11 +4,16 @@ import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { Surface } from '@/components/ui/surface'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { updateDocumentSettingsAction } from './actions'
 
 export function DocumentSettingsForm({ autoIssueContract }: { autoIssueContract: boolean }) {
-  const [state, action, pending] = useActionState(updateDocumentSettingsAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateDocumentSettingsAction, toast, 'Guardado'),
+    null,
+  )
   return (
     <Section id="documentos" title="Documentos">
       <Surface>
@@ -25,7 +30,7 @@ export function DocumentSettingsForm({ autoIssueContract }: { autoIssueContract:
         <p className="text-sm text-muted-foreground">
           Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento confirmado.
         </p>
-        <FormMessage state={state} />
+        <FormError message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-fit">
           {pending ? 'Guardando…' : 'Guardar'}
         </Button>

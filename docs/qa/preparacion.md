@@ -42,7 +42,7 @@ Detalle del comando y de sus mensajes en [comandos del CLI](../tecnica/trabajos.
 | Rol                                         | Administrador                                 | Vendedor (es la opción de inicio) |
 | Salones asignados (no aplica a propietario) | Salón Jardín Demo y Salón Terraza Demo        | **solo** Salón Jardín Demo        |
 
-Pulsa **Crear usuario**; debe decir «Usuario creado». Si el correo ya existe, dice «Ese correo ya está registrado» (ACC-RN-07). El Vendedor con un solo salón es lo que permite los casos negativos de alcance: abrir por dirección un evento de «Salón Terraza Demo» (EVT-RN-05, ACC-RN-04). Si algún caso necesita un Administrador sin «Salón Terraza Demo», crea un segundo administrador con solo el Jardín.
+Pulsa **Crear usuario**; debe aparecer el aviso «Usuario creado». Si el correo ya existe, dice «Ese correo ya está registrado» (ACC-RN-07). El Vendedor con un solo salón es lo que permite los casos negativos de alcance: abrir por dirección un evento de «Salón Terraza Demo» (EVT-RN-05, ACC-RN-04). Si algún caso necesita un Administrador sin «Salón Terraza Demo», crea un segundo administrador con solo el Jardín.
 
 Equipo no permite cambiar el rol ni los salones de un usuario ya creado (H-16): si te equivocas, crea otro usuario con otro correo.
 
@@ -52,7 +52,7 @@ Abre una ventana privada o un navegador distinto por cada rol para no cerrar la 
 
 Se capturan en este orden, entrando como Propietario.
 
-**Dos salones.** En **Salones**, formulario **Nuevo salón**, pulsa **Crear salón** (debe decir «Salón creado»). Cada uno cubre un modo de renta distinto, porque apartar pide cosas diferentes (CAL-RN-07):
+**Dos salones.** En **Salones**, formulario **Nuevo salón**, pulsa **Crear salón** (debe aparecer el aviso «Salón creado»). Cada uno cubre un modo de renta distinto, porque apartar pide cosas diferentes (CAL-RN-07):
 
 | Campo                  | Salón Jardín Demo | Salón Terraza Demo |
 | ---------------------- | ----------------- | ------------------ |
@@ -66,9 +66,9 @@ Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos n
 
 **Sus políticas.** En **Configuración → Políticas** (o Inicio → Políticas) el Propietario deja los valores iniciales o los cambia: apartado a 48 horas, anticipo mínimo 30 %, descuento máximo del vendedor 0 % y liquidación 7 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores salvo que el caso pida otro. El contrato automático sigue en **Empresa**; viene encendido.
 
-**Un cliente.** En **Clientes**, formulario **Nuevo cliente**: Nombre «Ana Ejemplo», Teléfono `5500000000` (10 dígitos seguidos, sin espacios ni guiones; con espacios la pantalla dice «Teléfono a 10 dígitos», H-21) y el Origen es opcional. Pulsa **Crear cliente**; debe decir «Cliente creado.». Para los casos del aviso de teléfono repetido necesitas intentar crear otro cliente con el mismo teléfono (CLI-RN-04).
+**Un cliente.** En **Clientes**, formulario **Nuevo cliente**: Nombre «Ana Ejemplo», Teléfono `5500000000` (se guarda en 10 dígitos; también se acepta con máscara, `52`, `+52` o `01`, y un `+1` u otro largo dice «Teléfono a 10 dígitos») y el Origen es opcional. Pulsa **Crear cliente**; debe aparecer el aviso «Cliente creado.». Para los casos del aviso de teléfono repetido necesitas intentar crear otro cliente con el mismo teléfono (CLI-RN-04).
 
-**Un paquete en el catálogo.** En **Configuración → Catálogo**, **Nuevo paquete**: nombre (por ejemplo «Paquete básico») y precio en pesos. Debe decir «Paquete creado». Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.» y el Vendedor no puede cotizar con paquetes ni servicios (EVT-RN-08).
+**Un paquete en el catálogo.** En **Configuración → Catálogo**, **Nuevo paquete**: nombre (por ejemplo «Paquete básico») y precio en pesos. Debe aparecer el aviso «Paquete creado». Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.» y el Vendedor no puede cotizar con paquetes ni servicios (EVT-RN-08).
 
 Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 25 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 25 MB.
 
@@ -78,7 +78,7 @@ Por defecto un apartado vence 48 horas después de apartarse (CFG-RN-10). Para p
 
 Tres caminos, en orden de preferencia:
 
-1. **Políticas.** En **Configuración → Políticas**, pon «Horas de apartado» en **1**, guarda («Políticas guardadas»), aparta una fecha nueva sin abonos y deja corriendo `pnpm worker`. En poco más de una hora el worker lo vence (CAL-RN-10). Vuelve a dejar 48 horas cuando termines si los demás casos lo asumen.
+1. **Políticas.** En **Configuración → Políticas**, pon «Horas de apartado» en **1**, guarda (aviso «Políticas guardadas»), aparta una fecha nueva sin abonos y deja corriendo `pnpm worker`. En poco más de una hora el worker lo vence (CAL-RN-10). Vuelve a dejar 48 horas cuando termines si los demás casos lo asumen.
 2. **Esperar.** Con 48 horas en Políticas, aparta la fecha y vuelve pasadas las 48 horas con el worker corriendo.
 3. **Datos preparados, solo en tu base local.** Aparta la fecha desde la aplicación (sin abonos). Copia el identificador de la dirección `/eventos/<identificador>`, abre una consola de la base local de desarrollo (`docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev`, los valores del `docker-compose.yml` del repositorio) y ejecuta, para poner su vencimiento en un momento ya pasado:
 
@@ -91,7 +91,7 @@ Tres caminos, en orden de preferencia:
 
    Solo vence un apartado **sin dinero cobrado**; con un abono vigente sigue ocupando y el detalle dice «Apartado vencido con abono: decide un administrador.» (CAL-RN-11). Este camino edita datos a mano: no lo uses en staging ni en una instalación con datos reales, y no sustituye una prueba con el reloj real. No es una función del producto y no está documentada en otro lugar.
 
-**Para completar un evento sin esperar al día de la fecha.** Ninguna pantalla impide apartar una fecha pasada (límite en [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md#límites-actuales)). Cotiza con «Importe libre» como Propietario, aparta una fecha pasada, regístrale un abono de al menos el 30 % de lo contratado para que quede Confirmado, y «Marcar realizado» aparece en seguida porque la ocupación ya terminó (CAL-RN-18). El worker también lo hace solo en la siguiente hora en punto.
+**Para tener un evento de fecha pasada.** La aplicación ya no aparta, reprograma ni captura una reserva en un día anterior a hoy (CAL-RN-05, CAL-RN-15 y EVT-RN-03): dice «Elige hoy o un día posterior». Un evento Confirmado de fecha pasada solo existe cuando el tiempo corre: confirma un evento cuya fecha es hoy (cotiza con «Importe libre» como Propietario, aparta hoy y regístrale un abono de al menos el 30 % de lo contratado) y vuelve a él al día siguiente, con el worker corriendo; «Marcar realizado» aparece cuando la ocupación ya terminó (CAL-RN-18) y el worker también lo hace solo en la siguiente hora en punto. Los casos que piden un evento de fecha pasada llevan «requiere esperar o datos preparados».
 
 ## 5. Staging
 

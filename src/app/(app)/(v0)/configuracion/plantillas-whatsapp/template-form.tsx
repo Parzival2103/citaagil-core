@@ -5,7 +5,8 @@ import { startTransition, useActionState, useId, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { cn } from 'cn'
 import {
   RECIPIENTS_LABEL,
@@ -93,11 +94,16 @@ function TemplateForm(props: {
   open: boolean
   onToggle: () => void
 }) {
-  const [state, action, pending] = useActionState(updateMessageTemplateAction, null)
-  // Todo el estado del formulario es controlado y el componente no se remonta al guardar: así
-  // «Guardado» sobrevive y un error de validación no revierte lo que el usuario puso. Se envía con
-  // `onSubmit` y no con `<form action>` porque este último restablece el formulario al terminar y
-  // devolvería el select y la casilla a su valor inicial.
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateMessageTemplateAction, toast, 'Guardado'),
+    null,
+  )
+  // Todo el estado del formulario es controlado y el componente no se remonta al guardar: así lo
+  // guardado se queda en pantalla tras el aviso «Guardado» (un toast flotante) y un error de
+  // validación no revierte lo que la persona escribió. Se envía con `onSubmit` y no con
+  // `<form action>` porque este último restablece el formulario al terminar y devolvería el select
+  // y la casilla a su valor inicial.
   const [body, setBody] = useState(props.body)
   const [recipients, setRecipients] = useState(props.recipients)
   const [enabled, setEnabled] = useState(props.enabled)
@@ -260,7 +266,7 @@ function TemplateForm(props: {
               <span className="absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow-sm transition-transform peer-checked:translate-x-5" />
             </span>
           </label>
-          <FormMessage state={state} />
+          <FormError message={state && !state.ok ? state.error.message : null} />
           <div className="flex gap-2">
             <Button type="button" variant="outline" className="flex-1" onClick={cancel}>
               Cancelar

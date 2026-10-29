@@ -28,11 +28,13 @@ export type MovementRowView = {
   eventId: string | null
   category: ExpenseCategory | null
   concept: string | null
+  note: string | null
   beneficiaryName: string | null
   factStatus: string
   registeredByName: string | null
   paymentAmount: string | null
   paymentAvailable: string | null
+  reviewLine: string | null
   canVoidExpense: boolean
 }
 

@@ -16,7 +16,12 @@ export type EventDetail = {
   holdExpiresLabel: string | null
   occupancyLabel: string | null
   customer: { name: string }
-  venue: { id: string; name: string; occupancyMode: VenueOption['occupancyMode'] }
+  venue: {
+    id: string
+    name: string
+    occupancyMode: VenueOption['occupancyMode']
+    capacity: number
+  }
   seller: { id: string; name: string }
   lines: Line[]
 }

@@ -1,9 +1,14 @@
 import { expect } from '@playwright/test'
+import { e2eDate } from './dates'
 import { createDraftAndOpen, login, test } from './helpers'
 
 test('a 390 px ninguna pantalla desborda horizontalmente (CA-25)', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Ancho', phone: '6645550201', date: '2026-11-21' })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Ancho',
+    phone: '6645550201',
+    date: e2eDate('layoutAncho'),
+  })
   const eventPath = new URL(page.url()).pathname
   const paths = [
     '/inicio',

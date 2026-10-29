@@ -141,6 +141,7 @@ export function EventDetailView({
                 key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
                 event={event}
                 fields={dataFields}
+                today={today}
               />
             ) : (
               <EventDataSummary event={event} />

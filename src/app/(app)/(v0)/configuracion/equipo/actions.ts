@@ -53,7 +53,7 @@ export async function updateMemberAction(
     const ctx = await requireCtx()
     const bps = commissionPercentFromForm(fd)
     const access = accessFromForm(fd)
-    const phone = String(fd.get('phone') ?? '').replace(/\D/g, '')
+    const phone = String(fd.get('phone') ?? '').trim()
     await authAccess.updateAccess(ctx, access)
     await updateUserCommission(ctx, access.userId, bps)
     await authAccess.setPhone(ctx, { userId: access.userId, phone })
@@ -109,7 +109,7 @@ export async function updateUserPhoneAction(
     const ctx = await requireCtx()
     await authAccess.setPhone(ctx, {
       userId: String(fd.get('userId') ?? ''),
-      phone: String(fd.get('phone') ?? '').replace(/\D/g, ''),
+      phone: String(fd.get('phone') ?? '').trim(),
     })
     revalidatePath('/configuracion/equipo')
     return ok(null)
