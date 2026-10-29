@@ -16,9 +16,12 @@ function withVenue(params: URLSearchParams, venue: string): string {
   return query ? `/cobros?${query}` : '/cobros'
 }
 
+/** Saltar vuelve a la pestaña «Por revisar» (`tab=revisar`); el salón va antes de la pestaña. */
 export function skipHref(p: { skipped: readonly string[]; currentId: string; venue: string }): string {
   const params = new URLSearchParams({ omitidos: [...p.skipped, p.currentId].join(',') })
-  return withVenue(params, p.venue)
+  if (p.venue !== 'todos') params.set('salon', p.venue)
+  params.set('tab', 'revisar')
+  return `/cobros?${params.toString()}`
 }
 
 /** La cola sin saltados, en el salón dado: «Volver a empezar» y el enlace de Inicio (mismo `?salon=` que lee la pantalla). */
