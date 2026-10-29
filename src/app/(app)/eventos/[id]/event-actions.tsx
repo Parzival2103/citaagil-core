@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
@@ -42,14 +43,12 @@ function AdjustCommissionForm({
         </select>
       </Field>
       <Field label="Importe" htmlFor="ajuste-importe">
-        <input
+        <MoneyField
           id="ajuste-importe"
           name="amount"
-          type="text"
-          inputMode="decimal"
           required
+          allowNegative
           placeholder="0.00 o -0.00"
-          className={controlClass}
         />
       </Field>
       <Field label="Motivo" htmlFor="ajuste-motivo">

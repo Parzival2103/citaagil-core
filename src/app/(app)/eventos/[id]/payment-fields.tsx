@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { Field, controlClass } from '@/components/ui/field'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { requiresProof, type PaymentMethodName } from '@/modules/payments/domain/review'
@@ -52,16 +53,12 @@ export function PaymentFields({
   return (
     <>
       <Field label="Importe" htmlFor="payme-1">
-        <input
+        <MoneyField
           name={name('amount')}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
           required
           placeholder="0.00"
           value={amount}
-          onChange={(e) => onAmountChange(e.target.value)}
-          className={controlClass}
+          onValueChange={onAmountChange}
         />
       </Field>
       <Field label="Método" htmlFor="payme-2">

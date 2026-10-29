@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { formatMoney } from '@/lib/money'
 import { registerRefundAction } from './actions'
 import { FormError } from '@/components/ui/form-alert'
@@ -42,14 +43,7 @@ export function RefundPaymentForm({
         evento no cambia.
       </p>
       <Field label="Importe a devolver" htmlFor="payme-2">
-        <input
-          name="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          placeholder="0.00"
-          className={controlClass}
-        />
+        <MoneyField name="amount" required placeholder="0.00" />
       </Field>
       <Field label="Método de la devolución" htmlFor="payme-3">
         <select name="method" defaultValue="CASH" className={controlClass}>

@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { registerExpenseAction } from '@/app/(app)/cobros/expense-actions'
 import { useSubmit } from '@/app/(app)/use-submit'
 import { Button } from '@/components/ui/button'
@@ -76,16 +77,7 @@ export function ExpenseSheet({
           <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
           {eventId ? <input type="hidden" name="eventId" value={eventId} /> : null}
           <Field label="Importe" htmlFor="exp-amount">
-            <input
-              id="exp-amount"
-              name="amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              required
-              placeholder="0.00"
-              className={controlClass}
-            />
+            <MoneyField id="exp-amount" name="amount" required placeholder="0.00" />
           </Field>
           <Field label="Categoría" htmlFor="exp-category">
             <select id="exp-category" name="category" required className={controlClass}>

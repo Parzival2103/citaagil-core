@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react'
 import { useActionState, useId, useRef, useState } from 'react'
+import { MoneyField } from '@/components/money-field'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
@@ -88,14 +89,7 @@ export function NewCatalogItem({
             />
           </Field>
           <Field label="Precio" htmlFor={`${kind}-nuevo-precio`}>
-            <input
-              id={`${kind}-nuevo-precio`}
-              name="price"
-              required
-              inputMode="decimal"
-              placeholder="0.00"
-              className={controlClass}
-            />
+            <MoneyField id={`${kind}-nuevo-precio`} name="price" required placeholder="0.00" />
           </Field>
           <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
           <Button type="submit" loading={pending} className="w-fit">
@@ -171,13 +165,11 @@ export function CatalogItemActions({
             />
           </Field>
           <Field label="Precio" htmlFor={`${kind}-${id}-precio`}>
-            <input
+            <MoneyField
               id={`${kind}-${id}-precio`}
               name="price"
               required
-              inputMode="decimal"
               defaultValue={centsToInput(price)}
-              className={controlClass}
             />
           </Field>
           <FormAlert
