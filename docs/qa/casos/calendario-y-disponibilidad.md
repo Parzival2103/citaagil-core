@@ -25,7 +25,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Mira los puntos de cada día y, con las herramientas de accesibilidad del navegador o un lector de pantalla, la descripción de cada día.
 4. Busca el día del evento Cancelado.
 
-**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Interés», «Apartado», «Confirmado», «Realizado» y «Bloqueo», cada una con un punto de color distinto. Cada día con algo trae su punto; un día vacío no trae ninguno. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo» o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
+**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Interés», «Apartado», «Confirmado», «Realizado» y «Bloqueo», cada una con un punto de color distinto. Cada día con algo trae su punto, grande para verse a simple vista; un día vacío no trae ninguno. Los días anteriores a hoy se ven atenuados. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo» o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
 
 ### QA-CAL-02 — Ir a otro mes
 
@@ -41,10 +41,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre «Calendario» y busca un botón para pasar al mes siguiente o al anterior.
-2. Escribe en la barra de direcciones `/calendario?mes=` y el primer día del mes siguiente, con el formato `AAAA-MM-01`.
+1. Abre «Calendario» y toca «Mes siguiente».
+2. Toca «Mes siguiente» una vez más y luego «Hoy».
+3. Abre el selector de mes y elige el mes siguiente.
+4. Escribe en la barra de direcciones `/calendario?mes=` y el primer día del mes siguiente, con el formato `AAAA-MM-01`.
 
-**Resultado esperado:** Paso 1: la pantalla no tiene botones para cambiar de mes (H-24); es lo esperado hoy. Paso 2: el título cambia al del mes siguiente y se ve su apartado.
+**Resultado esperado:** Pasos 1 y 3: el título cambia al del mes siguiente y se ve su apartado; el selector de mes muestra el mes elegido. Paso 2: «Hoy» regresa al mes actual. Paso 4: el título cambia al del mes siguiente y se ve su apartado.
 
 ### QA-CAL-03 — La agenda de los próximos 60 días
 
@@ -86,8 +88,10 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Toca «Cerrar».
 3. Toca el día con el borrador del Jardín.
 4. Toca el día en que empieza el apartado de la Terraza y luego el día siguiente.
+5. Toca un día anterior a hoy que no tenga nada y luego uno que sí tenga un evento.
+6. En la hoja del día pasado con evento, toca «Nueva reserva».
 
-**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: se abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón»; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento.
+**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: se abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón»; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento. Paso 5: el día pasado vacío no abre una reserva nueva: su hoja dice «Sin eventos este día.» y no trae «Nueva reserva»; el día pasado con evento abre su hoja con la lista. Paso 6: la hoja «Nueva reserva» se abre con la fecha de hoy, no con la del día pasado.
 
 ### QA-CAL-05 — El selector de salón
 
@@ -133,6 +137,10 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 7. Si este es el primer apartado de la instalación, entra como Propietario y mira «Zona horaria» en «Empresa».
 
 **Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Apartado». Paso 6: «Fecha apartada · Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
+
+**Negativos:**
+
+- Un evento cuya fecha ya pasó no se aparta: «Elige hoy o un día posterior» y no queda ocupación. No se reproduce a mano, porque la captura y el cambio de fecha ya no aceptan un día pasado; lo cubre `tests/db/hold-event.test.ts`.
 
 ### QA-CAL-07 — Apartar en un salón por horario, con montaje y limpieza
 
@@ -350,6 +358,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Negativos:**
 
+- La «Nueva fecha» no puede ser un día anterior a hoy: el selector de fecha no lo deja elegir. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubren las pruebas automáticas.
 - Un apartado ya Vencido, con la fecha libre, no se reprograma: «El apartado venció; extiéndelo primero» (requiere esperar o datos preparados, H-40).
 - «El evento cambió de estado. Recarga la página e inténtalo de nuevo.» solo sale si alguien cancela el evento mientras lo reprogramas; no se reproduce a mano y lo cubren las pruebas automáticas.
 
@@ -371,10 +380,10 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Abre el Confirmado de fecha pasada, «Datos» y «Reserva».
 3. Toca «Marcar realizado».
 4. Abre «Historial» y «Calendario».
-5. Intenta apartar otro evento del Jardín en esa misma fecha pasada.
+5. Intenta apartar otro evento del Jardín en esa misma fecha pasada (requiere datos preparados: un evento con esa fecha pasada que aún no esté apartado).
 6. En «Pagos» del evento Realizado, mira «Registrar abono».
 
-**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Realizado». Paso 5: «Salón Jardín Demo ya está ocupado el …»: el Realizado sigue ocupando la fecha. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
+**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Realizado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
 
 **Negativos:**
 

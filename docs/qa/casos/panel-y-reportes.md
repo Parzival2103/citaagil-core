@@ -146,8 +146,8 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 **Pasos:**
 
 1. En «Calendario», toca «Más» y luego «Reportes».
-2. Lee el mes que aparece entre «Mes anterior» y «Mes siguiente».
-3. Toca «Mes anterior» o «Mes siguiente» hasta que diga «octubre 2026».
+2. Lee el mes que aparece en el selector, entre «Mes anterior» y «Mes siguiente».
+3. Toca «Mes anterior» o «Mes siguiente», o elige «octubre 2026» en el selector de mes.
 4. Lee el bloque «Flujo del periodo».
 
 **Resultado esperado:** Paso 2: el mes es el de hoy. Paso 4: ves Efectivo, Transferencia, Depósito u otro y Total, con entradas, salidas y neto. La definición dice «Dinero que entró y salió en el mes, por la fecha de cada movimiento, en total y por método.». Cada bloque tiene «Exportar CSV». El flujo tiene además «Exportar movimientos».
@@ -363,7 +363,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 3. Toca «Exportar movimientos» y abre ese archivo.
 4. En «Pendiente a 7 y 30 días», toca «Exportar CSV» y lee el nombre del archivo.
 
-**Resultado esperado:** Excel muestra columnas, no una sola celda con todo el renglón. Los importes traen dos decimales y coma decimal. El de movimientos incluye la columna «fecha de captura», distinta de la fecha efectiva, de modo que un registro hecho hoy con fecha del mes pasado se distingue. El archivo del pendiente se llama con el día de hoy, no con el mes elegido. Un bloque en cero igual descarga archivo, con sus filas en cero o solo el encabezado si la lista está vacía.
+**Resultado esperado:** Cada descarga ocurre sin salir de «Reportes»: la pantalla sigue en el mismo mes. Excel muestra columnas, no una sola celda con todo el renglón. Los importes traen dos decimales y coma decimal. El de movimientos incluye la columna «fecha de captura», distinta de la fecha efectiva, de modo que un registro hecho hoy con fecha del mes pasado se distingue. El archivo del pendiente se llama con el día de hoy, no con el mes elegido. Un bloque en cero igual descarga archivo, con sus filas en cero o solo el encabezado si la lista está vacía.
 
 **Negativos:**
 

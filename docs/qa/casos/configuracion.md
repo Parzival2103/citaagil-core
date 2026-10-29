@@ -52,7 +52,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 5. Abre «Calendario» y mira el nombre de la empresa (arriba en móvil, en el menú lateral en escritorio).
 6. Entra como Vendedor Prueba en otra ventana y mira ese mismo lugar.
 
-**Resultado esperado:** Al guardar dice «Guardado». Tras recargar, los campos conservan lo escrito. El nombre «Eventos Demo» se ve en «Calendario» para el Propietario y también para el Vendedor. No hay campo para el RFC.
+**Resultado esperado:** Al guardar, un aviso al centro dice «Guardado» y se va solo a los 4 segundos. Tras recargar, los campos conservan lo escrito. El nombre «Eventos Demo» se ve en «Calendario» para el Propietario y también para el Vendedor. No hay campo para el RFC.
 
 **Negativos:**
 
@@ -80,7 +80,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 4. Crea un borrador para «Ana Ejemplo» y vuelve a «Empresa».
 5. Abre el borrador y apártalo (pestaña «Datos», sección «Reserva», «Apartar»). Vuelve a «Empresa».
 
-**Resultado esperado:** En el paso 1, debajo del campo dice «Se fija al crear la primera reserva.». En el paso 2, «Zona horaria inválida». En el paso 3, «Guardado» y, al recargar, el campo conserva `America/Mexico_City`. En el paso 4 el campo sigue editable. En el paso 5 el campo aparece apagado, no se puede editar, y debajo dice «Fija desde la primera reserva.». Los demás campos de la empresa siguen editables.
+**Resultado esperado:** En el paso 1, debajo del campo dice «Se fija al crear la primera reserva.». En el paso 2, «Zona horaria inválida». En el paso 3, un aviso al centro dice «Guardado» y, al recargar, el campo conserva `America/Mexico_City`. En el paso 4 el campo sigue editable. En el paso 5 el campo aparece apagado, no se puede editar, y debajo dice «Fija desde la primera reserva.». Los demás campos de la empresa siguen editables.
 
 **Negativos:**
 
@@ -105,7 +105,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 3. Desmárcala y toca el «Guardar» de esa sección (el de abajo, distinto al de los datos de la empresa). Recarga.
 4. Vuelve a marcarla, toca ese «Guardar» y recarga.
 
-**Resultado esperado:** La casilla viene marcada y debajo dice «Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento confirmado.». Al guardar dice «Guardado». Tras recargar, la casilla conserva el último valor guardado. El efecto sobre el contrato de un evento confirmado se comprueba en los casos del área Documentos.
+**Resultado esperado:** La casilla viene marcada y debajo dice «Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento confirmado.». Al guardar, un aviso al centro dice «Guardado». Tras recargar, la casilla conserva el último valor guardado. El efecto sobre el contrato de un evento confirmado se comprueba en los casos del área Documentos.
 
 ### QA-CFG-05 — Crear los dos salones de prueba
 
@@ -125,7 +125,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 2. En «Nuevo salón» escribe «Nombre» `Salón Jardín Demo`, «Capacidad (personas)» `150`, «Cómo se renta» «Día completo», «Montaje (min antes)» `0` y «Limpieza (min después)» `0`. Toca «Crear salón».
 3. Repite con «Nombre» `Salón Terraza Demo`, «Capacidad (personas)» `80`, «Cómo se renta» «Por horario», «Montaje (min antes)» `60` y «Limpieza (min después)» `30`.
 
-**Resultado esperado:** Cada vez dice «Salón creado». En la lista aparecen «Salón Jardín Demo · Día completo · cap. 150» y «Salón Terraza Demo · Horario · cap. 80», cada uno con su botón «Archivar». Las opciones de «Cómo se renta» son solo «Día completo» y «Por horario»; no existe «Turnos». Al apartar, el Jardín no pide horario y la Terraza sí (ver QA-CAL-06 y QA-CAL-07).
+**Resultado esperado:** Cada vez un aviso al centro dice «Salón creado». En la lista aparecen «Salón Jardín Demo · Día completo · cap. 150» y «Salón Terraza Demo · Horario · cap. 80», cada uno con su botón «Archivar». Las opciones de «Cómo se renta» son solo «Día completo» y «Por horario»; no existe «Turnos». Al apartar, el Jardín no pide horario y la Terraza sí (ver QA-CAL-06 y QA-CAL-07).
 
 ### QA-CFG-06 — Nuevo salón rechaza datos inválidos
 
@@ -213,7 +213,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 7. En la ventana del Vendedor, recarga Inicio.
 8. Vuelve a «Apariencia» y elige «Claro»; toca «Guardar».
 
-**Resultado esperado:** Con «Vista previa», el color y el esquema elegidos se ven en la ventana del Propietario (si no cambian de inmediato, recarga; el nombre no entra en la vista previa), y la ventana del Vendedor no cambia (paso 4). Al guardar dice «Guardado»; al recargar, la primera pantalla ya sale con el color y el esquema guardados, sin que se vea un destello del anterior. El esquema «Oscuro» cambia los fondos y los textos de todas las pantallas, no solo el menú (H-19). Cada texto se sigue leyendo. El Vendedor ve el nombre «Eventos Demo 2» y los colores nuevos (paso 7). Con «Claro» vuelven los fondos claros.
+**Resultado esperado:** Con «Vista previa», el color y el esquema elegidos se ven en la ventana del Propietario (si no cambian de inmediato, recarga; el nombre no entra en la vista previa), y la ventana del Vendedor no cambia (paso 4). Al guardar, un aviso al centro dice «Guardado»; al recargar, la primera pantalla ya sale con el color y el esquema guardados, sin que se vea un destello del anterior. El esquema «Oscuro» cambia los fondos y los textos de todas las pantallas, no solo el menú (H-19). Cada texto se sigue leyendo. El Vendedor ve el nombre «Eventos Demo 2» y los colores nuevos (paso 7). Con «Claro» vuelven los fondos claros.
 
 **Negativos:**
 
@@ -255,13 +255,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 **Pasos:**
 
 1. En «Apariencia», en «Logo», elige el PNG pequeño y toca «Guardar».
-2. Recarga y mira la imagen «Logo actual».
+2. Recarga y mira la imagen «Logo actual» y la cabecera de la aplicación.
 3. Elige otro PNG pequeño distinto y toca «Guardar».
 4. Elige el PDF (si el selector de archivos del navegador no deja elegir el PDF, cambia su filtro a todos los archivos; el texto depende del navegador y del sistema) y toca «Guardar».
 5. Elige el `.png` de entre 1 000 001 y 1 040 000 bytes y toca «Guardar».
 6. Elige el `.png` de 2 MB o más y toca «Guardar».
 
-**Resultado esperado:** Paso 1: «Guardado». Paso 2: se ve el logo. Paso 3: el logo nuevo sustituye al anterior. Paso 4: «El logo debe ser PNG, JPEG o WebP». Paso 5: «El logo no puede pasar de 1 MB». Paso 6: no sale el mensaje de la app sino un error genérico del framework (anota su texto exacto; es el hallazgo H-47). En los pasos 4 a 6 el logo anterior se conserva. Debajo del campo, un texto recuerda usar PNG o JPEG para que el logo salga en los recibos y contratos.
+**Resultado esperado:** Paso 1: un aviso al centro dice «Guardado». Paso 2: se ve el logo en «Logo actual» y en la cabecera de la aplicación, en lugar de las iniciales de la empresa. Paso 3: el logo nuevo sustituye al anterior. Paso 4: «El logo debe ser PNG, JPEG o WebP». Paso 5: «El logo no puede pasar de 1 MB». Paso 6: no sale el mensaje de la app sino un error genérico del framework (anota su texto exacto; es el hallazgo H-47). En los pasos 4 a 6 el logo anterior se conserva. Debajo del campo, un texto recuerda usar PNG o JPEG para que el logo salga en los recibos y contratos.
 
 ### QA-CFG-12 — Restablecer la apariencia
 

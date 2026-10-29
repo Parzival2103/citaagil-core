@@ -22,7 +22,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Pasos:**
 
-1. En el menú, toca «Calendario». El calendario no tiene botones para cambiar de mes (H-24): si el día libre a 30 días o más cae en otro mes, abre `/calendario?mes=AAAA-MM-01` con el primer día de ese mes.
+1. En el menú, toca «Calendario». Si el día libre a 30 días o más cae en otro mes, elígelo con «Mes siguiente» o con el selector de mes.
 2. Toca un día libre, a 30 días o más. Se abre la hoja «Nueva reserva».
 3. Escribe «Nombre» `Carla Ejemplo` y «Teléfono» `5500000004`. Revisa que la «Fecha de interés» sea el día que tocaste.
 4. Lee el texto debajo de los campos.
@@ -35,6 +35,9 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 **Negativos:**
 
 - Abre «Nueva reserva» de nuevo, llena el nombre y toca «Cerrar» → no se crea ningún borrador.
+- Repite con «Teléfono» `(55) 0000-0005`, `+52 55 0000 0006` o `01 55 0000 0007`: se crea el borrador y el cliente queda con el teléfono en 10 dígitos (`5500000005`, `5500000006`, `5500000007`).
+- Toca «Nueva reserva» en la cabecera del calendario: la «Fecha de interés» viene en hoy y el selector no deja elegir un día anterior. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubre `tests/db/quick-capture.test.ts`.
+- La hoja no pide «Asistentes»: se capturan después, en «Datos».
 
 ### QA-EVT-02 — Teléfono repetido en la captura rápida
 
@@ -74,12 +77,12 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Pasos:**
 
-1. En «Nueva reserva» escribe «Nombre» `Carla Ejemplo` y «Teléfono» `55 0000 0004` (con espacios). Toca «Guardar borrador».
+1. En «Nueva reserva» escribe «Nombre» `Carla Ejemplo` y «Teléfono» `+1 (555) 123-4567` (lada de Estados Unidos). Toca «Guardar borrador».
 2. Cambia el «Teléfono» a `55000004` (8 dígitos) y toca «Guardar borrador».
 3. Cambia el «Teléfono» a `5500000004`, el «Nombre» a `C` y toca «Guardar borrador».
 4. Como «Vendedor Tres», abre «Nueva reserva», escribe nombre y teléfono válidos y elige «Salón Archivable Demo» en «Salón». Sin guardar, en otra ventana, como Propietario, archiva ese salón en «Salones». Vuelve a la primera ventana y toca «Guardar borrador».
 
-**Resultado esperado:** Pasos 1 y 2: «Teléfono a 10 dígitos». Paso 3: no se crea el borrador y la pantalla da un aviso de error; hoy el texto es «El valor es demasiado corto.», sin decir que se trata del nombre (H-45). Paso 4: «Salón no encontrado». En ningún caso queda un borrador ni un cliente nuevo.
+**Resultado esperado:** Pasos 1 y 2: «Teléfono a 10 dígitos»: un `+1` y un largo distinto de 10 dígitos se rechazan. Paso 3: no se crea el borrador y la pantalla da un aviso de error; hoy el texto es «El valor es demasiado corto.», sin decir que se trata del nombre (H-45). Paso 4: «Salón no encontrado». En ningún caso queda un borrador ni un cliente nuevo.
 
 **Negativos:**
 
@@ -124,10 +127,16 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 1. Abre el evento y la pestaña «Datos».
 2. Escribe «Asistentes» `120`, «Tipo» `Boda` y «Notas» `Quieren montaje de mesas redondas`.
 3. Cambia la «Fecha de interés» a otro día.
-4. Toca «Guardar datos».
-5. Recarga y abre «Historial».
+4. Cambia «Asistentes» a `200` (el Jardín cabe 150) y lee el texto debajo del campo. Vuelve a escribir `120`.
+5. Toca «Guardar datos».
+6. Recarga y abre «Historial».
 
-**Resultado esperado:** Mientras se guarda, el botón dice «Guardando…». Tras recargar, los campos conservan lo escrito y la cabecera muestra la nueva fecha. El «Historial» trae «Datos actualizados · Vendedor Prueba». No hay mensaje de éxito aparte.
+**Resultado esperado:** Paso 4: con `200` aparece «Este salón cabe 150 personas. Puedes guardar de todas formas.»; con `120` el aviso desaparece. Mientras se guarda, el botón dice «Guardando…» y un aviso al centro dice «Datos guardados» y se va solo. Tras recargar, los campos conservan lo escrito y la cabecera muestra la nueva fecha. El «Historial» trae «Datos actualizados · Vendedor Prueba».
+
+**Negativos:**
+
+- Escribe `200` en «Asistentes» y guarda: se guarda igual, porque el aviso de capacidad no bloquea.
+- La «Fecha de interés» no deja elegir un día anterior a hoy; el aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo. En un evento cuya fecha ya pasó, guardar solo «Asistentes» o «Notas» sí se puede (requiere datos preparados).
 
 ### QA-EVT-06 — Qué datos se pueden editar según el estado y el rol
 
@@ -166,14 +175,14 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 1. Abre el evento y la pestaña «Precio».
 2. En «Tipo de línea» elige «Importe libre». Escribe «Cantidad» `3`, «Descripción» `Servicio de mesas` y «Importe unitario» `1000`.
 3. Toca «Agregar línea».
-4. Agrega otra línea de «Importe libre»: «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10,000.50`.
+4. Agrega otra línea de «Importe libre»: «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10000.50`.
 5. Mira la cabecera.
 
 **Resultado esperado:** Paso 1: «Sin líneas todavía» y «Contratado: $0.00». Paso 3: mientras se envía, el botón dice «Agregando…»; luego aparece «Servicio de mesas × 3» con `$3,000.00` y «Contratado: $3,000.00», y la insignia pasa de «Borrador» a «Cotizado». El formulario se vacía. Paso 4: «Renta del salón» con `$10,000.50` y «Contratado: $13,000.50». Paso 5: «Contratado» de la cabecera dice `$13,000.50`.
 
 **Negativos:**
 
-- «Importe unitario» `10.005` → «Máximo 2 decimales». «Importe unitario» `abc` → «Importe inválido». «Importe unitario» `-5` → «El importe no puede ser negativo». No se agrega ninguna línea.
+- En «Importe unitario» el campo solo deja escribir dígitos y un punto con hasta 2 decimales: `10.005` se queda en `10.00`, `abc` queda vacío y `-5` queda en `5`.
 
 ### QA-EVT-08 — El Vendedor cotiza con un paquete del catálogo
 
@@ -231,13 +240,19 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 **Pasos:**
 
-1. En «Precio», elige «Descuento», «Descripción» `Cortesía de apertura`, «Importe (negativo)» `-500.00`. Toca «Agregar línea».
+1. En «Precio», elige «Descuento», «Descripción» `Cortesía de apertura`, «Importe» `500.00` (en positivo). Toca «Agregar línea».
 2. Agrega una línea de «Importe libre» `Renta del salón` de `10000`.
-3. Elige «Descuento», «Descripción» `Cortesía de apertura`, «Importe (negativo)» `-500.00`. Toca «Agregar línea».
-4. Elige «Descuento», «Descripción» `Otro`, «Importe (negativo)» `500` y toca «Agregar línea».
-5. Elige «Descuento», «Descripción» `Otro`, «Importe (negativo)» `-99999` y toca «Agregar línea».
+3. Elige «Descuento», «Descripción» `Cortesía de apertura`, «Importe» `500.00`. Toca «Agregar línea».
+4. Elige «Descuento», «Descripción» `Otro`, «Importe» `0` y toca «Agregar línea».
+5. Elige «Descuento», «Descripción» `Otro`, «Importe» `99999` y toca «Agregar línea».
+6. Elige «Descuento» y en «Importe» escribe `-500`; mira lo que queda en el campo.
 
-**Resultado esperado:** Paso 1: «El total contratado no puede quedar negativo»; un descuento solo no cotiza y el evento sigue «Borrador». Paso 3: la línea `-$500.00` aparece y «Contratado: $9,500.00». Paso 4: «El descuento debe ser negativo». Paso 5: «El total contratado no puede quedar negativo». En los pasos 4 y 5 no se agrega ninguna línea.
+**Resultado esperado:** Paso 1: «El total contratado no puede quedar negativo»; un descuento solo no cotiza y el evento sigue «Borrador». Paso 3: la línea `-$500.00` aparece (se escribió en positivo y se guarda como importe negativo) y «Contratado: $9,500.00». Paso 4: «El descuento debe ser mayor a cero». Paso 5: «El total contratado no puede quedar negativo». En los pasos 4 y 5 no se agrega ninguna línea. Paso 6: el campo se queda con `500`: no deja escribir el signo menos.
+
+**Negativos:**
+
+- No hay descuento en porcentaje: el campo es un importe en pesos.
+- El aviso «El descuento se escribe en positivo» solo sale si el servidor recibe un importe con signo menos por otra vía; lo cubre `tests/db/quote-event-line.test.ts`.
 
 ### QA-EVT-11 — El Vendedor no usa «Importe libre» y no da descuentos
 
@@ -254,8 +269,8 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 **Pasos:**
 
 1. Como Vendedor Prueba, abre el evento, «Precio» y la lista «Tipo de línea».
-2. Elige «Descuento», «Descripción» `Cortesía`, «Importe (negativo)» `-500.00`. Toca «Agregar línea».
-3. Repite el paso 2 con `-0.01`.
+2. Elige «Descuento», «Descripción» `Cortesía`, «Importe» `500.00`. Toca «Agregar línea».
+3. Repite el paso 2 con `0.01`.
 4. Como Administrador, repite el paso 2.
 
 **Resultado esperado:** Paso 1: «Paquete del catálogo», «Servicio del catálogo» y «Descuento»; no hay «Importe libre». Pasos 2 y 3: «El descuento excede el máximo permitido para tu rol» (hoy el tope del Vendedor es 0 %, H-06) y no se agrega la línea. Paso 4: el Administrador sí lo agrega y «Contratado» baja.
@@ -275,7 +290,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 **Pasos:**
 
 1. Como Vendedor Prueba, abre el evento, «Precio» y toca «Quitar» junto a «Renta del salón».
-2. Como Administrador, agrega «Paquete del catálogo» «Paquete Básico Demo» y un «Descuento» de `-100.00`. Como Vendedor, recarga y toca «Quitar» junto al paquete.
+2. Como Administrador, agrega «Paquete del catálogo» «Paquete Básico Demo» y un «Descuento» de `100.00`. Como Vendedor, recarga y toca «Quitar» junto al paquete.
 
 **Resultado esperado:** Paso 1: «Solo un administrador puede quitar una línea de importe libre»; la línea sigue en la lista. Paso 2: «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador»; el paquete sigue en la lista. Mientras se envía, el botón dice «Quitando…».
 
@@ -296,7 +311,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 1. Abre «Precio» y busca un botón para editar el importe de una línea.
 2. Toca «Quitar» junto a «Servicio de mesas».
 3. Abre «Historial».
-4. Agrega un «Descuento» de `-9500.00` y luego toca «Quitar» junto a «Renta del salón».
+4. Agrega un «Descuento» de `9500.00` y luego toca «Quitar» junto a «Renta del salón».
 5. Quita primero el descuento y después «Renta del salón».
 
 **Resultado esperado:** Paso 1: no existe; cada línea solo tiene «Quitar» (se quita y se agrega otra, H-25). Paso 2: la línea sale de la lista y «Contratado» baja `$1,000.00`. Paso 3: dice «Línea quitada · Administrador Prueba». Paso 4: «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» y la línea sigue. Paso 5: la lista queda con «Sin líneas todavía», «Contratado: $0.00» y el evento sigue «Cotizado» (no regresa a «Borrador»).

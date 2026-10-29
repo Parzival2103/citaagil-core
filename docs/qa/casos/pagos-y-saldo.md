@@ -29,7 +29,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Toca «Registrar abono».
 6. Mira la lista de abonos y la cabecera del evento.
 
-**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: el efectivo no pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Efectivo · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 7 días antes del evento.
+**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: el efectivo no pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde y entonces un aviso al centro dice «Abono registrado» y se va solo. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Efectivo · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 7 días antes del evento.
 
 **Negativos:**
 
@@ -104,10 +104,11 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 1. Abre «Pagos». Escribe «Importe» `4,500.50` y lee la línea de saldo. No toques el botón.
 2. Cambia a `$4500.5` y lee otra vez.
-3. Prueba, uno por uno, con «Registrar abono»: `10.005`, `abc`, `.5`, `-5`, `0`, `100000000000.01`, y tres espacios en blanco.
-4. Con el «Método» «Efectivo» y la «Referencia (opcional)» llena, repite uno de los importes inválidos y mira qué se conserva.
+3. Escribe, uno por uno, `10.005`, `abc`, `-5` y `$1,000`, y mira lo que queda en el campo. No toques el botón.
+4. Prueba, uno por uno, con «Registrar abono»: `.5`, `0`, `100000000000.01` y el campo vacío.
+5. Con el «Método» «Efectivo» y la «Referencia (opcional)» llena, repite uno de los importes inválidos y mira qué se conserva.
 
-**Resultado esperado:** Pasos 1 y 2: «Saldo después de este abono: pendiente $10,499.50 · a favor $0.00» (se aceptan las comas, el signo `$` y uno o dos decimales). Paso 3, en el mismo orden: «Máximo 2 decimales», «Importe inválido», «Importe inválido», «El importe no puede ser negativo», «El importe debe ser mayor que cero», «Importe fuera de límite» y «Escribe el importe». En ningún caso se crea un abono. Paso 4: lo escrito se conserva y el motivo aparece en rojo sobre el botón, que vuelve a poder tocarse.
+**Resultado esperado:** Pasos 1 y 2: el campo se queda con `4500.50` y luego con `4500.5` (las comas y el signo `$` no se escriben) y la línea dice «Saldo después de este abono: pendiente $10,499.50 · a favor $0.00». Paso 3: el campo se queda con `10.00`, vacío, `5` y `1000`: las letras, el signo menos, las comas, el signo `$` y el tercer decimal no se escriben. Paso 4, en el mismo orden: «Importe inválido», «El importe debe ser mayor que cero», «Importe fuera de límite» y «Escribe el importe». En ningún caso se crea un abono. Paso 5: lo escrito se conserva y el motivo aparece en rojo sobre el botón, que vuelve a poder tocarse.
 
 **Negativos:**
 
@@ -225,11 +226,11 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 1. Como Administrador Prueba, abre «Pagos».
 2. Debajo del abono, toca «Devolver de este abono». Lee el texto.
 3. Escribe «Importe a devolver» `4500.01`, deja el «Método de la devolución» en «Efectivo», escribe «Motivo de la devolución» `Quitó la mesa de dulces` y toca «Confirmar devolución».
-4. Cambia el importe a `10.005` y toca el botón otra vez.
+4. Escribe `10.005` en el importe y mira el campo.
 5. Cambia el importe a `1000`, elige la «Fecha efectiva de la devolución» de hace un día y toca «Confirmar devolución».
 6. Mira la lista, la cabecera y el botón «Devolver de este abono».
 
-**Resultado esperado:** Paso 2: aparece «Devolver dinero de este abono» con «Disponible para devolver: $4,500.00. El cobrado baja lo que devuelvas; el estado del evento no cambia.» y los campos «Importe a devolver», «Método de la devolución», «Fecha efectiva de la devolución» («Déjala vacía si la devolución es de hoy.») y «Motivo de la devolución». Paso 3: «La devolución no puede pasar del disponible del abono ($4,500.00)». Paso 4: «Máximo 2 decimales». Paso 5: mientras se envía, «Devolviendo…». Paso 6: debajo del abono, «Devuelto» con la fecha elegida, `$1,000.00` y «Quitó la mesa de dulces». El abono sigue vigente, con su importe `$4,500.00` sin tachar. «Cobrado» `$3,500.00` y «Pendiente» `$11,500.00`. El evento sigue «Confirmado» y avisa «Confirmado sin anticipo completo: faltan $1,000.00 para el anticipo mínimo.». El formulario de una nueva devolución dice «Disponible para devolver: $3,500.00».
+**Resultado esperado:** Paso 2: aparece «Devolver dinero de este abono» con «Disponible para devolver: $4,500.00. El cobrado baja lo que devuelvas; el estado del evento no cambia.» y los campos «Importe a devolver», «Método de la devolución», «Fecha efectiva de la devolución» («Déjala vacía si la devolución es de hoy.») y «Motivo de la devolución». Paso 3: «La devolución no puede pasar del disponible del abono ($4,500.00)». Paso 4: el campo se queda con `10.00`: el tercer decimal no se escribe. Paso 5: mientras se envía, «Devolviendo…». Paso 6: debajo del abono, «Devuelto» con la fecha elegida, `$1,000.00` y «Quitó la mesa de dulces». El abono sigue vigente, con su importe `$4,500.00` sin tachar. «Cobrado» `$3,500.00` y «Pendiente» `$11,500.00`. El evento sigue «Confirmado» y avisa «Confirmado sin anticipo completo: faltan $1,000.00 para el anticipo mínimo.». El formulario de una nueva devolución dice «Disponible para devolver: $3,500.00».
 
 **Negativos:**
 
@@ -502,7 +503,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre el evento y mira la cabecera, debajo de las cifras.
-2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe (negativo)» `-11000.00` y «Motivo del cambio» `Cortesía al cliente`. Toca «Agregar línea».
+2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe» `11000.00` (en positivo) y «Motivo del cambio» `Cortesía al cliente`. Toca «Agregar línea».
 3. Mira la cabecera.
 4. Como Vendedor Prueba, abre el mismo evento y mira la cabecera.
 5. Como Propietario, en «Apariencia» apaga «Comisiones», toca «Guardar» y vuelve a abrir el evento. Enciéndelo de nuevo.
@@ -677,7 +678,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Abre `/cobros` por su dirección.
 4. Mira la barra de navegación.
 
-**Resultado esperado:** Paso 1: el comprobante del Salón A se abre. Paso 2: una respuesta de texto con «Comprobante no encontrado», igual que si el abono no existiera; no se ve ninguna imagen. Paso 3: la página de no encontrada («404» y «No encontramos esta página.», con «Ir a Inicio»). Paso 4: «Cobros» está deshabilitado, con «(pronto)» en móvil y «(próximamente)» en escritorio.
+**Resultado esperado:** Paso 1: el comprobante del Salón A se abre en un visor dentro de la aplicación, que se cierra con «Cerrar». Paso 2: una respuesta de texto con «Comprobante no encontrado», igual que si el abono no existiera; no se ve ninguna imagen. Paso 3: la página de no encontrada («404» y «No encontramos esta página.», con «Ir a Inicio»). Paso 4: «Cobros» está deshabilitado, con «(pronto)» en móvil y «(próximamente)» en escritorio.
 
 ### QA-PAG-29 — Cobros: vacío, saltar, error y contenido extenso
 
@@ -703,7 +704,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 8. Toca «Rechazar» y mira la etiqueta del campo «Motivo del rechazo».
 9. En Inicio, con el selector en el salón que tiene el abono en revisión, toca «Abonos por revisar».
 
-**Resultado esperado:** Paso 1: «No hay abonos por revisar.». Paso 2: aparece el segundo, con «saltados en esta sesión: 1»; en el último ya no hay «Saltar». Paso 3: el texto largo no rompe la pantalla. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el abono sigue en la cola. Paso 5: el aviso «El abono pasa del cargo pendiente ($…). No se puede aceptar; puedes rechazarlo con motivo.» y «Aceptar» deshabilitado; solo se puede rechazar. Paso 6: «Abrir el comprobante (PDF)» y «Descargar el PDF», ambos de al menos 44 px de alto; el segundo guarda el archivo. Paso 7: en lugar de la imagen, el aviso «No se pudo cargar el comprobante. Ábrelo en otra pestaña o vuelve a intentarlo.» y el enlace «Abrir la imagen completa». Paso 8: la etiqueta lleva un asterisco rojo (obligatorio). Paso 9: Cobros se abre en ese mismo salón y el número de «Por revisar» es el de «Abonos por revisar (n)»; sin salón elegido (todos tus salones) lleva a la cola completa.
+**Resultado esperado:** Paso 1: «No hay abonos por revisar.». Paso 2: aparece el segundo, con «saltados en esta sesión: 1», y sigues en la pestaña «Por revisar»; en el último ya no hay «Saltar». Paso 3: el texto largo no rompe la pantalla. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el abono sigue en la cola. Paso 5: el aviso «El abono pasa del cargo pendiente ($…). No se puede aceptar; puedes rechazarlo con motivo.» y «Aceptar» deshabilitado; solo se puede rechazar. Paso 6: «Abrir el comprobante (PDF)» y «Descargar el PDF», ambos de al menos 44 px de alto; el primero abre el PDF en un visor dentro de la aplicación, con «Cerrar», y el segundo guarda el archivo. Paso 7: en lugar de la imagen, el aviso «No se pudo cargar el comprobante. Ábrelo con «Abrir la imagen completa» o vuelve a intentarlo.» y el botón «Abrir la imagen completa». Paso 8: la etiqueta lleva un asterisco rojo (obligatorio). Paso 9: Cobros se abre en ese mismo salón y el número de «Por revisar» es el de «Abonos por revisar (n)»; sin salón elegido (todos tus salones) lleva a la cola completa.
 
 ### QA-PAG-30 — El recibo dice la palabra de la revisión
 

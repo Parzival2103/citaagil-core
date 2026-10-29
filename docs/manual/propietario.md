@@ -54,7 +54,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Revisa la «Zona horaria». Viene de fábrica en America/Tijuana. Si tu salón está en otra zona, cámbiala **antes de apartar o bloquear la primera fecha**; escríbela como el nombre de la zona, por ejemplo America/Mexico_City. Debajo dice «Se fija al crear la primera reserva.»: después de esa primera fecha ya no se puede cambiar.
 4. Toca «Guardar».
 
-**Al terminar ves:** «Guardado». El nombre comercial se ve en el menú y en los documentos.
+**Al terminar ves:** un aviso al centro de la pantalla, «Guardado», que se va solo a los 4 segundos. El nombre comercial se ve en el menú y en los documentos.
 **Si algo sale mal:**
 
 - «El nombre debe tener al menos 2 caracteres.» y «El correo no es válido.» te dicen qué campo corregir ([regla CFG-RN-02](../funciones/configuracion.md#reglas)).
@@ -71,7 +71,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 2. Marca o desmarca «Emitir el contrato automáticamente al confirmar». Viene marcada.
 3. Toca el «Guardar» de esa sección (es un botón distinto al de los datos de la empresa).
 
-**Al terminar ves:** «Guardado». Con la casilla apagada, el contrato se emite a mano desde la pestaña «Documentos» de cada evento confirmado ([emitir el contrato a mano](vendedor.md#emitir-el-contrato-a-mano)).
+**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. Con la casilla apagada, el contrato se emite a mano desde la pestaña «Documentos» de cada evento confirmado ([emitir el contrato a mano](vendedor.md#emitir-el-contrato-a-mano)).
 **Si algo sale mal:** el cambio solo vale para las confirmaciones que vengan después ([regla CFG-RN-03](../funciones/configuracion.md#reglas)).
 
 ### Cambiar las políticas
@@ -84,7 +84,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Lee el aviso arriba del botón: el anticipo y los días para liquidar también valen en eventos ya abiertos; las horas de apartado, desde el próximo apartado o extensión; el descuento máximo, desde la próxima cotización.
 4. Toca «Guardar».
 
-**Al terminar ves:** «Políticas guardadas».
+**Al terminar ves:** un aviso al centro, «Políticas guardadas», que se va solo a los 4 segundos.
 **Si algo sale mal:** un porcentaje mayor a 100 o un importe ilegible se señala en su campo ([reglas CFG-RN-10 a CFG-RN-13](../funciones/configuracion.md#reglas)).
 
 ### Gestionar el catálogo
@@ -97,7 +97,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Escribe «Nombre» (de 2 a 120 caracteres) y «Precio» en pesos.
 4. Toca «Crear paquete» o «Crear servicio».
 
-**Al terminar ves:** «Paquete creado» o «Servicio creado» y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda («Paquete guardado» / «Servicio guardado»). Para dar de baja, toca «Archivar», confirma con «Sí, archivar» y el ítem sale de la lista.
+**Al terminar ves:** un aviso al centro, «Paquete creado» o «Servicio creado», que se va solo a los 4 segundos, y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda (el aviso dice «Paquete guardado» o «Servicio guardado»). Para dar de baja, toca «Archivar», confirma con «Sí, archivar» y el ítem sale de la lista.
 **Si algo sale mal:** una lista vacía dice «Aún no hay paquetes. Crea el primero.» (o lo mismo para servicios). Un ítem archivado ya no aparece aquí ni al cotizar ([regla CFG-RN-22](../funciones/configuracion.md#reglas)).
 
 ### Crear un salón
@@ -113,7 +113,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 6. En «Anticipo del salón» deja «El de la empresa» o define uno propio en porcentaje o en pesos.
 7. Toca «Crear salón».
 
-**Al terminar ves:** «Salón creado» y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos.
+**Al terminar ves:** un aviso al centro, «Salón creado», que se va solo a los 4 segundos, y el salón en la lista, con su modo y su capacidad. Tú ves todos los salones sin asignártelos.
 **Si algo sale mal:** «El montaje no puede ser negativo.» y mensajes parecidos te dicen qué número corregir. «Por turnos» sin ningún turno se rechaza ([reglas CFG-RN-05 y CFG-RN-07](../funciones/configuracion.md#reglas)).
 
 ### Editar un salón
@@ -125,7 +125,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 2. Cambia lo que necesites (los mismos campos que al crear).
 3. Toca «Guardar».
 
-**Al terminar ves:** «Salón guardado».
+**Al terminar ves:** un aviso al centro, «Salón guardado», que se va solo a los 4 segundos.
 **Si algo sale mal:** si el salón tiene reservas apartadas o confirmadas, no puedes cambiar el modo de renta hasta reprogramarlas o cancelarlas. Montaje, limpieza, turnos y anticipo sí se pueden guardar con reservas vivas ([reglas CFG-RN-07 y CFG-RN-09](../funciones/configuracion.md#reglas)).
 
 ### Archivar un salón
@@ -152,12 +152,12 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 6. Si quieres ver cómo queda antes de guardar, toca «Vista previa».
 7. Toca «Guardar».
 
-**Al terminar ves:** «Guardado». Con «Vista previa» ves el color y el esquema solo en tu navegador, durante 30 minutos, sin guardar nada ni cambiar lo que ve el resto del equipo.
+**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos; si pusiste un logo, se ve en la cabecera de la aplicación en lugar de las iniciales. Con «Vista previa» ves el color y el esquema solo en tu navegador, durante 30 minutos, sin guardar nada ni cambiar lo que ve el resto del equipo.
 **Si algo sale mal:**
 
 - «Ese color no se puede leer sobre el fondo» significa que el texto no se leería con ese color; elige uno más claro u oscuro ([regla CFG-RN-15](../funciones/configuracion.md#reglas)).
 - «El logo debe ser PNG, JPEG o WebP» y «El logo no puede pasar de 1 MB» te dicen qué archivo usar ([regla CFG-RN-19](../funciones/configuracion.md#reglas)).
-- Para que el logo salga en los recibos y contratos usa PNG o JPEG; un logo WebP solo se ve en la aplicación. Los documentos ya emitidos conservan el logo con el que se emitieron.
+- El logo guardado se ve en la cabecera de la aplicación y en los PDF. Para que salga en los recibos y contratos usa PNG o JPEG; un logo WebP solo se ve en la aplicación. Los documentos ya emitidos conservan el logo con el que se emitieron.
 
 ### Restablecer la apariencia
 
@@ -209,7 +209,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 8. Toca «Crear usuario».
 9. Entrega la contraseña temporal a la persona por un medio privado.
 
-**Al terminar ves:** «Usuario creado». La persona entra en «Cita Ágil» con su correo y esa contraseña. Antes de Inicio, la aplicación le pide elegir otra, distinta a la temporal. Vale igual si el rol es Vendedor, Administrador o Propietario.
+**Al terminar ves:** un aviso al centro, «Usuario creado», que se va solo a los 4 segundos. La persona entra en «Cita Ágil» con su correo y esa contraseña. Antes de Inicio, la aplicación le pide elegir otra, distinta a la temporal. Vale igual si el rol es Vendedor, Administrador o Propietario.
 **Si algo sale mal:**
 
 - «Ese correo ya está registrado» significa que ya existe un usuario con ese correo; no se crea nada ([regla ACC-RN-07](../funciones/acceso-y-equipo.md#reglas)).
@@ -247,10 +247,10 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 **Quién:** Propietario.
 
 1. En «Equipo», busca a la persona en la lista.
-2. En «Teléfono de …» escribe 10 dígitos seguidos (por ejemplo `5500000001`) o déjalo vacío para quitarlo.
+2. En «Teléfono de …» escribe el teléfono de México (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos, por ejemplo `5500000001`) o déjalo vacío para quitarlo.
 3. Toca «Guardar teléfono».
 
-**Al terminar ves:** el teléfono guardado. Si quedó vacío, debajo dice «Sin teléfono: no recibirá avisos de citas por WhatsApp.».
+**Al terminar ves:** un aviso al centro, «Guardado», y el teléfono guardado. Si quedó vacío, debajo dice «Sin teléfono: no recibirá avisos de citas por WhatsApp.».
 **Si algo sale mal:** al agendar una cita para un vendedor sin teléfono, la pantalla de «Nueva cita» avisa «No recibirá avisos por WhatsApp: el vendedor no tiene teléfono registrado.» y la cita se crea igual ([regla MSG-RN-10](../funciones/mensajes-whatsapp.md#reglas) y [regla CIT-RN-18](../funciones/citas.md#reglas)).
 
 ### Editar las plantillas de WhatsApp
@@ -265,7 +265,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 5. Enciende o apaga «Habilitar mensaje automático».
 6. Toca «Guardar». «Cancelar» cierra la tarjeta sin guardar.
 
-**Al terminar ves:** «Guardado» (o el estado del formulario). La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
+**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
 **Si algo sale mal:** si el plan no incluye avisos de WhatsApp, esta pantalla no está: el plan lo fija quien opera la instalación ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
 
 ### Ayudar a alguien que olvidó su contraseña
@@ -306,7 +306,7 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 **Para qué:** ver el dinero del mes, registrar gastos (incluso generales) y pagar comisiones a tu equipo.
 **Quién:** Propietario, en todos los salones.
 
-1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento.
+1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento. En «Movimientos» el mes se elige con las flechas o con el selector. El detalle de un gasto muestra su nota y el de una transferencia o depósito ya aceptado dice «Aceptado por …».
 2. **Comisiones** (Más → Comisiones): lista de vendedores con saldo; entras a cada uno para ver asientos, **Pagar** (total o parcial) o **Anular** un pago con motivo. También ves «Mis comisiones» si te asignas ventas.
 3. En **Equipo**, al crear o editar un usuario, cambias su «% de comisión por defecto» (los eventos nuevos heredan ese valor al asignar vendedor).
 4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
@@ -319,11 +319,11 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 **Quién:** Propietario, en todos los salones ([permisos](../qa/permisos.md)).
 
 1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
-2. La pantalla abre en el mes en curso, con el nombre del mes y el año (por ejemplo, «octubre 2026»). Toca «Mes anterior» o «Mes siguiente» para cambiar de mes. El salón es el del selector de arriba; con «Todos» ves también los gastos generales y los pagos de comisión.
+2. La pantalla abre en el mes en curso, con el nombre del mes y el año (por ejemplo, «octubre 2026»). Toca «Mes anterior» o «Mes siguiente», o elige el mes en el selector, para cambiar de mes. El salón es el del selector de arriba; con «Todos» ves también los gastos generales y los pagos de comisión.
 3. Lee los siete bloques. Cada uno trae su definición y «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento, con la fecha en que se capturó.
 4. En Inicio, la tarjeta «Pendiente a 30 días» abre Reportes. Ahí siguen «A 7 días» y «A 30 días». «Ventas por vendedor» no está en Inicio: está en Reportes. En la computadora, Reportes está en la barra izquierda; en el celular, en Más.
 
-**Al terminar ves:** el archivo se descarga. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».
+**Al terminar ves:** el archivo se descarga sin salir de Reportes. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».
 **Si algo sale mal:** si la dirección del archivo trae un rango ilegible, la descarga responde «Indica un rango de fechas válido» ([regla REP-RN-10](../funciones/panel-y-reportes.md#reglas)). El pendiente no usa el mes: cuenta desde hoy ([regla REP-RN-07](../funciones/panel-y-reportes.md#reglas)).
 
 ## Próximamente
