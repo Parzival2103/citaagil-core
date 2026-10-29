@@ -26,4 +26,8 @@ export const venuesQueries = {
     ])
     return { active, ever: all > 0 }
   },
+  async firstActive(ctx: Ctx) {
+    authorize(ctx, 'venue.read')
+    return prisma.venue.findFirst({ where: { archivedAt: null }, orderBy: { createdAt: 'asc' } })
+  },
 }
