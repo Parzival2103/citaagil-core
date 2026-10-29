@@ -258,11 +258,11 @@ function ReportBlock({
       <CardContent className="grid gap-3">
         {children}
         <div className="flex flex-wrap gap-x-4">
-          <a className={EXPORT_LINK} href={reportHref(slug, dates, venueId)}>
+          <a className={EXPORT_LINK} href={reportHref(slug, dates, venueId)} download>
             Exportar CSV
           </a>
           {extra ? (
-            <a className={EXPORT_LINK} href={reportHref(extra.slug, dates, venueId)}>
+            <a className={EXPORT_LINK} href={reportHref(extra.slug, dates, venueId)} download>
               {extra.label}
             </a>
           ) : null}
