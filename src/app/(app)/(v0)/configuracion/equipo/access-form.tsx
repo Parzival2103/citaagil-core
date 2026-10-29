@@ -4,6 +4,7 @@ import { useActionState, useId, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
 import { useToast, withToast } from '@/components/toast'
 import { FormAlert, FormError } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
@@ -145,13 +146,11 @@ export function UserAccessActions({
             />
           </Field>
           <Field label="Teléfono de aviso" htmlFor={`acceso-${userId}-telefono`}>
-            <input
+            <PhoneField
               id={`acceso-${userId}-telefono`}
               name="phone"
-              inputMode="numeric"
               defaultValue={phone ?? ''}
               placeholder="10 dígitos"
-              className={controlClass}
             />
           </Field>
           {phone ? null : (

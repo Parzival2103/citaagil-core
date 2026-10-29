@@ -75,6 +75,13 @@ describe('plantillas de WhatsApp y teléfono del usuario (solo P)', () => {
     await expect(
       authAccess.setPhone(adminOf('v1'), { userId: 'u-seller', phone: '6645550101' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await authAccess.setPhone(owner, { userId: 'u-seller', phone: '+52 (664) 555-0101' })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: 'u-seller' } })).phone).toBe(
+      '6645550101',
+    )
+    await expect(
+      authAccess.setPhone(owner, { userId: 'u-seller', phone: '+1 664 555 0101' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'phone' })
     await expect(
       authAccess.setPhone(owner, { userId: 'u-seller', phone: '123' }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })

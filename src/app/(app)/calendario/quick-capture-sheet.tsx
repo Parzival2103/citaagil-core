@@ -7,6 +7,8 @@ import { panelFrame } from '@/components/calendar/day-sheet'
 import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { samePhone } from '@/lib/phone-mx'
 import { useToast, withToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
@@ -66,12 +68,12 @@ export function QuickCaptureSheet({
       ? (duplicate[0]?.phone ?? null)
       : null
   const confirmDuplicate =
-    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+    confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   // C-7: el aviso del servidor vale solo para el teléfono con que se guardó. Si el usuario lo
   // cambió, manda la sugerencia en vivo del número nuevo.
   const serverMatches =
-    duplicate && duplicate.length > 0 && alertPhone !== null && phone === alertPhone
+    duplicate && duplicate.length > 0 && alertPhone !== null && samePhone(phone, alertPhone)
       ? duplicate
       : null
 
@@ -111,17 +113,14 @@ export function QuickCaptureSheet({
           />
         </Field>
         <Field label="Teléfono" htmlFor="reserva-telefono">
-          <input
+          <PhoneField
             name="phone"
             required
-            inputMode="tel"
-            autoComplete="tel"
-            className={controlClass}
             value={phone}
-            onChange={(event) => {
-              const next = event.target.value
+            onValueChange={(next) => {
               setPhone(next)
-              if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+              if (confirmedPhone !== null && !samePhone(next, confirmedPhone))
+                setConfirmedPhone(null)
             }}
           />
         </Field>
@@ -132,7 +131,7 @@ export function QuickCaptureSheet({
               variant="outline"
               className="mt-2"
               onClick={() => {
-                if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+                if (alertPhone && samePhone(phone, alertPhone)) setConfirmedPhone(alertPhone)
               }}
             >
               Crear uno nuevo de todos modos

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { DuplicateMatches } from '../duplicate-matches'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
 import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../use-submit'
 import { usePhoneMatches } from '../use-phone-matches'
@@ -75,15 +76,7 @@ export function AppointmentForm(props: {
             />
           </Field>
           <Field label="Teléfono" htmlFor="alta-2">
-            <input
-              name="customerPhone"
-              required
-              inputMode="numeric"
-              pattern="\d{10}"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              className={controlClass}
-            />
+            <PhoneField name="customerPhone" required value={phone} onValueChange={setPhone} />
           </Field>
           {matches.length > 0 ? (
             <DuplicateMatches

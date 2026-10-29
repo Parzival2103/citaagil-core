@@ -3,6 +3,8 @@
 import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { PhoneField } from '@/components/phone-field'
+import { samePhone } from '@/lib/phone-mx'
 import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { updateCustomerAction } from './actions'
@@ -46,7 +48,7 @@ export function CustomerEditForm({
     if (!showingDuplicate) setConfirmedPhone(null)
   }
   const confirmDuplicate =
-    confirmedPhone !== null && phone === confirmedPhone && phone === alertPhone
+    confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
@@ -62,17 +64,13 @@ export function CustomerEditForm({
         />
       </Field>
       <Field label="Teléfono" htmlFor="editar-2">
-        <input
+        <PhoneField
           name="phone"
           required
-          inputMode="tel"
-          autoComplete="tel"
-          className={controlClass}
           value={phone}
-          onChange={(event) => {
-            const next = event.target.value
+          onValueChange={(next) => {
             setPhone(next)
-            if (confirmedPhone !== null && next !== confirmedPhone) setConfirmedPhone(null)
+            if (confirmedPhone !== null && !samePhone(next, confirmedPhone)) setConfirmedPhone(null)
           }}
         />
       </Field>
@@ -121,7 +119,7 @@ export function CustomerEditForm({
             variant="outline"
             className="mt-2"
             onClick={() => {
-              if (alertPhone && phone === alertPhone) setConfirmedPhone(alertPhone)
+              if (alertPhone && samePhone(phone, alertPhone)) setConfirmedPhone(alertPhone)
             }}
           >
             Guardar de todos modos

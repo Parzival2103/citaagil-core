@@ -34,6 +34,29 @@ describe('quickCapture', () => {
     expect(event.eventDate).toBe('2030-11-21')
   })
 
+  it('guarda el teléfono en 10 dígitos y avisa del duplicado escrito con 01', async () => {
+    const venue = await prisma.venue.create({ data: { name: 'Único salón' } })
+    await prisma.user.create({
+      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER', defaultCommissionBps: 800 },
+    })
+    const seller: Ctx = {
+      actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
+      venueIds: [venue.id],
+    }
+    const first = await quickCapture(seller, {
+      newCustomer: { name: 'Luis Ortega', phone: '+52 (664) 111-2233' },
+      interestDate: '2030-11-21',
+    })
+    if (first.kind !== 'created') throw new Error('se esperaba created')
+    const customer = await prisma.customer.findUniqueOrThrow({ where: { id: first.customerId } })
+    expect(customer.phone).toBe('6641112233')
+    const again = await quickCapture(seller, {
+      newCustomer: { name: 'Luis O.', phone: '01 664 111 2233' },
+      interestDate: '2030-11-22',
+    })
+    expect(again).toMatchObject({ kind: 'duplicate' })
+  })
+
   it('con 2+ salones exige elegir uno', async () => {
     const v1 = await prisma.venue.create({ data: { name: 'A' } })
     await prisma.venue.create({ data: { name: 'B' } })
