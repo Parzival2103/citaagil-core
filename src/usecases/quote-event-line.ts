@@ -138,8 +138,11 @@ export async function quoteEventLine(
     const run = async (): Promise<{ lineId: string }> => {
       const gate = await assertLineChange(tx, ctx, locked, opts, 'add')
       if (gate.catalogOnly && input.kind !== 'PACKAGE' && input.kind !== 'SERVICE') {
+        // Starter no tiene catálogo: el vendedor no puede sustituir el precio con abono cobrado.
         throw new ForbiddenError(
-          'Con abonos solo puedes agregar paquetes y servicios del catálogo.',
+          currentPlan().name === 'starter'
+            ? 'Con el evento confirmado, solo un administrador cambia el precio.'
+            : 'Con abonos solo puedes agregar paquetes y servicios del catálogo.',
         )
       }
       const reason = gate.reason

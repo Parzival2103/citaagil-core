@@ -171,7 +171,13 @@ export function EventPriceTab({
         </p>
       ) : null}
 
-      {editable ? (
+      {editable && singlePrice && catalogOnly ? (
+        <p className="text-sm text-muted-foreground">
+          Con abonos, el precio lo cambia un administrador, con motivo.
+        </p>
+      ) : null}
+
+      {editable && !(singlePrice && catalogOnly) ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()

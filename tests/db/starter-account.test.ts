@@ -157,4 +157,45 @@ describe('cuenta corta de Starter', () => {
     expect(contracted(activeLines)).toBe(800_000n)
     expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(2)
   })
+
+  it('con abono cobrado el vendedor no cambia el precio y el propietario lo sustituye con motivo', async () => {
+    active.name = 'starter'
+    const { venue, event } = await heldWithPrice()
+    await registerPayment(owner, event.id, transfer('100.00'))
+    const seller = sellerOf(venue.id)
+    const next = {
+      kind: 'BASE' as const,
+      description: 'Otro texto',
+      unitAmount: '9000.00',
+      quantity: 1,
+    }
+
+    await expect(quoteEventLine(seller, event.id, next)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Con el evento confirmado, solo un administrador cambia el precio.',
+    })
+    const stayed = await prisma.eventLine.findMany({
+      where: { eventId: event.id, removedAt: null },
+    })
+    expect(stayed).toHaveLength(1)
+    expect(stayed[0]?.amount).toBe(1_500_000n)
+
+    await expect(quoteEventLine(owner, event.id, next)).rejects.toMatchObject({
+      code: 'LINE_CHANGE_REASON_REQUIRED',
+    })
+    expect(await prisma.eventLine.count({ where: { eventId: event.id, removedAt: null } })).toBe(1)
+
+    await quoteEventLine(owner, event.id, next, { reason: 'Ajuste del precio' })
+    const activeLines = await prisma.eventLine.findMany({
+      where: { eventId: event.id, removedAt: null },
+    })
+    expect(activeLines).toHaveLength(1)
+    expect(activeLines[0]).toMatchObject({
+      kind: 'BASE',
+      description: 'Precio del evento',
+      quantity: 1,
+      amount: 900_000n,
+    })
+    expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(2)
+  })
 })
