@@ -113,6 +113,7 @@ model Company {
   menuScheme       MenuScheme @default(LIGHT) @map("menu_scheme")
   timeZone         String     @default("America/Tijuana") @map("time_zone")
   timeZoneLockedAt DateTime?  @map("time_zone_locked_at")
+  onboardingConfirmedAt DateTime? @map("onboarding_confirmed_at")
   currency         String     @default("MXN")
   locale           String     @default("es-MX")
   createdAt        DateTime   @default(now()) @map("created_at")
@@ -136,6 +137,7 @@ model Settings {
   reminderLateToleranceMin      Int             @default(15) @map("reminder_late_tolerance_min")
   appointmentDefaultDurationMin Int             @default(60) @map("appointment_default_duration_min")
   autoIssueContract             Boolean         @default(true) @map("auto_issue_contract")
+  policiesConfirmedAt           DateTime?       @map("policies_confirmed_at")
   enabledModules                Json            @default("{\"commissions\":true,\"expenses\":true,\"notifications\":true,\"documents\":true}") @map("enabled_modules")
   updatedAt                     DateTime        @updatedAt @map("updated_at")
 
