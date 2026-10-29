@@ -2,12 +2,7 @@ import { execSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { E2E_EMAIL } from './global-setup'
-import {
-  E2E_ADMIN_EMAIL,
-  E2E_SELLER_EMAIL,
-  loginAs,
-  test,
-} from './helpers'
+import { E2E_ADMIN_EMAIL, E2E_SELLER_EMAIL, loginAs, test } from './helpers'
 
 const EXPENSE_CONCEPT = 'Reparación del aire acondicionado'
 const VOID_EXPENSE_REASON = 'Importe equivocado'
@@ -21,12 +16,60 @@ function parseMoneyLabel(label: string): number {
   return Number(label.replace(/[$,−]/g, '').replace(/-/g, ''))
 }
 
-async function cashOutflowsOnDayTab(page: Page): Promise<number> {
+/** Secciones de Cobros: enlaces en una barra segmentada (el activo lleva `aria-current`). */
+function cobrosSection(page: Page, name: 'Movimientos' | 'Por día') {
+  return page.getByRole('navigation', { name: 'Secciones de Cobros' }).getByRole('link', { name })
+}
+
+async function openCobrosSection(page: Page, name: 'Movimientos' | 'Por día') {
+  await cobrosSection(page, name).click()
+  await expect(cobrosSection(page, name)).toHaveAttribute('aria-current', 'true')
+}
+
+/**
+ * Cada día muestra 5 movimientos y pliega el resto tras «Ver N más» (con toda la suite, hoy
+ * tiene más): se despliegan todos, como haría una persona que busca un movimiento.
+ */
+async function expandAllMovements(page: Page) {
+  const more = page.getByRole('button', { name: /^Ver \d+ más$/ })
+  const folded = await more.count()
+  for (let left = folded; left > 0; left--) {
+    await more.first().click()
+    // Espera a que ese día ya diga «Ver menos» antes de buscar el siguiente: sin esto, un
+    // segundo clic sobre el mismo botón (aún sin repintar) lo vuelve a plegar.
+    await expect(more).toHaveCount(left - 1)
+  }
+  // El despliegue anima alto y opacidad (300 ms): se espera a que termine antes de tocar una fila.
+  await page.waitForFunction(() => document.getAnimations().length === 0)
+}
+
+/**
+ * «Resumen del día» de Cobros › Por día: salidas del día (todos los métodos) y neto en
+ * efectivo. Antes era una tabla por método con su columna de salidas; hoy el resumen da las
+ * salidas totales y el neto de cada método.
+ */
+async function cashOnDayTab(page: Page): Promise<{ outflows: number; cashNet: number }> {
   await page.goto('/cobros?tab=dia')
-  await expect(page.getByRole('tab', { name: 'Por día' })).toHaveAttribute('aria-selected', 'true')
-  if (await page.getByText('Sin movimientos este día.').isVisible()) return 0
-  const text = await page.getByRole('row', { name: /Efectivo/ }).getByRole('cell').nth(2).innerText()
-  return parseMoneyLabel(text)
+  await expect(cobrosSection(page, 'Por día')).toHaveAttribute('aria-current', 'true')
+  const summary = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Resumen del día' }) })
+  const outflows = await summary
+    .getByText('Salidas', { exact: true })
+    .locator('xpath=following-sibling::p[1]')
+    .innerText()
+  const cashNet = await summary
+    .getByRole('listitem')
+    .filter({ hasText: 'Efectivo' })
+    .locator('span')
+    .nth(1)
+    .innerText()
+  return { outflows: parseMoneyLabel(outflows), cashNet: signedMoney(cashNet) }
+}
+
+function signedMoney(label: string): number {
+  const negative = /^[-−]/.test(label.trim())
+  return (negative ? -1 : 1) * parseMoneyLabel(label)
 }
 
 let sellerUserId = ''
@@ -46,17 +89,22 @@ test.beforeAll(() => {
 
 async function registerVenueExpense(page: Page) {
   await page.goto('/cobros?tab=dia')
-  await expect(page.getByRole('tab', { name: 'Por día' })).toHaveAttribute('aria-selected', 'true')
+  await expect(cobrosSection(page, 'Por día')).toHaveAttribute('aria-current', 'true')
   await page.getByRole('button', { name: 'Registrar gasto' }).click()
-  await page.getByLabel('Importe').fill('850')
-  await page.getByLabel('Categoría').selectOption('MAINTENANCE')
-  await page.getByLabel('Concepto').fill(EXPENSE_CONCEPT)
-  await page.getByLabel('Destino').selectOption({ label: 'Salón E2E' })
-  await page.getByRole('button', { name: 'Guardar gasto' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Registrar gasto' })
+  // MoneyField: solo dígitos y dos decimales.
+  await sheet.getByLabel('Importe').fill('850')
+  await expect(sheet.getByLabel('Importe')).toHaveValue('850')
+  await sheet.getByLabel('Categoría').selectOption('MAINTENANCE')
+  await expect(sheet.getByLabel('Método')).toHaveValue('CASH')
+  await sheet.getByLabel('Concepto').fill(EXPENSE_CONCEPT)
+  await sheet.getByLabel('Destino').selectOption({ label: 'Salón E2E' })
+  await sheet.getByRole('button', { name: 'Guardar gasto' }).click()
+  await expect(page.getByRole('dialog', { name: 'Registrar gasto' })).toHaveCount(0)
   await expect
     .poll(async () => {
       await page.goto('/cobros')
-      await page.getByRole('tab', { name: 'Movimientos' }).click()
+      await openCobrosSection(page, 'Movimientos')
       return await page.getByText('Gasto · Mantenimiento').count()
     })
     .toBeGreaterThan(0)
@@ -64,7 +112,8 @@ async function registerVenueExpense(page: Page) {
 
 async function voidExpenseFromMovements(page: Page) {
   await page.goto('/cobros')
-  await page.getByRole('tab', { name: 'Movimientos' }).click()
+  await openCobrosSection(page, 'Movimientos')
+  await expandAllMovements(page)
   await page
     .getByRole('button')
     .filter({ hasText: 'Gasto · Mantenimiento' })
@@ -72,22 +121,30 @@ async function voidExpenseFromMovements(page: Page) {
     .filter({ hasText: '−$850.00' })
     .last()
     .click()
-  await page.getByRole('button', { name: 'Anular gasto' }).click()
-  await page.getByLabel('Motivo de la anulación').fill(VOID_EXPENSE_REASON)
-  await page.getByRole('button', { name: 'Confirmar anulación' }).click()
+  // Detalle del movimiento: hoja con el título del movimiento.
+  const detail = page.getByRole('dialog', { name: 'Gasto · Mantenimiento' })
+  await expect(detail).toContainText(EXPENSE_CONCEPT)
+  await expect(detail).toContainText('−$850.00')
+  await detail.getByRole('button', { name: 'Anular gasto' }).click()
+  await detail.getByLabel('Motivo de la anulación').fill(VOID_EXPENSE_REASON)
+  await detail.getByRole('button', { name: 'Confirmar anulación' }).click()
   await expect(page.getByRole('button', { name: 'Confirmar anulación' })).toHaveCount(0, {
     timeout: 15_000,
   })
 }
 
 async function adminExpenseFlow(page: Page) {
-  const outBefore = await cashOutflowsOnDayTab(page)
+  const before = await cashOnDayTab(page)
   await registerVenueExpense(page)
-  expect(await cashOutflowsOnDayTab(page) - outBefore).toBe(850)
-  await page.getByRole('tab', { name: 'Movimientos' }).click()
+  const after = await cashOnDayTab(page)
+  expect(after.outflows - before.outflows).toBe(850)
+  expect(after.cashNet - before.cashNet).toBe(-850)
+  await openCobrosSection(page, 'Movimientos')
+  await expandAllMovements(page)
   await expect(page.getByText('Gasto · Mantenimiento').first()).toBeVisible()
   await expect(page.getByText(EXPENSE_CONCEPT).first()).toBeVisible()
   await voidExpenseFromMovements(page)
+  await expandAllMovements(page)
   await expect(page.getByText('Anulación de gasto').first()).toBeVisible()
 }
 
@@ -105,18 +162,27 @@ async function ownerCommissionFlow(page: Page) {
   await page.getByRole('button', { name: 'Anular pago' }).click()
   await expect(page.getByText('Anulado')).toBeVisible({ timeout: 15_000 })
   await page.goto('/cobros')
-  await page.getByRole('tab', { name: 'Movimientos' }).click()
+  await openCobrosSection(page, 'Movimientos')
+  await expandAllMovements(page)
   await expect(page.getByText('Anulación de pago de comisión').first()).toBeVisible()
 }
 
-async function sellerScopeFlow(page: Page) {
+async function sellerScopeFlow(page: Page, viewport: (typeof VIEWPORTS)[number]) {
   await page.goto('/comisiones')
   await expect(page.getByRole('heading', { name: 'Mis comisiones' })).toBeVisible()
   await page.goto('/cobros')
-  await expect(page.getByRole('tab', { name: 'Movimientos' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Secciones de Cobros' })).toHaveCount(0)
   const nav = page.getByRole('navigation', { name: 'Principal' })
   await expect(nav.getByRole('link', { name: /^Cobros$/ })).toHaveCount(0)
-  await expect(nav.locator('[aria-disabled="true"]').filter({ hasText: 'Cobros' })).toBeVisible()
+  const disabledCobros = nav.locator('[aria-disabled="true"]').filter({ hasText: 'Cobros' })
+  if (viewport.width < 768) {
+    // Barra inferior del teléfono: Cobros se ve, apagado y sin enlace.
+    await expect(disabledCobros).toBeVisible()
+  } else {
+    // Barra lateral (md+): sin permiso de caja, Cobros no aparece (side-nav-model.ts).
+    await expect(disabledCobros).toHaveCount(0)
+    await expect(nav).not.toContainText('Cobros')
+  }
 }
 
 test.describe('V6b caja y comisiones', () => {
@@ -139,7 +205,7 @@ test.describe('V6b caja y comisiones', () => {
     await loginAs(page, E2E_SELLER_EMAIL)
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport)
-      await sellerScopeFlow(page)
+      await sellerScopeFlow(page, viewport)
     }
   })
 })

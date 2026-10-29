@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate, longDayLabel, monthStart, nextMonthStart } from './dates'
+import { E2E_EMAIL } from './global-setup'
 import { appointmentFromCustomer, createDraftAndOpen, localDate, login, test } from './helpers'
 
 const venueSelect = (page: Page) =>
@@ -158,9 +159,12 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
   await page.goto('/inicio')
   await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
   // El fixture tiene un solo salón: su nombre va bajo el título y no se repite en la fecha.
-  await expect(page.locator('main h1 + p')).toHaveText('Salón E2E')
+  // (PageHeader envuelve el título en su fila: el primer párrafo tras el h1 es la descripción.)
+  const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Inicio' })
+  await expect(title.locator('xpath=following::p[1]')).toHaveText('Salón E2E')
   const time = page.locator('main time[datetime]')
   await expect(time).toHaveCount(1)
+  await expect(time).not.toContainText('Salón E2E')
   await expect(time).toHaveText(/^Hoy es /)
   await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)
   await expect(page.getByText(/^Hoy es .* · /)).toHaveCount(0)
@@ -375,21 +379,24 @@ test('clientes: búsqueda con etiqueta visible, ancla al alta y archivar con con
   await page.goto('/clientes')
   await expect(page.getByRole('search', { name: 'Buscar clientes' })).toBeVisible()
   await expect(page.getByLabel('Buscar por nombre o teléfono')).toBeVisible()
-  await page
+  const nuevo = page
     .getByRole('group', { name: 'Acciones' })
     .getByRole('link', { name: 'Nuevo cliente' })
-    .click()
+  await expect(nuevo.locator('svg')).toBeVisible()
+  await nuevo.click()
   await expect(page).toHaveURL(/nuevo=1/)
-  await expect(
-    page
-      .getByRole('group', { name: 'Acciones' })
-      .getByRole('link', { name: 'Nuevo cliente' })
-      .locator('svg'),
-  ).toBeVisible()
-  await page.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
-  await page.getByLabel('Teléfono', { exact: true }).fill('6645550703')
-  await page.getByRole('button', { name: 'Crear cliente' }).click()
-  await expect(page.getByText('Cliente creado.')).toBeVisible()
+  // En el teléfono el alta es una hoja modal: mientras está abierta, la lista y sus acciones
+  // quedan detrás; al cerrarla vuelven el grupo «Acciones» y su enlace con icono.
+  const sheet = page.getByRole('dialog', { name: 'Nuevo cliente' })
+  await expect(sheet).toBeVisible()
+  await sheet.getByLabel('Nombre', { exact: true }).fill('Cliente Archivo')
+  await sheet.getByLabel('Teléfono', { exact: true }).fill('6645550703')
+  await sheet.getByRole('button', { name: 'Crear cliente' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Cliente creado.' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page).not.toHaveURL(/nuevo=1/)
+  await expect(nuevo.locator('svg')).toBeVisible()
   await page.goto('/clientes?q=6645550703')
   await page.getByRole('link', { name: /Cliente Archivo/ }).click()
   await page.getByRole('button', { name: 'Archivar' }).click()
@@ -428,14 +435,42 @@ test('configuración: hub con tarjetas para P', async ({ page }) => {
 })
 
 test('M-1: un teléfono inválido en Equipo conserva lo tecleado', async ({ page }) => {
-  await login(page)
-  await page.goto('/configuracion/equipo')
-  const phone = page.getByLabel('Teléfono de E2E')
-  const form = page.locator('form').filter({ has: phone })
-  await phone.fill('12345')
-  await form.getByRole('button', { name: 'Guardar teléfono' }).click()
-  await expect(form.getByRole('alert')).toContainText('10 dígitos')
-  await expect(phone).toHaveValue('12345')
+  const ownerPhone = () =>
+    withPgClient(async (c) => {
+      const r = await c.query<{ phone: string | null }>(
+        'SELECT phone FROM "user" WHERE email = $1',
+        [E2E_EMAIL],
+      )
+      return r.rows[0]!.phone
+    })
+  // El teléfono del propietario lo leen los avisos de otros e2e: se deja como estaba.
+  const before = await ownerPhone()
+  try {
+    await login(page)
+    await page.goto('/configuracion/equipo')
+    // El teléfono de aviso vive en la hoja «Editar» de cada persona del equipo.
+    await page.getByRole('button', { name: 'Editar acceso de E2E' }).click()
+    const sheet = page.getByRole('dialog', { name: 'E2E', exact: true })
+    const phone = sheet.getByLabel('Teléfono de aviso')
+    await phone.fill('12345')
+    await sheet.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(sheet.getByRole('alert')).toContainText('10 dígitos')
+    await expect(phone).toHaveValue('12345')
+    expect(await ownerPhone()).toBe(before)
+
+    // Con lada +52 se acepta: al salir del campo queda con máscara y se guarda en 10 dígitos.
+    await phone.fill('+52 664 555 0791')
+    await phone.blur()
+    await expect(phone).toHaveValue('(664) 555-0791')
+    await sheet.getByRole('button', { name: 'Guardar usuario' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Acceso guardado' })).toBeVisible()
+    await expect(sheet).toHaveCount(0)
+    expect(await ownerPhone()).toBe('6645550791')
+  } finally {
+    await withPgClient((c) =>
+      c.query('UPDATE "user" SET phone = $1 WHERE email = $2', [before, E2E_EMAIL]),
+    )
+  }
 })
 
 test('hoja modal: foco dentro, Escape cierra, el foco vuelve y el fondo queda bloqueado', async ({

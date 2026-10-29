@@ -64,7 +64,12 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Ficha')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550003')
   await page.getByRole('button', { name: 'Crear cliente' }).click()
-  await expect(page.getByText('Cliente creado.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Cliente creado.' })).toBeVisible()
+  // En el teléfono el alta es una hoja modal que sigue abierta (vacía, lista para otro alta) y
+  // tapa la lista: se cierra como lo haría una persona.
+  const sheet = page.getByRole('dialog', { name: 'Nuevo cliente' })
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(sheet).toHaveCount(0)
   await page.getByRole('link', { name: /Cliente Ficha/ }).click()
 
   await page.getByLabel('Fecha de interés').fill(APARTADO)

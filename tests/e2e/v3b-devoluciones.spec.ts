@@ -75,7 +75,11 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
 
 test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Ficha Pagos', phone: '6645550403', date: e2eDate('v3bFichaPagos') })
+  await createDraftAndOpen(page, {
+    name: 'Cliente Ficha Pagos',
+    phone: '6645550403',
+    date: e2eDate('v3bFichaPagos'),
+  })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByLabel('Registrar abono ahora').check()
@@ -88,8 +92,12 @@ test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({
     return r.rows[0]!.id
   })
   await page.goto(`/clientes/${customerId}`)
-  await expect(page.getByText('Sin abonos en tus salones.')).toHaveCount(0)
-  const row = page.getByRole('link', { name: /\$2,000\.00/ })
+  // El historial de la ficha va en pestañas (Eventos, Citas, Pagos): los abonos están en «Pagos».
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await expect(page.getByRole('tab', { name: 'Pagos' })).toHaveAttribute('aria-selected', 'true')
+  const pagos = page.getByRole('tabpanel', { name: 'Pagos' })
+  await expect(pagos.getByText('Sin pagos registrados')).toHaveCount(0)
+  const row = pagos.getByRole('link', { name: /\$2,000\.00/ })
   await expect(row).toBeVisible()
   await row.click()
   await expect(page.getByRole('heading', { name: 'Cliente Ficha Pagos' })).toBeVisible()
