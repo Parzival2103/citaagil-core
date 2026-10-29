@@ -544,7 +544,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                       |
 | Automatizado | parcial: `tests/db/register-refund.test.ts`, `tests/unit/movements.test.ts`                                 |
 
-**Precondición:** dos eventos de «Ana Ejemplo» con la línea de `15000` y un abono vigente de `4500` cada uno, sin devoluciones: uno Cancelado con «Cancelar evento» dejando vacío el «Cargo por cancelación (opcional)» (el cobrado queda a favor) y uno Realizado (Preparación, apartado 4).
+**Precondición:** requiere esperar o datos preparados para el Realizado: dos eventos de «Ana Ejemplo» con la línea de `15000` y un abono vigente de `4500` cada uno, sin devoluciones: uno Cancelado con «Cancelar evento» dejando vacío el «Cargo por cancelación (opcional)» (el cobrado queda a favor) y uno Realizado (Preparación, apartado 4).
 
 **Pasos:**
 

@@ -43,7 +43,7 @@ La columna «Más información» enlaza el área del catálogo de funciones dond
 | Línea de precio | Cada renglón del precio de una reserva. Guarda su propio importe: si el catálogo cambia después, las reservas ya cotizadas no cambian. | `EventLine` (`BASE`, `PACKAGE`, `SERVICE`, `DISCOUNT`) | [Eventos y cotizaciones](funciones/eventos-y-cotizaciones.md#reglas) · EVT-RN-09            |
 | Paquete         | Conjunto de lo que ofrece el salón con un precio de catálogo («Paquete del catálogo»). Solo el propietario edita el catálogo.          | `Package`                                              | [Eventos y cotizaciones](funciones/eventos-y-cotizaciones.md#reglas) · EVT-RN-08, EVT-RN-11 |
 | Servicio        | Extra suelto con precio de catálogo («Servicio del catálogo»), como mobiliario o música.                                               | `Service`                                              | [Eventos y cotizaciones](funciones/eventos-y-cotizaciones.md#reglas) · EVT-RN-08, EVT-RN-11 |
-| Descuento       | Línea de precio con importe negativo y motivo. El vendedor solo puede aplicar hasta el límite que fije el propietario.                 | `EventLine` de tipo `DISCOUNT`                         | [Eventos y cotizaciones](funciones/eventos-y-cotizaciones.md#reglas) · EVT-RN-10            |
+| Descuento       | Línea de precio con importe negativo y motivo. Se escribe en positivo y se guarda como importe negativo. El vendedor solo puede aplicar hasta el límite que fije el propietario.                 | `EventLine` de tipo `DISCOUNT`                         | [Eventos y cotizaciones](funciones/eventos-y-cotizaciones.md#reglas) · EVT-RN-10            |
 
 ## Dinero
 

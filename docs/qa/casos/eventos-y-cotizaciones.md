@@ -35,7 +35,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 **Negativos:**
 
 - Abre «Nueva reserva» de nuevo, llena el nombre y toca «Cerrar» → no se crea ningún borrador.
-- Repite con «Teléfono» `(55) 0000-0005`, `+52 55 0000 0006` o `01 55 0000 0007`: se crea el borrador y el cliente queda con el teléfono en 10 dígitos (`5500000005`, `5500000006`, `5500000007`).
+- Repite con «Teléfono» `(550) 000-0005`, `+52 55 0000 0006` o `01 55 0000 0007`: se crea el borrador y el cliente queda con el teléfono en 10 dígitos (`5500000005`, `5500000006`, `5500000007`).
 - Toca «Nueva reserva» en la cabecera del calendario: la «Fecha de interés» viene en hoy y el selector no deja elegir un día anterior. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubre `tests/db/quick-capture.test.ts`.
 - La hoja no pide «Asistentes»: se capturan después, en «Datos».
 

@@ -30,7 +30,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Negativos:**
 
 - El «Origen» es opcional: repite con otro cliente y escribe `Recomendación`; se crea igual.
-- El teléfono admite máscara y lada: repite con «Teléfono» `(55) 0000-0011`, luego con `+52 55 0000 0012`, con `01 55 0000 0013` y con `52 1 55 0000 0014`. Al salir del campo el número se ve con máscara, por ejemplo `(55) 0000-0011`, y cada cliente se crea con el teléfono guardado en 10 dígitos (`5500000011`, `5500000012`, `5500000013`, `5500000014`).
+- El teléfono admite máscara y lada: repite con «Teléfono» `(550) 000-0011`, luego con `+52 55 0000 0012`, con `01 55 0000 0013` y con `52 1 55 0000 0014`. Al salir del campo el número se ve con máscara, por ejemplo `(550) 000-0011`, y cada cliente se crea con el teléfono guardado en 10 dígitos (`5500000011`, `5500000012`, `5500000013`, `5500000014`).
 
 ### QA-CLI-02 — El alta rechaza datos inválidos
 

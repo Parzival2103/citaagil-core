@@ -2,7 +2,7 @@
 
 > Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
-Casos para ver el calendario, apartar una fecha (con o sin abono), extender, confirmar sin anticipo, reprogramar, marcar realizado, cancelar y bloquear. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para los casos que lo piden. Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» y llevan una línea de «Importe libre» `Renta del salón` de `10000` que agregó el Propietario, porque el catálogo no tiene pantalla (H-12). Usa fechas a 30 días o más. El calendario no tiene botones para cambiar de mes (H-24): para ver otro mes se abre la dirección `/calendario?mes=AAAA-MM-01`.
+Casos para ver el calendario, apartar una fecha (con o sin abono), extender, confirmar sin anticipo, reprogramar, marcar realizado, cancelar y bloquear. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para los casos que lo piden. Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» y llevan una línea de «Importe libre» `Renta del salón` de `10000` que agregó el Propietario, porque el catálogo no tiene pantalla (H-12). Usa fechas a 30 días o más. Para ver otro mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; también sirve abrir la dirección `/calendario?mes=AAAA-MM-01`.
 
 Los casos que dependen de un apartado vencido llevan «requiere esperar o datos preparados» (H-40): ver Preparación, apartado 4. Ese camino edita la base local a mano y no sirve en staging. Las carreras entre dos personas, el vencimiento justo contra un abono simultáneo y la clave repetida se cubren solo con pruebas automáticas ([README](../README.md#cubierto-solo-por-pruebas-automáticas)).
 
@@ -372,7 +372,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                              |
 | Automatizado | parcial: `tests/db/complete-event.test.ts`                         |
 
-**Precondición:** requiere datos preparados: un evento Confirmado del Jardín con fecha pasada (Preparación, apartado 4, último párrafo) y otro Confirmado con fecha futura.
+**Precondición:** requiere esperar o datos preparados: un evento Confirmado del Jardín con fecha pasada (Preparación, apartado 4, último párrafo) y otro Confirmado con fecha futura.
 
 **Pasos:**
 
@@ -508,7 +508,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Automatizado | parcial: `tests/db/hold-lifecycle.test.ts`, `tests/db/reschedule-event.test.ts`, `tests/db/cancel-event.test.ts`, `tests/db/complete-event.test.ts`, `tests/db/admin-block.test.ts` (el servicio rechaza al Vendedor)                                                                                                                                                                                                                                                                                                                                                 |
 
-**Precondición:** un evento Apartado, uno Confirmado y uno Confirmado de fecha pasada del Jardín, y un bloqueo en el Jardín.
+**Precondición:** requiere esperar o datos preparados (Preparación, apartado 4, último párrafo): un evento Apartado, uno Confirmado y uno Confirmado de fecha pasada del Jardín, y un bloqueo en el Jardín.
 
 **Pasos:**
 

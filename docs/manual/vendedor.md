@@ -211,7 +211,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Si algo sale mal:**
 
 - «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario, incluyendo el montaje y la limpieza. Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
-- «Elige hoy o un día posterior» significa que la fecha del evento ya pasó; un administrador la corrige en Datos o con «Reprogramar» ([regla CAL-RN-05](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «Elige hoy o un día posterior» significa que la fecha del evento ya pasó; cambia la «Fecha de interés» en «Datos» si el evento es un borrador o una cotización; si ya está apartado, un administrador usa «Reprogramar» ([regla CAL-RN-05](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Indica la hora de inicio y la hora de fin», «El fin debe ser posterior al inicio (mínimo 15 min)» y «La ocupación no puede exceder 7 días» te dicen qué corregir del horario ([regla CAL-RN-07](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Este salón todavía no admite apartados desde la app.» significa que ese salón se renta por turnos, que aún no se pueden apartar desde la aplicación ([regla CAL-RN-24](../funciones/calendario-y-disponibilidad.md#reglas), hallazgo H-15).
 

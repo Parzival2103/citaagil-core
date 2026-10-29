@@ -66,7 +66,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Catálogo**
 
-- **CFG-RN-22** Disponible (V6.5). En Catálogo, el Propietario mantiene dos listas — Paquetes y Servicios — con nombre (de 2 a 120 caracteres) y precio en pesos. «Nuevo paquete» o «Nuevo servicio» abre una hoja; «Archivar» pide confirmación con el nombre y saca el ítem de la lista y de los selectores al cotizar. Una línea ya capturada conserva su precio (I-06, D-08). No hay «volver a activar» ni categorías, variantes ni fotos. El éxito dice «Paquete creado» o «Paquete guardado» en un aviso al centro, y «Paquete archivado» al archivar; lo mismo con «Servicio». El Administrador y el Vendedor solo usan el catálogo al cotizar. Fuente: spec §4.2, §4.3, D-08, D-20; diseño V6.5.
+- **CFG-RN-22** Disponible (V6.5). En Catálogo, el Propietario mantiene dos listas — Paquetes y Servicios — con nombre (de 2 a 120 caracteres) y precio en pesos. «Nuevo paquete» o «Nuevo servicio» abre una hoja; «Archivar» pide confirmación con el nombre y saca el ítem de la lista y de los selectores al cotizar. Una línea ya capturada conserva su precio (I-06, D-08). No hay «volver a activar» ni categorías, variantes ni fotos. El éxito sale en un aviso al centro: «Paquete creado», «Paquete guardado» o «Paquete archivado»; lo mismo con «Servicio». El Administrador y el Vendedor solo usan el catálogo al cotizar. Fuente: spec §4.2, §4.3, D-08, D-20; diseño V6.5.
 
 ## Límites actuales
 
