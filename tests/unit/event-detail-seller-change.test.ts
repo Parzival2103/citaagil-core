@@ -24,7 +24,7 @@ function markup(status: EventStatus): string {
         holdExpiresLabel: null,
         occupancyLabel: null,
         customer: { name: 'Cliente' },
-        venue: { id: 'v', name: 'Salón A', occupancyMode: 'FULL_DAY' },
+        venue: { id: 'v', name: 'Salón A', occupancyMode: 'FULL_DAY', capacity: 0 },
         seller: { id: 's', name: 'Vendedor' },
         lines: [],
       },

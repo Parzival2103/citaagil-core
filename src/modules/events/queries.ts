@@ -87,7 +87,7 @@ export const eventsQueries = {
       where: { id },
       include: {
         customer: true,
-        venue: { select: { name: true, occupancyMode: true } },
+        venue: { select: { name: true, occupancyMode: true, capacity: true } },
         seller: { select: { name: true } },
         lines: { where: { removedAt: null }, orderBy: { createdAt: 'asc' } },
       },

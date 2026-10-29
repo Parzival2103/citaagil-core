@@ -198,6 +198,7 @@ export default async function EventoPage({
             id: event.venueId,
             name: event.venue.name,
             occupancyMode: event.venue.occupancyMode,
+            capacity: event.venue.capacity,
           },
           seller: { id: event.sellerId, name: event.seller.name },
           lines: event.lines.map((l) => ({

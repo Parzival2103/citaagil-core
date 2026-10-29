@@ -101,7 +101,11 @@ describe('events queries', () => {
     const agenda = await eventsQueries.listAgenda(owner, venueA.id, '2026-11-01', '2026-11-30')
     expect(agenda.map((a) => a.status).sort()).toEqual(['COMPLETED', 'CONFIRMED', 'DRAFT', 'HOLD'])
     const detail = await eventsQueries.getDetailInScope(owner, ids.HOLD!)
-    expect(detail.venue).toEqual({ name: 'Salón A', occupancyMode: 'FULL_DAY' })
+    expect(detail.venue).toEqual({
+      name: 'Salón A',
+      occupancyMode: 'FULL_DAY',
+      capacity: 0,
+    })
   })
 
   it('listAgenda ordena por fecha dentro del rango', async () => {
