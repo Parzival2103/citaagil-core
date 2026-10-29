@@ -12,6 +12,7 @@ import { registerPaymentAction, voidRefundAction } from './actions'
 import { PaymentFields } from './payment-fields'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
+import { useToast } from '@/components/toast'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
@@ -296,11 +297,15 @@ function RegisterPaymentForm({
   today: string
   requireProof: boolean
 }) {
+  const toast = useToast()
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethodName>('CASH')
   const { onSubmit, pending, error } = useSubmit((fd) => registerPaymentAction(eventId, fd), {
     idempotent: true,
-    onSuccess: () => setAmount(''),
+    onSuccess: () => {
+      setAmount('')
+      toast('Abono registrado')
+    },
   })
   const typed = typedCents(amount)
   // Starter cobra cualquier método al momento y no confirma el evento por anticipo.

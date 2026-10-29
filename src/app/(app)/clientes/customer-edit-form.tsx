@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { updateCustomerAction } from './actions'
 
@@ -20,7 +21,13 @@ export function CustomerEditForm({
   }
 }) {
   const boundAction = updateCustomerAction.bind(null, customer.id)
-  const [state, action, pending] = useActionState(boundAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(boundAction, toast, (r) =>
+      r.ok && r.data.kind === 'updated' ? 'Cliente actualizado.' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState(customer.name)
   const [phone, setPhone] = useState(customer.phone)
   const [origin, setOrigin] = useState(customer.origin ?? '')
@@ -28,7 +35,6 @@ export function CustomerEditForm({
   const [pipelineStage, setPipelineStage] = useState(customer.pipelineStage)
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
   const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
-  const updated = state?.ok && state.data.kind === 'updated'
   const alertPhone =
     duplicate && duplicate.length > 0 && duplicate.every((m) => m.phone === duplicate[0]?.phone)
       ? (duplicate[0]?.phone ?? null)
@@ -123,7 +129,6 @@ export function CustomerEditForm({
         </div>
       ) : null}
       <div className="grid gap-3 sm:col-span-2">
-        {updated ? <FormAlert tone="success" message="Cliente actualizado." /> : null}
         <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-fit">
           {pending ? 'Guardando…' : 'Guardar cambios'}

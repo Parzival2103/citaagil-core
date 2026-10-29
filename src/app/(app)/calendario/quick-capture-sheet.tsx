@@ -7,6 +7,7 @@ import { panelFrame } from '@/components/calendar/day-sheet'
 import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
 import { DuplicateMatches } from '../duplicate-matches'
@@ -31,16 +32,23 @@ export function QuickCaptureSheet({
   defaultVenueId: string
   blockHref: string | null
 }) {
-  const [state, action, pending] = useActionState(createDraftAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createDraftAction, toast, (r) =>
+      r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
   const live = usePhoneMatches(phone)
 
+  // «Guardado como borrador» sale en el aviso flotante; la hoja queda con el paso siguiente.
   if (state?.ok && state.data.kind === 'created') {
     return (
       <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
-        <PanelHeader titleId="reserva-titulo" title="Guardado como borrador" closeHref={closeHref} />
+        <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
         <p className="mt-2">La fecha no está apartada.</p>
         <Link
           href={`/eventos/${state.data.eventId}`}

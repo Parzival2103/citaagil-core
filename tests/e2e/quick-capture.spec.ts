@@ -10,7 +10,7 @@ test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)',
   await page.getByLabel('Fecha de interés').fill('2026-12-15')
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: 'Cliente E2E' })).toBeVisible()
 })
@@ -25,7 +25,7 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await page.getByLabel('Teléfono').fill(phone)
   await page.getByLabel('Fecha de interés').fill('2026-12-16')
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Teléfono').fill(phone)
@@ -33,7 +33,7 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await expect(page.getByText('Ya existe un cliente con este teléfono')).toBeVisible()
   await page.getByLabel('Fecha de interés').fill('2026-12-17')
   await page.getByRole('button', { name: /Usar este cliente/ }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
   const counts = await withPgClient(async (c) => {
     const customers = await c.query<{ n: number }>(

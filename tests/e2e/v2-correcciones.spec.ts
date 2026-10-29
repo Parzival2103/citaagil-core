@@ -10,7 +10,7 @@ test('C-7: el aviso de duplicado del servidor no sobrevive a un cambio de teléf
   await page.getByLabel('Teléfono').fill('6645550101')
   await page.getByLabel('Fecha de interés').fill('2027-01-10')
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Ana R.')

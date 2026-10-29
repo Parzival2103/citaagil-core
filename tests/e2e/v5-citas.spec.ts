@@ -123,8 +123,8 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     await text().fill('Recordatorio: {{cliente.nombre}} en una hora.')
     await expect(h1().getByText('Recordatorio: María Fernanda López en una hora.')).toBeVisible()
     await h1().getByRole('button', { name: 'Guardar' }).click()
-    // «Guardado» se ve a la vez que los valores guardados.
-    await expect(h1().getByRole('status')).toHaveText('Guardado')
+    // El aviso «Guardado» se ve a la vez que los valores guardados.
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible()
     await expect(enabled()).not.toBeChecked()
     await expect(recipients()).toHaveValue(changed)
     await page.reload()
@@ -135,7 +135,7 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     // Editar solo el texto no revierte los destinatarios guardados.
     await text().fill('Recordatorio 2: {{cliente.nombre}}.')
     await h1().getByRole('button', { name: 'Guardar' }).click()
-    await expect(h1().getByRole('status')).toHaveText('Guardado')
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible()
     await expect(text()).toHaveValue('Recordatorio 2: {{cliente.nombre}}.')
     await expect(recipients()).toHaveValue(changed)
     await page.reload()
@@ -157,7 +157,7 @@ test('plantillas: P edita y apaga un aviso; una variable desconocida se rechaza;
     await recipients().selectOption(original)
     await h1().getByRole('button', { name: 'Guardar' }).click()
     // Confirma que la restauración llegó al servidor antes de terminar.
-    await expect(h1().getByRole('status')).toHaveText('Guardado')
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible()
     await expect(text()).toHaveValue(MESSAGE_TEMPLATE_DEFAULTS['appointment.h1'])
     await expect(recipients()).toHaveValue(original)
   }

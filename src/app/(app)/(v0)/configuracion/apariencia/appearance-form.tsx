@@ -3,7 +3,8 @@
 import { useActionState, useState } from 'react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { FormMessage } from '@/components/form-message'
+import { useToast } from '@/components/toast'
+import { FormError } from '@/components/ui/form-alert'
 import { controlClass } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +27,7 @@ export function AppearanceForm({
   appearance: Appearance
   documentsOn: boolean
 }) {
+  const toast = useToast()
   const [notice, setNotice] = useState<Notice | null>(null)
   const [previewState, previewAction, previewPending] = useActionState(
     async (prev: Result<null> | null, fd: FormData) => {
@@ -39,6 +41,7 @@ export function AppearanceForm({
     async (prev: Result<null> | null, fd: FormData) => {
       const result = await saveAppearanceAction(prev, fd)
       setNotice('save')
+      if (result.ok) toast('Guardado')
       return result
     },
     null,
@@ -67,16 +70,18 @@ export function AppearanceForm({
         busy={busy}
       />
       {notice === 'preview' && previewState && !previewState.ok ? (
-        <FormMessage state={previewState} />
+        <FormError message={previewState.error.message} />
       ) : null}
-      {notice === 'save' ? <FormMessage state={saveState} /> : null}
+      {notice === 'save' && saveState && !saveState.ok ? (
+        <FormError message={saveState.error.message} />
+      ) : null}
 
       <form action={resetAction} className="grid gap-2">
         <p className="text-sm text-muted-foreground">
           Vuelve al color y al menú de producto. El nombre no cambia.
         </p>
         {notice === 'reset' && resetState && !resetState.ok ? (
-          <FormMessage state={resetState} />
+          <FormError message={resetState.error.message} />
         ) : null}
         <Button type="submit" disabled={busy} variant="outline" className="h-11 px-4">
           Restablecer

@@ -3,7 +3,8 @@
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { updateCompanyAction } from './actions'
 
 type Company = {
@@ -17,7 +18,11 @@ type Company = {
 }
 
 export function CompanyForm({ company }: { company: Company }) {
-  const [state, action, pending] = useActionState(updateCompanyAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateCompanyAction, toast, 'Guardado'),
+    null,
+  )
   const field = (id: string, label: string, def: string | null, type = 'text') => (
     <Field label={label} htmlFor={id}>
       <input name={id} type={type} defaultValue={def ?? ''} className={controlClass} />
@@ -52,7 +57,7 @@ export function CompanyForm({ company }: { company: Company }) {
         </Field>
       </div>
       <div className="grid gap-3 sm:col-span-2 md:flex md:items-center md:justify-end">
-        <FormMessage state={state} />
+        <FormError message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending}>
           {pending ? 'Guardando…' : 'Guardar'}
         </Button>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { formatLongDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
@@ -18,6 +19,7 @@ export function EventDataForm({
   fields: { date: boolean; type: boolean }
   today: string
 }) {
+  const toast = useToast()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   return (
@@ -29,7 +31,8 @@ export function EventDataForm({
         setError(null)
         void updateNonMonetaryAction(event.id, fd)
           .then((result) => {
-            if (!result.ok) setError(result.error.message)
+            if (result.ok) toast('Datos guardados')
+            else setError(result.error.message)
           })
           .catch(() => setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'))
           .finally(() => setPending(false))

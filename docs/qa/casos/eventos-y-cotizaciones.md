@@ -30,7 +30,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 6. Toca «Completar».
 7. Vuelve a «Calendario» y mira ese día.
 
-**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: la hoja dice «Guardado como borrador», «La fecha no está apartada.» y ofrece «Completar» (no «Apartar ahora»; H-07). Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Interés» y no está ocupado: otro evento puede apartar esa fecha.
+**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: un aviso al centro dice «Guardado como borrador» y se va solo; la hoja dice «La fecha no está apartada.» y ofrece «Completar» (no «Apartar ahora»; H-07). Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Interés» y no está ocupado: otro evento puede apartar esa fecha.
 
 **Negativos:**
 

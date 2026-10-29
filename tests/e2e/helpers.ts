@@ -72,7 +72,7 @@ export async function createDraftAndOpen(
   await page.getByLabel('Teléfono').fill(p.phone)
   await page.getByLabel('Fecha de interés').fill(p.date)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('heading', { name: 'Guardado como borrador' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }

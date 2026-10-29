@@ -5,13 +5,20 @@ import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
 import { DuplicateMatches } from '../duplicate-matches'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createCustomerAction } from './actions'
 
 export function CustomerForm() {
-  const [state, action, pending] = useActionState(createCustomerAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(createCustomerAction, toast, (r) =>
+      r.ok && r.data.kind === 'created' ? 'Cliente creado.' : null,
+    ),
+    null,
+  )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [origin, setOrigin] = useState('')
@@ -102,7 +109,6 @@ export function CustomerForm() {
       ) : live.matches.length > 0 ? (
         <DuplicateMatches matches={live.matches} live renderAction={renderViewCustomer} />
       ) : null}
-      {created ? <FormAlert tone="success" message="Cliente creado." /> : null}
       <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
       <Button type="submit" loading={pending} className="w-fit">
         {pending ? 'Guardando…' : 'Crear cliente'}

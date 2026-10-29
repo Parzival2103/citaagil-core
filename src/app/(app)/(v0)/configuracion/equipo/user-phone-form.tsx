@@ -4,7 +4,8 @@ import { useActionState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { controlClass } from '@/components/ui/field'
-import { FormMessage } from '@/components/form-message'
+import { FormError } from '@/components/ui/form-alert'
+import { useToast, withToast } from '@/components/toast'
 import { updateUserPhoneAction } from './actions'
 
 export function UserPhoneForm({
@@ -16,7 +17,11 @@ export function UserPhoneForm({
   name: string
   phone: string | null
 }) {
-  const [state, action, pending] = useActionState(updateUserPhoneAction, null)
+  const toast = useToast()
+  const [state, action, pending] = useActionState(
+    withToast(updateUserPhoneAction, toast, 'Guardado'),
+    null,
+  )
   return (
     <form onSubmit={submitWithoutReset(action)} className="mt-2 flex flex-wrap items-end gap-2">
       <input type="hidden" name="userId" value={userId} />
@@ -33,7 +38,7 @@ export function UserPhoneForm({
       <Button type="submit" variant="outline" loading={pending}>
         {pending ? 'Guardando…' : 'Guardar teléfono'}
       </Button>
-      <FormMessage state={state} />
+      <FormError message={state && !state.ok ? state.error.message : null} />
       {phone ? null : (
         <p className="w-full text-sm">Sin teléfono: no recibirá avisos de citas por WhatsApp.</p>
       )}
