@@ -6,6 +6,7 @@ import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
 import { areaOn, currentPlan } from '@/lib/plan'
+import { logoDataUrl } from '@/modules/appearance/logo-src'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 
@@ -25,9 +26,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
   ])
+  const logoSrc = await logoDataUrl(company.logoPath)
   return (
     <AppShell
       companyName={company.name}
+      logoSrc={logoSrc}
       userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
       venues={venues.map(({ id, name }) => ({ id, name }))}
       more={moreItems(ctx, plan)}
