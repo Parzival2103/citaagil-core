@@ -16,6 +16,7 @@ import { createDraftAction } from './actions'
 export function QuickCaptureSheet({
   closeHref,
   date,
+  today,
   venues,
   showVenueField,
   defaultVenueId,
@@ -23,6 +24,8 @@ export function QuickCaptureSheet({
 }: {
   closeHref: string
   date: string
+  /** Hoy en la zona de la empresa: el servidor no registra días anteriores (Hallazgo 22). */
+  today: string
   venues: { id: string; name: string }[]
   showVenueField: boolean
   defaultVenueId: string
@@ -135,6 +138,7 @@ export function QuickCaptureSheet({
             name="interestDate"
             required
             type="date"
+            min={today}
             defaultValue={date}
             className={controlClass}
           />

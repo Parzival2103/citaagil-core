@@ -100,6 +100,7 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
             summary={summary}
             date={local.date}
             time={local.time}
+            today={instantToLocal(new Date(), appt.timeZone).date}
             durationMin={appt.durationMin}
             kind={appt.kind}
             venueId={appt.venueId}

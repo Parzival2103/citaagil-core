@@ -177,4 +177,31 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
     const msgs = await messagesOf(future.appointmentId)
     expect(msgs.every((m) => m.status === 'CANCELLED' && m.cancelReason === 'APPOINTMENT_CLOSED')).toBe(true)
   })
+
+  it('reprogramar a un día pasado se rechaza; las demás ediciones de la cita siguen igual (Hallazgo 22)', async () => {
+    const { venue, customer } = await setup()
+    const { appointmentId } = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 180,
+      venueId: venue.id,
+    })
+    const before = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
+    await expect(
+      rescheduleAppointment(sellerOf(venue.id), appointmentId, {
+        idempotencyKey: key(),
+        date: '2020-01-01',
+        time: '10:00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    const after = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
+    expect(after.startsAt).toEqual(before.startsAt)
+    expect(after.scheduleVersion).toBe(before.scheduleVersion)
+    await updateAppointment(sellerOf(venue.id), appointmentId, {
+      idempotencyKey: key(),
+      kind: 'CALL',
+      venueId: null,
+      interestDate: '2020-01-01',
+      notes: 'Nota',
+    })
+  })
 })

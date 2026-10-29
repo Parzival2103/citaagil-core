@@ -294,6 +294,7 @@ export default async function CalendarioPage({
       <QuickCaptureSheet
         closeHref={closeHref}
         date={dia ?? today}
+        today={today}
         venues={venueList.map((v) => ({ id: v.id, name: v.name }))}
         showVenueField={venueCount > 1}
         defaultVenueId={venue !== 'todos' ? venue : (venueList[0]?.id ?? '')}

@@ -184,4 +184,29 @@ describe('agendar una cita (§5.4, D-07)', () => {
       }),
     ).rejects.toMatchObject({ code: 'CUSTOMER_PHONE_EXISTS' })
   })
+
+  it('un día pasado se rechaza y no inserta la cita ni el cliente (Hallazgo 22)', async () => {
+    const { venue, customer } = await setup()
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        customerId: customer.id,
+        newCustomer: undefined,
+        kind: 'VISIT',
+        date: '2020-01-01',
+        time: '10:00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    await expect(
+      scheduleAppointment(sellerOf(venue.id), {
+        idempotencyKey: key(),
+        newCustomer: { name: 'Nueva', phone: '6645550999' },
+        kind: 'CALL',
+        date: '2020-01-01',
+        time: '10:00',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'date' })
+    expect(await prisma.appointment.count()).toBe(0)
+    expect(await prisma.customer.count({ where: { phone: '6645550999' } })).toBe(0)
+  })
 })

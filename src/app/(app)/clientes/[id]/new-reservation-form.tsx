@@ -15,11 +15,14 @@ export function NewReservationForm({
   venues,
   showVenueField,
   defaultDate,
+  today,
 }: {
   customerId: string
   venues: { id: string; name: string }[]
   showVenueField: boolean
   defaultDate: string
+  /** Hoy en la zona de la empresa: el servidor no registra días anteriores (Hallazgo 22). */
+  today: string
 }) {
   const [state, action, pending] = useActionState(createDraftAction, null)
 
@@ -47,6 +50,7 @@ export function NewReservationForm({
           name="interestDate"
           type="date"
           required
+          min={today}
           defaultValue={defaultDate}
           className={controlClass}
         />

@@ -19,6 +19,8 @@ export function AppointmentForm(props: {
   selfId: string
   selfHasPhone: boolean
   defaultDate: string
+  /** Hoy en la zona de la empresa: el servidor no agenda días anteriores (Hallazgo 22). */
+  today: string
   defaultDurationMin: number
 }) {
   const router = useRouter()
@@ -113,6 +115,7 @@ export function AppointmentForm(props: {
             type="date"
             name="date"
             required
+            min={props.today}
             defaultValue={props.defaultDate}
             onChange={clearOverlap}
             className={controlClass}
@@ -175,7 +178,7 @@ export function AppointmentForm(props: {
         </p>
       )}
       <Field label="Fecha de interés" htmlFor="alta-9">
-        <input type="date" name="interestDate" className={controlClass} />
+        <input type="date" name="interestDate" min={props.today} className={controlClass} />
       </Field>
       <Field label="Notas" htmlFor="alta-10">
         <textarea name="notes" maxLength={2000} rows={3} className={`${controlClass} py-2`} />

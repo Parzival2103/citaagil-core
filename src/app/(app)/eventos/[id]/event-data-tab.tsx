@@ -12,9 +12,11 @@ import type { EventDetail } from './event-types'
 export function EventDataForm({
   event,
   fields,
+  today,
 }: {
   event: EventDetail
   fields: { date: boolean; type: boolean }
+  today: string
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -39,6 +41,9 @@ export function EventDataForm({
           <input
             name="interestDate"
             type="date"
+            // Un evento que ya quedó en el pasado conserva su fecha al editar asistentes o notas;
+            // el `min` solo evita elegir un día anterior a hoy (Hallazgo 22).
+            {...(event.eventDate >= today ? { min: today } : {})}
             defaultValue={event.eventDate}
             className={controlClass}
           />

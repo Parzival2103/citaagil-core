@@ -2,6 +2,7 @@ import { actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ConflictError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertNotPastDate } from '@/lib/past-date'
 import { assertArea, currentPlan } from '@/lib/plan'
 import { localToInstant } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
@@ -55,6 +56,8 @@ export async function rescheduleAppointment(
       },
       async () => {
         if (appt.status !== 'SCHEDULED') throw notScheduled()
+        // Hallazgo 22: reprogramar es elegir un día nuevo; no puede ser uno que ya pasó.
+        assertNotPastDate(input.date, appt.timeZone, new Date())
         const startsAt = localToInstant(input.date, input.time, appt.timeZone)
         const durationMin = input.durationMin ?? appt.durationMin
         const hit = await overlapFor(tx, { id: appt.id, sellerId: appt.sellerId, startsAt, durationMin })
