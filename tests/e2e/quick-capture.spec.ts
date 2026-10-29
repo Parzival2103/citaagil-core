@@ -1,13 +1,18 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate, longDayLabel, monthStart } from './dates'
 import { login, test } from './helpers'
+
+const APARTADO = e2eDate('calendarioApartado')
+const BLOQUEO = e2eDate('qcBloqueo')
+const MES = monthStart(APARTADO)
 
 test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
   await login(page)
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Cliente E2E')
   await page.getByLabel('Teléfono').fill('6645550001')
-  await page.getByLabel('Fecha de interés').fill('2026-12-15')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('qcBorrador'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
 
   await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
@@ -23,7 +28,7 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Nombre').fill('Cliente Repetido')
   await page.getByLabel('Teléfono').fill(phone)
-  await page.getByLabel('Fecha de interés').fill('2026-12-16')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('qcRepetido'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
@@ -31,7 +36,7 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await page.getByLabel('Teléfono').fill(phone)
   // Sin pulsar Guardar: la consulta en vivo ya encontró la coincidencia.
   await expect(page.getByText('Ya existe un cliente con este teléfono')).toBeVisible()
-  await page.getByLabel('Fecha de interés').fill('2026-12-17')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('qcRepetidoOtro'))
   await page.getByRole('button', { name: /Usar este cliente/ }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 
@@ -62,7 +67,7 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await expect(page.getByText('Cliente creado.')).toBeVisible()
   await page.getByRole('link', { name: /Cliente Ficha/ }).click()
 
-  await page.getByLabel('Fecha de interés').fill('2026-12-20')
+  await page.getByLabel('Fecha de interés').fill(APARTADO)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   await page.getByRole('link', { name: 'Completar' }).click()
   await expect(page.getByRole('heading', { name: 'Cliente Ficha' })).toBeVisible()
@@ -71,16 +76,21 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await expect(page.getByText('Apartado vence:')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar sin anticipo' })).toBeVisible()
 
-  await page.goto('/calendario?mes=2026-12-01')
-  await expect(page.getByRole('link', { name: '20 de diciembre, 1 apartado' })).toBeVisible()
+  // El apartado y el bloqueo caen en el mismo mes (E2E_MONTH_GROUPS.quickCapture).
+  await page.goto(`/calendario?mes=${MES}`)
+  await expect(
+    page.getByRole('link', { name: `${longDayLabel(APARTADO)}, 1 apartado` }),
+  ).toBeVisible()
 
-  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-21&bloqueo=1')
+  await page.goto(`/calendario?mes=${MES}&dia=${BLOQUEO}&bloqueo=1`)
   await page.getByLabel('Motivo').fill('Fumigación')
   await page.getByRole('button', { name: 'Bloquear fecha' }).click()
   await expect(page.getByRole('heading', { name: 'Fecha bloqueada' })).toBeVisible()
 
-  await page.goto('/calendario?mes=2026-12-01&dia=2026-12-21')
-  await expect(page.getByRole('link', { name: '21 de diciembre, 1 bloqueo' })).toBeVisible()
+  await page.goto(`/calendario?mes=${MES}&dia=${BLOQUEO}`)
+  await expect(
+    page.getByRole('link', { name: `${longDayLabel(BLOQUEO)}, 1 bloqueo` }),
+  ).toBeVisible()
   await expect(page.getByText('Fumigación')).toBeVisible()
   await page.getByRole('button', { name: 'Quitar bloqueo' }).click()
   const confirm = page.getByRole('alertdialog')

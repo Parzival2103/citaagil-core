@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
 
 test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
@@ -9,7 +10,7 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
   await createDraftAndOpen(page, {
     name: 'Cliente Devolución',
     phone: '6645550401',
-    date: '2026-12-26',
+    date: e2eDate('v3bDevolucion'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
@@ -47,7 +48,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await createDraftAndOpen(page, {
     name: 'Cliente Precio',
     phone: '6645550402',
-    date: '2026-12-27',
+    date: e2eDate('v3bPrecio'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
@@ -74,7 +75,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
 
 test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({ page }) => {
   await login(page)
-  await createDraftAndOpen(page, { name: 'Cliente Ficha Pagos', phone: '6645550403', date: '2026-12-28' })
+  await createDraftAndOpen(page, { name: 'Cliente Ficha Pagos', phone: '6645550403', date: e2eDate('v3bFichaPagos') })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByLabel('Registrar abono ahora').check()

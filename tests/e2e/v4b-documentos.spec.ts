@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
 
 /** Cotiza 15 000.00 y usa "Apartar y abonar" con el anticipo (4 500.00): queda Confirmado. */
@@ -13,10 +14,11 @@ async function confirmWithDeposit(page: Page, p: { name: string; phone: string; 
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 }
 
-// El plan pedía 2026-12-28 / 12-29 / 12-30; v3b (12-28) y v4a (12-29) ya ocupan esas fechas en la misma sede.
+// El plan pedía las fechas de v3bFichaPagos y v4aRecibo, que ya ocupan v3b y v4a en la misma
+// sede: cada confirmado tiene su propio uso en `E2E_SLOTS` (tests/e2e/dates.ts).
 test('CA-11 (tramo V4): apartar y abonar → confirmado → contrato READY descargado', async ({ page }) => {
   await login(page)
-  await confirmWithDeposit(page, { name: 'Cliente Contrato', phone: '6645550501', date: '2026-12-30' })
+  await confirmWithDeposit(page, { name: 'Cliente Contrato', phone: '6645550501', date: e2eDate('v4bContrato') })
   await page.getByRole('tab', { name: 'Documentos' }).click()
   await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
   await expect(page.getByText('Generando…').first()).toBeVisible()
@@ -33,7 +35,7 @@ test('CA-11 (tramo V4): apartar y abonar → confirmado → contrato READY desca
 
 test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ page }) => {
   await login(page)
-  await confirmWithDeposit(page, { name: 'Cliente Versiones', phone: '6645550502', date: '2026-12-31' })
+  await confirmWithDeposit(page, { name: 'Cliente Versiones', phone: '6645550502', date: e2eDate('v4bVersiones') })
   await page.getByRole('tab', { name: 'Documentos' }).click()
   await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
 
@@ -79,7 +81,7 @@ test('O-02 en pantalla: con el interruptor apagado el contrato se emite a mano',
     await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
     await page.reload()
     await expect(toggle).not.toBeChecked()
-    await confirmWithDeposit(page, { name: 'Cliente Manual', phone: '6645550503', date: '2027-01-04' })
+    await confirmWithDeposit(page, { name: 'Cliente Manual', phone: '6645550503', date: e2eDate('v4bManual') })
     await page.getByRole('tab', { name: 'Documentos' }).click()
     await expect(page.getByText('Sin contrato.')).toBeVisible()
     await page.getByRole('button', { name: 'Emitir contrato' }).click()

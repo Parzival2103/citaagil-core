@@ -1,11 +1,17 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
+import { e2eDate } from './dates'
 import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
 
 test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', async ({ page }) => {
   await login(page)
-  // Brief pedía 6645550401 / 2026-12-26; chocan con v3b (mismo teléfono y fecha ocupada).
-  await createDraftAndOpen(page, { name: 'Cliente Recibo', phone: '6645550404', date: '2026-12-29' })
+  // Brief pedía 6645550401 y la fecha de v3bDevolucion; chocan con v3b (mismo teléfono y fecha
+  // ocupada). La fecha propia sale de `E2E_SLOTS.v4aRecibo` (tests/e2e/dates.ts).
+  await createDraftAndOpen(page, {
+    name: 'Cliente Recibo',
+    phone: '6645550404',
+    date: e2eDate('v4aRecibo'),
+  })
   await addFreeLine(page, 'Renta del salón', '15000.00')
   await page.getByRole('tab', { name: 'Datos' }).click()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
