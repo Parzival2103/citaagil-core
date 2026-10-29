@@ -59,7 +59,7 @@
 - Consumes: nada.
 - Produces: `Company.onboardingConfirmedAt: Date | null`, `Settings.policiesConfirmedAt: Date | null`. Ambas columnas `TIMESTAMP(3)` como el resto del esquema (el diseño decía `timestamptz`; el repo no usa `@db.Timestamptz` en ningún campo, y se sigue esa convención. Se anota como desviación menor en el cierre).
 
-- [ ] **Step 1: Agregar los campos al esquema**
+- [x] **Step 1: Agregar los campos al esquema**
 
 En `model Company`, después de `timeZoneLockedAt`:
 
@@ -73,12 +73,12 @@ En `model Settings`, después de `autoIssueContract`:
   policiesConfirmedAt DateTime? @map("policies_confirmed_at")
 ```
 
-- [ ] **Step 2: Generar la migración sin aplicarla**
+- [x] **Step 2: Generar la migración sin aplicarla**
 
 Run: `pnpm db:migrate -- --create-only --name v8_onboarding_marks`
 Expected: crea `prisma/migrations/<timestamp>_v8_onboarding_marks/migration.sql` con dos `ALTER TABLE … ADD COLUMN`.
 
-- [ ] **Step 3: Añadir el relleno al final del SQL generado**
+- [x] **Step 3: Añadir el relleno al final del SQL generado**
 
 ```sql
 -- Las instalaciones que ya operan (hay un salón activo) no deben caer en el asistente.
@@ -88,7 +88,7 @@ UPDATE "settings" SET "policies_confirmed_at" = NOW()
   WHERE EXISTS (SELECT 1 FROM "venues" WHERE "archived_at" IS NULL);
 ```
 
-- [ ] **Step 4: Escribir la prueba (falla antes de aplicar)**
+- [x] **Step 4: Escribir la prueba (falla antes de aplicar)**
 
 ```ts
 // tests/db/onboarding-schema.test.ts
@@ -141,17 +141,17 @@ describe('marcas de onboarding', () => {
 })
 ```
 
-- [ ] **Step 5: Aplicar la migración y regenerar el cliente**
+- [x] **Step 5: Aplicar la migración y regenerar el cliente**
 
 Run: `pnpm db:migrate && pnpm db:generate`
 Expected: migración aplicada; cliente con los dos campos.
 
-- [ ] **Step 6: Correr la prueba**
+- [x] **Step 6: Correr la prueba**
 
 Run: `pnpm test:db -- tests/db/onboarding-schema.test.ts`
 Expected: 3 pruebas PASS. Después `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` no debe reportar diferencia (misma comprobación que usaron V4–V7 al cerrar).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add prisma/schema.prisma prisma/migrations tests/db/onboarding-schema.test.ts
@@ -191,7 +191,7 @@ git commit -m "feat(onboarding): marcas de empresa y políticas con relleno de i
   - `type ChecklistRow = { id: ItemId; label: string; done: boolean; cta: string; href: string | null; hint: string | null }`
   - `checklistRows(progress: Progress, latestBookingId: string | null): ChecklistRow[]`
 
-- [ ] **Step 1: Escribir la prueba**
+- [x] **Step 1: Escribir la prueba**
 
 ```ts
 // tests/unit/onboarding-progress.test.ts
@@ -330,12 +330,12 @@ describe('checklistRows', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test -- tests/unit/onboarding-progress.test.ts`
 Expected: FAIL (módulo `@/modules/onboarding/domain` no existe).
 
-- [ ] **Step 3: Implementar `domain.ts`**
+- [x] **Step 3: Implementar `domain.ts`**
 
 ```ts
 // src/modules/onboarding/domain.ts
@@ -459,7 +459,7 @@ export function needsWizard(role: Role, requiredDoneNow: boolean): boolean {
 }
 ```
 
-- [ ] **Step 4: Implementar `links.ts`**
+- [x] **Step 4: Implementar `links.ts`**
 
 ```ts
 // src/modules/onboarding/links.ts
@@ -529,12 +529,12 @@ export function checklistRows(progress: Progress, latestBookingId: string | null
 }
 ```
 
-- [ ] **Step 5: Correr la prueba**
+- [x] **Step 5: Correr la prueba**
 
 Run: `pnpm test -- tests/unit/onboarding-progress.test.ts`
 Expected: PASS. Luego `pnpm typecheck` y `pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/modules/onboarding tests/unit/onboarding-progress.test.ts
@@ -558,7 +558,7 @@ git commit -m "feat(onboarding): dominio del avance por plan y destinos de la li
   - `settingsService.updateSettings(ctx: Ctx, raw: SettingsInput, opts?: { confirmOnboarding?: boolean }): Promise<void>`
   - Con `confirmOnboarding: true` se fija `onboardingConfirmedAt` / `policiesConfirmedAt` **en la misma transacción** y solo si estaban nulos (la primera confirmación conserva su fecha). Si el guardado falla, la marca no queda.
 
-- [ ] **Step 1: Escribir la prueba**
+- [x] **Step 1: Escribir la prueba**
 
 ```ts
 // tests/db/onboarding-marks.test.ts
@@ -624,12 +624,12 @@ describe('confirmOnboarding', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test:db -- tests/db/onboarding-marks.test.ts`
 Expected: FAIL (la opción no existe; la marca queda nula).
 
-- [ ] **Step 3: Implementar en `service.ts`**
+- [x] **Step 3: Implementar en `service.ts`**
 
 Antes de `export const settingsService`, agrega el tipo:
 
@@ -663,12 +663,12 @@ En `updateSettings`, firma `async updateSettings(ctx: Ctx, raw: SettingsInput, o
       })
 ```
 
-- [ ] **Step 4: Correr las pruebas**
+- [x] **Step 4: Correr las pruebas**
 
 Run: `pnpm test:db -- tests/db/onboarding-marks.test.ts tests/db/settings.test.ts`
 Expected: PASS ambas (las existentes de settings no cambian).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/modules/settings/service.ts tests/db/onboarding-marks.test.ts
@@ -700,7 +700,7 @@ git commit -m "feat(onboarding): confirmar empresa y políticas en la misma tran
   - `loadOnboarding(ctx: Ctx): Promise<OnboardingView | null>` — `null` si el actor no es un Propietario.
   - `needsOnboarding(ctx: Ctx): Promise<boolean>` — barato (marcas + salones): `true` solo para el Propietario con lo obligatorio pendiente.
 
-- [ ] **Step 1: Escribir la prueba**
+- [x] **Step 1: Escribir la prueba**
 
 ```ts
 // tests/db/onboarding-progress.test.ts
@@ -796,12 +796,12 @@ describe('loadOnboarding', () => {
 })
 ```
 
-- [ ] **Step 2: Verificar que falla**
+- [x] **Step 2: Verificar que falla**
 
 Run: `pnpm test:db -- tests/db/onboarding-progress.test.ts`
 Expected: FAIL (el caso de uso no existe).
 
-- [ ] **Step 3: Agregar los conteos a cada `queries.ts`**
+- [x] **Step 3: Agregar los conteos a cada `queries.ts`**
 
 `src/modules/settings/queries.ts`, dentro de `settingsQueries`:
 
@@ -893,7 +893,7 @@ Expected: FAIL (el caso de uso no existe).
 
 Si algún archivo no importa `authorize`, `Ctx` o `prisma`, agrega el import (`import { authorize, type Ctx } from '@/lib/authz'`, `import { prisma } from '@/lib/db'`).
 
-- [ ] **Step 4: Implementar el caso de uso**
+- [x] **Step 4: Implementar el caso de uso**
 
 ```ts
 // src/usecases/onboarding-progress.ts
@@ -971,12 +971,12 @@ export async function needsOnboarding(ctx: Ctx): Promise<boolean> {
 }
 ```
 
-- [ ] **Step 5: Correr las pruebas y la puerta**
+- [x] **Step 5: Correr las pruebas y la puerta**
 
 Run: `pnpm test:db -- tests/db/onboarding-progress.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/modules src/usecases/onboarding-progress.ts tests/db/onboarding-progress.test.ts
