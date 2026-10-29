@@ -21,6 +21,7 @@ import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
 import { expenseNoteLine } from '@/app/(app)/cobros/expense-note'
 import { ExpenseSheet } from '@/app/(app)/cobros/expense-sheet'
+import { VoidExpenseForm } from '@/app/(app)/cobros/void-expense-form'
 import { EXPENSE_STATUS_LABEL } from '@/modules/expenses/labels'
 
 export type { DocumentsView, ReceiptView }
@@ -352,7 +353,7 @@ function RegisterPaymentForm({
   )
 }
 
-function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
+export function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
   if (view.kind === 'pending') {
     return (
       <section className="mt-8 border-t border-border pt-6">
@@ -394,6 +395,11 @@ function EventExpensesSection({ eventId, view }: { eventId: string; view: EventE
                   {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
                 </p>
                 {note ? <p className="mt-0.5 text-sm [overflow-wrap:anywhere]">{note}</p> : null}
+                {voided ? null : (
+                  <div className="mt-2">
+                    <VoidExpenseForm expenseId={expense.id} eventId={eventId} />
+                  </div>
+                )}
               </li>
             )
           })}

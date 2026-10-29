@@ -52,6 +52,8 @@ export async function voidExpenseAction(
     })
     revalidatePath('/cobros')
     revalidatePath('/inicio')
+    const eventId = String(fd.get('eventId') ?? '').trim()
+    if (eventId) revalidatePath(`/eventos/${eventId}`)
     return ok(result)
   } catch (e) {
     return formError(e)
