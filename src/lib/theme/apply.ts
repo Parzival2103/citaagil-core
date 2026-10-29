@@ -24,6 +24,7 @@ export function themeStyle(input: { scheme: MenuScheme; primary: string }): Reco
     '--warning': palette.warning,
     '--danger': palette.danger,
     '--info': palette.info,
+    '--lilac': palette.lilac,
   }
 }
 

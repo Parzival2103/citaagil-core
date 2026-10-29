@@ -14,6 +14,13 @@ const STATUS_TONE = {
   CANCELLED: 'danger',
 } as const
 
+const STATUS_RAIL = {
+  SCHEDULED: 'border-l-info',
+  DONE: 'border-l-success',
+  NO_SHOW: 'border-l-warning',
+  CANCELLED: 'border-l-danger',
+} as const
+
 function dayTitle(date: LocalDate): string {
   const label = formatLongDate(date)
   return label.charAt(0).toUpperCase() + label.slice(1)
@@ -28,7 +35,8 @@ export function rangeCaption(vista: 'dia' | 'semana', start: LocalDate): string 
   const end = addLocalDays(start, 6)
   const startYear = start.slice(0, 4)
   const endYear = end.slice(0, 4)
-  if (startYear === endYear) return `Semana del ${dayMonth(start)} al ${dayMonth(end)} de ${endYear}`
+  if (startYear === endYear)
+    return `Semana del ${dayMonth(start)} al ${dayMonth(end)} de ${endYear}`
   return `Semana del ${dayMonth(start)} de ${startYear} al ${dayMonth(end)} de ${endYear}`
 }
 
@@ -36,7 +44,13 @@ export function citaCount(count: number): string {
   return count === 1 ? '1 cita' : `${count} citas`
 }
 
-export function AppointmentList({ rows, showSeller }: { rows: AppointmentListRow[]; showSeller: boolean }) {
+export function AppointmentList({
+  rows,
+  showSeller,
+}: {
+  rows: AppointmentListRow[]
+  showSeller: boolean
+}) {
   const groups: { date: LocalDate; items: AppointmentListRow[] }[] = []
   for (const row of rows) {
     const date = instantToLocal(row.startsAt, row.timeZone).date
@@ -53,7 +67,9 @@ export function AppointmentList({ rows, showSeller }: { rows: AppointmentListRow
             <h2 id={`dia-${group.date}`} className="text-base font-semibold">
               {dayTitle(group.date)}
             </h2>
-            <span className="shrink-0 text-sm text-muted-foreground">{citaCount(group.items.length)}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {citaCount(group.items.length)}
+            </span>
           </div>
           <div className="@container overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10">
             <ul className="divide-y divide-border">
@@ -63,7 +79,7 @@ export function AppointmentList({ rows, showSeller }: { rows: AppointmentListRow
                   <li key={row.id}>
                     <Link
                       href={`/citas/${row.id}`}
-                      className="flex min-h-20 items-center gap-3 px-3 py-3"
+                      className={`flex min-h-20 items-center gap-3 border-l-4 px-3 py-3 ${STATUS_RAIL[row.status]}`}
                     >
                       <span className="sr-only">{formatLongDate(at.date)}. </span>
                       <DateMark date={at.date} className="h-auto min-h-16 w-14 px-1 py-2.5" />
@@ -72,16 +88,25 @@ export function AppointmentList({ rows, showSeller }: { rows: AppointmentListRow
                           {row.customer.name}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                          <Clock
+                            className="size-3.5 shrink-0 text-primary-on-page"
+                            aria-hidden="true"
+                          />
                           {at.time} · {KIND_LABEL[row.kind]}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                          <MapPin
+                            className="size-3.5 shrink-0 text-primary-on-page"
+                            aria-hidden="true"
+                          />
                           {row.venue?.name ?? 'Sin salón'}
                         </span>
                         {showSeller ? (
                           <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground @min-[36rem]:hidden">
-                            <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+                            <UserRound
+                              className="size-3.5 shrink-0 text-primary-on-page"
+                              aria-hidden="true"
+                            />
                             {row.seller.name}
                           </span>
                         ) : null}
@@ -92,7 +117,10 @@ export function AppointmentList({ rows, showSeller }: { rows: AppointmentListRow
                         </Badge>
                         {showSeller ? (
                           <span className="hidden items-center gap-1.5 text-sm text-muted-foreground @min-[36rem]:inline-flex">
-                            <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+                            <UserRound
+                              className="size-3.5 shrink-0 text-primary-on-page"
+                              aria-hidden="true"
+                            />
                             {row.seller.name}
                           </span>
                         ) : null}

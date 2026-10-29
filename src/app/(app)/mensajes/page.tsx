@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { MessageCircle } from 'lucide-react'
 import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/empty-state'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
 import { PageHeader } from '@/components/ui/page-header'
 import { cn } from 'cn'
 import { can } from '@/lib/authz'
@@ -92,7 +93,11 @@ export default async function MensajesPage({
       </nav>
       <MessageFeedbackProvider>
         {rows.length === 0 ? (
-          <EmptyState title="Sin avisos en esta pestaña." />
+          <IllustratedEmpty
+            icon={<MessageCircle className="relative size-12" strokeWidth={1.5} />}
+            title="Sin avisos en esta pestaña."
+            description="Cuando un aviso quede en este estado, aparecerá aquí."
+          />
         ) : (
           <ul className="grid gap-3">
             {rows.map((m) => (

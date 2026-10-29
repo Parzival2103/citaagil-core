@@ -18,13 +18,43 @@ export const CALENDAR_ORDER: readonly CalendarKind[] = [
 
 export const CALENDAR_PAINT: Record<
   CalendarKind,
-  { label: string; dot: string; one: string; many: string }
+  { label: string; dot: string; rail: string; one: string; many: string }
 > = {
-  interes: { label: 'Interés', dot: 'bg-muted-foreground', one: 'con interés', many: 'con interés' },
-  apartado: { label: 'Apartado', dot: 'bg-warning', one: 'apartado', many: 'apartados' },
-  confirmado: { label: 'Confirmado', dot: 'bg-info', one: 'confirmado', many: 'confirmados' },
-  realizado: { label: 'Realizado', dot: 'bg-success', one: 'realizado', many: 'realizados' },
-  bloqueo: { label: 'Bloqueo', dot: 'bg-foreground', one: 'bloqueo', many: 'bloqueos' },
+  interes: {
+    label: 'Interés',
+    dot: 'bg-muted-foreground',
+    rail: 'border-l-muted-foreground',
+    one: 'con interés',
+    many: 'con interés',
+  },
+  apartado: {
+    label: 'Apartado',
+    dot: 'bg-warning',
+    rail: 'border-l-warning',
+    one: 'apartado',
+    many: 'apartados',
+  },
+  confirmado: {
+    label: 'Confirmado',
+    dot: 'bg-info',
+    rail: 'border-l-info',
+    one: 'confirmado',
+    many: 'confirmados',
+  },
+  realizado: {
+    label: 'Realizado',
+    dot: 'bg-success',
+    rail: 'border-l-success',
+    one: 'realizado',
+    many: 'realizados',
+  },
+  bloqueo: {
+    label: 'Bloqueo',
+    dot: 'bg-foreground',
+    rail: 'border-l-foreground',
+    one: 'bloqueo',
+    many: 'bloqueos',
+  },
 }
 
 /** `EXPIRED` y `CANCELLED` no ocupan ni se muestran en el calendario. */
@@ -55,17 +85,19 @@ export function daySummary(kinds: readonly CalendarKind[]): string {
 }
 
 /** Insignia de estado del evento (Detalle y ficha de cliente). */
-export const EVENT_STATUS_PAINT: Record<EventStatus, { label: string; border: string; text: string }> =
-  {
-    DRAFT: { label: 'Borrador', border: 'border-muted-foreground', text: 'text-muted-foreground' },
-    QUOTED: { label: 'Cotizado', border: 'border-foreground', text: 'text-foreground' },
-    HOLD: { label: 'Apartado', border: 'border-warning', text: 'text-warning' },
-    CONFIRMED: { label: 'Confirmado', border: 'border-info', text: 'text-info' },
-    COMPLETED: { label: 'Realizado', border: 'border-success', text: 'text-success' },
-    CANCELLED: { label: 'Cancelado', border: 'border-destructive', text: 'text-destructive' },
-    EXPIRED: {
-      label: 'Vencido',
-      border: 'border-dashed border-warning',
-      text: 'text-muted-foreground',
-    },
-  }
+export const EVENT_STATUS_PAINT: Record<
+  EventStatus,
+  { label: string; border: string; text: string }
+> = {
+  DRAFT: { label: 'Borrador', border: 'border-muted-foreground', text: 'text-muted-foreground' },
+  QUOTED: { label: 'Cotizado', border: 'border-foreground', text: 'text-foreground' },
+  HOLD: { label: 'Apartado', border: 'border-warning', text: 'text-warning' },
+  CONFIRMED: { label: 'Confirmado', border: 'border-info', text: 'text-info' },
+  COMPLETED: { label: 'Realizado', border: 'border-success', text: 'text-success' },
+  CANCELLED: { label: 'Cancelado', border: 'border-destructive', text: 'text-destructive' },
+  EXPIRED: {
+    label: 'Vencido',
+    border: 'border-dashed border-warning',
+    text: 'text-muted-foreground',
+  },
+}

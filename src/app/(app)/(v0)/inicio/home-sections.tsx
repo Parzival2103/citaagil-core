@@ -1,7 +1,17 @@
 import Link from 'next/link'
-import { Calendar, ChevronRight, Clock, Plus, Sparkles, Star } from 'lucide-react'
+import {
+  Calendar,
+  CalendarDays,
+  ChartColumn,
+  ChevronRight,
+  Clock,
+  DollarSign,
+  Plus,
+  Sparkles,
+  Star,
+} from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
-import { KpiCard } from '@/components/ui/kpi'
+import { KpiCard, type KpiTone } from '@/components/ui/kpi'
 import { ScheduleList, ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
 import { instantToLocal } from '@/lib/time'
@@ -10,7 +20,22 @@ import type { AppointmentListRow } from '@/modules/appointments/queries'
 import type { eventsQueries } from '@/modules/events/queries'
 import { CALENDAR_PAINT, calendarKindOf } from '@/modules/scheduling/status-paint'
 import { cn } from 'cn'
-import type { HomeKpi } from './home-kpis'
+import type { HomeKpi, HomeKpiId } from './home-kpis'
+
+const KPI_MARK: Record<HomeKpiId, { tone: KpiTone; Icon: typeof Calendar }> = {
+  'eventos-mes': { tone: 'primary', Icon: CalendarDays },
+  'cobros-periodo': { tone: 'success', Icon: DollarSign },
+  'flujo-neto': { tone: 'lilac', Icon: ChartColumn },
+  'pendiente-7-30': { tone: 'warning', Icon: Clock },
+}
+
+function kpiMark(id: HomeKpiId) {
+  const mark = KPI_MARK[id]
+  return {
+    tone: mark.tone,
+    icon: <mark.Icon className="size-5" aria-hidden="true" />,
+  }
+}
 
 type AgendaRow = Awaited<ReturnType<typeof eventsQueries.listAgenda>>[number]
 
@@ -24,11 +49,7 @@ function EmptyMark({ kind }: { kind: 'cita' | 'evento' }) {
       <Sparkles className="absolute bottom-5 left-4 size-2.5 text-primary/35" />
       <Calendar className="relative size-14 text-muted-foreground" strokeWidth={1.5} />
       <span className="absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
-        {kind === 'cita' ? (
-          <Clock className="size-4" />
-        ) : (
-          <Star className="size-4" />
-        )}
+        {kind === 'cita' ? <Clock className="size-4" /> : <Star className="size-4" />}
       </span>
     </div>
   )
@@ -80,6 +101,7 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
             <KpiCard
               label={kpi.label}
               value={kpi.value}
+              {...kpiMark(kpi.id)}
               {...(kpi.href ? { href: kpi.href } : {})}
               {...(kpi.note ? { note: kpi.note } : {})}
             />
@@ -90,6 +112,7 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
             <KpiCard
               label={kpi.label}
               value={kpi.value}
+              {...kpiMark(kpi.id)}
               {...(kpi.href ? { href: kpi.href } : {})}
               {...(kpi.figures ? { figures: kpi.figures } : {})}
               {...(kpi.note ? { note: kpi.note } : {})}
@@ -136,6 +159,7 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
                 metaIcon={<Clock />}
                 detail={[a.seller.name, a.venue?.name].filter(Boolean).join(' · ')}
                 tone="flush"
+                mark="border-l-info"
               />
             )
           })}
@@ -176,7 +200,9 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
                 href={`/eventos/${e.id}`}
                 date={e.eventDate}
                 title={e.customer.name}
-                {...(kind ? { meta: CALENDAR_PAINT[kind].label } : {})}
+                {...(kind
+                  ? { meta: CALENDAR_PAINT[kind].label, mark: CALENDAR_PAINT[kind].rail }
+                  : {})}
                 detail={e.venue.name}
                 tone="flush"
               />

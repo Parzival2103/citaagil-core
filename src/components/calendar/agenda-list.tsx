@@ -8,6 +8,8 @@ export type AgendaItem = {
   title: string
   /** Estado, en una línea propia. */
   meta?: string
+  /** Franja del estado. El nombre sigue en `meta`. */
+  mark?: string
   detail: string
 }
 
@@ -22,6 +24,7 @@ export function AgendaList({ items, note }: { items: AgendaItem[]; note: string 
             date={item.day as LocalDate}
             title={item.title}
             {...(item.meta ? { meta: item.meta } : {})}
+            {...(item.mark ? { mark: item.mark } : {})}
             detail={item.detail}
             tone="flush"
           />

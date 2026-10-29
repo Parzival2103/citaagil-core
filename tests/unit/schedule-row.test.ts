@@ -26,5 +26,19 @@ describe('fila de cita o evento', () => {
     expect(html).toContain('13:55 · Visita')
     expect(html).toContain('Jardín Las Palmas')
     expect(html).toContain('href="/citas/1"')
+    expect(html).toContain('bg-primary/15')
+  })
+
+  it('la franja nombra el estado y la fecha sigue en el acento primario', () => {
+    const html = render({
+      href: '/eventos/1',
+      date: '2026-10-23',
+      title: 'Rosa',
+      meta: 'Confirmado',
+      mark: 'border-l-info',
+    })
+    expect(html).toContain('border-l-info')
+    expect(html).toContain('Confirmado')
+    expect(html).toContain('bg-primary/15')
   })
 })

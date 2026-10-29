@@ -1,11 +1,23 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Ban, Camera, Check, Clock, MapPin, Phone, PhoneCall, UserRound, UserX } from 'lucide-react'
+import {
+  Ban,
+  Camera,
+  Check,
+  Clock,
+  MapPin,
+  MessageCircle,
+  Phone,
+  PhoneCall,
+  UserRound,
+  UserX,
+} from 'lucide-react'
 import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DateMark } from '@/components/ui/date-mark'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
 import { PageHeader } from '@/components/ui/page-header'
 import { Section } from '@/components/ui/section'
 import { can } from '@/lib/authz'
@@ -64,8 +76,7 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
   if (!appt) notFound()
   const manage = can(ctx, 'appointment.manage')
   const venueList = await venuesQueries.listForCtx(ctx)
-  const showMessages =
-    areaOn(currentPlan().name, 'whatsapp') && can(ctx, 'message.manage')
+  const showMessages = areaOn(currentPlan().name, 'whatsapp') && can(ctx, 'message.manage')
   const [sellers, messages] = await Promise.all([
     manage ? appointmentsQueries.sellerOptions(ctx, appt.venueId) : Promise.resolve(null),
     showMessages ? notificationsQueries.forAppointment(ctx, appt.id) : Promise.resolve([]),
@@ -130,9 +141,15 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
                   </p>
                   <p className="flex items-center gap-2 text-sm">
                     {appt.kind === 'CALL' ? (
-                      <PhoneCall className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <PhoneCall
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Camera className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <Camera
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
                     )}
                     {KIND_LABEL[appt.kind]}
                   </p>
@@ -142,11 +159,17 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
                       appt.venue ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <MapPin
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     {appt.venue?.name ?? 'Sin salón'}
                   </p>
                   <p className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
-                    <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <UserRound
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <span>
                       Atiende: <span className="font-medium">{appt.seller.name}</span>
                     </span>
@@ -159,7 +182,11 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
                   Ver ficha del cliente
                 </Link>
                 {phone ? (
-                  <a href={`tel:${phone}`} aria-label={`Llamar al ${phone}`} className={contactLinkClass}>
+                  <a
+                    href={`tel:${phone}`}
+                    aria-label={`Llamar al ${phone}`}
+                    className={contactLinkClass}
+                  >
                     <Phone aria-hidden="true" />
                     {phone}
                   </a>
@@ -171,53 +198,57 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
 
           {appt.cancelReason || extras.length > 0 || showMessages ? (
             <div className="grid min-w-0 gap-4">
-            {appt.cancelReason ? (
-              <section
-                aria-labelledby="motivo-cancelacion"
-                className="rounded-card border border-danger bg-danger/10 px-4 py-3"
-              >
-                <h2
-                  id="motivo-cancelacion"
-                  className="flex items-center gap-2 font-semibold text-danger"
+              {appt.cancelReason ? (
+                <section
+                  aria-labelledby="motivo-cancelacion"
+                  className="rounded-card border border-danger bg-danger/10 px-4 py-3"
                 >
-                  <Ban className="size-4 shrink-0" aria-hidden="true" />
-                  Motivo de cancelación
-                </h2>
-                <p className="mt-1 text-sm text-foreground [overflow-wrap:anywhere]">
-                  {appt.cancelReason}
-                </p>
-              </section>
-            ) : null}
+                  <h2
+                    id="motivo-cancelacion"
+                    className="flex items-center gap-2 font-semibold text-danger"
+                  >
+                    <Ban className="size-4 shrink-0" aria-hidden="true" />
+                    Motivo de cancelación
+                  </h2>
+                  <p className="mt-1 text-sm text-foreground [overflow-wrap:anywhere]">
+                    {appt.cancelReason}
+                  </p>
+                </section>
+              ) : null}
 
-            {extras.length > 0 ? (
-              <Section id="datos-cita" title="Datos de la cita">
-                <ul className="grid gap-1 text-sm">
-                  {extras.map((line) => (
-                    <li key={line} className="[overflow-wrap:anywhere]">
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            ) : null}
+              {extras.length > 0 ? (
+                <Section id="datos-cita" title="Datos de la cita">
+                  <ul className="grid gap-1 text-sm">
+                    {extras.map((line) => (
+                      <li key={line} className="[overflow-wrap:anywhere]">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              ) : null}
 
-            {showMessages ? (
-              <Section
-                id="avisos"
-                title="Avisos por WhatsApp"
-                action={
-                  <span className="text-sm text-muted-foreground">
-                    {messages.length === 1 ? '1 registro' : `${messages.length} registros`}
-                  </span>
-                }
-              >
-                {messages.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Sin avisos para esta cita.</p>
-                ) : (
-                  <AppointmentMessages messages={messages} />
-                )}
-              </Section>
-            ) : null}
+              {showMessages ? (
+                <Section
+                  id="avisos"
+                  title="Avisos por WhatsApp"
+                  action={
+                    <span className="text-sm text-muted-foreground">
+                      {messages.length === 1 ? '1 registro' : `${messages.length} registros`}
+                    </span>
+                  }
+                >
+                  {messages.length === 0 ? (
+                    <IllustratedEmpty
+                      icon={<MessageCircle className="relative size-12" strokeWidth={1.5} />}
+                      title="Sin avisos para esta cita."
+                      description="Los avisos de WhatsApp de esta cita aparecerán aquí."
+                    />
+                  ) : (
+                    <AppointmentMessages messages={messages} />
+                  )}
+                </Section>
+              ) : null}
             </div>
           ) : null}
         </div>
