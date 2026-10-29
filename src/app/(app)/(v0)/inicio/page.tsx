@@ -7,7 +7,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
-import { Prisma, prisma } from '@/lib/db'
 import { formatMoney } from '@/lib/money'
 import { areaOn, currentPlan } from '@/lib/plan'
 import { collectedInPeriod, monthTotals } from '@/modules/reports/domain/cash'
@@ -35,35 +34,6 @@ import { loadHomePending } from './pending'
 export const instant = false
 
 export const metadata = { title: 'Inicio' }
-
-async function sumCollected(
-  ctx: Ctx,
-  range: { from: Date; to: Date; venueId?: string },
-): Promise<bigint> {
-  const scope =
-    ctx.venueIds === 'ALL'
-      ? Prisma.empty
-      : ctx.venueIds.length === 0
-        ? Prisma.sql`AND false`
-        : Prisma.sql`AND venue_id = ANY(ARRAY[${Prisma.join(ctx.venueIds)}]::text[])`
-  const venueId = range.venueId
-  const selected =
-    !venueId
-      ? Prisma.empty
-      : ctx.venueIds !== 'ALL' && !ctx.venueIds.includes(venueId)
-        ? Prisma.sql`AND false`
-        : Prisma.sql`AND venue_id = ${venueId}`
-  const rows = await prisma.$queryRaw<{ total: bigint }[]>`
-    SELECT COALESCE(SUM(signed_amount), 0)::bigint AS total
-    FROM cash_movements
-    WHERE effective_at >= ${range.from}
-      AND effective_at < ${range.to}
-      AND source IN ('PAYMENT', 'PAYMENT_REVERSAL', 'REFUND', 'REFUND_VOID')
-      ${scope}
-      ${selected}
-  `
-  return rows[0]?.total ?? 0n
-}
 
 export default async function InicioPage({
   searchParams,
@@ -172,13 +142,9 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
       venue !== 'todos' && venues.length > 1
         ? { from: range.from, to: range.to, venueId: venue }
         : { from: range.from, to: range.to }
-    if (reports) {
-      const rows = await reportsQueries.movements(ctx, movementRange)
-      if (cobros) collectedLabel = formatMoney(collectedInPeriod(rows))
-      netLabel = formatMoney(monthTotals(rows).net)
-    } else {
-      collectedLabel = formatMoney(await sumCollected(ctx, movementRange))
-    }
+    const rows = await reportsQueries.movements(ctx, movementRange)
+    if (cobros) collectedLabel = formatMoney(collectedInPeriod(rows))
+    if (reports) netLabel = formatMoney(monthTotals(rows).net)
   }
   return (
     <HomeKpis
