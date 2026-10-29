@@ -114,6 +114,12 @@ export function MovementDetail({
             <dd className="font-medium">{registeredByName}</dd>
           </div>
         ) : null}
+        {row.reviewLine ? (
+          <div>
+            <dt className="text-muted-foreground">Revisión</dt>
+            <dd className="font-medium">{row.reviewLine}</dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-muted-foreground">Fecha efectiva</dt>
           <dd>{formatLongDate(effectiveDay as LocalDate)}</dd>

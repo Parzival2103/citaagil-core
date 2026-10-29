@@ -34,6 +34,7 @@ export type MovementRowView = {
   registeredByName: string | null
   paymentAmount: string | null
   paymentAvailable: string | null
+  reviewLine: string | null
   canVoidExpense: boolean
 }
 

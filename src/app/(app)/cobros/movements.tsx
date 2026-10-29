@@ -9,6 +9,7 @@ import { reportsQueries, type CashMovement } from '@/modules/reports/queries'
 import { monthRange } from './month'
 import { CashSummary } from './cash-summary'
 import { MovementsView, type MovementRowView } from './movements-view'
+import { reviewerLine } from './reviewer-line'
 
 function canVoidExpenseRow(ctx: Ctx, row: CashMovement): boolean {
   if (row.source !== 'EXPENSE' || row.factStatus !== 'POSTED') return false
@@ -135,6 +136,7 @@ export async function movementViews(
             amount: true,
             status: true,
             refunds: { select: { amount: true, status: true } },
+            review: { select: { decision: true, by: { select: { name: true } } } },
           },
         })
       : []
@@ -144,6 +146,7 @@ export async function movementViews(
       {
         amount: p.amount.toString(),
         available: refundAvailable(p, p.refunds).toString(),
+        reviewLine: reviewerLine(p.review?.decision ?? null, p.review?.by.name ?? null),
       },
     ]),
   )
@@ -180,6 +183,7 @@ export async function movementViews(
         registeredByName: nameByUserId[row.byId] ?? null,
         paymentAmount: payment?.amount ?? null,
         paymentAvailable: payment?.available ?? null,
+        reviewLine: payment?.reviewLine ?? null,
         canVoidExpense: canVoidExpenseRow(ctx, row),
       }
     }),
