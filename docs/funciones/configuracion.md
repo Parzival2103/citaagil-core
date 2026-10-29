@@ -61,8 +61,8 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Módulos**
 
-- **CFG-RN-20** Cada instalación enciende o apaga cuatro módulos de producto: Comisiones, Gastos, Notificaciones y Documentos. Los cuatro vienen encendidos. Solo el Propietario los cambia, en Apariencia, sección «Módulos», y «Guardar» los aplica. Los demás módulos (clientes, calendario, eventos, pagos y configuración) no se apagan. Fuente: spec §2.1, D-24.
-- **CFG-RN-21** Con Documentos apagado, el evento oculta la pestaña Documentos y las descargas de PDF se rechazan con «Módulo apagado»; los recibos y contratos se siguen emitiendo y se guardan. Apagar Comisiones, Gastos o Notificaciones no cambia nada visible hoy, porque esas pantallas no existen todavía en esta versión; el interruptor queda guardado. Fuente: spec §2.1, D-24.
+- **CFG-RN-20** El plan de la instalación (Starter, Plus o Max) enciende las áreas de la tabla del diseño. Starter incluye clientes, calendario, apartado, un precio y abonos en el evento. Plus suma catálogo, cotización, anticipo que confirma solo, documentos, citas y Cobros. Max suma comisiones, gastos, reportes y avisos de WhatsApp. Apariencia ya no tiene interruptores. Fuente: spec §1.3, D-24.
+- **CFG-RN-21** Bajar de plan oculta las áreas que ese plan no incluye y el servidor las rechaza, sin borrar lo ya guardado. Fuente: spec §1.3, D-24.
 
 **Catálogo**
 

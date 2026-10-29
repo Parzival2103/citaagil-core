@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Uso: install.sh <directorio_instalacion> <imagen:version> <app_url> [app_mode]
 set -euo pipefail
+: "${PLAN:?Falta PLAN}"
+: "${MAX_VENUES:?Falta MAX_VENUES}"
+: "${MAX_USERS:?Falta MAX_USERS}"
 DIR="$1"; IMAGE="$2"; APP_URL="$3"; MODE="${4:-production}"
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$DIR"
 cp "$REPO_DIR/docker-compose.yml" "$DIR/docker-compose.yml"
 if [[ ! -f "$DIR/.env" ]]; then
   PG_PASSWORD="$(openssl rand -hex 24)"; AUTH_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
-  sed -e "s|__VERSION__|${IMAGE##*:}|g" -e "s|__PG_PASSWORD__|$PG_PASSWORD|g" -e "s|__AUTH_SECRET__|$AUTH_SECRET|g" -e "s|__APP_URL__|$APP_URL|g" \
+  sed -e "s|__VERSION__|${IMAGE##*:}|g" -e "s|__PG_PASSWORD__|$PG_PASSWORD|g" -e "s|__AUTH_SECRET__|$AUTH_SECRET|g" -e "s|__APP_URL__|$APP_URL|g" -e "s|__PLAN__|$PLAN|g" -e "s|__MAX_VENUES__|$MAX_VENUES|g" -e "s|__MAX_USERS__|$MAX_USERS|g" \
       "$REPO_DIR/scripts/ops/.env.template" > "$DIR/.env"
   sed -i.bak "s|^CITAAGIL_IMAGE=.*|CITAAGIL_IMAGE=$IMAGE|; s|^APP_MODE=.*|APP_MODE=$MODE|" "$DIR/.env" && rm -f "$DIR/.env.bak"
   WEB_PORT_FROM_URL="${APP_URL##*:}"
