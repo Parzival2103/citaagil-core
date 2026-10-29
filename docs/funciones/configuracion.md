@@ -4,7 +4,7 @@
 
 ## Qué resuelve
 
-El propietario deja listo su salón para operar: los datos de la empresa que salen en los documentos, los salones que renta y cómo se ocupan, la apariencia de la aplicación con su nombre, logo y color, y qué módulos de producto usa su instalación. También reúne el catálogo de paquetes y servicios con que el equipo cotiza.
+El propietario deja listo su salón para operar: los datos de la empresa que salen en los documentos, los salones que renta y cómo se ocupan, y la apariencia de la aplicación con su nombre, logo y color. El plan de la instalación (Starter, Plus o Max) no se elige aquí: lo fija quien opera el servidor. También reúne el catálogo de paquetes y servicios con que el equipo cotiza.
 
 Cada instalación atiende a una sola empresa, así que esta configuración es de toda la instalación. Solo el propietario la cambia.
 
@@ -15,7 +15,7 @@ Cada instalación atiende a una sola empresa, así que esta configuración es de
 | Ver y cambiar los datos de la empresa y la zona horaria            | Sí                        | No            | No       |
 | Elegir si el contrato se emite solo al confirmar                   | Sí                        | No            | No       |
 | Crear y archivar salones                                           | Sí                        | No            | No       |
-| Cambiar apariencia (nombre, color, esquema, logo) y módulos        | Sí                        | No            | No       |
+| Cambiar apariencia (nombre, color, esquema y logo)                 | Sí                        | No            | No       |
 | Cambiar las políticas (apartado, anticipo, descuento, liquidación) | Sí                        | No            | No       |
 | Crear, editar y archivar paquetes y servicios                      | Sí                        | No            | No       |
 | Usar el catálogo al cotizar                                        | Sí                        | Sí            | Sí       |
@@ -52,17 +52,17 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Apariencia**
 
-- **CFG-RN-14** En Apariencia, el Propietario cambia el nombre, el color principal, el esquema y el logo, y activa o apaga módulos. «Guardar» confirma la marca y los módulos juntos: si algo falla, no se guarda nada a medias, y la pantalla dice «Guardado» cuando el servidor confirma. Tras recargar, la primera pintura ya usa la marca guardada, sin parpadeo. Fuente: spec §7.1, D-25, CA-25.
+- **CFG-RN-14** En Apariencia, el Propietario cambia el nombre, el color principal, el esquema y el logo. No enciende ni apaga áreas: eso lo fija el plan de la instalación. «Guardar» confirma la marca: si algo falla, no se guarda nada a medias, y la pantalla dice «Guardado» cuando el servidor confirma. Tras recargar, la primera pintura ya usa la marca guardada, sin parpadeo. Fuente: spec §7.1, D-24, D-25, CA-25.
 - **CFG-RN-15** Un color principal solo se acepta si el texto sobre él se puede leer con contraste suficiente (4.5 a 1). El sistema elige texto blanco o negro, el que cumpla. Si ninguno cumple, se rechaza con «Ese color no se puede leer sobre el fondo» y no se guarda. El rechazo por color «casi igual al fondo» (poco contraste con la página y poco color) solo aplica al esquema claro. En el esquema oscuro, un color demasiado oscuro se aclara solo al pintar; se guarda el color que eligió la persona. Fuente: spec §7.1, D-25, CA-26.
 - **CFG-RN-16** «Vista previa» pinta el color y el esquema elegidos solo en el navegador de quien la pide, durante 30 minutos, sin guardar nada ni cambiar lo que ve el resto del equipo. Un color ilegible se rechaza igual que al guardar. Guardar o restablecer la quita. Fuente: spec §7.1, D-25, CA-25.
-- **CFG-RN-17** ⚠ difiere del spec. «Restablecer» regresa al color verde y al esquema claro del producto y no cambia el nombre, pero también quita el logo y vuelve a encender los cuatro módulos. El texto de la pantalla solo menciona el color y el menú: «Vuelve al color y al menú de producto. El nombre no cambia.». Ver H-20. Fuente: spec §7.1, D-25.
+- **CFG-RN-17** ⚠ difiere del spec. «Restablecer» regresa al color verde y al esquema claro del producto y no cambia el nombre, pero también quita el logo. Ya no vuelve a encender los cuatro módulos: el plan no se toca. El texto de la pantalla solo menciona el color y el menú: «Vuelve al color y al menú de producto. El nombre no cambia.». Ver H-20. Fuente: spec §7.1, D-24, D-25.
 - **CFG-RN-18** ⚠ difiere del spec. El esquema «Claro» u «Oscuro» cambia los fondos y los textos de toda la interfaz, no solo el menú. El spec lo llama «menú claro/oscuro». Ver H-19. Fuente: spec §7.1, D-25.
 - **CFG-RN-19** El logo debe ser PNG, JPEG o WebP y pesar hasta 1 MB; si no, la pantalla dice «El logo debe ser PNG, JPEG o WebP» o «El logo no puede pasar de 1 MB». Un logo nuevo sustituye al anterior. Para que salga en los recibos y contratos hay que usar PNG o JPEG; un logo WebP solo se ve en la aplicación. Los documentos ya emitidos conservan el logo con el que se emitieron. Fuente: spec §7.1, D-25; alcance V4 (decisión 12).
 
-**Módulos**
+**Plan**
 
 - **CFG-RN-20** El plan de la instalación (Starter, Plus o Max) enciende las áreas de la tabla del diseño. Starter incluye clientes, calendario, apartado, un precio y abonos en el evento. Plus suma catálogo, cotización, anticipo que confirma solo, documentos, citas y Cobros. Max suma comisiones, gastos, reportes y avisos de WhatsApp. Apariencia ya no tiene interruptores. Fuente: spec §1.3, D-24.
-- **CFG-RN-21** Bajar de plan oculta las áreas que ese plan no incluye y el servidor las rechaza, sin borrar lo ya guardado. Fuente: spec §1.3, D-24.
+- **CFG-RN-21** Bajar de plan oculta las áreas que ese plan no incluye y el servidor las rechaza. Lo ya guardado sigue en su sitio y vuelve a mostrarse cuando el plan incluye otra vez esa área. Fuente: spec §1.3, D-24.
 
 **Catálogo**
 
@@ -73,7 +73,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - **Políticas**: la pantalla no incluye la tolerancia del recordatorio, la duración por defecto de la cita ni el contrato automático (este sigue en Empresa).
 - **Salones por turnos**: se pueden definir turnos, pero apartar y bloquear ese modo sigue rechazado hasta otra entrega.
 - **Catálogo**: solo nombre y precio; sin categorías, variantes ni imágenes.
-- **Módulos**: solo Documentos cambia el comportamiento hoy.
+- **Plan**: Apariencia no tiene interruptores. Quien opera el servidor fija Starter, Plus o Max; esta pantalla no lo cambia. Bajar de plan oculta y rechaza, y lo guardado sigue.
 - **El RFC de la empresa no tiene campo** en la pantalla de Empresa.
 - **Desde Calendario y Clientes no hay enlace a Configuración**: se entra desde Inicio (H-42).
 - **Planeado (V8):** recorrido guiado de arranque de 6 pasos con barra de progreso (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo, primera operación). Puede cambiar. En esta versión se configura cada pantalla por separado.
@@ -85,9 +85,9 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - Políticas: `/configuracion/politicas`. Horas de apartado, anticipo mínimo, días para liquidar y descuento máximo del vendedor.
 - Salones: `/configuracion/salones`. Lista con iniciales y «Editar» arriba a la derecha. «Archivar» está en la hoja de edición, debajo de «Guardar». El formulario «Nuevo salón» abre desde el título.
 - Catálogo: `/configuracion/catalogo`. Listas de paquetes y servicios vigentes.
-- Apariencia: `/configuracion/apariencia`. Nombre, color principal, esquema, logo, módulos, «Vista previa», «Guardar» y «Restablecer».
+- Apariencia: `/configuracion/apariencia`. Nombre, color principal, esquema, logo, «Vista previa», «Guardar» y «Restablecer». Sin interruptores de módulos.
 - Equipo: `/configuracion/equipo`. Ver [acceso y equipo](acceso-y-equipo.md).
-- Menú: Empresa, Apariencia, Políticas, Salones, Catálogo y Equipo (y Plantillas WhatsApp si Notificaciones está encendido) aparecen junto a Inicio, Calendario y Clientes, solo para el Propietario y solo en las pantallas de Inicio y Configuración.
+- Menú: Empresa, Apariencia, Políticas, Salones, Catálogo y Equipo (y Plantillas WhatsApp si el plan incluye avisos) aparecen junto a Inicio, Calendario y Clientes, solo para el Propietario y solo en las pantallas de Inicio y Configuración.
 
 ## Referencias
 
