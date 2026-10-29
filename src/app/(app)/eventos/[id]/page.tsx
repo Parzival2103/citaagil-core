@@ -245,6 +245,7 @@ export default async function EventoPage({
               }
             : null,
           hasProof: p.hasProof,
+          proofKind: p.proofKind,
           available: p.available.toString(),
           refunds: p.refunds.map((f) => ({
             id: f.id,

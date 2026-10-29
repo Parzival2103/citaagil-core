@@ -46,6 +46,7 @@ export type PaymentRow = {
     byName: string
   } | null
   hasProof: boolean
+  proofKind: 'IMAGE' | 'PDF' | null
   refunds: RefundRow[]
   available: Cents
 }
@@ -118,7 +119,7 @@ export const paymentsQueries = {
           review: {
             select: { decision: true, at: true, reason: true, by: { select: { name: true } } },
           },
-          proof: { select: { id: true } },
+          proof: { select: { id: true, kind: true } },
           refunds: {
             orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
             include: { void: { select: { at: true, reason: true } } },
@@ -177,6 +178,7 @@ export const paymentsQueries = {
             }
           : null,
         hasProof: r.proof !== null,
+        proofKind: r.proof?.kind ?? null,
         refunds: r.refunds.map((f) => ({
           id: f.id,
           amount: f.amount,

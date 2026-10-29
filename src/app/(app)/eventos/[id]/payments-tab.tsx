@@ -21,6 +21,7 @@ import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
 import { expenseNoteLine } from '@/app/(app)/cobros/expense-note'
 import { ExpenseSheet } from '@/app/(app)/cobros/expense-sheet'
+import { ProofViewer } from '@/app/(app)/cobros/proof-viewer'
 import { VoidExpenseForm } from '@/app/(app)/cobros/void-expense-form'
 import { EXPENSE_STATUS_LABEL } from '@/modules/expenses/labels'
 
@@ -69,6 +70,7 @@ export type PaymentView = {
     byName: string
   } | null
   hasProof: boolean
+  proofKind: 'IMAGE' | 'PDF' | null
   available: string
   refunds: RefundView[]
   receipt: ReceiptView | null
@@ -208,14 +210,14 @@ function PaymentItem({
         </p>
       ) : null}
       {payment.hasProof ? (
-        <a
+        <ProofViewer
           href={`/api/payment-proofs/${payment.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          label={`Comprobante del abono de ${formatMoney(BigInt(payment.amount))}`}
+          kind={payment.proofKind === 'PDF' ? 'pdf' : 'image'}
           className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-on-page underline-offset-4 hover:underline"
         >
           Ver comprobante
-        </a>
+        </ProofViewer>
       ) : null}
       {documents.enabled ? (
         payment.receipt ? (
