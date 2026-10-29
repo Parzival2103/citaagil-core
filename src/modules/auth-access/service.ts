@@ -69,6 +69,12 @@ export const authAccess = {
     authorize(ctx, 'user.manage')
     const input = createUserSchema.parse(raw)
     await assertVenuesExist(input.venueIds)
+    // Conteo rápido: si ya no cabe, no se crea la cuenta en Better Auth.
+    const plan = currentPlan()
+    const activeUsers = await prisma.user.count({ where: { archivedAt: null } })
+    if (activeUsers >= plan.maxUsers) {
+      throw new ValidationError(userCapMessage(plan.maxUsers))
+    }
     // Better Auth crea el usuario fuera de nuestra transacción; después fijamos rol y asignaciones en una.
     let created: { user: { id: string } }
     try {
