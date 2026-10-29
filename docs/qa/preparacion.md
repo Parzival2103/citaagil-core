@@ -8,7 +8,15 @@ Prueba siempre en dos tamaños: móvil (390×844) y escritorio (1280 o más). Si
 
 ## 1. Requisitos y arranque local
 
-1. Instala los requisitos y arranca la aplicación con los pasos de [Arranque del README](../../README.md#arranque). No se copian aquí.
+1. Instala los requisitos y arranca la aplicación con los pasos de [Arranque del README](../../README.md#arranque). No se copian aquí. El plan no se elige en la pantalla: son tres variables del entorno, `PLAN`, `MAX_VENUES` y `MAX_USERS`. Sin ellas, o si no cuadran con la tabla, el proceso no arranca. El ejemplo local y estos casos, salvo que el caso diga otra cosa, usan Max:
+
+   | Plan | `PLAN` | `MAX_VENUES` | `MAX_USERS` |
+   | --- | --- | ---: | ---: |
+   | Starter | `starter` | 1 | 3 |
+   | Plus | `plus` | 3 | 8 |
+   | Max | `max` | 5 | 20 |
+
+   Por encima de Max, cada paso suma 1 salón y 6 usuarios (`5+n` y `20+6n`) con las mismas áreas de Max. Otra combinación no arranca. Para probar Starter o Plus, arranca de nuevo con esas tres variables (en la terminal ganan sobre el `.env`). Starter solo admite 1 salón: los dos salones de la sección 3 son para Plus o Max. El Propietario cuenta en el tope de usuarios.
 2. Deja corriendo **`pnpm worker`** en otro proceso, mientras pruebas. Sin él, un apartado sin abono no vence solo, un evento confirmado no pasa a Realizado y los PDF de recibos, contratos y estados de cuenta se quedan en «Generando…» (CAL-RN-23, DCM-RN-12). `/api/health` también lo señala: sin worker dice `degraded`.
 3. Antes de la primera reserva, revisa la zona horaria en Empresa. Queda fija desde que se aparta o se bloquea por primera vez (CFG-RN-04).
 

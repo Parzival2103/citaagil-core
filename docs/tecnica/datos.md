@@ -70,7 +70,7 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 ### Empresa y configuración
 
 - **`Company`**: la empresa de la instalación (una sola fila, `id = 1`): datos fiscales y de contacto, logo, color, esquema de menú, zona horaria y moneda.
-- **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático y módulos activos (`enabledModules`).
+- **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático y la columna `enabledModules`. Esa columna sigue en la fila y ya no autoriza: el plan del `.env` enciende las áreas (`src/lib/plan.ts`, D-24).
 - **`Venue`**: un salón, con capacidad, modo de ocupación, montaje y limpieza, y regla de anticipo propia opcional. Se archiva, no se borra.
 
 ### Clientes, catálogo y eventos

@@ -96,7 +96,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 | Dispositivo  | Ambos                                                         |
 | Automatizado | no                                                            |
 
-**Precondición:** un borrador de «Ana Ejemplo» en «Salón Jardín Demo» creado por el Vendedor Prueba, y los cuatro módulos encendidos.
+**Precondición:** un borrador de «Ana Ejemplo» en «Salón Jardín Demo» creado por el Vendedor Prueba, en el plan Max de Preparación.
 
 **Pasos:**
 

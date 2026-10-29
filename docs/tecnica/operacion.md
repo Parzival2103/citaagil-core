@@ -97,7 +97,18 @@ Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o
 
 Variables de la instalación con Compose (las lee `docker-compose.yml`, no la aplicación): `CITAAGIL_IMAGE` (imagen y versión), `WEB_PORT` (puerto local de `web`), `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB` (la base del perfil `prod`) y `COMPOSE_PROJECT_NAME` (la agrega `install.sh`). Variables de desarrollo y pruebas: `TEST_DATABASE_URL` (base de las pruebas con PostgreSQL) y `OPERATOR` (nombre del operador para el CLI).
 
-Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `fake` y descarta `SMTP_URL`, aunque el `.env` los defina.
+Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `fake` y descarta `SMTP_URL`, aunque el `.env` los defina. El plan se valida igual: sin las tres variables, o si no cuadran, el proceso no arranca.
+
+`src/lib/plan.ts` es quien responde, ya con el entorno validado, qué áreas están encendidas y si cabe otro salón o usuario.
+
+| Plan | `MAX_VENUES` | `MAX_USERS` |
+| --- | ---: | ---: |
+| `starter` | 1 | 3 |
+| `plus` | 3 | 8 |
+| `max` | 5 | 20 |
+| `max` con n pasos, n ≥ 1 | 5 + n | 20 + 6n |
+
+El ejemplo local, la demo y `.env.example` traen Max 5/20. Siete salones son `PLAN=max`, `MAX_VENUES=7`, `MAX_USERS=32`. Plus con 10 usuarios no arranca. `MAX_VENUES` por debajo de 5 con `PLAN=max` tampoco.
 
 ## Migraciones y datos
 

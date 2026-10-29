@@ -33,7 +33,7 @@ Notas:
 
 - **Programación con `missed: 'once'`.** Si el worker estuvo caído, una tarea con cron que se perdió corre una vez al volver, no una por cada ejecución perdida.
 - **`documents.render` y el reintento manual.** Los intentos 1 a 3 que fallan suben el error a pg-boss, que reintenta. Al cuarto fallo el documento queda `FAILED` con el último error y la pantalla ofrece «Reintentar» (`retryRender` en `src/usecases/document-access.ts`). Si el PDF falta o su hash no coincide al descargar, el documento pasa a `MISSING` y se regenera desde la misma foto de datos.
-- **Avisos y módulo apagado.** Con Notificaciones apagado las colas `reminders.*` siguen programadas, pero `sendReminder` cancela el aviso («Mensajes apagados») sin llamar al proveedor.
+- **Avisos y plan.** Si el plan no es Max, las colas `reminders.*` siguen programadas y no envían. `sendReminder` deja el aviso `CANCELLED` con motivo `PLAN` y la etiqueta «Tu plan no incluye avisos de WhatsApp», sin llamar al proveedor.
 - **Acción sin uso.** `system.postRestore` existe en la matriz de `src/lib/authz.ts`, pero ningún código la usa todavía (restauración).
 
 ## Colas planeadas

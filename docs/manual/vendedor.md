@@ -8,6 +8,14 @@ Los ejemplos usan datos inventados: el cliente «Ana Ejemplo», el teléfono `55
 
 Lo que no ves en tu pantalla no es para tu rol: lo hace un administrador. Al final de «Apartar y cobrar» está la lista de avisos que verás cuando algo le toque a él.
 
+### Qué ves según el plan
+
+El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20](../funciones/configuracion.md#reglas)).
+
+- **Starter.** Clientes, Calendario y el evento con un solo precio, «Precio del evento», sin catálogo ni descuento. Los abonos no piden comprobante. No ves Citas, la pestaña Documentos, Cobros, Comisiones, Reportes ni Mensajes.
+- **Plus.** Lo de Starter, más cotizar con el catálogo, la pestaña Documentos, tus citas y el comprobante en una transferencia o un depósito. Sigues sin Comisiones, Reportes, Mensajes y gastos.
+- **Max.** Lo de Plus, más «Mis comisiones». Reportes, Mensajes y Cobros siguen siendo de un administrador o del propietario.
+
 ## Atender a un interesado
 
 ### Buscar un cliente
@@ -98,7 +106,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 1. Llega al evento desde la hoja de un día, desde la «Agenda» o desde la sección «Eventos» de la ficha de un cliente.
 2. Arriba ves la fecha, el cliente, el salón, el vendedor y una insignia de estado: Borrador, Cotizado, Apartado, Confirmado, Realizado, Cancelado o Vencido.
 3. Debajo ves cuatro cifras: «Contratado», «Cobrado», «Pendiente» y «Saldo a favor».
-4. Cambia de pestaña con «Datos», «Precio», «Pagos», «Documentos» e «Historial». La pestaña «Documentos» solo existe si ese módulo está encendido.
+4. Cambia de pestaña con «Datos», «Precio», «Pagos», «Documentos» e «Historial». La pestaña «Documentos» existe en Plus y Max.
 
 **Al terminar ves:** la cabecera y la pestaña «Datos».
 **Si algo sale mal:** si te mandan la dirección de un evento de un salón que no tienes asignado, la página responde como si no existiera y no muestra nada del evento ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). Si necesitas ver ese evento, pide el cambio al propietario o a la persona responsable del sistema.
@@ -219,7 +227,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 7. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)».
 8. Toca «Apartar y abonar».
 
-**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado), con el abono en la pestaña «Pagos» y, si el módulo Documentos está encendido, su recibo. Si el abono falla, tampoco queda apartada la fecha.
+**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado; en Starter no confirma solo), con el abono en la pestaña «Pagos» y, en Plus y Max, su recibo. Si el abono falla, tampoco queda apartada la fecha.
 **Si algo sale mal:** los mensajes del importe son los mismos que en «Registrar un abono». Si el apartado falla por choque de fechas, ver «Apartar una fecha» ([regla CAL-RN-14](../funciones/calendario-y-disponibilidad.md#reglas) y [regla PAG-RN-03](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Volver a apartar un apartado vencido
@@ -249,7 +257,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 7. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.».
 8. Toca «Registrar abono».
 
-**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, si el módulo Documentos está encendido, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado.
+**Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, en Plus y Max, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado (en Starter no cambia sola).
 Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta como cobrado», «Cobrado» no sube, el apartado no se confirma y la cabecera dice «En revisión: $…». Toca «Ver comprobante» para abrirlo. Cuando un administrador lo acepta aparece «Aceptado el … por …»; si lo rechaza, «Rechazado el … · Motivo: …» y puedes registrar otro abono con otro comprobante.
 **Si algo sale mal:**
 
@@ -299,7 +307,7 @@ Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa»
 
 ## Documentos
 
-La pestaña «Documentos» del evento existe solo si el propietario dejó encendido el módulo de documentos. Con el módulo apagado nadie la ve.
+La pestaña «Documentos» del evento existe en Plus y Max. En Starter nadie la ve, y un documento ya emitido no se descarga ([regla DCM-RN-17](../funciones/documentos.md#reglas)).
 
 ### Ver, descargar y compartir un documento
 
@@ -364,7 +372,7 @@ La pestaña «Documentos» del evento existe solo si el propietario dejó encend
 **Para qué:** saber cuánto te corresponde por cobrar y qué pagos ya recibiste.
 **Quién:** Vendedor.
 
-1. Abre **Más → Comisiones** (si el módulo está encendido). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
+1. Abre **Más → Comisiones** (en Max). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
 2. No ves a otros vendedores ni puedes pagar comisiones.
 3. **Cobros** no está en tu menú: el estado de tus abonos lo ves en cada evento. No registras gastos ni ves movimientos de caja.
 

@@ -43,11 +43,11 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Salones: crear un salón («Crear salón»)                                                                                                                                          | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-05, CFG-RN-06                                  |
 | Salones: «Archivar» un salón                                                                                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-08                                             |
 | Apariencia: cambiar nombre, color, esquema y logo («Vista previa», «Guardar», «Restablecer»)                                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-14, CFG-RN-15, CFG-RN-16, CFG-RN-17, CFG-RN-19 |
-| Apariencia: encender o apagar los módulos                                                                                                                                        | Permitido                                                                      | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
+| Apariencia: encender o apagar áreas                                                                                                                                              | No existe: el plan lo fija quien opera el servidor                             | Oculto                                       | Oculto                                       | CFG-RN-20, CFG-RN-21                                  |
 | Equipo: ver la lista y dar de alta un usuario con sus salones («Crear usuario»)                                                                                                  | Permitido                                                                      | Oculto                                       | Oculto                                       | ACC-RN-06, ACC-RN-07                                  |
 | Equipo: editar el teléfono de un usuario («Guardar teléfono»)                                                                                                                    | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-10                                             |
-| Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), con Notificaciones encendido                                                                     | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
-| Abrir `/configuracion/plantillas-whatsapp` con Notificaciones apagado                                                                                                            | Bloqueado: «Los mensajes están apagados. Enciéndelos en Apariencia → Módulos.» | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
+| Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), si el plan es Max                                                                                | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
+| Abrir `/configuracion/plantillas-whatsapp` fuera de Max                                                                                                                          | Bloqueado: «Tu plan no incluye avisos de WhatsApp»                             | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
 | Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido                                                                      | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
 
 ### Clientes
@@ -116,7 +116,7 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 
 ### Documentos
 
-La pestaña Documentos existe solo si el módulo Documentos está encendido; apagado, nadie la ve (CFG-RN-21, DCM-RN-17).
+La pestaña Documentos existe en Plus y Max. En Starter nadie la ve (CFG-RN-21, DCM-RN-17).
 
 | Acción (en palabras de la interfaz)                                          | Propietario | Administrador            | Vendedor                 | Regla                |
 | ---------------------------------------------------------------------------- | ----------- | ------------------------ | ------------------------ | -------------------- |
@@ -145,7 +145,7 @@ La lista vive en «Más» → «Citas» (`/citas`). Las citas no ocupan el saló
 
 ### Mensajes de WhatsApp
 
-La pantalla Mensajes y las acciones de reintento existen solo si el módulo Notificaciones está encendido; apagado, nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
+La pantalla Mensajes y las acciones de reintento existen solo en Max. Fuera de Max nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
 
 | Acción (en palabras de la interfaz)                                                        | Propietario | Administrador            | Vendedor                              | Regla     |
 | ------------------------------------------------------------------------------------------ | ----------- | ------------------------ | ------------------------------------- | --------- |
@@ -153,7 +153,7 @@ La pantalla Mensajes y las acciones de reintento existen solo si el módulo Noti
 | «Reintentar» → «Sí, reintentar» un aviso Fallido o «El proveedor no lo entregó»            | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-19 |
 | «Confirmar enviado» → «Sí, marcar enviado» (con «Cómo lo confirmaste»)                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
 | «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
-| Abrir `/mensajes` sin `message.manage` o con Notificaciones apagado                        | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
+| Abrir `/mensajes` sin `message.manage` o fuera de Max                                  | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
 
 ### Reportes
 

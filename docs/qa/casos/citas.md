@@ -321,7 +321,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 **Resultado esperado:** Paso 1: la tarjeta «Próximas citas» lista las 5 más próximas Programadas del Vendedor, no la del otro vendedor. Paso 2: la sección lista las citas del cliente que están en su alcance, con «Nueva cita». Paso 3: la ficha sin citas dice «Sin citas registradas». Paso 4: «No tienes citas próximas», la frase de las citas que agendes y el botón «Nueva cita». Para el Administrador, la tarjeta suma las de su alcance.
 
-### QA-CIT-16 — Con el módulo Notificaciones apagado, las citas siguen
+### QA-CIT-16 — En Plus las citas siguen y no nacen avisos
 
 | Campo        | Valor                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------- |
@@ -329,17 +329,16 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 | Cubre        | [CIT-RN-22](../../funciones/citas.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
 | Rol          | Propietario; Vendedor                                                                               |
 | Dispositivo  | Escritorio                                                                                          |
-| Automatizado | no                                                                                                  |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                              |
 
-**Precondición:** sesión del Propietario Prueba.
+**Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`. Sesión del Propietario Prueba.
 
 **Pasos:**
 
-1. En «Apariencia», sección «Módulos», desmarca «Notificaciones» y toca «Guardar».
-2. Como Vendedor Prueba, agenda una cita, reprográmala y ciérrala.
-3. Vuelve a marcar «Notificaciones» y guarda.
+1. Como Vendedor Prueba, agenda una cita, reprográmala y ciérrala.
+2. Mira el detalle de la cita y «Más».
 
-**Resultado esperado:** Paso 2: todo funciona como siempre; las citas no son un módulo que se pueda apagar. No nacen avisos (ver QA-MSG-20).
+**Resultado esperado:** Paso 1: la cita se agenda, se reprograma y se cierra. Paso 2: no nacen avisos y «Mensajes» no está en el menú (QA-MSG-20). En Starter, Citas no está (QA-CFG-18).
 
 ### QA-CIT-17 — La hora de la cita sale en la zona horaria de la empresa
 

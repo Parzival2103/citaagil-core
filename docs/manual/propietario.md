@@ -171,10 +171,16 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 ### El plan de la instalación
 
-**Para qué:** saber qué áreas tiene esta instalación.
+**Para qué:** saber qué áreas tiene esta instalación y qué ve cada quien.
 **Quién:** quien opera la instalación. Tú no enciendes ni apagas áreas en Apariencia.
 
-El plan (Starter, Plus o Max) y los topes de salones y usuarios los escribe quien opera la instalación. Apariencia solo cambia el nombre, el logo, el color y el esquema.
+El plan (Starter, Plus o Max) y los topes de salones y usuarios los escribe quien opera la instalación ([regla CFG-RN-20](../funciones/configuracion.md#reglas)). Apariencia solo cambia el nombre, el logo, el color y el esquema.
+
+- **Starter** (1 salón y 3 usuarios). Ves Inicio (la fecha, los eventos del mes y los próximos eventos), Calendario, Clientes y el evento con un precio y sus abonos. En Configuración: Empresa, Apariencia, Políticas (solo las horas de apartado), Salones y Equipo. No ves Cobros, Citas, Reportes, Mensajes, Comisiones, Catálogo ni Plantillas de WhatsApp.
+- **Plus** (3 salones y 8 usuarios). Lo de Starter, más Citas, Cobros sin gastos, Catálogo, el anticipo, la liquidación y el descuento en Políticas, el contrato automático en Empresa, y los documentos del evento. Inicio suma las próximas citas y «Cobros del mes».
+- **Max** (5 salones y 20 usuarios). Lo de Plus, más gastos en Cobros, Comisiones, Reportes, Mensajes y Plantillas de WhatsApp. Inicio suma «Flujo neto del mes» y «Pendiente a 30 días».
+
+Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas de Max. Si el plan baja, lo ya guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Crear un salón o un usuario por encima del tope se rechaza y te pide archivar uno.
 
 ## Equipo
 

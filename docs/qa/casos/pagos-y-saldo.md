@@ -18,7 +18,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Automatizado | sí: `tests/e2e/v3a-pagos.spec.ts` (abonos desde la pestaña Pagos)                                                                                                                                                                                                                                                                                                                                                                                     |
 
-**Precondición:** un evento Apartado (todavía vigente) de «Ana Ejemplo» con la línea de `15000`, sin abonos. El módulo Documentos está encendido y el worker corre.
+**Precondición:** un evento Apartado (todavía vigente) de «Ana Ejemplo» con la línea de `15000`, sin abonos. El plan incluye documentos (Plus o Max; la preparación local es Max) y el worker corre.
 
 **Pasos:**
 

@@ -2,7 +2,7 @@
 
 > Estado: Disponible (V0, V0.5) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §2.1, §4.3, §7.1; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
-Casos para los datos de la empresa, los salones, la apariencia y los módulos. Solo el Propietario configura la instalación. Prepara el entorno con [Preparación](../preparacion.md). El onboarding de 6 pasos es Planeado (V8) y no tiene casos.
+Casos para los datos de la empresa, los salones, la apariencia y el plan. Solo el Propietario configura la instalación. El plan lo fijan las tres variables de [Preparación](../preparacion.md#1-requisitos-y-arranque-local), no Apariencia. Prepara el entorno con [Preparación](../preparacion.md). El onboarding de 6 pasos es Planeado (V8) y no tiene casos.
 
 Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (horas de apartado, anticipo, descuento máximo del Vendedor y liquidación, H-06), editar un salón ya creado (H-15) y el catálogo de paquetes y servicios (H-12). De esas cosas se prueba solo lo que sí se ve, como que no existan los campos y que los valores iniciales se comporten como dice el catálogo.
 
@@ -273,41 +273,38 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 | Dispositivo  | Ambos                                                        |
 | Automatizado | parcial: `tests/db/appearance.test.ts`                       |
 
-**Precondición:** en «Apariencia», un nombre distinto del original, un color azul guardado, el esquema «Oscuro», un logo subido y el módulo «Gastos» apagado, todo guardado.
+**Precondición:** en «Apariencia», un nombre distinto del original, un color azul guardado, el esquema «Oscuro» y un logo subido, todo guardado.
 
 **Pasos:**
 
 1. En «Apariencia», lee el texto encima de «Restablecer».
 2. Toca «Restablecer». Recarga.
 
-**Resultado esperado:** El texto dice «Vuelve al color y al menú de producto. El nombre no cambia.». Tras restablecer, el color vuelve al verde del producto y el esquema a «Claro»; el nombre no cambia. Además se quita el logo y los cuatro módulos vuelven a quedar encendidos (H-20): eso es lo esperado hoy aunque el texto no lo diga.
+**Resultado esperado:** El texto dice «Vuelve al color y al menú de producto. El nombre no cambia.». Tras restablecer, el color vuelve al verde del producto y el esquema a «Claro»; el nombre no cambia y se quita el logo. El plan no cambia: Apariencia no tiene interruptores ([CFG-RN-17](../../funciones/configuracion.md#reglas)).
 
-### QA-CFG-13 — Encender y apagar módulos
+### QA-CFG-13 — Apariencia no enciende áreas
 
 | Campo        | Valor                                                                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Prioridad    | alta                                                                                                                                                               |
-| Cubre        | [CFG-RN-14](../../funciones/configuracion.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) |
+| Cubre        | [CFG-RN-14](../../funciones/configuracion.md#reglas) · [CFG-RN-17](../../funciones/configuracion.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
 | Rol          | Propietario                                                                                                                                                        |
 | Dispositivo  | Ambos                                                                                                                                                              |
-| Automatizado | parcial: `tests/db/appearance.test.ts` (apagar y leer), `tests/db/document-access.test.ts` (descarga con el módulo apagado)                                        |
+| Automatizado | parcial: `tests/db/appearance.test.ts`                                                                                                                             |
 
-**Precondición:** un evento Apartado de «Ana Ejemplo» con un abono registrado, con los cuatro módulos encendidos. Para crearlo, usa «Apartar y abonar» (ver QA-CAL-09).
+**Precondición:** sesión del Propietario en el plan de la preparación (Max, salvo que el caso diga otro).
 
 **Pasos:**
 
-1. Abre el evento y mira sus pestañas y, en «Pagos», el abono.
-2. En «Apariencia», baja a la sección «Módulos». Mira «Comisiones», «Gastos», «Notificaciones» y «Documentos».
-3. Desmarca «Documentos» y toca «Guardar».
-4. Vuelve a abrir el evento.
-5. En «Módulos», desmarca «Comisiones», «Gastos» y «Notificaciones», toca «Guardar» y recarga.
-6. Vuelve a marcar los cuatro, toca «Guardar» y abre el evento otra vez.
+1. Abre «Apariencia» y recorre el formulario.
+2. Cambia el nombre, toca «Guardar» y recarga.
+3. Toca «Restablecer» y recarga.
 
-**Resultado esperado:** Paso 2: los cuatro módulos vienen marcados. Paso 1: el evento trae las pestañas «Datos», «Precio», «Pagos», «Documentos» e «Historial», y el abono muestra su recibo. Paso 3: «Guardado». Paso 4: el evento ya no trae la pestaña «Documentos» y el abono ya no muestra el recibo. Paso 5: «Guardado»; al recargar las casillas conservan lo guardado y no cambia nada visible en las pantallas (esas pantallas aún no existen). Paso 6: la pestaña «Documentos» y los recibos vuelven.
+**Resultado esperado:** No hay sección «Módulos» ni casillas de Comisiones, Gastos, Notificaciones o Documentos. «Guardar» y «Restablecer» cambian la marca (nombre, color, esquema, logo) y no el plan: al recargar sigues viendo las áreas de Max (Cobros, Citas, Reportes, Mensajes, Comisiones).
 
 **Negativos:**
 
-- Un Administrador o un Vendedor no puede cambiar los módulos: no ve «Apariencia» (ver QA-CFG-14). Con «Documentos» apagado tampoco ve la pestaña «Documentos».
+- Un Administrador o un Vendedor no llega a «Apariencia» (ver QA-CFG-14). Qué se oculta en Starter y Plus está en QA-CFG-18 y QA-CFG-19.
 
 ### QA-CFG-14 — El Administrador y el Vendedor no configuran la instalación
 
@@ -399,3 +396,79 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 7. Repite los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más).
 
 **Resultado esperado:** Paso 1: la lista dice «Aún no hay salones. Crea el primero.». Paso 2: el nombre largo se parte en líneas y no desborda; «Archivar» sigue visible y tocable. Paso 3: el nombre sin espacios no desplaza la página en horizontal. Paso 4: antes del contenido se ve «Cargando…» (en «Apariencia» la página no muestra aviso propio). Paso 5: la pantalla no dice «Guardado» sin conexión; muestra un aviso de error (anota su texto exacto, porque el comportamiento sin conexión de este formulario no está documentado) y, tras recargar, el nombre guardado es el anterior. Paso 6: con la base detenida no se ve ningún formulario ni dato a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next, porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48); anota lo que ves. Al levantarla y recargar vuelve todo. Nada se corta en 390 px ni en 1280 px; las etiquetas se leen y los botones miden al menos 44 px de alto.
+
+### QA-CFG-18 — Qué se ve en Starter
+
+| Campo        | Valor                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                |
+| Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) · [PAG-RN-06](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Propietario; repetir el menú con Vendedor                                                                                           |
+| Dispositivo  | Ambos                                                                                                                               |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-caps.test.ts`, `tests/db/starter-account.test.ts`                               |
+
+**Precondición:** quien opera arrancó con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`. Un salón y los tres usuarios de Preparación (el Propietario cuenta). Sesión del Propietario.
+
+**Pasos:**
+
+1. Mira el menú en Inicio y en «Más».
+2. Abre «Apariencia» y «Políticas».
+3. En Empresa, busca el contrato automático.
+4. Intenta crear un segundo salón.
+5. Intenta crear un cuarto usuario.
+6. Escribe `/citas`, `/cobros`, `/reportes`, `/mensajes` y `/comisiones`.
+
+**Resultado esperado:** Paso 1: se ven Inicio, Calendario y Clientes. No Cobros, Citas, Reportes, Mensajes ni Comisiones. Inicio muestra la fecha, «Eventos del mes» y los próximos eventos; no «Próximas citas», «Agendar cita», «Cobros del mes», «Flujo neto del mes» ni «Pendiente a 30 días». Paso 2: Apariencia no tiene «Módulos». Políticas muestra las horas de apartado y no el anticipo, el descuento ni los días para liquidar. Paso 3: no está «Emitir el contrato automáticamente al confirmar». Paso 4: «Tu plan permite 1 salón. Archiva uno para crear otro.» Paso 5: «Tu plan permite 3 usuarios. Archiva uno para crear otro.» Paso 6: no se abre la pantalla.
+
+**Negativos:**
+
+- El Vendedor ve el mismo recorte de menú, más la limitación de su rol.
+
+### QA-CFG-19 — Qué se ve en Plus
+
+| Campo        | Valor                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                |
+| Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CIT-RN-22](../../funciones/citas.md#reglas) · [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) |
+| Rol          | Propietario                                                                                                                         |
+| Dispositivo  | Ambos                                                                                                                               |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-gates.test.ts`                                                                  |
+
+**Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`. Los datos de Preparación (dos salones y tres usuarios) caben. Sesión del Propietario.
+
+**Pasos:**
+
+1. Mira el menú y Inicio.
+2. Abre Políticas, Empresa y Catálogo.
+3. Abre Cobros.
+4. Escribe `/reportes`, `/mensajes`, `/comisiones` y `/configuracion/plantillas-whatsapp`.
+
+**Resultado esperado:** Paso 1: además de lo de Starter se ven Citas y Cobros. Inicio suma «Próximas citas» y «Cobros del mes». No «Flujo neto del mes» ni «Pendiente a 30 días». Paso 2: Políticas muestra anticipo, descuento y días para liquidar. Empresa muestra el contrato automático. Catálogo está en el menú. Paso 3: Cobros no ofrece registrar un gasto. Paso 4: no se abre la pantalla. Reportes, Mensajes, Comisiones y Plantillas de WhatsApp no están en el menú.
+
+**Negativos:**
+
+- Un abono por transferencia nuevo pide comprobante y queda «En revisión» (QA-PAG-24). En Starter ese abono no pide comprobante (QA-CFG-18 no lo recorre: está en [PAG-RN-06](../../funciones/pagos-y-saldo.md#reglas)).
+
+### QA-CFG-20 — Qué se ve en Max
+
+| Campo        | Valor                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                |
+| Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [REP-RN-13](../../funciones/panel-y-reportes.md#reglas) · [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                                                                                                         |
+| Dispositivo  | Ambos                                                                                                                               |
+| Automatizado | parcial: `tests/unit/plan.test.ts`                                                                                                 |
+
+**Precondición:** el arranque de Preparación, `PLAN=max`, `MAX_VENUES=5` y `MAX_USERS=20`. Sesión del Propietario.
+
+**Pasos:**
+
+1. Mira el menú y Inicio.
+2. Abre Cobros, Comisiones, Reportes y Mensajes.
+3. En Configuración, busca Plantillas de WhatsApp.
+
+**Resultado esperado:** Paso 1: se ve lo de Plus, más Comisiones, Reportes y Mensajes. Inicio suma «Flujo neto del mes» y «Pendiente a 30 días». Paso 2: Cobros permite un gasto. Comisiones, Reportes y Mensajes abren. Paso 3: Plantillas de WhatsApp está en el menú del Propietario.
+
+**Negativos:**
+
+- El Vendedor no ve Cobros, Reportes ni Mensajes aunque el plan sea Max: eso es de su rol, no del plan.

@@ -53,7 +53,7 @@ Este es el camino de una mutación monetaria, tal como está en el código. Cada
 5. **Idempotencia.** `withIdempotency` en `src/lib/idempotency.ts`, con el ámbito `payment.register`: inserta el registro `(scope, key)` o, si ya existía, compara el hash de la petición y devuelve la respuesta guardada (o falla con `IDEMPOTENCY_MISMATCH`).
 6. **Regla común de abono.** `postPaymentInTx` en `src/usecases/post-payment.ts`, reutilizada por «Apartar y abonar» y «Extender apartado». Vuelve a autorizar, lee el evento, calcula el saldo (`src/modules/payments/domain/balance.ts`), aplica `assertCanRegisterPayment` y `resolveEffectiveDate` (`src/modules/payments/domain/movements.ts`) e inserta el pago con `paymentsService.insert` (`src/modules/payments/service.ts`).
 7. **Confirmación por anticipo.** Si el evento está apartado y el cobrado alcanza el mínimo (`minDeposit`), pasa a confirmado con un `UPDATE … WHERE status = 'HOLD'` condicional; si no afecta exactamente una fila, falla con `STATE_CHANGED` (`stateChanged` en `src/modules/events/lock.ts`). Se audita como `event.confirm`.
-8. **Comisión.** `accrualFor` (`src/modules/commissions/domain/entries.ts`) calcula el asiento y `commissionsService.insert` (`src/modules/commissions/service.ts`) lo guarda, aunque el módulo de comisiones esté apagado.
+8. **Comisión.** `accrualFor` (`src/modules/commissions/domain/entries.ts`) calcula el asiento y `commissionsService.insert` (`src/modules/commissions/service.ts`) lo guarda en todos los planes. Fuera de Max se ocultan las pantallas y se rechazan pagar, ajustar y anular un pago.
 
    **Bifurcación (D-27).** El efectivo cuenta y escribe su comisión en el acto, como en los pasos 7 a 10. La transferencia y el depósito quedan `PENDING_REVIEW`: no confirman ni escriben comisión, y su recibo sale «Pendiente». Siguen así hasta que `acceptPayment` o `rejectPayment` (`src/usecases/`) los revisan, con el mismo candado del evento y con idempotencia. Aceptar repite los pasos 7 a 10 con la misma regla común (`settlePaymentInTx` de `post-payment`) y re-emite el recibo «Aceptado»; rechazar solo guarda la revisión y re-emite el recibo «Rechazado».
 
@@ -116,6 +116,21 @@ Los conflictos de negocio de la base se traducen: la exclusión de ocupación (`
 ## Idempotencia
 
 Toda mutación que cobra, devuelve o emite un documento lleva una clave generada por el cliente (UUID) y un ámbito (`payment.register`, `payment.reverse`, `refund.register`, `refund.void`, `document.issue`, `event.hold` y los de las demás operaciones). `withIdempotency` guarda `(scope, key, requestHash, response)`; con la misma clave y los mismos datos devuelve la respuesta guardada, con datos distintos falla con `IDEMPOTENCY_MISMATCH` (409). El worker y el CLI derivan la clave de forma determinista, por ejemplo `hold-expire:<id del evento>:<vencimiento>` en `src/usecases/expire-hold.ts`. Los registros se limpian a los 30 días (`maintenance.cleanup`). Contrato: [spec §5.5](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#55-idempotencia-p-07).
+
+## Plan de la instalación
+
+`src/lib/plan.ts` lee el plan ya validado por `parseEnv` (`src/lib/config.ts`) y responde si un área está encendida (`areaOn`, `assertArea`) y cuál es el tope (`currentPlan`). La navegación, los casos de uso y el worker preguntan ahí. No leen `Settings.enabledModules` para permitir o negar. Un área fuera del plan lanza `ForbiddenError` con «Tu plan no incluye …» (documentos, citas, Cobros, comisiones, gastos, reportes o avisos de WhatsApp).
+
+Las variables son `PLAN` (`starter`, `plus` o `max`), `MAX_VENUES` y `MAX_USERS`. Web y worker leen el mismo archivo. Si faltan o no cuadran, el proceso no arranca.
+
+| Plan | Salones | Usuarios |
+| --- | ---: | ---: |
+| `starter` | 1 | 3 |
+| `plus` | 3 | 8 |
+| `max` | 5 | 20 |
+| `max` con n pasos, n ≥ 1 | 5 + n | 20 + 6n |
+
+Llegar al tope rechaza el alta con «Tu plan permite N salón/salones. Archiva uno para crear otro.» o el mismo texto con usuarios. Quien ya existía por encima del tope sigue operando. La columna `enabled_modules` sigue en `settings` y ya no autoriza.
 
 ## Dónde seguir
 

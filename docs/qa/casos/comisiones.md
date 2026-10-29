@@ -201,25 +201,26 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 - Con saldo negativo, «Pagar» no deja pagar nada.
 
-### QA-COM-09 — Con el módulo Comisiones apagado no hay pantalla ni ajustes, pero la comisión se sigue anotando
+### QA-COM-09 — Fuera de Max no hay pantalla, y el asiento se escribe igual
 
-| Campo        | Valor                                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                                                                     |
-| Cubre        | [COM-RN-10](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 15) |
-| Rol          | Propietario                                                                                                                                                |
-| Dispositivo  | Escritorio ≥1280                                                                                                                                           |
-| Automatizado | no                                                                                                                                              |
+| Campo        | Valor                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                             |
+| Cubre        | [COM-RN-01](../../funciones/comisiones.md#reglas) · [COM-RN-10](../../funciones/comisiones.md#reglas) · [PAG-RN-27](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Propietario                                                                                                        |
+| Dispositivo  | Escritorio ≥1280                                                                                                   |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                             |
+
+**Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8` (Starter vale igual para la pantalla). Un evento Confirmado de «Ana Ejemplo» con vendedor al 10 %.
 
 **Pasos:**
 
-1. En «Configuración» → «Apariencia», apaga «Comisiones» y guarda.
-2. Mira «Más» y la pestaña «Acciones» de un evento Confirmado.
-3. Registra un abono en efectivo de `1000` en ese evento.
-4. Vuelve a encender «Comisiones» y abre la pantalla.
+1. Mira «Más» y la pestaña «Acciones» del evento.
+2. Registra un abono en efectivo de `1000`.
+3. Quien opera vuelve a Max (`PLAN=max`, `MAX_VENUES=5`, `MAX_USERS=20`), reinicia y abre Comisiones.
 
-**Resultado esperado:** Paso 2: no aparece «Comisiones» en «Más» ni «Ajustar comisión» en el evento. Paso 4: el abono del paso 3 sí dejó su comisión de `$100.00`.
+**Resultado esperado:** Paso 1: no aparece «Comisiones» en «Más» ni «Ajustar comisión» en el evento. Paso 3: el abono del paso 2 dejó su comisión de `$100.00`. El asiento se escribe en todos los planes.
 
 **Negativos:**
 
-- Con el módulo apagado, la dirección `/comisiones` escrita a mano no muestra la pantalla.
+- Mientras el plan no es Max, la dirección `/comisiones` escrita a mano no muestra la pantalla.

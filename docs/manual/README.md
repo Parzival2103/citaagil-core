@@ -43,7 +43,7 @@ Hay tres roles: Propietario, Administrador y Vendedor. El rol decide **qué** pu
 
 En la computadora el menú está a la izquierda e incluye, según el rol, Inicio, Calendario, Citas, Clientes, Cobros, Reportes, Mensajes, Comisiones y Configuración. En el celular la barra de abajo tiene Inicio, Calendario, Clientes, Cobros y Más; Más abre Citas y el resto. Cobros está apagado para el vendedor y en el celular dice «(pronto)». Arriba, en el celular, van el nombre (o «Mis salones» si no hay nombre comercial), el selector «Todos los salones» si hay más de uno, y el icono de cuenta. En la computadora el selector queda en la barra de arriba y tu nombre, a su lado.
 
-En la computadora, Configuración está en la barra izquierda desde cualquier pantalla. Al entrar se ven Empresa, Apariencia, Salones, Equipo y, si Notificaciones está encendido, Plantillas WhatsApp. En el celular el propietario llega por Más → Configuración.
+En la computadora, Configuración está en la barra izquierda desde cualquier pantalla. Al entrar se ven Empresa, Apariencia, Salones y Equipo. Plantillas WhatsApp aparece si el plan es Max. En el celular el propietario llega por Más → Configuración. Qué más se ve en cada plan está en el [manual del propietario](propietario.md#el-plan-de-la-instalación) y en el [del vendedor](vendedor.md#qué-ves-según-el-plan).
 
 Si eres vendedor, «Cobros» se ve apagado en el celular porque ahí solo revisan abonos el propietario y el administrador; en la computadora esa entrada no aparece. El estado de tus abonos lo ves en el evento.
 

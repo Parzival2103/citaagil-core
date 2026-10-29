@@ -18,7 +18,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Dispositivo  | Ambos                                                                                                                   |
 | Automatizado | parcial (`tests/e2e/v6b-caja-comisiones.spec.ts`; no cubre el abono único)                                            |
 
-**Precondición:** un evento Apartado sin abonos y el módulo Documentos encendido.
+**Precondición:** un evento Apartado sin abonos y el plan incluye documentos (Plus o Max).
 
 **Pasos:**
 
@@ -136,7 +136,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 | Dispositivo  | Ambos                                                                                    |
 | Automatizado | sí (`tests/e2e/v6b-caja-comisiones.spec.ts`)                                             |
 
-**Precondición:** el módulo Gastos encendido.
+**Precondición:** el plan es Max (incluye gastos).
 
 **Pasos:**
 
@@ -240,25 +240,25 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 
 **Resultado esperado:** Paso 1: «Cobros» aparece apagado o no aparece. Paso 2: una página de acceso no permitido o no encontrada; no se ven movimientos ni totales.
 
-### QA-CAJ-11 — Con el módulo Gastos apagado, los gastos ya registrados siguen en la caja
+### QA-CAJ-11 — En Plus, Cobros no tiene gastos
 
-| Campo        | Valor                                                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                                                                                 |
-| Cubre        | [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 15) |
-| Rol          | Propietario                                                                                                                                                            |
-| Dispositivo  | Escritorio ≥1280                                                                                                                                                       |
-| Automatizado | no                                                                                                                                                          |
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                         |
+| Cubre        | [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas)             |
+| Rol          | Propietario                                                                                                                    |
+| Dispositivo  | Escritorio ≥1280                                                                                                               |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                                         |
 
-**Precondición:** al menos un gasto registrado en el mes.
+**Precondición:** en Max, al menos un gasto registrado en el mes. Quien opera reinició con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`.
 
 **Pasos:**
 
-1. En «Configuración» → «Apariencia», apaga el módulo «Gastos» y guarda.
-2. Abre «Cobros» → «Movimientos».
-3. Abre un evento Confirmado, pestaña «Pagos».
+1. Abre «Cobros».
+2. Abre un evento Confirmado, pestaña «Pagos».
+3. Quien opera vuelve a Max y abre «Cobros».
 
-**Resultado esperado:** Paso 2: no está el botón «Registrar gasto» ni el filtro de gastos, pero el gasto ya registrado sigue en la lista y en los totales. Paso 3: no aparece la sección de gastos del evento.
+**Resultado esperado:** Paso 1: Cobros abre y no está el botón «Registrar gasto» ni el filtro de gastos. Paso 2: no aparece la sección de gastos del evento. Paso 3: el gasto que ya estaba vuelve a verse. Registrar un gasto en Plus se rechaza con «Tu plan no incluye gastos».
 
 ### QA-CAJ-12 — Inicio muestra las cifras del mes y los pendientes nuevos
 
