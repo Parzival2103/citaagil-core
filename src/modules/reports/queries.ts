@@ -88,7 +88,6 @@ async function fetchMovements(
     venueId?: string
   },
 ): Promise<CashMovement[]> {
-  assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'cash.read')
   const method = range.method ?? null
   const source = range.source ?? null

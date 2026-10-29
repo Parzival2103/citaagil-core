@@ -8,7 +8,6 @@ import { isAppError } from '@/lib/errors'
 import { formatMoney } from '@/lib/money'
 import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
-import { appearanceQueries } from '@/modules/appearance/queries'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { documentsQueries, type ReceiptRow } from '@/modules/documents/queries'
@@ -58,7 +57,9 @@ export default async function EventoPage({
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
-  const [history, occupancy, sellers, paid, commission, modules, settings] = await Promise.all([
+  const plan = currentPlan().name
+  const documentsArea = areaOn(plan, 'documents')
+  const [history, occupancy, sellers, paid, commission, settings] = await Promise.all([
     eventsQueries.listHistory(ctx, event.id),
     schedulingQueries.getEventOccupancy(ctx, event.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
@@ -66,16 +67,15 @@ export default async function EventoPage({
     can(ctx, 'commission.manage')
       ? commissionsQueries.forEvent(ctx, event.id)
       : Promise.resolve(null),
-    appearanceQueries.getModules(ctx),
     settingsQueries.getSettings(ctx),
   ])
-  const receipts = modules.documents
+  const receipts = documentsArea
     ? await documentsQueries.receiptsForEvent(ctx, event.id)
     : new Map<string, ReceiptRow>()
   const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
   const now = new Date()
   const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
-  const documentRows = modules.documents ? await documentsQueries.forEvent(ctx, event.id) : []
+  const documentRows = documentsArea ? await documentsQueries.forEvent(ctx, event.id) : []
   const contractRows = documentRows.filter((d) => d.kind === 'CONTRACT')
   const currentContract = contractRows.find((d) => d.supersededByFolio === null) ?? null
   // Misma fecha de anulación que Pagos pasa a `ReceiptChip` (`payment.reversal.on`).
@@ -119,11 +119,8 @@ export default async function EventoPage({
   const tz = company.timeZone
   const today = localDay(now)
 
-  const plan = currentPlan().name
-  const documentsArea = areaOn(plan, 'documents')
   const cobrosArea = areaOn(plan, 'cobros')
-  const showEventExpenses =
-    modules.expenses && areaOn(plan, 'expenses') && can(ctx, 'expense.venue')
+  const showEventExpenses = areaOn(plan, 'expenses') && can(ctx, 'expense.venue')
   let eventExpenses: EventExpensesView | null = null
   if (showEventExpenses) {
     if (event.status === 'DRAFT' || event.status === 'QUOTED') {
@@ -149,7 +146,8 @@ export default async function EventoPage({
     }
   }
 
-  const showCommissionAdjust = canManage && can(ctx, 'commission.manage') && modules.commissions
+  const showCommissionAdjust =
+    canManage && can(ctx, 'commission.manage') && areaOn(plan, 'commissions')
   let commissionAdjust: { beneficiaries: { id: string; name: string }[] } | null = null
   if (showCommissionAdjust) {
     const beneficiaryMap = new Map<string, string>()
@@ -255,7 +253,7 @@ export default async function EventoPage({
           })(),
         }))}
         documents={{
-          enabled: modules.documents && documentsArea,
+          enabled: documentsArea,
           companyName: company.name,
           customerPhone: event.customer.phone,
         }}
@@ -326,7 +324,7 @@ export default async function EventoPage({
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
         initialTab={
-          requestedTab === 'documentos' && modules.documents && documentsArea
+          requestedTab === 'documentos' && documentsArea
             ? 'documentos'
             : 'datos'
         }

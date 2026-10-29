@@ -5,6 +5,7 @@ import { systemCtx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import type { PlanName } from '@/lib/plan'
+import { reportsQueries } from '@/modules/reports/queries'
 import { adjustCommission } from '@/usecases/adjust-commission'
 import { openDocument } from '@/usecases/document-access'
 import { registerExpense } from '@/usecases/register-expense'
@@ -116,8 +117,8 @@ describe('puertas de plan', () => {
   )
 
   it('starter no descarga un documento', async () => {
-    active.name = 'starter'
     const { doc } = await readyReceipt()
+    active.name = 'starter'
     await expect(openDocument(owner, doc.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
       message: 'Tu plan no incluye documentos',
@@ -151,6 +152,24 @@ describe('puertas de plan', () => {
     const { appointmentId } = await bookVisit()
     expect(await prisma.appointment.count()).toBe(1)
     expect(await messagesOf(appointmentId)).not.toHaveLength(0)
+  })
+
+  it('plus lee movimientos de caja y sigue sin el reporte de pendiente', async () => {
+    active.name = 'plus'
+    const venue = await seedVenue()
+    const range = { from: new Date('2026-10-01T07:00:00Z'), to: new Date('2026-11-01T07:00:00Z') }
+    await expect(reportsQueries.movements(owner, { ...range, venueId: venue.id })).resolves.toEqual([])
+    await expect(reportsQueries.daily(owner, range)).resolves.toEqual([])
+    await expect(
+      reportsQueries.pendingCollection(owner, {
+        today: '2026-10-28',
+        timeZone: 'America/Tijuana',
+        venueId: venue.id,
+      }),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Tu plan no incluye reportes',
+    })
   })
 
   it('plus cancela un aviso pendiente nacido en Max con PLAN', async () => {
