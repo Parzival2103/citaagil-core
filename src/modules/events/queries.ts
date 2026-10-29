@@ -142,4 +142,15 @@ export const eventsQueries = {
       at: row.at,
     }))
   },
+  /** Conteo para el avance del asistente: apartados reales (sin borradores ni cotizados). */
+  async bookingSummary(ctx: Ctx): Promise<{ count: number; latestId: string | null }> {
+    authorize(ctx, 'settings.manage')
+    const statuses: EventStatus[] = ['HOLD', 'CONFIRMED', 'COMPLETED', 'EXPIRED']
+    const where = { status: { in: statuses } }
+    const [count, latest] = await Promise.all([
+      prisma.event.count({ where }),
+      prisma.event.findFirst({ where, orderBy: { createdAt: 'desc' }, select: { id: true } }),
+    ])
+    return { count, latestId: latest?.id ?? null }
+  },
 }

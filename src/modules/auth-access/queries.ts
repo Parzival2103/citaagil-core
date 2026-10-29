@@ -43,4 +43,12 @@ export const authAccessQueries = {
     if (!u || u.archivedAt !== null) throw new NotFoundError('Usuario')
     return { name: u.name, email: u.email, phone: u.phone }
   },
+  async countActive(ctx: Ctx): Promise<{ total: number; nonOwners: number }> {
+    authorize(ctx, 'user.manage')
+    const [total, nonOwners] = await Promise.all([
+      prisma.user.count({ where: { archivedAt: null } }),
+      prisma.user.count({ where: { archivedAt: null, role: { not: 'OWNER' } } }),
+    ])
+    return { total, nonOwners }
+  },
 }
