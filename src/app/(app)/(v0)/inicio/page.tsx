@@ -9,8 +9,10 @@ import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
 import { areaOn, currentPlan } from '@/lib/plan'
+import { ITEM_LABEL, checklistRows } from '@/modules/onboarding/links'
 import { collectedInPeriod, monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries } from '@/modules/reports/queries'
+import { loadOnboarding } from '@/usecases/onboarding-progress'
 import { cn } from 'cn'
 import {
   loadHomeScope,
@@ -21,6 +23,7 @@ import {
 import { HomeDate } from './home-date'
 import { buildHomeKpis } from './home-kpis'
 import { HomePendingPanel } from './home-pending'
+import { OnboardingStrip } from './onboarding-strip'
 import {
   HeaderSkeleton,
   HomeKpis,
@@ -48,6 +51,9 @@ export default async function InicioPage({
     <Page>
       <Suspense fallback={<HeaderSkeleton />}>
         <HomeHeader ctx={ctx} salon={salon} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <OnboardingSection ctx={ctx} />
       </Suspense>
       <Suspense fallback={<KpisSkeleton />}>
         <HomeKpisSection ctx={ctx} salon={salon} />
@@ -171,5 +177,19 @@ async function PendingSection({ ctx, salon }: { ctx: Ctx; salon: string | undefi
   const { venue } = await loadHomeScope(ctx, salon)
   return (
     <HomePendingPanel items={await loadHomePending(ctx, venue === 'todos' ? undefined : venue)} />
+  )
+}
+
+async function OnboardingSection({ ctx }: { ctx: Ctx }) {
+  const view = await loadOnboarding(ctx)
+  if (!view || view.progress.allDone) return null
+  const { progress } = view
+  return (
+    <OnboardingStrip
+      rows={checklistRows(progress, view.latestBookingId)}
+      doneCount={progress.doneCount}
+      total={progress.total}
+      nextLabel={progress.next ? ITEM_LABEL[progress.next] : null}
+    />
   )
 }
