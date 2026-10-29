@@ -203,5 +203,9 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
       interestDate: '2020-01-01',
       notes: 'Nota',
     })
+    // La fecha de interés no pasa por la guarda de día pasado: se guarda tal cual se mandó.
+    const edited = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
+    expect(edited.interestDate).toBe('2020-01-01')
+    expect(edited.notes).toBe('Nota')
   })
 })

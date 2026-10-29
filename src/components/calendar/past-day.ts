@@ -3,6 +3,11 @@ export function pastDay(iso: string, today: string): boolean {
   return iso < today
 }
 
+/** Etiqueta accesible de la celda: un día pasado lo dice con palabras, no solo atenuado (D-25). */
+export function dayAriaLabel(label: string, past: boolean, isToday: boolean): string {
+  return past && !isToday ? `${label}, día pasado` : label
+}
+
 /** Fecha que lleva el enlace «Nueva reserva»: un día pasado no se conserva (abriría el detalle, no la hoja). */
 export function reserveDay(dia: string | undefined, today: string): string | undefined {
   return dia !== undefined && !pastDay(dia, today) ? dia : undefined

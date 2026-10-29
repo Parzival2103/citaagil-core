@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MoneyField } from '@/components/money-field'
+import { parseMoney } from '@/lib/money'
 import { sanitizeMoneyInput } from '@/lib/money-input'
 
 describe('importe al escribir', () => {
@@ -22,7 +23,14 @@ describe('importe al escribir', () => {
   })
 
   it('limpia un importe pegado con símbolo y separadores de miles', () => {
-    expect(sanitizeMoneyInput('$1,234.567')).toBe('1234.56')
+    expect(sanitizeMoneyInput('$1,234.567')).toBe('1,234.56')
+  })
+
+  it('no borra la coma: «1500,50» se queda para que parseMoney lo rechace', () => {
+    expect(sanitizeMoneyInput('1500,50')).toBe('1500,50')
+    expect(sanitizeMoneyInput('10.2,3')).toBe('10.23')
+    expect(() => parseMoney(sanitizeMoneyInput('1500,50'))).toThrow()
+    expect(parseMoney(sanitizeMoneyInput('$1,234.567'))).toBe(123456n)
   })
 
   it('quita el signo menos, salvo que el campo admita ajustes en contra', () => {

@@ -56,6 +56,25 @@ describe('ProofDialog (abierto)', () => {
     expect(html).not.toContain('<img')
   })
 
+  it('PDF: ofrece «Descargar el PDF» (enlace con `download`, mismo archivo, ≥ 44 px)', () => {
+    const html = renderToStaticMarkup(
+      createElement(ProofDialog, { href, label: 'Comprobante (PDF)', kind: 'pdf', onClose: noop }),
+    )
+    const link = html.match(/<a\b[^>]*>Descargar el PDF<\/a>/)?.[0]
+    expect(link).toBeDefined()
+    expect(link).toContain('href="/api/payment-proofs/p1"')
+    expect(link).toMatch(/\sdownload(=""|\s|>)/)
+    expect(link).toContain('min-h-11')
+  })
+
+  it('imagen: no lleva enlace de descarga', () => {
+    const html = renderToStaticMarkup(
+      createElement(ProofDialog, { href, label, kind: 'image', onClose: noop }),
+    )
+    expect(html).not.toContain('Descargar el PDF')
+    expect(html).not.toContain('<a ')
+  })
+
   it('usa tokens, sin hex', () => {
     const html = renderToStaticMarkup(
       createElement(ProofDialog, { href, label, kind: 'image', onClose: noop }),

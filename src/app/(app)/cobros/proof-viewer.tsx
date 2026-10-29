@@ -106,7 +106,18 @@ export function ProofDialog({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={href} alt={label} className="max-h-[70dvh] w-full object-contain" />
         ) : (
-          <iframe src={href} title={label} className="h-[70dvh] w-full rounded-md border border-border" />
+          <>
+            <iframe src={href} title={label} className="h-[70dvh] w-full rounded-md border border-border" />
+            {/* Android Chrome no pinta un PDF en un iframe e iOS Safari solo la primera página:
+                siempre debe quedar una salida para ver el archivo completo. */}
+            <a
+              href={href}
+              download
+              className={`${buttonVariants({ variant: 'outline' })} justify-self-start`}
+            >
+              Descargar el PDF
+            </a>
+          </>
         )}
       </div>
     </div>

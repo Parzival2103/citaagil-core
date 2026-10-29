@@ -23,7 +23,7 @@ import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
-import { pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
+import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -324,7 +324,11 @@ export default async function CalendarioPage({
           dia: iso,
           reserva: onDate.length === 0 && !past ? '1' : undefined,
         }),
-        ariaLabel: `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
+        ariaLabel: dayAriaLabel(
+          `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
+          past,
+          iso === today,
+        ),
         today: iso === today,
         selected: iso === dia,
         past,

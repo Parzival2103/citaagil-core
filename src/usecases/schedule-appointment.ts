@@ -61,8 +61,6 @@ export async function scheduleAppointment(
   ])
   // Decisión 16: la zona de la empresa se congela en la cita.
   const timeZone = company.timeZone
-  // Hallazgo 22: antes de insertar nada, la cita no empieza en un día que ya pasó (hoy sí).
-  assertNotPastDate(input.date, timeZone, new Date())
   const startsAt = localToInstant(input.date, input.time, timeZone)
   const durationMin = input.durationMin ?? settings.appointmentDefaultDurationMin
   const { idempotencyKey, ...request } = input
@@ -73,6 +71,10 @@ export async function scheduleAppointment(
       tx,
       { scope: 'appointment.schedule', key: idempotencyKey, actorId: actor.id, request },
       async () => {
+        // Hallazgo 22: antes de insertar nada, la cita no empieza en un día que ya pasó (hoy sí).
+        // Dentro de la idempotencia: un reintento con la misma llave pasada la medianoche recibe
+        // el resultado original, no un VALIDATION.
+        assertNotPastDate(input.date, timeZone, new Date())
         if (sellerId !== actor.id) await assertEligibleSeller(tx, ctx, sellerId, input.venueId ?? null)
         const customerId = await resolveCustomer(tx, ctx, input)
         const hit = await overlapFor(tx, { sellerId, startsAt, durationMin })

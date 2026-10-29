@@ -138,7 +138,10 @@ export function MovementDetail({
 
       {canVoidExpense && isPostedExpense ? (
         <div className="mt-4">
-          <VoidExpenseForm expenseId={row.sourceId} />
+          <VoidExpenseForm
+            expenseId={row.sourceId}
+            {...(row.eventId ? { eventId: row.eventId } : {})}
+          />
         </div>
       ) : null}
     </Sheet>

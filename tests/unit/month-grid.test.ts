@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
-import { pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
+import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 
 const DAY: MonthDay = {
   iso: '2026-10-23',
@@ -64,6 +64,12 @@ describe('día pasado', () => {
 
   it('ayer sí', () => {
     expect(pastDay('2026-10-27', '2026-10-28')).toBe(true)
+  })
+
+  it('el día pasado lo dice en su etiqueta, no solo con color; hoy y el futuro no', () => {
+    expect(dayAriaLabel('27 de octubre, libre', true, false)).toBe('27 de octubre, libre, día pasado')
+    expect(dayAriaLabel('28 de octubre, libre', false, true)).toBe('28 de octubre, libre')
+    expect(dayAriaLabel('29 de octubre, libre', false, false)).toBe('29 de octubre, libre')
   })
 })
 

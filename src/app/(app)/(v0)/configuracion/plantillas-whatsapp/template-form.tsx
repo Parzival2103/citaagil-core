@@ -99,10 +99,11 @@ function TemplateForm(props: {
     withToast(updateMessageTemplateAction, toast, 'Guardado'),
     null,
   )
-  // Todo el estado del formulario es controlado y el componente no se remonta al guardar: así
-  // los valores guardados se ven junto al aviso «Guardado» y un error de validación no revierte lo que el usuario puso. Se envía con
-  // `onSubmit` y no con `<form action>` porque este último restablece el formulario al terminar y
-  // devolvería el select y la casilla a su valor inicial.
+  // Todo el estado del formulario es controlado y el componente no se remonta al guardar: así lo
+  // guardado se queda en pantalla tras el aviso «Guardado» (un toast flotante) y un error de
+  // validación no revierte lo que la persona escribió. Se envía con `onSubmit` y no con
+  // `<form action>` porque este último restablece el formulario al terminar y devolvería el select
+  // y la casilla a su valor inicial.
   const [body, setBody] = useState(props.body)
   const [recipients, setRecipients] = useState(props.recipients)
   const [enabled, setEnabled] = useState(props.enabled)
