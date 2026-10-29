@@ -251,10 +251,10 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 1. Abre el evento y toca la pestaña «Pagos».
 2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500`, `4,500.50` o `$4500.5`, con hasta 2 decimales).
 3. Elige el «Método»: Efectivo, Transferencia o Depósito u otro.
-4. Con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 25 MB; la imagen se reduce al guardarla). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía.
+4. En Plus y Max, con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 25 MB; la imagen se reduce al guardarla). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía. En Starter ningún método pide comprobante: el abono queda cobrado al guardarse.
 5. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
 6. Escribe, si quieres, la «Referencia (opcional)», por ejemplo el número de la transferencia, y la «Nota (opcional)».
-7. Antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.».
+7. En Plus y Max, antes de confirmar, mira la línea «Saldo después de este abono: pendiente $… · a favor $…». Si el abono alcanza el anticipo mínimo de un apartado, también dice «Con este abono el evento queda confirmado.». Con Transferencia o Depósito u otro dice en cambio «Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que un administrador lo acepte.». En Starter no dice eso: no queda «En revisión» y no confirma solo.
 8. Toca «Registrar abono».
 
 **Al terminar ves:** el abono en la lista, con su fecha, importe, método y quién lo registró, y, en Plus y Max, su recibo («Recibo R-…»). La cabecera sube «Cobrado» y baja «Pendiente». Si alcanzó el anticipo, la insignia cambia a Confirmado (en Starter no cambia sola).
