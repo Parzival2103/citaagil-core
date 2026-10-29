@@ -2,6 +2,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { withIdempotency } from '@/lib/idempotency'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { lockEventInScope } from '@/modules/events/lock'
 import { rejectPaymentSchema, type RejectPaymentInput } from '@/modules/payments/schemas'
@@ -21,10 +22,14 @@ export async function rejectPayment(
   raw: RejectPaymentInput,
 ): Promise<RejectPaymentResult> {
   authorize(ctx, 'payment.review')
+  assertArea(currentPlan().name, 'cobros')
   const input = parseInput(rejectPaymentSchema, raw)
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const actor = ctx.actor
-  const head = await prisma.payment.findUnique({ where: { id: paymentId }, select: { eventId: true } })
+  const head = await prisma.payment.findUnique({
+    where: { id: paymentId },
+    select: { eventId: true },
+  })
   if (!head) throw new NotFoundError('Pago')
   const eventId = head.eventId
   return withTx(async (tx) => {

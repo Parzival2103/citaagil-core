@@ -3,9 +3,11 @@ import path from 'node:path'
 import { createElement, type ReactNode } from 'react'
 import { prerender } from 'react-dom/static'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getDocument } from '@/app/api/documents/[id]/route'
 import { GET as getExport } from '@/app/api/exports/[report]/route'
+import { GET as getProof } from '@/app/api/payment-proofs/[paymentId]/route'
+import { POST as postProof } from '@/app/api/payment-proofs/route'
 import InicioPage from '@/app/(app)/(v0)/inicio/page'
 import { MessageLine } from '@/app/(app)/mensajes/message-line'
 import { systemCtx, type Ctx } from '@/lib/authz'
@@ -18,19 +20,25 @@ import {
 } from '@/modules/notifications/domain/templates'
 import { notificationsQueries } from '@/modules/notifications/queries'
 import { reportsQueries } from '@/modules/reports/queries'
+import { acceptPayment } from '@/usecases/accept-payment'
 import { adjustCommission } from '@/usecases/adjust-commission'
 import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
 import { openDocument } from '@/usecases/document-access'
 import { issueReceiptInTx } from '@/usecases/issue-document'
+import { openPaymentProof } from '@/usecases/open-payment-proof'
 import { reconcileReminders } from '@/usecases/poll-reminder'
 import { registerExpense } from '@/usecases/register-expense'
 import { registerPayment } from '@/usecases/register-payment'
+import { rejectPayment } from '@/usecases/reject-payment'
 import { RENDER_ACTOR, renderDocument } from '@/usecases/render-document'
 import { retryMessage } from '@/usecases/retry-message'
 import { REMINDER_ACTOR, sendReminder } from '@/usecases/send-reminder'
+import { stagePaymentProof } from '@/usecases/stage-payment-proof'
 import { updateMessageTemplate } from '@/usecases/update-message-template'
+import { voidRefund } from '@/usecases/void-refund'
 import { assign, messagesOf, scheduleIn, seedCustomer } from '../helpers/appointments-seed'
 import { seedPaidReceipt } from '../helpers/documents-seed'
+import { pngBytes, removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
 import {
   adminOf,
   owner,
@@ -126,6 +134,21 @@ async function heldWithPrice() {
   })
   return { venue, event }
 }
+
+async function pendingTransfer() {
+  active.name = 'max'
+  const { event } = await heldWithPrice()
+  const proof = await stageTestProof(owner)
+  const { paymentId } = await registerPayment(owner, event.id, {
+    idempotencyKey: randomUUID(),
+    amount: '100.00',
+    method: 'TRANSFER',
+    proofId: proof.proofId,
+  })
+  return { event, paymentId }
+}
+
+const cobrosDenied = { code: 'FORBIDDEN', message: 'Tu plan no incluye Cobros' }
 
 describe('puertas de plan', () => {
   beforeEach(async () => {
@@ -255,6 +278,8 @@ describe('compuertas que el plan original no cerraba', () => {
     session.ctx = owner
     await resetScheduling()
   })
+  afterEach(removeTestProofFiles)
+
   it('Starter no emite documento al confirmar sin anticipo', async () => {
     active.name = 'starter'
     const venue = await seedVenue()
@@ -319,6 +344,70 @@ describe('compuertas que el plan original no cerraba', () => {
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
       'CONFIRMED',
     )
+  })
+
+  it('Starter rechaza aceptar, rechazar y bajar el comprobante de un abono nacido en Max', async () => {
+    const { event, paymentId } = await pendingTransfer()
+    active.name = 'starter'
+    await expect(
+      acceptPayment(owner, paymentId, { idempotencyKey: randomUUID() }),
+    ).rejects.toMatchObject(cobrosDenied)
+    await expect(
+      rejectPayment(owner, paymentId, { idempotencyKey: randomUUID(), reason: 'No coincide' }),
+    ).rejects.toMatchObject(cobrosDenied)
+    await expect(openPaymentProof(owner, paymentId)).rejects.toMatchObject(cobrosDenied)
+    const download = await getProof(new Request(`http://local/api/payment-proofs/${paymentId}`), {
+      params: Promise.resolve({ paymentId }),
+    })
+    expect(download.status).toBe(403)
+    expect(await download.json()).toEqual({ error: 'FORBIDDEN', message: 'Tu plan no incluye Cobros' })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
+      'PENDING_REVIEW',
+    )
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
+  })
+
+  it('Plus sigue pudiendo abrir un comprobante que no existe como no encontrado', async () => {
+    active.name = 'plus'
+    await expect(openPaymentProof(owner, randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('Starter no sube un comprobante', async () => {
+    active.name = 'starter'
+    await expect(stagePaymentProof(owner, await pngBytes())).rejects.toMatchObject(cobrosDenied)
+    const form = new FormData()
+    form.set('file', new File([await pngBytes()], 'proof.png', { type: 'image/png' }))
+    const draft = new Request('http://local/api/payment-proofs', { method: 'POST', body: form })
+    const buf = await draft.arrayBuffer()
+    const posted = await postProof(
+      new Request('http://local/api/payment-proofs', {
+        method: 'POST',
+        headers: {
+          'content-type': draft.headers.get('content-type') ?? '',
+          'content-length': String(buf.byteLength),
+        },
+        body: buf,
+      }),
+    )
+    expect(posted.status).toBe(403)
+    const postedBody = (await posted.json()) as { error: string; message: string }
+    expect(postedBody.error).toBe('FORBIDDEN')
+    expect(postedBody.message.startsWith('Tu plan no incluye')).toBe(true)
+    expect(await prisma.paymentProof.count()).toBe(0)
+  })
+
+  it('Starter no anula una devolución', async () => {
+    active.name = 'starter'
+    await expect(
+      voidRefund(owner, randomUUID(), { idempotencyKey: randomUUID(), reason: 'No debería' }),
+    ).rejects.toMatchObject(cobrosDenied)
+  })
+
+  it('Plus no anula una devolución inexistente por el plan', async () => {
+    active.name = 'plus'
+    await expect(
+      voidRefund(owner, randomUUID(), { idempotencyKey: randomUUID(), reason: 'No existe' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
   it('la descarga de un documento en Starter es 403 y en Plus vuelve a salir', async () => {

@@ -2,6 +2,7 @@ import { authorize, inScope, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { AppError, NotFoundError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
 import { sha256 } from '@/modules/documents/domain/hash'
 import { readProofFile } from '@/modules/payments/proof-storage'
 
@@ -17,6 +18,7 @@ export type ProofDownload = {
  */
 export async function openPaymentProof(ctx: Ctx, paymentId: string): Promise<ProofDownload> {
   authorize(ctx, 'venue.read')
+  assertArea(currentPlan().name, 'cobros')
   const proof = await prisma.paymentProof.findUnique({
     where: { paymentId },
     select: {
