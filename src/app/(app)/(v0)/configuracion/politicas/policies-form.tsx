@@ -72,12 +72,29 @@ function DepositMode({
   )
 }
 
-export function PoliciesForm({ policies }: { policies: Policies }) {
+export function PoliciesForm({
+  policies,
+  showSales,
+}: {
+  policies: Policies
+  showSales: boolean
+}) {
   const [state, action, pending] = useActionState(updatePoliciesAction, null)
   const [depositType, setDepositType] = useState(policies.depositRuleType)
+  const save = (
+    <div className="flex items-center justify-end gap-3 sm:min-h-14">
+      <FormMessage state={state} success="Políticas guardadas" />
+      <Button type="submit" loading={pending} className="w-full md:w-fit">
+        {pending ? 'Guardando…' : 'Guardar'}
+      </Button>
+    </div>
+  )
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="grid items-start gap-4 sm:grid-cols-2">
+    <form
+      onSubmit={submitWithoutReset(action)}
+      className={showSales ? 'grid items-start gap-4 sm:grid-cols-2' : 'grid max-w-sm items-start gap-4'}
+    >
       <Field label="Horas de apartado" htmlFor="holdHours">
         <input
           id="holdHours"
@@ -91,6 +108,10 @@ export function PoliciesForm({ policies }: { policies: Policies }) {
         />
       </Field>
 
+      {showSales ? null : save}
+
+      {showSales ? (
+      <>
       <Field label="Días para liquidar" htmlFor="settlementDaysBefore">
         <input
           id="settlementDaysBefore"
@@ -150,14 +171,11 @@ export function PoliciesForm({ policies }: { policies: Policies }) {
           <span aria-hidden="true" className="invisible hidden text-sm font-medium sm:block">
             Anticipo mínimo
           </span>
-          <div className="flex items-center justify-end gap-3 sm:min-h-14">
-            <FormMessage state={state} success="Políticas guardadas" />
-            <Button type="submit" loading={pending} className="w-full md:w-fit">
-              {pending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </div>
+          {save}
         </div>
       </div>
+      </>
+      ) : null}
     </form>
   )
 }

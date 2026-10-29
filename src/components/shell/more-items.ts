@@ -1,4 +1,5 @@
 import { can, type Ctx } from '@/lib/authz'
+import { areaOn, type PlanName } from '@/lib/plan'
 
 export type MoreItemId = 'citas' | 'reportes' | 'mensajes' | 'comisiones' | 'configuracion'
 
@@ -13,19 +14,18 @@ function canSeeCommissions(ctx: Ctx): boolean {
 }
 
 /** Lo que agrupa «Más» en móvil (§7.2). El escritorio usa los mismos destinos, ya sin menú. Perfil vive en el menú de la cuenta. */
-export function moreItems(
-  ctx: Ctx,
-  modules: { notifications: boolean; commissions: boolean },
-): MoreItem[] {
+export function moreItems(ctx: Ctx, plan: PlanName): MoreItem[] {
   return [
-    { id: 'citas', href: '/citas', label: 'Citas' },
-    ...(can(ctx, 'report.read')
+    ...(areaOn(plan, 'appointments')
+      ? [{ id: 'citas' as const, href: '/citas', label: 'Citas' }]
+      : []),
+    ...(areaOn(plan, 'reports') && can(ctx, 'report.read')
       ? [{ id: 'reportes' as const, href: '/reportes', label: 'Reportes' }]
       : []),
-    ...(modules.notifications && can(ctx, 'message.manage')
+    ...(areaOn(plan, 'whatsapp') && can(ctx, 'message.manage')
       ? [{ id: 'mensajes' as const, href: '/mensajes', label: 'Mensajes' }]
       : []),
-    ...(modules.commissions && canSeeCommissions(ctx)
+    ...(areaOn(plan, 'commissions') && canSeeCommissions(ctx)
       ? [{ id: 'comisiones' as const, href: '/comisiones', label: 'Comisiones' }]
       : []),
     ...(can(ctx, 'settings.manage')

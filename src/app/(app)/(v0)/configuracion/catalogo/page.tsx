@@ -1,11 +1,13 @@
 import { Suspense, type ReactNode } from 'react'
 import { Package, Sparkles } from 'lucide-react'
+import { notFound } from 'next/navigation'
 import { SettingsEmpty } from '../settings-empty'
 import { PageHeader } from '@/components/ui/page-header'
 import { PageSkeleton } from '@/components/ui/skeleton'
 import { Section } from '@/components/ui/section'
 import { authorize, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { formatMoney } from '@/lib/money'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { CatalogItemActions, NewCatalogItem } from './catalog-forms'
@@ -15,6 +17,7 @@ export const metadata = { title: 'Catálogo' }
 export default async function CatalogPage() {
   const ctx = await requireCtx()
   authorize(ctx, 'catalog.manage')
+  if (!areaOn(currentPlan().name, 'catalog')) notFound()
   return (
     <Suspense fallback={<PageSkeleton />}>
       <CatalogSettings ctx={ctx} />

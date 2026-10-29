@@ -3,44 +3,43 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from 'cn'
-import { CONFIG_ITEMS } from './config-items'
-
-const TEMPLATES_HREF = '/configuracion/plantillas-whatsapp'
+import type { ConfigItem } from './config-items'
 
 /** Pegada al borde del área que se desplaza. La fila no parte: si no cabe, se mueve a la derecha. */
 const navClass =
   'sticky top-0 z-10 -mx-4 flex min-w-0 gap-1 overflow-x-auto border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8'
 
-export function ConfigNav({ templates }: { templates: boolean }) {
+function links(items: readonly ConfigItem[], pathname: string | null) {
+  return items.map((item) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      {...(pathname === item.href ? { 'aria-current': 'page' as const } : {})}
+      className={cn(
+        'inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-[0.8125rem] whitespace-nowrap sm:text-sm',
+        pathname === item.href
+          ? 'border-primary-on-page font-semibold text-primary-on-page'
+          : 'border-transparent text-muted-foreground',
+      )}
+    >
+      {item.label}
+    </Link>
+  ))
+}
+
+export function ConfigNav({ items }: { items: readonly ConfigItem[] }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Configuración" className={navClass}>
-      {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
-        (item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={pathname === item.href ? 'page' : undefined}
-          className={cn(
-            'inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-[0.8125rem] whitespace-nowrap sm:text-sm',
-            pathname === item.href
-              ? 'border-primary-on-page font-semibold text-primary-on-page'
-              : 'border-transparent text-muted-foreground',
-          )}
-        >
-          {item.label}
-        </Link>
-        ),
-      )}
+      {links(items, pathname)}
     </nav>
   )
 }
 
-export function ConfigNavFallback({ templates }: { templates: boolean }) {
+export function ConfigNavFallback({ items }: { items: readonly ConfigItem[] }) {
   return (
     <nav aria-label="Configuración" className={navClass}>
-      {CONFIG_ITEMS.filter((item) => (item.href === TEMPLATES_HREF ? templates : true)).map(
-        (item) => (
+      {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -48,8 +47,7 @@ export function ConfigNavFallback({ templates }: { templates: boolean }) {
         >
           {item.label}
         </Link>
-        ),
-      )}
+      ))}
     </nav>
   )
 }

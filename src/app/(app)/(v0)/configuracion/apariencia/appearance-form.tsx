@@ -10,13 +10,6 @@ import { Label } from '@/components/ui/label'
 import type { Result } from '@/lib/result'
 import { previewAppearanceAction, resetAppearanceAction, saveAppearanceAction } from './actions'
 
-type Modules = {
-  commissions: boolean
-  expenses: boolean
-  notifications: boolean
-  documents: boolean
-}
-
 type Appearance = {
   name: string
   primaryColor: string
@@ -26,20 +19,7 @@ type Appearance = {
 
 type Notice = 'save' | 'preview' | 'reset'
 
-const MODULES: { key: keyof Modules; label: string }[] = [
-  { key: 'commissions', label: 'Comisiones' },
-  { key: 'expenses', label: 'Gastos' },
-  { key: 'notifications', label: 'Notificaciones' },
-  { key: 'documents', label: 'Documentos' },
-]
-
-export function AppearanceForm({
-  appearance,
-  modules,
-}: {
-  appearance: Appearance
-  modules: Modules
-}) {
+export function AppearanceForm({ appearance }: { appearance: Appearance }) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [previewState, previewAction, previewPending] = useActionState(
     async (prev: Result<null> | null, fd: FormData) => {
@@ -68,10 +48,6 @@ export function AppearanceForm({
     appearance.primaryColor,
     appearance.menuScheme,
     appearance.logoSrc ? 'logo' : '',
-    String(modules.commissions),
-    String(modules.expenses),
-    String(modules.notifications),
-    String(modules.documents),
   ].join('|')
 
   return (
@@ -79,7 +55,6 @@ export function AppearanceForm({
       <AppearanceFields
         key={syncKey}
         appearance={appearance}
-        modules={modules}
         previewAction={previewAction}
         saveAction={saveAction}
         busy={busy}
@@ -106,13 +81,11 @@ export function AppearanceForm({
 
 function AppearanceFields({
   appearance,
-  modules,
   previewAction,
   saveAction,
   busy,
 }: {
   appearance: Appearance
-  modules: Modules
   previewAction: (payload: FormData) => void
   saveAction: (payload: FormData) => void
   busy: boolean
@@ -192,26 +165,6 @@ function AppearanceFields({
           </p>
         </div>
 
-        <fieldset className="grid gap-1">
-          <legend className="text-sm font-medium">Módulos</legend>
-          <p className="text-sm text-muted-foreground">
-            Oculta o muestra secciones del menú. Apagar Documentos también oculta la pestaña
-            Documentos y bloquea las descargas; los recibos y contratos se siguen emitiendo.
-          </p>
-          {MODULES.map((module) => (
-            <label key={module.key} className="flex min-h-11 items-center gap-3">
-              <input type="hidden" name={module.key} value="false" />
-              <input
-                type="checkbox"
-                name={module.key}
-                value="true"
-                defaultChecked={modules[module.key]}
-                className="size-5"
-              />
-              {module.label}
-            </label>
-          ))}
-        </fieldset>
       </form>
 
       <div className="flex flex-wrap gap-2">

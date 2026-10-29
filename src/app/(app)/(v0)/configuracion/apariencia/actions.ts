@@ -27,19 +27,6 @@ function readScheme(fd: FormData): 'LIGHT' | 'DARK' {
   return value
 }
 
-function readFlag(fd: FormData, key: string): boolean {
-  return fd.getAll(key).at(-1) === 'true'
-}
-
-function readModules(fd: FormData) {
-  return {
-    commissions: readFlag(fd, 'commissions'),
-    expenses: readFlag(fd, 'expenses'),
-    notifications: readFlag(fd, 'notifications'),
-    documents: readFlag(fd, 'documents'),
-  }
-}
-
 async function clearPreview(): Promise<void> {
   const jar = await cookies()
   jar.delete({ name: PREVIEW_COOKIE, path: '/', httpOnly: true, sameSite: 'lax' })
@@ -71,20 +58,6 @@ export async function previewAppearanceAction(
   }
 }
 
-export async function setModulesAction(
-  _prev: Result<null> | null,
-  fd: FormData,
-): Promise<Result<null>> {
-  try {
-    const ctx = await requireCtx()
-    await appearanceService.setModules(ctx, readModules(fd))
-    refreshAppearance()
-    return ok(null)
-  } catch (e) {
-    return formError(e)
-  }
-}
-
 export async function saveAppearanceAction(
   _prev: Result<null> | null,
   fd: FormData,
@@ -109,7 +82,6 @@ export async function saveAppearanceAction(
         primaryColor: String(fd.get('primaryColor') ?? ''),
         menuScheme,
       },
-      readModules(fd),
       upload,
     )
     await clearPreview()

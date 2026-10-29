@@ -7,7 +7,9 @@ import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { Prisma, prisma } from '@/lib/db'
 import { formatMoney } from '@/lib/money'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { collectedInPeriod, monthTotals } from '@/modules/reports/domain/cash'
 import { reportsQueries } from '@/modules/reports/queries'
 import { cn } from 'cn'
@@ -34,6 +36,35 @@ export const instant = false
 
 export const metadata = { title: 'Inicio' }
 
+async function sumCollected(
+  ctx: Ctx,
+  range: { from: Date; to: Date; venueId?: string },
+): Promise<bigint> {
+  const scope =
+    ctx.venueIds === 'ALL'
+      ? Prisma.empty
+      : ctx.venueIds.length === 0
+        ? Prisma.sql`AND false`
+        : Prisma.sql`AND venue_id = ANY(ARRAY[${Prisma.join(ctx.venueIds)}]::text[])`
+  const venueId = range.venueId
+  const selected =
+    !venueId
+      ? Prisma.empty
+      : ctx.venueIds !== 'ALL' && !ctx.venueIds.includes(venueId)
+        ? Prisma.sql`AND false`
+        : Prisma.sql`AND venue_id = ${venueId}`
+  const rows = await prisma.$queryRaw<{ total: bigint }[]>`
+    SELECT COALESCE(SUM(signed_amount), 0)::bigint AS total
+    FROM cash_movements
+    WHERE effective_at >= ${range.from}
+      AND effective_at < ${range.to}
+      AND source IN ('PAYMENT', 'PAYMENT_REVERSAL', 'REFUND', 'REFUND_VOID')
+      ${scope}
+      ${selected}
+  `
+  return rows[0]?.total ?? 0n
+}
+
 export default async function InicioPage({
   searchParams,
 }: {
@@ -42,6 +73,7 @@ export default async function InicioPage({
   const ctx = await requireCtx()
   const q = await searchParams
   const salon = typeof q.salon === 'string' ? q.salon : undefined
+  const appointments = areaOn(currentPlan().name, 'appointments')
   return (
     <Page>
       <Suspense fallback={<HeaderSkeleton />}>
@@ -51,9 +83,11 @@ export default async function InicioPage({
         <HomeKpisSection ctx={ctx} salon={salon} />
       </Suspense>
       <div className="mt-section grid items-start gap-section md:mt-page lg:grid-cols-2">
-        <Suspense fallback={<SectionSkeleton />}>
-          <UpcomingAppointments ctx={ctx} salon={salon} />
-        </Suspense>
+        {appointments ? (
+          <Suspense fallback={<SectionSkeleton />}>
+            <UpcomingAppointments ctx={ctx} salon={salon} />
+          </Suspense>
+        ) : null}
         <Suspense fallback={<SectionSkeleton />}>
           <UpcomingEvents ctx={ctx} salon={salon} />
         </Suspense>
@@ -93,15 +127,17 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
             <Plus aria-hidden="true" />
             Nueva reserva
           </Link>
-          <Link
-            href="/citas/nueva"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'min-w-0 flex-[2] justify-center md:flex-none',
-            )}
-          >
-            Agendar cita
-          </Link>
+          {areaOn(currentPlan().name, 'appointments') ? (
+            <Link
+              href="/citas/nueva"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'min-w-0 flex-[2] justify-center md:flex-none',
+              )}
+            >
+              Agendar cita
+            </Link>
+          ) : null}
         </div>
       }
     />
@@ -115,10 +151,13 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
   ])
   const params = new URLSearchParams({ mes: monthStart })
   if (venue !== 'todos' && venues.length > 1) params.set('salon', venue)
+  const plan = currentPlan().name
+  const reports = areaOn(plan, 'reports')
+  const cobros = areaOn(plan, 'cobros')
   let collectedLabel: string | undefined
   let netLabel: string | undefined
   let pending: { seven: string; thirty: string } | undefined
-  if (can(ctx, 'report.read')) {
+  if (reports && can(ctx, 'report.read')) {
     const collection = await reportsQueries.pendingCollection(ctx, {
       today,
       timeZone: company.timeZone,
@@ -126,16 +165,20 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
     })
     pending = { seven: formatMoney(collection.seven), thirty: formatMoney(collection.thirty) }
   }
-  if (can(ctx, 'cash.read')) {
+  if (can(ctx, 'cash.read') && (cobros || reports)) {
     const mes = monthStart.slice(0, 7)
     const range = monthRange(mes, company.timeZone, new Date())
     const movementRange =
       venue !== 'todos' && venues.length > 1
         ? { from: range.from, to: range.to, venueId: venue }
         : { from: range.from, to: range.to }
-    const rows = await reportsQueries.movements(ctx, movementRange)
-    collectedLabel = formatMoney(collectedInPeriod(rows))
-    netLabel = formatMoney(monthTotals(rows).net)
+    if (reports) {
+      const rows = await reportsQueries.movements(ctx, movementRange)
+      if (cobros) collectedLabel = formatMoney(collectedInPeriod(rows))
+      netLabel = formatMoney(monthTotals(rows).net)
+    } else {
+      collectedLabel = formatMoney(await sumCollected(ctx, movementRange))
+    }
   }
   return (
     <HomeKpis

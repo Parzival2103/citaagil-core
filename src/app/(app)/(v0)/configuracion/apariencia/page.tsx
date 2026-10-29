@@ -38,23 +38,19 @@ async function logoDataUrl(logoPath: string | null): Promise<string | null> {
 export default async function AppearancePage() {
   const ctx = await requireCtx()
   if (ctx.actor.kind !== 'user' || ctx.actor.role !== 'OWNER') notFound()
-  const [appearance, modules] = await Promise.all([
-    appearanceQueries.getAppearance(),
-    appearanceQueries.getModules(ctx),
-  ])
+  const appearance = await appearanceQueries.getAppearance()
   return (
     <>
-      <PageHeader title="Apariencia" description="Color, logo, esquema y módulos" />
+      <PageHeader title="Apariencia" description="Color, logo y esquema" />
       <Surface>
         <AppearanceForm
-        appearance={{
-          name: appearance.name,
-          primaryColor: appearance.primaryColor,
-          menuScheme: appearance.menuScheme,
-          logoSrc: await logoDataUrl(appearance.logoPath),
-        }}
-        modules={modules}
-      />
+          appearance={{
+            name: appearance.name,
+            primaryColor: appearance.primaryColor,
+            menuScheme: appearance.menuScheme,
+            logoSrc: await logoDataUrl(appearance.logoPath),
+          }}
+        />
       </Surface>
     </>
   )

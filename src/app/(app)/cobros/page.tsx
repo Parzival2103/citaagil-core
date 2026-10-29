@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
-import { appearanceQueries } from '@/modules/appearance/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -45,19 +45,19 @@ export default async function CobrosPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const ctx = await requireCtx()
-  if (!can(ctx, 'cash.read')) notFound()
+  const plan = currentPlan().name
+  if (!areaOn(plan, 'cobros') || !can(ctx, 'cash.read')) notFound()
   const q = await searchParams
   const tab = parseTab(typeof q.tab === 'string' ? q.tab : undefined)
   const mes = typeof q.mes === 'string' ? q.mes : undefined
   const dia = typeof q.dia === 'string' ? q.dia : undefined
-  const [company, venues, enabledModules] = await Promise.all([
+  const [company, venues] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
-    appearanceQueries.getModules(ctx),
   ])
   const now = new Date()
   const today = instantToLocal(now, company.timeZone).date
-  const expensesOn = enabledModules.expenses
+  const expensesOn = areaOn(plan, 'expenses')
   const canRegisterExpense =
     expensesOn && (can(ctx, 'expense.general') || can(ctx, 'expense.venue'))
   const allowGeneralDestination = can(ctx, 'expense.general')

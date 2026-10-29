@@ -43,7 +43,6 @@ describe('appearance.save cuando publishStagedLogo falla', () => {
       appearanceService.save(
         owner,
         { name: 'Norte', primaryColor: '#0B5FFF', menuScheme: 'DARK' },
-        { documents: false },
         { type: 'image/png', size: 4, bytes: Buffer.from('logo') },
       ),
     ).rejects.toThrow('fallo simulado al publicar el logo')

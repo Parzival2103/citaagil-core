@@ -6,8 +6,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
+import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal, startOfLocalDay } from '@/lib/time'
-import { appearanceQueries } from '@/modules/appearance/queries'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -87,12 +87,11 @@ export default async function ComisionesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const ctx = await requireCtx()
-  const [modules, company, venues] = await Promise.all([
-    appearanceQueries.getModules(ctx),
+  if (!areaOn(currentPlan().name, 'commissions') || !canViewCommissions(ctx)) notFound()
+  const [company, venues] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
   ])
-  if (!modules.commissions || !canViewCommissions(ctx)) notFound()
 
   const q = await searchParams
   const vendedor = typeof q.vendedor === 'string' ? q.vendedor : undefined

@@ -34,12 +34,15 @@ function percentToBps(fd: FormData, name: string, errorField: string): number {
   return pct * 100
 }
 
-export function policiesFromForm(fd: FormData): {
+export function policiesFromForm(
+  fd: FormData,
+  showSales = true,
+): {
   holdHours: number
-  depositRuleType: 'PERCENT' | 'FIXED'
-  depositRuleValue: string
-  settlementDaysBefore: number
-  sellerMaxDiscountBps: number
+  depositRuleType?: 'PERCENT' | 'FIXED'
+  depositRuleValue?: string
+  settlementDaysBefore?: number
+  sellerMaxDiscountBps?: number
 } {
   const holdHours = intField(
     fd,
@@ -49,6 +52,7 @@ export function policiesFromForm(fd: FormData): {
     'holdHours',
     'Indica las horas de apartado',
   )
+  if (!showSales) return { holdHours }
   const settlementDaysBefore = intField(
     fd,
     'settlementDaysBefore',
