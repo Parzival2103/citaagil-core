@@ -48,6 +48,7 @@ describe('parseEnv', () => {
         MAX_USERS: '10',
       }),
     ).toThrow(/no cuadra/)
+    expect(() => parseEnv({ ...base, APP_MODE: 'rehearsal', PLAN: undefined })).toThrow(/PLAN/)
     const e = parseEnv({
       ...base,
       APP_MODE: 'rehearsal',
