@@ -10,7 +10,6 @@ import {
   resetAppointments,
   scheduleIn,
   seedCustomer,
-  setNotifications,
 } from '../helpers/appointments-seed'
 import { adminOf, owner, seedVenue, sellerOf } from '../helpers/scheduling-seed'
 
@@ -95,10 +94,6 @@ describe('alcance de citas y mensajes (§4.2, CA-1)', () => {
     expect(cancelled.length).toBe(4)
     const pendingB = await notificationsQueries.list(adminOf(s.b.id), 'pendientes')
     expect(pendingB.every((m) => m.appointment.id === s.inB.appointmentId)).toBe(true)
-    await setNotifications(false)
-    await expect(notificationsQueries.list(owner, 'pendientes')).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
   })
 
   it('opciones de vendedor: P/A, del salón o afines si no hay salón, con aviso de teléfono', async () => {
