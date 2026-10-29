@@ -421,7 +421,8 @@ describe('compuertas que el plan original no cerraba', () => {
     active.name = 'starter'
     await expect(stagePaymentProof(owner, await pngBytes())).rejects.toMatchObject(cobrosDenied)
     const form = new FormData()
-    form.set('file', new File([await pngBytes()], 'proof.png', { type: 'image/png' }))
+    const png = Uint8Array.from(await pngBytes())
+    form.set('file', new File([png], 'proof.png', { type: 'image/png' }))
     const draft = new Request('http://local/api/payment-proofs', { method: 'POST', body: form })
     const buf = await draft.arrayBuffer()
     const posted = await postProof(
