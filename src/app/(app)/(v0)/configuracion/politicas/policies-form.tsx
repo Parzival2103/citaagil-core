@@ -5,6 +5,7 @@ import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormMessage } from '@/components/form-message'
+import { cn } from 'cn'
 import { updatePoliciesAction } from './actions'
 
 type Policies = {
@@ -16,15 +17,67 @@ type Policies = {
   sellerDiscountPercent: number
 }
 
-const NOTICE =
-  'El anticipo y los días para liquidar nuevos se usan también en los eventos ya abiertos. Las horas de apartado valen desde el próximo apartado o la próxima extensión. El descuento máximo vale desde la próxima cotización.'
+function DepositMode({
+  value,
+  onChange,
+}: {
+  value: 'PERCENT' | 'FIXED'
+  onChange: (value: 'PERCENT' | 'FIXED') => void
+}) {
+  const options = [
+    { value: 'PERCENT' as const, label: 'Porcentaje' },
+    { value: 'FIXED' as const, label: 'Importe fijo' },
+  ]
+  const index = value === 'FIXED' ? 1 : 0
+  return (
+    <div className="grid gap-1.5">
+      <span id="anticipo-modo" className="text-sm font-medium">
+        Anticipo mínimo
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="anticipo-modo"
+        className="relative grid w-full grid-cols-2 rounded-card bg-muted p-1.5"
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute inset-1.5">
+          <span
+            className="absolute inset-y-0 left-0 w-1/2 rounded-control bg-primary shadow-sm motion-reduce:transition-none"
+            style={{
+              transform: `translateX(${index * 100}%)`,
+              transition: 'transform var(--motion-reveal) var(--motion-ease)',
+            }}
+          />
+        </span>
+        {options.map((option) => {
+          const active = value === option.value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                'relative min-h-11 rounded-control px-2 text-center',
+                active ? 'font-semibold text-primary-foreground' : 'text-foreground',
+              )}
+            >
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
+      <input type="hidden" name="depositRuleType" value={value} />
+    </div>
+  )
+}
 
 export function PoliciesForm({ policies }: { policies: Policies }) {
   const [state, action, pending] = useActionState(updatePoliciesAction, null)
   const [depositType, setDepositType] = useState(policies.depositRuleType)
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="grid max-w-xl gap-4">
+    <form onSubmit={submitWithoutReset(action)} className="grid items-start gap-4 sm:grid-cols-2">
       <Field label="Horas de apartado" htmlFor="holdHours">
         <input
           id="holdHours"
@@ -37,58 +90,6 @@ export function PoliciesForm({ policies }: { policies: Policies }) {
           className={controlClass}
         />
       </Field>
-
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-medium">Anticipo mínimo</legend>
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="radio"
-            name="depositRuleType"
-            value="PERCENT"
-            checked={depositType === 'PERCENT'}
-            onChange={() => setDepositType('PERCENT')}
-            className="size-5"
-          />
-          Porcentaje
-        </label>
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="radio"
-            name="depositRuleType"
-            value="FIXED"
-            checked={depositType === 'FIXED'}
-            onChange={() => setDepositType('FIXED')}
-            className="size-5"
-          />
-          Importe fijo
-        </label>
-      </fieldset>
-
-      {depositType === 'PERCENT' ? (
-        <Field label="Porcentaje (%)" htmlFor="depositPercent">
-          <input
-            id="depositPercent"
-            name="depositPercent"
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            defaultValue={policies.depositPercent}
-            className={controlClass}
-          />
-        </Field>
-      ) : (
-        <Field label="Importe (MXN)" htmlFor="depositAmount">
-          <input
-            id="depositAmount"
-            name="depositAmount"
-            type="text"
-            inputMode="decimal"
-            defaultValue={policies.depositAmount}
-            className={controlClass}
-          />
-        </Field>
-      )}
 
       <Field label="Días para liquidar" htmlFor="settlementDaysBefore">
         <input
@@ -103,26 +104,59 @@ export function PoliciesForm({ policies }: { policies: Policies }) {
         />
       </Field>
 
-      <Field label="Descuento máximo del vendedor (%)" htmlFor="sellerDiscountPercent">
-        <input
-          id="sellerDiscountPercent"
-          name="sellerDiscountPercent"
-          type="number"
-          min={0}
-          max={100}
-          step={1}
-          defaultValue={policies.sellerDiscountPercent}
-          className={controlClass}
-        />
-      </Field>
+      <div className="grid content-start gap-4 rounded-card bg-muted/40 p-4">
+        {depositType === 'PERCENT' ? (
+          <Field label="Porcentaje (%)" htmlFor="depositPercent">
+            <input
+              id="depositPercent"
+              name="depositPercent"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              defaultValue={policies.depositPercent}
+              className={controlClass}
+            />
+          </Field>
+        ) : (
+          <Field label="Importe (MXN)" htmlFor="depositAmount">
+            <input
+              id="depositAmount"
+              name="depositAmount"
+              type="text"
+              inputMode="decimal"
+              defaultValue={policies.depositAmount}
+              className={controlClass}
+            />
+          </Field>
+        )}
+        <DepositMode value={depositType} onChange={setDepositType} />
+      </div>
 
-      <p className="text-sm text-muted-foreground">{NOTICE}</p>
-
-      <div className="grid gap-3 md:flex md:items-center md:justify-end">
-        <FormMessage state={state} success="Políticas guardadas" />
-        <Button type="submit" loading={pending} className="w-fit">
-          {pending ? 'Guardando…' : 'Guardar'}
-        </Button>
+      <div className="flex flex-col gap-4 self-stretch sm:p-4">
+        <Field label="Descuento máximo del vendedor (%)" htmlFor="sellerDiscountPercent">
+          <input
+            id="sellerDiscountPercent"
+            name="sellerDiscountPercent"
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            defaultValue={policies.sellerDiscountPercent}
+            className={controlClass}
+          />
+        </Field>
+        <div className="mt-auto grid gap-1.5">
+          <span aria-hidden="true" className="invisible hidden text-sm font-medium sm:block">
+            Anticipo mínimo
+          </span>
+          <div className="flex items-center justify-end gap-3 sm:min-h-14">
+            <FormMessage state={state} success="Políticas guardadas" />
+            <Button type="submit" loading={pending} className="w-full md:w-fit">
+              {pending ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
   )

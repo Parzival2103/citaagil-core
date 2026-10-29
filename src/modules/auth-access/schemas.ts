@@ -38,5 +38,10 @@ export const setPhoneSchema = z.object({
 
 export const ownProfileSchema = z.object({
   name: z.string().trim().min(1).max(120),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .transform((s) => s.toLowerCase()),
   phone: profilePhoneSchema,
 })

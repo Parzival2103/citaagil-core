@@ -82,7 +82,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 ## Dónde se ve
 
 - Empresa: `/configuracion/empresa`. Datos de la empresa, zona horaria y el interruptor «Emitir el contrato automáticamente al confirmar».
-- Políticas: `/configuracion/politicas`. Horas de apartado, anticipo mínimo, días para liquidar y descuento máximo del vendedor, con el aviso de efecto al guardar.
+- Políticas: `/configuracion/politicas`. Horas de apartado, anticipo mínimo, días para liquidar y descuento máximo del vendedor.
 - Salones: `/configuracion/salones`. Lista con iniciales y «Editar» arriba a la derecha. «Archivar» está en la hoja de edición, debajo de «Guardar». El formulario «Nuevo salón» abre desde el título.
 - Catálogo: `/configuracion/catalogo`. Listas de paquetes y servicios vigentes.
 - Apariencia: `/configuracion/apariencia`. Nombre, color principal, esquema, logo, módulos, «Vista previa», «Guardar» y «Restablecer».

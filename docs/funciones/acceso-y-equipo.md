@@ -17,7 +17,7 @@ Hay tres roles: Propietario, Administrador y Vendedor. El rol define qué accion
 | Ver el menú Equipo y dar de alta usuarios                | Sí                                                                | No                 | No                 |
 | Elegir los salones de un usuario nuevo                   | Sí                                                                | No                 | No                 |
 | Cambiar el rol o los salones de un usuario, o archivarlo | Sí                                                                | No                 | No                 |
-| Editar el propio nombre y teléfono (Perfil)              | Sí                                                                | Sí                 | Sí                 |
+| Editar el propio nombre, correo y contraseña (Perfil)    | Sí                                                                | Sí                 | Sí                 |
 | Generar el enlace de recuperación de otro usuario        | Sí, en «Editar» de Equipo. No se envía por correo.        | No                 | No                 |
 | Crear al primer propietario de la instalación            | No: lo crea el operador por consola                               | No                 | No                 |
 
@@ -41,13 +41,13 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - **ACC-RN-14** Disponible (V6.5). «Editar acceso» abre una hoja con el rol y, si el rol es Administrador o Vendedor, las casillas de los salones vigentes (cero salones es válido: esa persona no ve reservas ni cobros hasta que se le asigne uno). Si el rol es Propietario, las casillas no se muestran y la hoja dice que ve todos los salones, también los que se creen después; al guardar como propietario se borran sus asignaciones. Cambiar el rol o los salones queda en auditoría con el valor anterior y el nuevo. Fuente: spec §4.2, §4.3, §7.2, D-05; diseño V6.5.
 - **ACC-RN-15** El sistema (el worker y la consola) actúa en todos los salones, pero solo con una lista cerrada de acciones: vencer apartados, completar eventos, enviar mensajes, consultar su estado, generar PDF, limpieza, crear propietario, restablecer acceso y las dos de restauración. Cualquier otra, como registrar un abono, se rechaza con «No tienes permiso para esta acción». La auditoría anota el nombre del trabajo o del comando, y el del operador. Fuente: spec §1.2, §4.4, CA-23.
 - **ACC-RN-16** Disponible (V6.5). No se puede dejar la instalación sin un propietario activo: si al bajar un rol no quedaría ningún propietario activo, el guardado se rechaza con «Tiene que quedar al menos un propietario» y no cambia los salones. Archivar no entra en esa cuenta porque nadie puede archivarse a sí mismo. Fuente: diseño V6.5 (parche r9 al spec §4.3).
-- **ACC-RN-17** Disponible (V6.5). Cualquier persona con sesión edita su propio nombre y teléfono en Perfil (`/perfil`). Se abre desde el icono de persona de la cabecera, en el teléfono y en la computadora, no desde Más. El correo se muestra y no se edita; la contraseña no se cambia aquí. El teléfono son 10 dígitos o vacío para quitarlo (misma regla que en Equipo). El éxito dice «Perfil guardado». Fuente: diseño V6.5 (parche r9 al spec §7.2 Perfil); la entrada se movió al menú de la cuenta al fusionar con la cabecera.
+- **ACC-RN-17** Cualquier persona con sesión edita en Perfil (`/perfil`) su nombre, su correo y su teléfono, y puede restablecer su contraseña. Se abre desde el icono de persona de la cabecera, en el teléfono y en la computadora, no desde Más. El correo se guarda en minúsculas; si ya existe, dice «Ese correo ya está registrado». El teléfono son 10 dígitos o vacío para quitarlo (misma regla que en Equipo). Guardar los datos dice «Perfil guardado». Restablecer la contraseña pide una nueva de al menos 10 caracteres, distinta a la actual, cierra todas las sesiones y vuelve al acceso, igual que el enlace de recuperación. Fuente: diseño V6.5 (parche r9 al spec §7.2 Perfil); la entrada se movió al menú de la cuenta al fusionar con la cabecera.
 
 ## Límites actuales
 
 - Editar el teléfono de cada usuario en Equipo: Disponible (V5). El porcentaje de comisión por defecto se edita al crear y en la ficha de cada usuario (V6b); ver [Comisiones](comisiones.md) (COM-RN-15).
 - No hay recuperación por correo ni un formulario en el acceso para pedir el enlace: lo genera el Propietario en Equipo, o el operador por consola.
-- No hay pantalla para cambiar la contraseña cuando ya no es temporal (H-43). El alta sigue mostrando la contraseña temporal mientras se escribe.
+- El alta sigue mostrando la contraseña temporal mientras se escribe. Quien ya entró la cambia en Perfil.
 - La consulta de la auditoría por pantalla no existe en Equipo; hoy se ve el historial de cada evento en su pestaña Historial.
 
 ## Dónde se ve
@@ -55,7 +55,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - Acceso: `/login`. Después de entrar, Inicio (`/inicio`). Botón «Salir» en el menú.
 - Contraseña nueva: `/restablecer?token=…`, con el enlace que entrega el operador.
 - Equipo: `/configuracion/equipo` (solo Propietario). Lista con «Editar acceso» y «Archivar», y el formulario «Nuevo usuario».
-- Perfil: `/perfil` (cualquier rol con sesión). Nombre y teléfono propios; correo solo lectura. Entrada en el menú de la cuenta.
+- Perfil: `/perfil` (cualquier rol con sesión). Nombre, correo, teléfono y restablecer contraseña. Entrada en el menú de la cuenta.
 - Operador, en el servidor: `create-owner` y `reset-access`. Ver [comandos del CLI](../tecnica/trabajos.md#comandos-del-cli).
 
 ## Referencias

@@ -55,6 +55,7 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
 }) => {
   await login(page)
   await page.goto('/clientes')
+  await page.getByRole('link', { name: 'Nuevo cliente' }).click()
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Ficha')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550003')
   await page.getByRole('button', { name: 'Crear cliente' }).click()

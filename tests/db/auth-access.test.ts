@@ -142,9 +142,9 @@ describe('auth-access', () => {
       venueIds: [venueId],
     })
     expect((await prisma.user.findUniqueOrThrow({ where: { id: second.id } })).role).toBe('SELLER')
-    expect(
-      await prisma.userVenueAssignment.count({ where: { userId: second.id, venueId } }),
-    ).toBe(1)
+    expect(await prisma.userVenueAssignment.count({ where: { userId: second.id, venueId } })).toBe(
+      1,
+    )
     await authAccess.updateAccess(ownerCtx, {
       userId: first.id,
       role: 'OWNER',
@@ -198,7 +198,11 @@ describe('auth-access', () => {
       actor: { kind: 'user', id: seller.id, role: 'SELLER', name: 'Vende' },
       venueIds: [],
     }
-    await authAccess.updateOwnProfile(sellerCtx, { name: 'Vendedora', phone: '' })
+    await authAccess.updateOwnProfile(sellerCtx, {
+      name: 'Vendedora',
+      email: 'vende@test.local',
+      phone: '',
+    })
     const row = await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })
     expect(row.name).toBe('Vendedora')
     expect(row.phone).toBeNull()
@@ -206,8 +210,27 @@ describe('auth-access', () => {
     const audit = await prisma.auditLog.findFirstOrThrow({
       where: { action: 'user.profile', entityId: seller.id },
     })
-    expect(audit.before).toMatchObject({ name: 'Vende', phone: '6641111111' })
-    expect(audit.after).toMatchObject({ name: 'Vendedora', phone: null })
+    expect(audit.before).toMatchObject({
+      name: 'Vende',
+      email: 'vende@test.local',
+      phone: '6641111111',
+    })
+    expect(audit.after).toMatchObject({ name: 'Vendedora', email: 'vende@test.local', phone: null })
+    await authAccess.updateOwnProfile(sellerCtx, {
+      name: 'Vendedora',
+      email: 'vende.nueva@test.local',
+      phone: '',
+    })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })).email).toBe(
+      'vende.nueva@test.local',
+    )
+    await expect(
+      authAccess.updateOwnProfile(sellerCtx, {
+        name: 'Vendedora',
+        email: 'otra@test.local',
+        phone: '',
+      }),
+    ).rejects.toMatchObject({ message: 'Ese correo ya está registrado' })
     await expect(
       authAccess.updateOwnProfile(sellerCtx, { name: '', phone: '123' }),
     ).rejects.toMatchObject({ code: 'VALIDATION' })

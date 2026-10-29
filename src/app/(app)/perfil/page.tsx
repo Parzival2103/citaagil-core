@@ -13,7 +13,7 @@ export default async function PerfilPage() {
   const profile = await authAccessQueries.getOwn(ctx)
   return (
     <Page>
-      <PageHeader title="Perfil" />
+      <PageHeader title="Perfil" description="Tu nombre, tu correo y tu contraseña." />
       <ProfileForm profile={profile} />
     </Page>
   )

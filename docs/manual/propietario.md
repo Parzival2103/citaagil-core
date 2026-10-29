@@ -6,7 +6,7 @@ Esta página es para quien es dueño del negocio y deja listo el sistema: la emp
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
-Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre y teléfono propios están en el menú de la cuenta, en **Perfil**.
+Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre, correo, teléfono y contraseña están en el menú de la cuenta, en **Perfil**.
 
 ## Lo que haces igual que el administrador
 
@@ -215,7 +215,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 - «La contraseña debe tener al menos 10 caracteres.» y «El correo no es válido.» te dicen qué corregir.
 - «Algún salón no existe» significa que un salón elegido ya no existe; recarga la página y vuelve a elegir.
 - Un administrador o vendedor sin ningún salón asignado entra pero no ve actividad de ninguna reserva: Inicio le dice «Sin salones asignados». Corrígelo con «Editar acceso» (ver abajo).
-- Puede editar nombre y teléfono en el menú de la cuenta, en Perfil. Cambiar la contraseña por su cuenta, cuando ya no es temporal, todavía no tiene pantalla (hallazgo H-43).
+- En Perfil puede cambiar su nombre, su correo y su teléfono, y restablecer su contraseña. Al restablecerla se cierran sus sesiones y vuelve a entrar.
 
 ### Editar el acceso de un usuario
 

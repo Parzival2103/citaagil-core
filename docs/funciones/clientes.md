@@ -62,7 +62,7 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 
 ## Dónde se ve
 
-- Lista y búsqueda: `/clientes`. Cada cliente es una tarjeta con iniciales, nombre, teléfono y la etapa en color (Contactado, Cotizado, Seguimiento, Ganado, Perdido). «Nuevo cliente» es el botón azul con «+» y abre el formulario de alta. La caja dice «Buscar por nombre o teléfono». Menú inferior (móvil) o lateral (escritorio): Clientes.
+- Lista y búsqueda: `/clientes`. Cada cliente es una tarjeta con iniciales, nombre, teléfono y la etapa en color (Contactado, Cotizado, Seguimiento, Ganado, Perdido). «Nuevo cliente» es el botón azul con «+», a la derecha del título. El formulario empieza oculto: en escritorio abre al lado y corre la lista; en el teléfono sale desde abajo y se cierra con la X. La caja dice «Buscar por nombre o teléfono». Menú inferior (móvil) o lateral (escritorio): Clientes.
 - Ficha: `/clientes/[id]`. Arriba, iniciales, nombre, teléfono y etapa. «Nueva cita» es el botón primario, al lado está el teléfono para marcar, y «Archivar» (Propietario y Administrador) queda a la derecha. «Editar» está en «Información del cliente». Después, «Nueva reserva». Abajo, las pestañas Eventos, Citas y Pagos.
 - Captura rápida con sugerencia de cliente existente: Calendario, «Nueva reserva» (`/calendario`).
 
