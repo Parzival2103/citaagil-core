@@ -51,7 +51,7 @@ export function AppShell({
 }) {
   const identity = shellIdentity({ companyName, venues })
   return (
-    <div className="flex h-dvh flex-col bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
+    <div className="fixed inset-0 flex h-dvh flex-col overflow-hidden bg-background text-[0.9375rem] leading-6 md:flex-row md:text-base">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2"
@@ -116,7 +116,7 @@ export function AppShell({
         </main>
         <nav
           aria-label="Principal"
-          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] touch-none md:hidden"
         >
           <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
             <NavLinks

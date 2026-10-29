@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { AppShell } from '@/components/shell/app-shell'
+import { LockDocumentScroll } from '@/components/shell/lock-document-scroll'
 import { moreItems } from '@/components/shell/more-items'
 import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       cobros={can(ctx, 'cash.read') && areaOn(plan, 'cobros')}
       includeCobros={areaOn(plan, 'cobros')}
     >
+      <LockDocumentScroll />
       {children}
     </AppShell>
   )
