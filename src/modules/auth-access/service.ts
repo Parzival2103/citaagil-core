@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { actorId, actorLabel, authorize, type Ctx, type Role } from '@/lib/authz'
 import { prisma, type Tx, withTx } from '@/lib/db'
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { currentPlan, userCapMessage } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { issueResetLink } from './reset-link'
 import { createUserSchema, ownProfileSchema, setPhoneSchema, type CreateUserInput } from './schemas'
@@ -89,29 +90,44 @@ export const authAccess = {
     if (!persisted || persisted.email !== input.email) {
       throw new AppError('USER_CREATE_FAILED', 'Ese correo ya está registrado', 422, 'email')
     }
-    await withTx(async (tx) => {
-      await tx.user.update({
-        where: { id },
-        data: {
-          role: input.role,
-          phone: input.phone ?? null,
-          defaultCommissionBps: input.defaultCommissionBps,
-          mustChangePassword: input.mustChangePassword,
-        },
-      })
-      if (input.venueIds.length)
-        await tx.userVenueAssignment.createMany({
-          data: input.venueIds.map((venueId) => ({ userId: id, venueId })),
+    try {
+      await withTx(async (tx) => {
+        const plan = currentPlan()
+        const others = await tx.user.count({ where: { archivedAt: null, id: { not: id } } })
+        if (others + 1 > plan.maxUsers) {
+          throw new ValidationError(userCapMessage(plan.maxUsers))
+        }
+        await tx.user.update({
+          where: { id },
+          data: {
+            role: input.role,
+            phone: input.phone ?? null,
+            defaultCommissionBps: input.defaultCommissionBps,
+            mustChangePassword: input.mustChangePassword,
+          },
         })
-      await audit.record(tx, {
-        actorId: actorId(ctx),
-        actorLabel: actorLabel(ctx),
-        action: 'user.create',
-        entity: 'User',
-        entityId: id,
-        after: { email: input.email, role: input.role, venueIds: input.venueIds },
+        if (input.venueIds.length)
+          await tx.userVenueAssignment.createMany({
+            data: input.venueIds.map((venueId) => ({ userId: id, venueId })),
+          })
+        await audit.record(tx, {
+          actorId: actorId(ctx),
+          actorLabel: actorLabel(ctx),
+          action: 'user.create',
+          entity: 'User',
+          entityId: id,
+          after: { email: input.email, role: input.role, venueIds: input.venueIds },
+        })
       })
-    })
+    } catch (error) {
+      if (
+        error instanceof ValidationError &&
+        error.message === userCapMessage(currentPlan().maxUsers)
+      ) {
+        await prisma.user.delete({ where: { id } })
+      }
+      throw error
+    }
     return { id }
   },
 
