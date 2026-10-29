@@ -43,6 +43,10 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     throw new Error(`Configuración inválida: ${detail}`)
   }
   const e = parsed.data
+  const planReason = planMismatch(e.PLAN, e.MAX_VENUES, e.MAX_USERS)
+  if (planReason) {
+    throw new Error(`Configuración inválida: ${planReason}`)
+  }
   if (e.APP_MODE === 'rehearsal') {
     return { ...e, WHATSAPP_PROVIDER: 'fake', SMTP_URL: undefined }
   }
@@ -53,10 +57,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     throw new Error(
       'Configuración inválida: WHATSAPP_PROVIDER=lebytek requiere LEBYTEK_API_URL, LEBYTEK_API_TOKEN y LEBYTEK_INSTANCE_ID',
     )
-  }
-  const planReason = planMismatch(e.PLAN, e.MAX_VENUES, e.MAX_USERS)
-  if (planReason) {
-    throw new Error(`Configuración inválida: ${planReason}`)
   }
   return e
 }

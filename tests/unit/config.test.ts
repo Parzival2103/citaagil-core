@@ -38,6 +38,28 @@ describe('parseEnv', () => {
     expect(e.WHATSAPP_PROVIDER).toBe('fake')
     expect(e.SMTP_URL).toBeUndefined()
   })
+  it('rehearsal valida plan y topes antes de forzar fake', () => {
+    expect(() =>
+      parseEnv({
+        ...base,
+        APP_MODE: 'rehearsal',
+        PLAN: 'plus',
+        MAX_VENUES: '3',
+        MAX_USERS: '10',
+      }),
+    ).toThrow(/no cuadra/)
+    const e = parseEnv({
+      ...base,
+      APP_MODE: 'rehearsal',
+      WHATSAPP_PROVIDER: 'lebytek',
+      LEBYTEK_API_URL: 'https://x',
+      LEBYTEK_API_TOKEN: 't',
+      LEBYTEK_INSTANCE_ID: 'i',
+      SMTP_URL: 'smtp://x',
+    })
+    expect(e.WHATSAPP_PROVIDER).toBe('fake')
+    expect(e.SMTP_URL).toBeUndefined()
+  })
   it('secreto corto se rechaza', () => {
     expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: 'corto' })).toThrow(/BETTER_AUTH_SECRET/)
   })
