@@ -9,6 +9,7 @@ import {
   longDayLabel,
   monthStart,
   nextMonthStart,
+  resolveE2eToday,
   slotDate,
   todayInE2eZone,
   type SlotName,
@@ -119,6 +120,29 @@ describe('todayInE2eZone', () => {
     ]) {
       const now = new Date(iso)
       expect(todayInE2eZone(now)).toBe(instantToLocal(now, E2E_TIME_ZONE).date)
+    }
+  })
+})
+
+describe('resolveE2eToday', () => {
+  const now = new Date('2027-01-01T07:30:00Z') // 31-dic-2026 23:30 en Tijuana
+
+  it('usa E2E_TODAY cuando es una fecha ISO válida', () => {
+    expect(resolveE2eToday('2026-10-31', now)).toBe('2026-10-31')
+    expect(resolveE2eToday('2028-02-29', now)).toBe('2028-02-29')
+  })
+
+  it('sin variable o con un valor inválido toma hoy en la zona de la empresa', () => {
+    for (const value of [
+      undefined,
+      '',
+      '2026-1-31',
+      '2026-02-30',
+      '2027-02-29',
+      '2026-13-01',
+      'hoy',
+    ]) {
+      expect(resolveE2eToday(value, now), String(value)).toBe('2026-12-31')
     }
   })
 })

@@ -20,7 +20,8 @@
  * 29–31 de diciembre pasaron a días libres ≤ 28 del mismo mes.
  *
  * Funciones puras (sin Playwright ni código de servidor): `slotDate` recibe `today`; solo
- * `todayInE2eZone` lee el reloj.
+ * `todayInE2eZone` lee el reloj. «Hoy» de la corrida sale de `E2E_TODAY` (lo fija
+ * global-setup) para que todos los workers compartan el mismo día; ver `resolveE2eToday`.
  */
 
 /** Zona por defecto de `Company.timeZone` (prisma/schema.prisma); global-setup no la cambia. */
@@ -136,11 +137,31 @@ export function slotDate(slot: DateSlot, today: string): string {
   return `${addMonthsToMonthStart(today, slot.month).slice(0, 8)}${pad(slot.day)}`
 }
 
+/** `true` si `value` es una fecha `YYYY-MM-DD` que existe en el calendario. */
+function isIsoDate(value: string): boolean {
+  const m = ISO_RE.exec(value)
+  if (!m) return false
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (month < 1 || month > 12 || day < 1) return false
+  // Último día del mes: el día 0 del mes siguiente (UTC, sin zona local).
+  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
 /**
- * Hoy, leído una vez al cargar el módulo: dentro de un worker todas las fechas salen del
- * mismo día aunque la corrida cruce la medianoche.
+ * «Hoy» de la corrida (pura salvo por `now`): `envValue` (el `E2E_TODAY` que fija
+ * global-setup) si es una fecha ISO válida; si no, hoy en la zona de la empresa del e2e.
  */
-const TODAY_AT_LOAD = todayInE2eZone()
+export function resolveE2eToday(envValue: string | undefined, now: Date = new Date()): string {
+  if (envValue !== undefined && isIsoDate(envValue)) return envValue
+  return todayInE2eZone(now)
+}
+
+/**
+ * Hoy, leído una vez al cargar el módulo. global-setup fija `E2E_TODAY` en el proceso
+ * principal y los workers lo heredan, así que todos (también los que Playwright reinicia
+ * tras un fallo) usan el mismo día aunque la corrida cruce la medianoche.
+ */
+const TODAY_AT_LOAD = resolveE2eToday(process.env.E2E_TODAY)
 
 /** Fecha del uso `name`; sin `today` toma hoy en la zona de la empresa del e2e. */
 export function e2eDate(name: SlotName, today: string = TODAY_AT_LOAD): string {
