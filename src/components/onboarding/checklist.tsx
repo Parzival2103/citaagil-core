@@ -8,7 +8,7 @@ export function OnboardingChecklist({ rows }: { rows: ChecklistRow[] }) {
   return (
     <ul className="divide-y divide-border">
       {rows.map((row) => (
-        <li key={row.id} className="flex min-h-16 items-center gap-3 px-4 py-2.5 md:px-5">
+        <li key={row.id} className="flex min-h-16 items-center gap-3 px-4 py-3 md:px-6">
           {row.done ? (
             <span
               aria-hidden="true"
@@ -30,7 +30,7 @@ export function OnboardingChecklist({ rows }: { rows: ChecklistRow[] }) {
           {!row.done && row.href ? (
             <Link
               href={row.href}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-32 justify-center')}
             >
               {row.cta}
             </Link>

@@ -43,7 +43,7 @@ export function CatalogStepForm({
                 </select>
               </Field>
               <Field label="Nombre" htmlFor={`itemName-${i}`}>
-                <input name="itemName" placeholder="Ej. Corte de cabello + barba" className={controlClass} />
+                <input name="itemName" placeholder="Ej. Paquete XV + Banquete" className={controlClass} />
               </Field>
               <Field label="Precio (MXN)" htmlFor={`itemPrice-${i}`}>
                 <input name="itemPrice" type="text" inputMode="decimal" placeholder="0.00" className={controlClass} />
