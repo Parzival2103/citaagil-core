@@ -86,5 +86,13 @@ describe('loadOnboarding', () => {
       expect(view?.progress.items.find((i) => i.id === 'apartado')?.done).toBe(false)
       expect(view?.latestBookingId).toBeNull()
     })
+
+    it('un apartado vencido cuenta como hito, pero «Abonar» no lo abre', async () => {
+      const venue = await seedVenue()
+      await seedEvent(venue.id, { status: 'EXPIRED' })
+      const view = await loadOnboarding(owner)
+      expect(view?.progress.items.find((i) => i.id === 'apartado')?.done).toBe(true)
+      expect(view?.latestBookingId).toBeNull()
+    })
   })
 })

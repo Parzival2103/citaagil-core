@@ -24,6 +24,16 @@ describe('catalogRowsFromForm', () => {
     expect(() => catalogRowsFromForm(form([['package', 'Boda', '25000'], ['package', 'X', 'abc']]))).toThrow(/Renglón 2/)
     expect(() => catalogRowsFromForm(form([['package', 'Solo nombre', '']]))).toThrow(/Renglón 1/)
   })
+  it('un nombre corto avisa en español, sin el detalle de la validación', () => {
+    expect(() => catalogRowsFromForm(form([['package', 'X', '100']]))).toThrow(
+      'Renglón 1: el nombre lleva de 2 a 120 caracteres',
+    )
+  })
+  it('el número de renglón es el que se ve, aunque haya renglones vacíos antes', () => {
+    expect(() =>
+      catalogRowsFromForm(form([['package', 'Boda', '100'], ['package', '', ''], ['service', 'DJ', 'abc']])),
+    ).toThrow(/^Renglón 3: /)
+  })
   it('sin renglones devuelve lista vacía', () => {
     expect(catalogRowsFromForm(form([['package', '', '']]))).toEqual([])
   })

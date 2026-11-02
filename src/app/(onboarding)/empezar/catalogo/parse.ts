@@ -3,6 +3,20 @@ import { catalogItemSchema } from '@/modules/catalog/schemas'
 
 export type CatalogRow = { kind: 'package' | 'service'; name: string; price: string }
 
+/** Motivo legible de un renglón inválido, o `null` si el renglón sirve. */
+function rowProblem(name: string, price: string): string | null {
+  try {
+    const r = catalogItemSchema.safeParse({ name, price })
+    if (r.success) return null
+    return r.error.issues[0]?.path[0] === 'name'
+      ? 'el nombre lleva de 2 a 120 caracteres'
+      : 'revisa el nombre y el precio'
+  } catch (e) {
+    // `parseMoney` lanza su propio error en español dentro del `transform` del precio.
+    return e instanceof Error && e.message ? e.message : 'revisa el precio'
+  }
+}
+
 export function catalogRowsFromForm(fd: FormData): CatalogRow[] {
   const kinds = fd.getAll('itemKind').map(String)
   const names = fd.getAll('itemName').map((v) => String(v).trim())
@@ -12,12 +26,8 @@ export function catalogRowsFromForm(fd: FormData): CatalogRow[] {
     const price = prices[i] ?? ''
     if (name === '' && price === '') return
     const kind = kinds[i] === 'service' ? 'service' : 'package'
-    try {
-      catalogItemSchema.parse({ name, price })
-    } catch (e) {
-      const reason = e instanceof Error && e.message ? e.message : 'Revisa el nombre y el precio'
-      throw new ValidationError(`Renglón ${rows.length + 1}: ${reason}`, 'itemName')
-    }
+    const problem = rowProblem(name, price)
+    if (problem) throw new ValidationError(`Renglón ${i + 1}: ${problem}`, 'itemName')
     rows.push({ kind, name, price })
   })
   return rows
