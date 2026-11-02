@@ -16,7 +16,7 @@ Cada página de rol enlaza las tareas que comparte con el rol anterior en lugar 
 
 1. Abre en tu navegador la dirección de tu instalación. Esa dirección te la da la persona responsable del sistema; este manual no la trae. Funciona igual en el celular y en la computadora.
 2. En la pantalla «Cita Ágil», escribe tu «Correo» y tu «Contraseña» y toca «Entrar».
-3. Si todo está bien, llegas a Inicio. Si ya tenías una sesión abierta, pasas directo a Inicio sin volver a escribir nada. La sesión dura 7 días.
+3. Si todo está bien, llegas a Inicio. Si ya tenías una sesión abierta, pasas directo a Inicio sin volver a escribir nada. La sesión dura 7 días. La primera vez que el propietario entra a una instalación nueva, llega antes a un asistente que deja lista la empresa ([manual del propietario](propietario.md)).
 4. Para terminar, toca el icono de persona arriba a la derecha y elige «Cerrar sesión». No cierra la sesión al primer toque.
 
 **Si algo sale mal.** «Correo o contraseña incorrectos» significa que el correo, la contraseña o ambos no coinciden; la pantalla no dice cuál. Revísalos y vuelve a intentar. Si fallas varias veces seguidas en un minuto, espera un poco antes de intentar de nuevo ([regla ACC-RN-10](../funciones/acceso-y-equipo.md#reglas)).

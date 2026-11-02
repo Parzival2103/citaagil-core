@@ -36,7 +36,7 @@ describe('appearance', () => {
       code: 'CONTRAST_UNSAFE',
     })
     expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).primaryColor).toBe(
-      '#1F4D3A',
+      '#366EDD',
     )
   })
   it('guarda un azul legible y restablecer vuelve al sello', async () => {
@@ -51,7 +51,7 @@ describe('appearance', () => {
     expect(row.menuScheme).toBe('DARK')
     await appearanceService.reset(owner)
     const back = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
-    expect(back.primaryColor).toBe('#1F4D3A')
+    expect(back.primaryColor).toBe('#366EDD')
     expect(back.menuScheme).toBe('LIGHT')
     expect(back.name).toBe('Jardines del Valle')
   })
@@ -84,7 +84,7 @@ describe('appearance', () => {
     ).rejects.toMatchObject({ code: 'CONTRAST_UNSAFE' })
     const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
     expect(row.name).toBe('Mi empresa')
-    expect(row.primaryColor).toBe('#1F4D3A')
+    expect(row.primaryColor).toBe('#366EDD')
     expect(row.logoPath).toBeNull()
     await expect(access(incomingLogo)).rejects.toThrow()
     await expect(access(publishedLogo)).rejects.toThrow()

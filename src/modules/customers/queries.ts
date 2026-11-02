@@ -39,4 +39,8 @@ export const customersQueries = {
     })
     return { customer, events }
   },
+  countAll(ctx: Ctx): Promise<number> {
+    authorize(ctx, 'settings.manage')
+    return prisma.customer.count()
+  },
 }

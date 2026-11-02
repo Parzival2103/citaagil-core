@@ -1,8 +1,8 @@
 # Casos de QA: panel y reportes
 
-> Estado: Disponible (V0–V7); lista de arranque: Planeado (V8) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.2, §7.2 (Inicio, Reportes), §8.5, CA-8; catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.2, §7.2 (Inicio, Reportes, Onboarding), §8.5, CA-8; catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
-Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de entrada. QA-REP-07 a QA-REP-16 copian los diez casos de uso del alcance de V7. La lista de arranque sigue Planeada (V8, REP-RN-11) y no tiene caso. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
+Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de entrada. QA-REP-07 a QA-REP-16 copian los diez casos de uso del alcance de V7. La franja «Primeros pasos» del Propietario (REP-RN-11) se prueba en [Onboarding](onboarding.md), QA-ONB-08. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
 
 ### QA-REP-01 — Inicio del Vendedor: tarjeta de fecha y su único salón
 

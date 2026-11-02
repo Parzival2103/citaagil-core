@@ -139,7 +139,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Si algo sale mal:**
 
 - «El catálogo aún no tiene precios.» significa que nadie ha cargado paquetes ni servicios todavía. Sin ellos no puedes cotizar; avisa a la persona responsable del sistema, porque ni el propietario tiene hoy una pantalla para cargarlos ([regla EVT-RN-08](../funciones/eventos-y-cotizaciones.md#reglas), hallazgo H-12).
-- «El descuento excede el máximo permitido para tu rol» aparece si eliges «Descuento»: hoy tu rol no puede dar descuentos. Pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
+- «El descuento excede el máximo permitido para tu rol» aparece si tu descuento pasa del tope que fijó el propietario (de fábrica, 5 % de lo cotizado, contando los descuentos que ya pusiste). Si necesitas más, pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Al agregar una línea no ves la opción «Importe libre»: esa opción es solo del administrador y del propietario.
 - «Solo un administrador puede quitar una línea de importe libre» y «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» significan que esa línea la quita un administrador ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).
@@ -229,7 +229,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 7. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)».
 8. Toca «Apartar y abonar».
 
-**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado; en Starter no confirma solo), con el abono en la pestaña «Pagos» y, en Plus y Max, su recibo. Si el abono falla, tampoco queda apartada la fecha.
+**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 20 % de lo contratado; en Starter no confirma solo), con el abono en la pestaña «Pagos» y, en Plus y Max, su recibo. Si el abono falla, tampoco queda apartada la fecha.
 **Si algo sale mal:** los mensajes del importe son los mismos que en «Registrar un abono». Si el apartado falla por choque de fechas, ver «Apartar una fecha» ([regla CAL-RN-14](../funciones/calendario-y-disponibilidad.md#reglas) y [regla PAG-RN-03](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Volver a apartar un apartado vencido
@@ -282,7 +282,7 @@ Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta com
 
 1. Abre el evento. En la cabecera lee «Contratado» (la suma de las líneas de precio), «Cobrado» (abonos vigentes menos devoluciones), «Pendiente» (lo que falta) y «Saldo a favor» (lo que sobra si el cliente pagó de más).
 2. Toca «Pagos» para ver cada abono, ordenado del más antiguo al más reciente.
-3. Si el evento está Apartado o Confirmado y falta dinero, la cabecera dice «Liquidar antes del …» (7 días antes del evento) o «Liquidación vencida: era antes del …».
+3. Si el evento está Apartado o Confirmado y falta dinero, la cabecera dice «Liquidar antes del …» (14 días antes del evento) o «Liquidación vencida: era antes del …».
 
 **Al terminar ves:** las cifras al día. Son solo un aviso: no bloquean abonos.
 **Si algo sale mal:** «Todavía no hay abonos.» significa que no se ha registrado ninguno. «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y «Apartado vencido con abono: decide un administrador.» son avisos para el administrador: avísale ([regla PAG-RN-14](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-16](../funciones/pagos-y-saldo.md#reglas)).

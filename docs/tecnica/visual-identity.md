@@ -29,7 +29,7 @@ Paleta clara actual (`PRODUCT_LIGHT`):
 
 En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`). `--destructive` apunta a `--danger`.
 
-El primario de producto, si la instalación no eligió otro, es `#1F4D3A` (`DEFAULT_PRIMARY`). No es un azul del sistema. Un azul en pantalla es el color guardado de esa instalación. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
+El primario de producto, si la instalación no eligió otro, es `#366EDD` (`DEFAULT_PRIMARY`, el azul del logo actual). Cada instalación puede cambiarlo en Configuración → Apariencia o en el paso Empresa del asistente; el valor guardado manda sobre el de fábrica. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
 
 El primario se usa en el botón principal, en el segmento activo, en el anillo de foco y en enlaces de texto (`text-primary-on-page`). No significa dinero. El signo de un importe va en el color de texto, en `success` o en `danger`, y siempre con palabra. Un importe en primario, cuando una pantalla lo hace, es acento de «esta es la cifra del bloque», no una regla de contabilidad. Eso se anota en la guía de esa pantalla.
 

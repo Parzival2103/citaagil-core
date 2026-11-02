@@ -18,4 +18,16 @@ export const venuesQueries = {
     if (!inScope(ctx, v.id)) throw new ForbiddenError('Este salón está fuera de tu alcance')
     return v
   },
+  async countForOnboarding(ctx: Ctx): Promise<{ active: number; ever: boolean }> {
+    authorize(ctx, 'venue.manage')
+    const [active, all] = await Promise.all([
+      prisma.venue.count({ where: { archivedAt: null } }),
+      prisma.venue.count(),
+    ])
+    return { active, ever: all > 0 }
+  },
+  async firstActive(ctx: Ctx) {
+    authorize(ctx, 'venue.read')
+    return prisma.venue.findFirst({ where: { archivedAt: null }, orderBy: { createdAt: 'asc' } })
+  },
 }

@@ -1,6 +1,6 @@
 # Cita Ágil — Especificación funcional y técnica (single tenant)
 
-Fecha: 2026-10-12 · Estado: **r10 — planes por instalación, D-24; V0 a V7 en `main`; el avance vigente está en `docs/status.md`**
+Fecha: 2026-10-12 · Estado: **r11 — onboarding por plan (V8); el avance vigente está en `docs/status.md`**
 
 Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los sistemas anteriores (`../crmsalones`, `../villanovenasur`) permanecen intactos y solo se consultan en lectura.
 
@@ -17,6 +17,7 @@ Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los 
 | r8 | 2026-10-26 | Parche de V7, aprobado con `docs/superpowers/specs/2026-10-26-v7-panel-reportes-design.md`. Precisa §7.2, §8.4, §8.5 y CA-8: venta contratada, ventas por vendedor, pendiente a 7 y 30 días, resultado operativo, ocupación por fechas y CSV con `;` y coma decimal. No agrega D-xx. |
 | r9 | 2026-10-27 | Parche de V6.5, aprobado con `docs/superpowers/specs/2026-10-27-v6.5-pantallas-pendientes-design.md`. Precisa §4.2, §4.3 y §7.2: no se puede dejar la instalación sin un propietario activo; al guardar como propietario se borran las asignaciones; Políticas, Catálogo y edición de salón (turnos sin apartado); Perfil edita nombre y teléfono. No agrega D-xx ni CA-xx. |
 | r10 | 2026-10-28 | Planes por instalación, D-24. |
+| r11 | 2026-11-02 | Parche de V8, aprobado con `docs/superpowers/specs/2026-10-29-v8-onboarding-design.md`. Precisa §2.1 y §7.2: pasos del onboarding según el plan, lo obligatorio primero y el resto con «Hacerlo después», hitos reales en vez de «primera operación guiada» y franja «Primeros pasos» en Inicio. No agrega D-xx. |
 | r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
 | r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
 
@@ -88,7 +89,7 @@ Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y polític
 
 | Módulo | Incluye |
 |---|---|
-| Configuración y onboarding | Empresa, identidad visual (D-25: nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz), preview/reset), zona horaria, moneda, salones (modo de ocupación, buffers, capacidad, turnos), políticas (horas de apartado, anticipo, días de liquidación, descuento máximo de vendedor), paquetes y servicios, plantillas, canales de contacto, usuarios y asignaciones. El plan no se elige en esta pantalla: vive en el `.env` y el Propietario no enciende áreas (D-24). Onboarding de 6 pasos con barra de progreso (reutiliza la apariencia ya definida). |
+| Configuración y onboarding | Empresa, identidad visual (D-25: nombre, logo, color principal, esquema claro/oscuro (cambia fondos, textos y bordes de toda la interfaz), preview/reset), zona horaria, moneda, salones (modo de ocupación, buffers, capacidad, turnos), políticas (horas de apartado, anticipo, días de liquidación, descuento máximo de vendedor), paquetes y servicios, plantillas, canales de contacto, usuarios y asignaciones. El plan no se elige en esta pantalla: vive en el `.env` y el Propietario no enciende áreas (D-24). Onboarding por plan (Starter 4 pasos; Plus y Max 6) con barra de progreso (reutiliza la apariencia ya definida; r11). |
 | Clientes | Datos, origen, notas, etapa comercial, aviso de duplicados, historial filtrado por alcance. |
 | Citas comerciales | Visita o llamada, vendedor, salón opcional, fecha de interés, duración, aviso de solapamiento por vendedor serializado. |
 | Calendario y disponibilidad | Vista mes y agenda/lista, filtros, captura rápida, borrador, apartado con vencimiento, reserva confirmada, bloqueo administrativo, reprogramación atómica en sitio, cancelación con cargo manual, evento realizado con ocupación histórica conservada, re-apartado de vencidos. |
@@ -495,7 +496,7 @@ Menos complejidad: ninguna consulta filtra por empresa, ningún almacenamiento s
 
 **Navegación:** barra inferior (móvil) / lateral (escritorio) con Inicio · Calendario · Clientes · Cobros · Más (Citas, Reportes, Mensajes, Configuración). Perfil está en el menú de la cuenta, no en Más. Las áreas fuera del plan (D-24) no se muestran. `Settings.enabledModules` no autoriza esa navegación. Selector de salón en cabecera solo si el usuario tiene más de uno; "Todos los salones" = todos los salones del usuario. El esquema claro/oscuro aplica al menú (D-25).
 
-**Onboarding (P, primer inicio, barra de progreso, pasos guardables y retomables):** 1 Empresa (zona horaria + apariencia ya persistible desde V0.5: nombre, logo, color, menú) → 2 Primer salón → 3 Políticas → 4 Paquetes/servicios (opcional) → 5 Equipo (opcional) → 6 Primera operación guiada. Checklist en Inicio hasta completar. No hay datos de ejemplo en instalaciones reales: la demostración se hace en la instalación demo separada (D-22, §10).
+**Onboarding (P, primer inicio, pantalla completa en `/empezar`, barra de progreso, cada paso se guarda al continuar y se retoma; r11):** obligatorio antes de usar la app: 1 Empresa (nombre, zona horaria, color, esquema y logo; apariencia ya persistible desde V0.5) → 2 Primer salón → 3 Políticas (en Starter solo horas de apartado). En Plus y Max siguen 4 Paquetes y servicios y 5 Equipo, con «Hacerlo después». El último paso, Listo, muestra los hitos reales (primer cliente, apartado y abono), que se marcan solos. Inicio muestra al Propietario la franja «Primeros pasos» hasta completar todo; ningún pendiente se descarta. Sin tour ni datos de ejemplo: la demostración se hace en la instalación demo separada (D-22, §10). Diseño: `docs/superpowers/specs/2026-10-29-v8-onboarding-design.md`.
 
 **Pantallas:**
 

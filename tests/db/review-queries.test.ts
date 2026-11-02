@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
+import { settingsService } from '@/modules/settings/service'
 import { acceptPayment } from '@/usecases/accept-payment'
 import { registerPayment } from '@/usecases/register-payment'
 import { rejectPayment } from '@/usecases/reject-payment'
@@ -45,7 +46,17 @@ async function transfer(eventId: string, amount: string) {
 }
 
 describe('cola de revisión (decisión 16 de V6a)', () => {
-  beforeEach(resetScheduling)
+  beforeEach(async () => {
+    await resetScheduling()
+    // Estas pruebas razonan con el anticipo histórico del 30 % y 7 días; se fijan aquí
+    // para no depender de los valores de fábrica.
+    await settingsService.updateSettings(owner, {
+      depositRuleType: 'PERCENT',
+      depositRuleValue: '3000',
+      settlementDaysBefore: 7,
+      sellerMaxDiscountBps: 0,
+    })
+  })
   afterEach(removeTestProofFiles)
 
   it('lista solo lo pendiente, del más antiguo al más nuevo, con el efecto de aceptar', async () => {

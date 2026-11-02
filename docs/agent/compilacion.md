@@ -1,25 +1,29 @@
-# Compilación — 2026-10-27
+# Compilación — 2026-11-02
 
-Último commit en `main` antes de este cierre: `f610ccd`. Clientes y Cobros entran en el commit de esta sesión.
+Rama `v8-onboarding` (worktree `.worktrees/v8-onboarding`), sin fusionar. Base: `main` en `33a7aaf` (PR 15).
 
 ## Dónde vamos
 
-V0 a V7 y la interfaz de Inicio, Calendario, Citas, Clientes y Cobros. No hay entrega numerada siguiente empezada.
+El plan V8 (`docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md`) está cerrado: las 16 tareas están implementadas, revisadas y verificadas en la rama. El cierre con pruebas y hallazgos está en `docs/status.md` (filas «V8 Task 15» y «V8 Task 16»). Nada está en `main` todavía.
 
 ## Hecho (no rehacer)
 
-- Clientes: tarjetas con iniciales, teléfono y etapa en color. «Nuevo cliente» es azul con «+».
-- Cobros: pestañas con indicador azul; resumen de neto, entradas y salidas; un día con más de cinco movimientos se abre con «Ver N más»; en «Por día», la flecha del lado contrario pasa a ser «Hoy»; cola vacía con «¡Todo en orden!».
-- Calendario y Citas: ver el cierre en `docs/status.md` (2026-10-27, `f610ccd`).
-- Publicar y desplegar: solo cuando el usuario cierre una sección. El deploy no corre si no lo pide. Protocolo en `docs/agent/playbook.md`, sección «Publicar y desplegar».
+- Asistente `/empezar/*` a pantalla completa: Starter 4 pasos y Plus/Max 6. Desvío del Propietario desde `(app)/layout`. Franja «Primeros pasos» en Inicio.
+- Marcas `Company.onboardingConfirmedAt` y `Settings.policiesConfirmedAt` (`TIMESTAMP(3)`), con relleno donde ya había un salón activo.
+- Cambios del usuario: color de fábrica `#366EDD`; políticas de fábrica 20 %, 14 días y 5 %; Salón con dos campos y 120 min de montaje y limpieza.
+- Revisión del coordinador y arreglos en `65bb934`: mensajes de Catálogo, `error.tsx` del asistente y «Abonar» sin vencidos.
+- Documentación en `605b9d8`: CFG-RN-23 a 33, REP-RN-11 y QA-ONB-01 a 08.
+- Spec r11: parche de §2.1 y §7.2 (onboarding por plan) aprobado por el usuario el 2026-11-02. `docs/producto/modulos.md` ya anuncia el asistente (aprobado el mismo día).
 
 ## Qué no reabrir
 
+- Mínimo obligatorio: Empresa, Salón y Políticas. Nada se descarta. Los hitos son datos reales, sin tour ni datos de ejemplo.
 - No editar migraciones aplicadas. Prisma 7.10.0 exacto.
-- Cobros no cambia cálculos ni permisos. El Vendedor no entra.
-- Una cita solo se reprograma, edita, cierra o cancela si sigue Programada.
-- Las etapas del cliente siguen siendo Contactado, Cotizado, Seguimiento, Ganado y Perdido.
 
 ## Siguiente paso
 
-La identidad visual está en `docs/tecnica/visual-identity.md`, los patrones en `docs/tecnica/ui-patterns.md` y las decisiones por pantalla en `docs/tecnica/screen-guidelines.md`. Configuración ya usa ese lenguaje (hub, equipo, formularios sobre superficie). El corte del saldo de comisión sigue sin decidir. Un cambio local en Comisiones (saldo en primario y sin grupo «Sin evento») y `scripts/dev/seed-local.ts` no entran en el commit de Configuración.
+Lo decide el usuario:
+
+1. Aprobar la rama para fusionarla y publicarla.
+
+Menores anotados, sin arreglar: barra del asistente por posición, capacidad 0 precargada, Catálogo sin transacción común y entrada de glosario. En esta máquina `pnpm` no está en el PATH de la sesión del agente: se usaron los binarios de `node_modules/.bin`.

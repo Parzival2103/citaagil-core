@@ -4,7 +4,7 @@ Lo que una pantalla hace distinto del [patrón general](ui-patterns.md). No se p
 
 Una fila de «Verificación» dice lo que `docs/status.md` anotó como recorrido, no lo que el código parece. Oscuro y un primario claro no se recorrieron en esta pasada.
 
-Revisado: 2026-10-28 contra `main` en `9880805` y el registro de `docs/status.md`.
+Revisado: 2026-10-28 contra `main` en `9880805` y el registro de `docs/status.md`. Sección «Asistente de arranque»: 2026-11-02 contra `be7246f` (rama `v8-onboarding`).
 
 ## Inicio
 
@@ -80,6 +80,20 @@ Empresa, Políticas y Apariencia dejan el formulario como formulario, sobre `Sur
 
 Nada de esto cambia permisos, campos ni lo que se guarda.
 
+## Asistente de arranque
+
+Vive en `src/app/(onboarding)/empezar`, fuera del shell: sin barra superior, sin menú lateral y sin barra inferior. Un paso por URL (`/empezar/empresa`, `/salon`, `/politicas`, `/catalogo`, `/equipo`, `/listo`); `/empezar` solo redirige al primer obligatorio pendiente. Las reglas de producto están en [CFG-RN-23 a CFG-RN-33](../funciones/configuracion.md#reglas) y la lista final en [REP-RN-11](../funciones/panel-y-reportes.md#reglas).
+
+El marco es común (`WizardFrame`): cabecera con el icono de la app, «Paso N de M», la barra segmentada (`<ol aria-label="Avance">`, un segmento por paso del plan, con el nombre del paso y «(hecho)» o «(actual)» para lector de pantalla), el icono del paso en un recuadro tenue del primario, el título y una frase. La barra pinta los segmentos hasta el paso actual por su posición, no por el avance guardado. En el teléfono ocupa toda la pantalla; desde `md` es una tarjeta centrada (`max-w-4xl`) con borde y sombra sobre el fondo, con tres manchas difusas del primario que solo decoran.
+
+El pie (`WizardFooter`) va dentro del `<form>` del paso. En el teléfono queda fijo al borde inferior, con el margen del área segura, y el contenido deja `pb-32` para que el último campo se alcance con el desplazamiento. Desde `md` deja de ser fijo: queda dentro de la tarjeta, separado por una línea y pegado abajo. «Atrás» es un enlace de contorno a la izquierda (no existe en el primer paso); a la derecha va el botón principal («Continuar», «Guardar» si el paso se abrió desde Inicio, o «Ir a Inicio» en Listo) y, en Catálogo y Equipo, «Hacerlo después» como botón fantasma. En Equipo el pie no envía el formulario: es un enlace que dice «Hacerlo después» o «Continuar» según haya usuarios, y el alta tiene su propio botón de contorno punteado, «Agregar usuario».
+
+Cada formulario usa las primitivas de campo (`Field`, `controlClass`), muestra el error en el campo y cancela el `reset` del formulario para que lo escrito no se borre al fallar. «Montaje y limpieza» del paso Salón es un `<details>` plegado. Políticas, en escritorio, pone los campos a la izquierda y el anticipo en una superficie aparte a la derecha. Un paso fuera del plan usa la página `not-found` del grupo: «No encontramos esta página.» y «Ir a Inicio».
+
+La franja de Inicio (`OnboardingStrip`) es una tarjeta con un botón de ancho completo (`aria-expanded`, mínimo 56 px de alto) que pliega y despliega la lista en el mismo lugar; el estado es local y no se guarda. La lista (`OnboardingChecklist`) es la misma en la franja y en Listo: un renglón de 64 px por ítem con marca de color más la palabra «Hecho», «Pendiente» o «Tras apartar», y un botón de contorno de ancho fijo para el pendiente.
+
+**Verificación.** Las capturas a 390 y 1280 de cada paso y de la franja (carga, error, vacío y contenido extenso) son la Task 16 del plan de V8 y aún no están anotadas en `docs/status.md`. El recorrido a 390×844 y con teclado lo corre `tests/e2e/onboarding/ca11-onboarding.spec.ts`.
+
 ## Mensajes
 
 La barra no es el control segmentado: es una fila de subrayado, como Configuración. Si no cabe, se desplaza a la derecha sin bajar de línea, y al bajar la página se queda pegada arriba. El orden es Pendientes, Aceptados, Fallidos, Cancelados, Inciertos y, al final, Enviados. Cada nombre lleva el conteo de esa pestaña, por ejemplo «Pendientes (3)». Enviados no se quita: la pantalla sigue teniendo las seis pestañas.
@@ -91,7 +105,7 @@ No se resuelven cambiando cálculos ni permisos. La fuente de autoridad va en ca
 | Tema | Qué dice cada fuente | Autoridad |
 |---|---|---|
 | Cuerpo de texto | El spec §7.1 pide 16 px. `AppShell` usa 15 px (`0.9375rem`) por debajo de `md` y 16 px desde ahí. | El spec. El desfase queda en el código hasta una tarea de interfaz. |
-| Color de acento | D-25 y `DEFAULT_PRIMARY` (`#1F4D3A`) definen un primario por instalación. No es un azul fijo. En una instalación de prueba se ve azul porque ese es su color guardado. | D-25. Una guía no puede llamar «azul» al acento del producto. |
+| Color de acento | D-25 y `DEFAULT_PRIMARY` (`#366EDD`, el azul del logo actual) definen un primario por instalación. Cada instalación puede guardar otro; el guardado manda. | D-25. Una guía no puede llamar «azul» al acento del producto: el acento es el primario que tenga guardada la instalación. |
 | Asiento sin evento | COM-RN-12: el saldo incluye todos los asientos, también el pago. El desglose en `main` muestra el grupo «Sin evento». Un cambio local lo quita de la lista. Esta revisión pide no borrar una representación contable solo para evitar una repetición visual. | El catálogo y el spec, para el saldo y para que el asiento exista. La presentación local no está verificada ni adoptada aquí. |
 | Segmento activo | El patrón de `SegmentedControl` es abrir la vista de ese segmento. Calendario, en `main`, pasa `toggle` y el activo cambia a la otra vista. | El patrón general es el de [patrones](ui-patterns.md#segmentedcontrol-y-tabs). La excepción implementada es solo Calendario, arriba. No se extiende y no se revierte en este documento. |
 | Hoy en la pastilla | El patrón conserva Anterior, Siguiente y Hoy como tres controles. Cobros → Por día, en `main`, reemplaza una flecha por Hoy. | El patrón general está en [patrones](ui-patterns.md#navegación-en-el-tiempo). La sustitución queda descrita solo en Cobros. |
