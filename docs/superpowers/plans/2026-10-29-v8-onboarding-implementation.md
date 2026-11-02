@@ -3565,7 +3565,7 @@ git commit -m "test(onboarding): CA-11 completo a 390x844 y variante Starter"
 
 **Interfaces:** no hay código. Cada regla nueva lleva ID `CFG-RN-23…` (el último vigente es `CFG-RN-20`–`22`; confirma con `grep -o "CFG-RN-[0-9]*" docs/funciones/configuracion.md | sort -u | tail -1`) y cita el spec.
 
-- [ ] **Step 1: Catálogo de funciones**
+- [x] **Step 1: Catálogo de funciones**
 
 En `docs/funciones/configuracion.md`: sustituye el párrafo «Planeado (V8)» por reglas Disponibles (V8), cada una con fuente (spec §7.2, R-11, D-22, D-23, D-24, diseño V8):
 - **CFG-RN-23** Propietario sin terminar lo obligatorio (empresa, salón, políticas): toda pantalla de la app lo manda a `/empezar`. Administrador y Vendedor no ven el asistente.
@@ -3578,15 +3578,15 @@ En `docs/funciones/configuracion.md`: sustituye el párrafo «Planeado (V8)» po
 
 En `docs/funciones/panel-y-reportes.md` reescribe **REP-RN-11** como Disponible (V8): franja plegada «Primeros pasos · N de M», se despliega en la lista con un botón por pendiente, solo la ve el Propietario y desaparece al terminar; los hitos son datos reales (primer cliente, apartado, abono). Quita los dos «Planeado (V8)» restantes del archivo. En `docs/funciones/README.md` cambia la fila de Configuración a «Disponible (V0, V0.5, V6.5, V8)» sin «Onboarding: Planeado».
 
-- [ ] **Step 2: Manual y QA**
+- [x] **Step 2: Manual y QA**
 
 En `docs/manual/propietario.md` reemplaza el encabezado «onboarding: Planeado (V8)» y la línea 333 por una tarea «Dejar lista la instalación» con los pasos del asistente, cómo retomar y la franja de Inicio (sin la palabra «Planeado»). En `docs/qa/casos/onboarding.md` escribe los casos `QA-ONB-01` a `QA-ONB-08` con encabezados `### QA-ONB-nn — título` (formato que exige `pnpm docs:check`), cada uno con Preparación, Pasos y Resultado esperado observable y el enlace a su regla: nueva instalación desvía; Administrador y Vendedor no ven `/empezar`; Starter 4 pasos; Políticas Plus/Max; Catálogo «Hacerlo después»; Equipo con tope; zona fija en el paso Empresa; franja plegar/desplegar y botones por pendiente (incluye «Tras apartar»); el asistente a 390 y 1280. Registra la fila en `docs/qa/README.md` (8 casos `QA-ONB`) y cambia los encabezados que dicen «Planeado (V8)» en `docs/qa/casos/configuracion.md` y `panel-y-reportes.md`.
 
-- [ ] **Step 3: Técnica**
+- [x] **Step 3: Técnica**
 
 En `docs/tecnica/screen-guidelines.md` agrega la sección «Asistente de arranque» (pantalla completa, barra segmentada, pie fijo, un paso por URL). En `docs/tecnica/datos.md` documenta `Company.onboardingConfirmedAt` y `Settings.policiesConfirmedAt` y cuándo un paso cuenta como hecho. En `docs/tecnica/modulos.md` agrega `src/modules/onboarding` y `src/usecases/onboarding-progress.ts`.
 
-- [ ] **Step 4: Verificar y commit**
+- [x] **Step 4: Verificar y commit**
 
 Run: `pnpm docs:check && node --test scripts/docs/*.mjs`
 Expected: `docs:check` OK y las pruebas del verificador en verde. Corrige enlaces rotos o IDs duplicados que reporte antes de seguir.
@@ -3604,12 +3604,12 @@ git commit -m "docs(onboarding): catálogo, manual, QA y guía técnica de V8"
 
 **Files:** ninguno de código. El resultado se anota en `docs/status.md` **por el coordinador**.
 
-- [ ] **Step 1: Puerta completa**
+- [x] **Step 1: Puerta completa**
 
 Run: `pnpm check:versions && pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm build && pnpm test:e2e && pnpm docs:check`
 Expected: todo verde. Anota el comando y el resultado de cada uno en el cierre; no escribas «debería pasar».
 
-- [ ] **Step 2: Revisión renderizada a 390 y 1280**
+- [x] **Step 2: Revisión renderizada a 390 y 1280**
 
 Con `pnpm dev`, una base nueva (`pnpm db:reset` y `pnpm cli create-owner …`) y la herramienta del navegador integrado, recorre y captura en 390×844 y 1280×800:
 1. Cada paso (`/empezar/empresa` … `/empezar/listo`) en Max, y los tres de Starter con `PLAN=starter`.
@@ -3621,11 +3621,11 @@ Con `pnpm dev`, una base nueva (`pnpm db:reset` y `pnpm cli create-owner …`) y
 7. Vista previa de color/esquema claro y oscuro: contraste legible en ambos.
 8. Teclado: Tab recorre campos → Atrás → Continuar en orden, foco visible, Enter envía.
 
-- [ ] **Step 3: Hallazgos**
+- [x] **Step 3: Hallazgos**
 
 Cada Crítico o Importante se corrige en su tarea y se vuelve a revisar. Los Menores se anotan en el cierre. Declara «verificado» solo lo que se corrió en esta sesión.
 
-- [ ] **Step 4: Cierre para el coordinador**
+- [x] **Step 4: Cierre para el coordinador**
 
 Entrega al coordinador: archivos tocados, comandos corridos con su resultado, capturas revisadas, la desviación de `timestamptz` → `TIMESTAMP(3)` y los pendientes. El coordinador escribe la fila en `docs/status.md`, actualiza `docs/agent/compilacion.md` y propone el parche del spec §7.2 (pasos según el plan, orden libre después de lo obligatorio, hitos reales) para aprobación del usuario; el ejecutor no edita el spec ni este plan.
 
