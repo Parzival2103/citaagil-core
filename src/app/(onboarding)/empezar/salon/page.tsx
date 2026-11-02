@@ -14,7 +14,7 @@ export default async function VenueStepPage() {
   return (
     <WizardFrame
       title="Tu primer salón"
-      description="Con esto ya puedes apartar fechas. Queda en día completo, con 2 horas de montaje y limpieza; lo demás se ajusta en Configuración."
+      description="Con esto ya puedes apartar fechas. Lo demás se ajusta en Configuración."
       bar={bar}
       position={position}
       total={total}

@@ -22,7 +22,7 @@ export function CatalogStepForm({
   const error = state && !state.ok ? state.error : null
 
   return (
-    <form action={action} className="flex flex-1 flex-col gap-5">
+    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
       {volver ? <input type="hidden" name="volver" value="inicio" /> : null}
       <div className="grid gap-4">
         {Array.from({ length: count }, (_, i) => (

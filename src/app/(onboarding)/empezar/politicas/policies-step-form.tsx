@@ -33,7 +33,7 @@ export function PoliciesStepForm({
   const fieldError = (field: string) => (error?.field === field ? error.message : null)
 
   return (
-    <form action={action} className="flex flex-1 flex-col gap-5">
+    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
       <div className={cn('grid gap-5', showSales && 'md:grid-cols-2 md:items-start')}>
         <div className="grid gap-5">
           <Field

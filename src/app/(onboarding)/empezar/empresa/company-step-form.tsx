@@ -56,7 +56,7 @@ export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked
         <input type="hidden" name="primaryColor" value={color} />
         <input type="hidden" name="menuScheme" value={scheme} />
       </form>
-      <form action={action} className="flex flex-1 flex-col gap-5">
+      <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
         <div className="grid gap-5 md:grid-cols-2 md:items-start">
           <Field label="Nombre de empresa" htmlFor="name" error={fieldError('name')}>
             <input

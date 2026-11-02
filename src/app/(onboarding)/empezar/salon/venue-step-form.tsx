@@ -66,7 +66,7 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   )
 
   return (
-    <form action={action} className="flex flex-1 flex-col gap-5">
+    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
         <Field label="Nombre del salón" htmlFor="name" error={fieldError('name')}>
           <input

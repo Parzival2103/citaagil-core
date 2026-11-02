@@ -33,7 +33,7 @@ export function TeamStepForm({
 
   return (
     // La clave cambia con cada alta: el formulario queda limpio para la siguiente persona.
-    <form key={state?.ok ? state.data.id : 'nuevo'} action={action} className="grid gap-4">
+    <form key={state?.ok ? state.data.id : 'nuevo'} action={action} onReset={(event) => event.preventDefault()} className="grid gap-4">
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <Field label="Nombre" htmlFor="name" error={fieldError('name')}>
           <input name="name" autoComplete="off" placeholder="Ej. Ana López" className={controlClass} />
