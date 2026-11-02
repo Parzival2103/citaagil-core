@@ -209,11 +209,11 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 1. Abre el primer evento, «Datos» y baja a «Reserva».
 2. Marca la casilla «Registrar abono ahora». Mira el cuadro «Abono» y el botón.
 3. Escribe «Importe» `0` y toca el botón.
-4. Cambia «Importe» a `2000`, deja «Método» en «Efectivo» y toca «Apartar y abonar».
+4. Cambia «Importe» a `1000`, deja «Método» en «Efectivo» y toca «Apartar y abonar».
 5. Toca la pestaña «Pagos».
-6. En el segundo evento, repite el proceso con «Importe» `3000`.
+6. En el segundo evento, repite el proceso con «Importe» `2000`.
 
-**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Depósito u otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$2,000.00` está en la lista; la cabecera dice «Cobrado» `$2,000.00` y «Pendiente» `$8,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (3 000 son el 30 % de 10 000).
+**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Depósito u otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$1,000.00` está en la lista; la cabecera dice «Cobrado» `$1,000.00` y «Pendiente» `$9,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (2 000 son el 20 % de 10 000).
 
 ### QA-CAL-10 — Re-apartar un apartado vencido
 
@@ -331,7 +331,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. En «Pagos», registra un abono de `3000`.
 5. Abre «Historial».
 
-**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $3,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo · Administrador Prueba» con el motivo.
+**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo · Administrador Prueba» con el motivo.
 
 ### QA-CAL-15 — Reprogramar un apartado o un confirmado
 

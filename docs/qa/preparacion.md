@@ -32,6 +32,8 @@ OPERATOR=tu-nombre pnpm cli create-owner --email <correo de prueba> --name "Prop
 
 Detalle del comando y de sus mensajes en [comandos del CLI](../tecnica/trabajos.md#comandos-del-cli). Si ya existe un propietario, el comando lo dice y no crea otro.
 
+**Asistente de arranque.** En una instalación nueva, el primer acceso del Propietario abre el asistente (`/empezar`), no Inicio. Recórrelo con los datos de esta página: empresa, «Salón Jardín Demo» como primer salón y las políticas tal como vienen. En Plus y Max, deja Catálogo y Equipo con «Hacerlo después» y sigue con los apartados 2 y 3. Al terminar, Inicio muestra la franja «Primeros pasos», que no estorba los casos. El asistente tiene sus propios casos en [Onboarding](casos/onboarding.md) (CFG-RN-23).
+
 **Administrador y Vendedor.** Los crea el Propietario desde la aplicación. Para poder asignarles salones, primero crea los salones (apartado 3). Entra como Propietario en `/login` («Entrar»), desde **Inicio** abre **Equipo** en el menú y llena el formulario **Nuevo usuario**:
 
 | Campo                                       | Administrador                                 | Vendedor                          |

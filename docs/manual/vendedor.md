@@ -139,7 +139,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Si algo sale mal:**
 
 - «El catálogo aún no tiene precios.» significa que nadie ha cargado paquetes ni servicios todavía. Sin ellos no puedes cotizar; avisa a la persona responsable del sistema, porque ni el propietario tiene hoy una pantalla para cargarlos ([regla EVT-RN-08](../funciones/eventos-y-cotizaciones.md#reglas), hallazgo H-12).
-- «El descuento excede el máximo permitido para tu rol» aparece si eliges «Descuento»: hoy tu rol no puede dar descuentos. Pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
+- «El descuento excede el máximo permitido para tu rol» aparece si tu descuento pasa del tope que fijó el propietario (de fábrica, 5 % de lo cotizado, contando los descuentos que ya pusiste). Si necesitas más, pídelo a un administrador ([regla EVT-RN-11](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Al agregar una línea no ves la opción «Importe libre»: esa opción es solo del administrador y del propietario.
 - «Solo un administrador puede quitar una línea de importe libre» y «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» significan que esa línea la quita un administrador ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
 - Con abonos, la pestaña dice «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.». Con el evento confirmado y sin abonos dice «Solo un administrador cambia el precio.» ([regla EVT-RN-14](../funciones/eventos-y-cotizaciones.md#reglas)).

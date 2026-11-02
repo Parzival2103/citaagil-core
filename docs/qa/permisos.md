@@ -1,6 +1,6 @@
 # Permisos por rol
 
-> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, `/reportes`, Plantillas WhatsApp y Equipo
+> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, `/reportes`, `/empezar`, Plantillas WhatsApp y Equipo
 
 Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las Planeadas aparecen al final, sin celdas.
 
@@ -49,6 +49,8 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), si el plan es Max                                                                                | Permitido                                                                      | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
 | Abrir `/configuracion/plantillas-whatsapp` fuera de Max                                                                                                                          | Bloqueado: «Tu plan no incluye avisos de WhatsApp»                             | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
 | Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido                                                                      | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
+| Asistente de arranque: abrir `/empezar` o uno de sus pasos por su dirección                                                                                                      | Permitido                                                                      | Bloqueado: llega a Inicio                    | Bloqueado: llega a Inicio                    | CFG-RN-23                                             |
+| Inicio: ver y desplegar la franja «Primeros pasos» mientras falte algo del arranque                                                                                              | Permitido                                                                      | Oculto                                       | Oculto                                       | REP-RN-11                                             |
 
 ### Clientes
 
@@ -226,6 +228,6 @@ No tienen celda porque no se pueden probar. Cuando se construyan, esta matriz cr
 - Cambiar el importe unitario de una línea ya guardada: [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md) (H-25).
 - Fusionar clientes duplicados: [Clientes](../funciones/clientes.md).
 - Consultar la auditoría completa (`audit.read`, solo Propietario): no tiene pantalla.
-- [Comisiones](../funciones/comisiones.md) y [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) tienen pantalla desde V6b. [Panel y reportes](../funciones/panel-y-reportes.md) tiene pantalla desde V7 (sección Reportes, arriba). La lista de arranque sigue sin pantalla (REP-RN-11, Planeado V8).
+- [Comisiones](../funciones/comisiones.md) y [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) tienen pantalla desde V6b. [Panel y reportes](../funciones/panel-y-reportes.md) tiene pantalla desde V7 (sección Reportes, arriba). El asistente de arranque y la franja «Primeros pasos» tienen pantalla desde V8 (sección Configuración, arriba).
 
 Citas y Mensajes de WhatsApp están **Disponibles (V5)** y tienen celdas arriba.

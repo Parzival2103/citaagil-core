@@ -2,7 +2,7 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-24 contra `4bf9087` (V6b).
+Revisado: 2026-10-24 contra `4bf9087` (V6b). Marcas del asistente de arranque y valores de fábrica: 2026-11-02 contra `be7246f` (V8, rama `v8-onboarding`).
 
 ## Diagrama
 
@@ -69,8 +69,8 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 
 ### Empresa y configuración
 
-- **`Company`**: la empresa de la instalación (una sola fila, `id = 1`): datos fiscales y de contacto, logo, color, esquema de menú, zona horaria y moneda.
-- **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático y la columna `enabledModules`. Esa columna sigue en la fila y ya no autoriza: el plan del `.env` enciende las áreas (`src/lib/plan.ts`, D-24).
+- **`Company`**: la empresa de la instalación (una sola fila, `id = 1`): datos fiscales y de contacto, logo, color (de fábrica `#366EDD`), esquema de menú, zona horaria y moneda, y la marca `onboardingConfirmedAt` del asistente (ver abajo).
+- **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático, la marca `policiesConfirmedAt` del asistente y la columna `enabledModules`. Valores de fábrica de una fila nueva: 48 horas, anticipo `PERCENT` de 2000 (20 %), 14 días y tope de 500 (5 %). Esa columna sigue en la fila y ya no autoriza: el plan del `.env` enciende las áreas (`src/lib/plan.ts`, D-24).
 - **`Venue`**: un salón, con capacidad, modo de ocupación, montaje y limpieza, y regla de anticipo propia opcional. Se archiva, no se borra.
 
 ### Clientes, catálogo y eventos
@@ -112,6 +112,32 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`IdempotencyRecord`**: claves de idempotencia con el hash de la petición y la respuesta guardada. Se conservan 30 días.
 - **`AuditLog`**: auditoría de cambios críticos (quién, qué, antes y después, motivo). No se borra.
 - **`WorkerHeartbeat`**: último latido de cada tarea del worker; lo lee `/api/health`.
+
+### Asistente de arranque (V8)
+
+El avance no se guarda como estado: se deduce de los datos cada vez que se pide. Solo hay dos marcas, las dos `TIMESTAMP(3)` nulas como el resto de las fechas del repositorio (el diseño pedía `timestamptz`; se siguió la convención del esquema):
+
+- **`Company.onboardingConfirmedAt`** (`onboarding_confirmed_at`): se pone al confirmar el paso Empresa, dentro de la misma transacción de `settingsService.updateCompany` que guarda la zona horaria. Solo se escribe si estaba nula.
+- **`Settings.policiesConfirmedAt`** (`policies_confirmed_at`): se pone al confirmar el paso Políticas, en la misma transacción de `settingsService.updateSettings`. Solo se escribe si estaba nula.
+
+La migración `20261029202404_v8_onboarding_marks` agrega las dos columnas y las llena con `NOW()` en las instalaciones que ya tenían un salón activo, para que no caigan en el asistente.
+
+**Cuándo un paso cuenta como hecho** (`buildProgress` en `src/modules/onboarding/domain.ts`):
+
+| Paso o hito | Hecho cuando |
+|---|---|
+| Empresa | `Company.onboardingConfirmedAt` no es nula |
+| Salón | Hay al menos un salón activo (`archivedAt` nulo) |
+| Políticas | `Settings.policiesConfirmedAt` no es nula |
+| Catálogo (Plus y Max) | Hay al menos un paquete o servicio activo |
+| Equipo (Plus y Max) | Hay al menos un usuario activo que no es Propietario |
+| Primer cliente | Existe al menos un cliente |
+| Apartado | Existe un evento en `HOLD`, `CONFIRMED`, `COMPLETED` o `EXPIRED` |
+| Abono | Existe al menos un `Payment`, en cualquier estado |
+
+Para el desvío al asistente, lo obligatorio cuenta como hecho cuando están las dos marcas y existe o existió un salón (se cuenta también el archivado). El hito Abono queda bloqueado («Tras apartar») mientras no haya ningún apartado ni abono.
+
+Dos migraciones más de V8 solo cambian valores por defecto de columnas, sin tocar filas existentes: `20261029230306_brand_default_blue` (`company.primary_color` a `#366EDD`) y `20261102190918_policy_defaults` (`deposit_rule_value` 2000, `settlement_days_before` 14, `seller_max_discount_bps` 500).
 
 ## Lo que el esquema de Prisma no muestra
 
