@@ -50,7 +50,7 @@ export function WizardFrame({
               height={44}
               className="size-11 rounded-lg ring-1 ring-foreground/10"
             />
-            <p className="hidden text-sm text-muted-foreground sm:block">Tu negocio, más citas</p>
+            <p className="hidden text-sm text-muted-foreground sm:block">Tu negocio, ágil</p>
           </header>
 
           <div className="flex flex-1 flex-col gap-6 px-5 pb-32 pt-6 md:gap-7 md:px-10 md:py-8">

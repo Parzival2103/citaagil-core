@@ -57,13 +57,13 @@ export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked
         <input type="hidden" name="menuScheme" value={scheme} />
       </form>
       <form action={action} className="flex flex-1 flex-col gap-5">
-        <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Nombre comercial" htmlFor="name" error={fieldError('name')}>
+        <div className="grid gap-5 md:grid-cols-2 md:items-start">
+          <Field label="Nombre de empresa" htmlFor="name" error={fieldError('name')}>
             <input
               name="name"
               defaultValue={appearance.name}
               autoComplete="organization"
-              placeholder="Ej. Studio Belleza, Barbería Central, etc."
+              placeholder="Ej. Salones Asociados S.A de C.V"
               className={controlClass}
             />
           </Field>

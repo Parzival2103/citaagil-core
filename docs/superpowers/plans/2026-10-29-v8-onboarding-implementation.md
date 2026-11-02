@@ -3397,7 +3397,7 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
   // 1 Empresa
   await expect(page.getByText('Paso 1 de 6')).toBeVisible()
   await expect(page.getByText('Se fija al apartar la primera fecha.')).toBeVisible()
-  await page.getByLabel('Nombre comercial').fill('Villa Aurora')
+  await page.getByLabel('Nombre de empresa').fill('Villa Aurora')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   // 2 Salón
@@ -3485,7 +3485,7 @@ test('el asistente se recorre con teclado', async ({ page }) => {
   await page.getByLabel('Contraseña').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/empezar\/empresa/)
-  await page.getByLabel('Nombre comercial').focus()
+  await page.getByLabel('Nombre de empresa').focus()
   await page.keyboard.type('Villa Teclado')
   await page.getByRole('button', { name: 'Continuar' }).focus()
   await page.keyboard.press('Enter')
@@ -3514,7 +3514,7 @@ test('Starter: cuatro pasos, Políticas solo pide horas y la lista no ofrece Cat
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/empezar\/empresa/)
   await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-  await page.getByLabel('Nombre comercial').fill('Estudio Starter')
+  await page.getByLabel('Nombre de empresa').fill('Estudio Starter')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   await page.getByLabel('Nombre del salón').fill('Salón único')
