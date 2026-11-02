@@ -3302,7 +3302,7 @@ git commit -m "feat(onboarding): desvío del Propietario al asistente y siembras
 - Consumes: `seedOwnerOnly`, `E2E_EMAIL`, `E2E_PASSWORD` de `tests/e2e/global-setup.ts` (Task 13); `createDraftAndOpen`, `addFreeLine`, `eventStatus`, `renderPendingDocuments` de `tests/e2e/helpers.ts`; `truncateAll`, `withPgClient` de `tests/helpers/db`.
 - Produces: `resetToFreshInstall(): Promise<void>` — vacía la base, recrea solo al Propietario y el latido del worker (sin salón y sin marcas).
 
-- [ ] **Step 1: Un día libre para el E2E**
+- [x] **Step 1: Un día libre para el E2E**
 
 En `tests/e2e/dates.ts` agrega a `E2E_SLOTS` un uso nuevo con un `{ month, day }` que **no** esté en la tabla (`month` de 1 a 5, `day` ≤ 28):
 
@@ -3314,7 +3314,7 @@ En `tests/e2e/dates.ts` agrega a `E2E_SLOTS` un uso nuevo con un `{ month, day }
 Run: `pnpm test -- tests/unit/e2e-dates.test.ts`
 Expected: PASS. Si falla por colisión, cambia el par hasta que pase.
 
-- [ ] **Step 2: Helper de instalación nueva**
+- [x] **Step 2: Helper de instalación nueva**
 
 ```ts
 // tests/e2e/onboarding/fresh-install.ts
@@ -3337,7 +3337,7 @@ export async function resetToFreshInstall(): Promise<void> {
 }
 ```
 
-- [ ] **Step 3: Proyectos y segundo servidor en `playwright.config.ts`**
+- [x] **Step 3: Proyectos y segundo servidor en `playwright.config.ts`**
 
 Agrega a `defineConfig` los proyectos y el servidor Starter (el puerto 3101 usa el mismo build y la misma base; espera a que el servidor principal responda antes de arrancar):
 
@@ -3370,7 +3370,7 @@ y convierte `webServer` en arreglo con el original como primer elemento y:
 
 Verifica con `pnpm test:e2e -- --list` que aparecen ambos proyectos y que `app` sigue listando los specs de siempre.
 
-- [ ] **Step 4: El E2E CA-11 (Max, 390×844)**
+- [x] **Step 4: El E2E CA-11 (Max, 390×844)**
 
 ```ts
 // tests/e2e/onboarding/ca11-onboarding.spec.ts
@@ -3496,7 +3496,7 @@ test('el asistente se recorre con teclado', async ({ page }) => {
 
 Notas para quien ejecute: los textos de las etiquetas salen de los formularios de este plan y de los specs vigentes (`Nombre`, `Teléfono`, `Crear cliente`, `Registrar abono ahora`, `Apartar y abonar`). En el paso Equipo y Catálogo `getByLabel('Nombre')` puede coincidir con más de un campo si hay renglones adicionales; con un solo renglón vacío es único. Si Playwright marca ambigüedad, usa `.first()` o `exact: true`.
 
-- [ ] **Step 5: La variante Starter (puerto 3101)**
+- [x] **Step 5: La variante Starter (puerto 3101)**
 
 ```ts
 // tests/e2e/onboarding/starter-onboarding.spec.ts
@@ -3538,12 +3538,12 @@ test('Starter: cuatro pasos, Políticas solo pide horas y la lista no ofrece Cat
 
 (`No encontrado` es el texto de `not-found.tsx`; confírmalo con `src/app/(app)/not-found.tsx` — si el grupo `(onboarding)` no tiene su propio `not-found`, Next usa el raíz: añade a la aserción el texto que realmente se vea, o crea `src/app/(onboarding)/empezar/not-found.tsx` con un mensaje y un enlace a Inicio.)
 
-- [ ] **Step 6: Correr los E2E**
+- [x] **Step 6: Correr los E2E**
 
 Run: `pnpm test:e2e`
 Expected: `app` verde como antes más `onboarding` verde (3 pruebas). Si el segundo servidor no arranca a tiempo, sube `timeout`; si el build compartido se reescribe, deja el segundo servidor esperando al primero como arriba.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add playwright.config.ts tests/e2e
