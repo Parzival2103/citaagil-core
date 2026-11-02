@@ -229,7 +229,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 7. Escribe, si quieres, la «Referencia (opcional)» y la «Nota (opcional)».
 8. Toca «Apartar y abonar».
 
-**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 30 % de lo contratado; en Starter no confirma solo), con el abono en la pestaña «Pagos» y, en Plus y Max, su recibo. Si el abono falla, tampoco queda apartada la fecha.
+**Al terminar ves:** el evento Apartado, o Confirmado si el abono alcanzó el anticipo mínimo (hoy, el 20 % de lo contratado; en Starter no confirma solo), con el abono en la pestaña «Pagos» y, en Plus y Max, su recibo. Si el abono falla, tampoco queda apartada la fecha.
 **Si algo sale mal:** los mensajes del importe son los mismos que en «Registrar un abono». Si el apartado falla por choque de fechas, ver «Apartar una fecha» ([regla CAL-RN-14](../funciones/calendario-y-disponibilidad.md#reglas) y [regla PAG-RN-03](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Volver a apartar un apartado vencido
@@ -282,7 +282,7 @@ Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta com
 
 1. Abre el evento. En la cabecera lee «Contratado» (la suma de las líneas de precio), «Cobrado» (abonos vigentes menos devoluciones), «Pendiente» (lo que falta) y «Saldo a favor» (lo que sobra si el cliente pagó de más).
 2. Toca «Pagos» para ver cada abono, ordenado del más antiguo al más reciente.
-3. Si el evento está Apartado o Confirmado y falta dinero, la cabecera dice «Liquidar antes del …» (7 días antes del evento) o «Liquidación vencida: era antes del …».
+3. Si el evento está Apartado o Confirmado y falta dinero, la cabecera dice «Liquidar antes del …» (14 días antes del evento) o «Liquidación vencida: era antes del …».
 
 **Al terminar ves:** las cifras al día. Son solo un aviso: no bloquean abonos.
 **Si algo sale mal:** «Todavía no hay abonos.» significa que no se ha registrado ninguno. «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y «Apartado vencido con abono: decide un administrador.» son avisos para el administrador: avísale ([regla PAG-RN-14](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-16](../funciones/pagos-y-saldo.md#reglas)).

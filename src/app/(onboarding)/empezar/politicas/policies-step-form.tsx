@@ -40,7 +40,7 @@ export function PoliciesStepForm({
             label="Horas de apartado"
             htmlFor="holdHours"
             error={fieldError('holdHours')}
-            hint="Tiempo que se mantiene un apartado sin liquidar."
+            hint="Tiempo que se mantiene un apartado sin abonos."
           >
             <input name="holdHours" type="number" inputMode="numeric" min={1} max={720} step={1} defaultValue={policies.holdHours} className={controlClass} />
           </Field>
@@ -51,7 +51,7 @@ export function PoliciesStepForm({
                 label="Días para liquidar"
                 htmlFor="settlementDaysBefore"
                 error={fieldError('settlementDaysBefore')}
-                hint="Días que tiene el cliente para completar el pago."
+                hint="Días que tiene el cliente para liquidar antes de su evento."
               >
                 <input name="settlementDaysBefore" type="number" inputMode="numeric" min={0} max={365} step={1} defaultValue={policies.settlementDaysBefore} className={controlClass} />
               </Field>

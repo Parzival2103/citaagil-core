@@ -14,14 +14,16 @@ describe('settings', () => {
     await truncateAll()
     await settingsService.ensureDefaults()
   })
-  it('defaults: Tijuana, MXN, apartado 48 h, anticipo 30 %', async () => {
+  it('defaults: Tijuana, MXN, apartado 48 h, anticipo 20 %, 14 días y 5 %', async () => {
     const c = await settingsQueries.getCompany()
     const s = await settingsQueries.getSettings(owner)
     expect(c.timeZone).toBe('America/Tijuana')
     expect(c.currency).toBe('MXN')
     expect(s.holdHours).toBe(48)
     expect(s.depositRuleType).toBe('PERCENT')
-    expect(s.depositRuleValue).toBe(3000n)
+    expect(s.depositRuleValue).toBe(2000n)
+    expect(s.settlementDaysBefore).toBe(14)
+    expect(s.sellerMaxDiscountBps).toBe(500)
   })
   it('solo propietario edita; valida zona horaria', async () => {
     await expect(settingsService.updateCompany(admin, { name: 'X' })).rejects.toMatchObject({
@@ -66,7 +68,7 @@ describe('settings', () => {
     await expect(
       settingsService.updateSettings(owner, { depositRuleValue: '20000' }),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'depositRuleValue' })
-    expect((await settingsQueries.getSettings(owner)).depositRuleValue).toBe(3000n)
+    expect((await settingsQueries.getSettings(owner)).depositRuleValue).toBe(2000n)
     await settingsService.updateSettings(owner, {
       depositRuleType: 'FIXED',
       depositRuleValue: '500000',

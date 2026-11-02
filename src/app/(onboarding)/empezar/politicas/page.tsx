@@ -17,8 +17,8 @@ export default async function PoliciesStepPage() {
       title="Políticas"
       description={
         showSales
-          ? 'Cuánto dura un apartado, el anticipo mínimo y el descuento del vendedor. Ya vienen con valores comunes.'
-          : 'Cuántas horas dura un apartado antes de liberarse. Ya viene con un valor común.'
+          ? 'Cuánto dura un apartado, el anticipo mínimo y el descuento del vendedor. Valores sugeridos por salones que confían en Cita Ágil.'
+          : 'Cuántas horas dura un apartado antes de liberarse. Valor sugerido por salones que confían en Cita Ágil.'
       }
       bar={bar}
       position={position}
@@ -33,9 +33,9 @@ export default async function PoliciesStepPage() {
           sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
           depositRuleType: settings.depositRuleType,
           depositPercent:
-            settings.depositRuleType === 'PERCENT' ? String(Number(settings.depositRuleValue) / 100) : '30',
+            settings.depositRuleType === 'PERCENT' ? String(Number(settings.depositRuleValue) / 100) : '20',
           depositAmount:
-            settings.depositRuleType === 'FIXED' ? formatMoney(settings.depositRuleValue) : '',
+            settings.depositRuleType === 'FIXED' ? formatMoney(settings.depositRuleValue) : formatMoney(100_000n),
         }}
       />
     </WizardFrame>

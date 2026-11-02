@@ -131,9 +131,9 @@ model Settings {
   id                            Int             @id @default(1)
   holdHours                     Int             @default(48) @map("hold_hours")
   depositRuleType               DepositRuleType @default(PERCENT) @map("deposit_rule_type")
-  depositRuleValue              BigInt          @default(3000) @map("deposit_rule_value") // bps si PERCENT, centavos si FIXED
-  settlementDaysBefore          Int             @default(7) @map("settlement_days_before")
-  sellerMaxDiscountBps          Int             @default(0) @map("seller_max_discount_bps")
+  depositRuleValue              BigInt          @default(2000) @map("deposit_rule_value") // bps si PERCENT, centavos si FIXED
+  settlementDaysBefore          Int             @default(14) @map("settlement_days_before")
+  sellerMaxDiscountBps          Int             @default(500) @map("seller_max_discount_bps")
   reminderLateToleranceMin      Int             @default(15) @map("reminder_late_tolerance_min")
   appointmentDefaultDurationMin Int             @default(60) @map("appointment_default_duration_min")
   autoIssueContract             Boolean         @default(true) @map("auto_issue_contract")

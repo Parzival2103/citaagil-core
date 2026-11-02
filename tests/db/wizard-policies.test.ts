@@ -25,7 +25,7 @@ describe('paso Políticas', () => {
     await settingsService.updateSettings(owner, policiesFromForm(form({ holdHours: '24' }), false), { confirmOnboarding: true })
     const s = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
     expect(s.holdHours).toBe(24)
-    expect(s.depositRuleValue).toBe(3000n)
+    expect(s.depositRuleValue).toBe(2000n)
     expect(s.policiesConfirmedAt).not.toBeNull()
   })
 
