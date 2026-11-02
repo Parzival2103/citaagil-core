@@ -18,6 +18,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 6. `scripts/dev/seed-local.ts` no existe en el repositorio.
 7. Se arreglaron dos pruebas que ya fallaban en `main`: `cash-day` y `no-brand-hex`.
 8. El spec quedó en r11: el usuario aprobó el parche de §2.1 y §7.2 el 2026-11-02, y CFG-RN-24 ya no difiere.
+9. `docs/producto/modulos.md` anuncia el asistente y la lista «Primeros pasos» como Disponibles, con aprobación del usuario del 2026-11-02.
 
 **Fase:** V5 (citas, avisos de WhatsApp, pantalla Mensajes, editor de plantillas y teléfono por usuario) está **implementada, revisada, verificada y fusionada** en `main` (merge local `f4fd894`, 33 commits de producto `b7c5c53`..`15202b6` más la anotación del spec `0ba86ca`). Una migración: `20261021010147_v5_appointments_messages`. Cada tarea tuvo revisión Opus; la revisión renderizada con P/A/V (390 y 1280) encontró tres Importantes (Propietario sin vendedoras en el selector, «Guardado» ausente en plantillas, ADMIN sin salones con error) que se arreglaron y se revisaron. **Pushed:** ver Git. V4a está en `main` (merge `21fd5a4`). V4b (contrato, estado de cuenta, pestaña Documentos, interruptor del contrato automático) está **implementada, revisada, verificada y fusionada** en `main` (merge local `0754e92`). Revisión final de rama: sin Critical ni Important; sus arreglos entraron antes del merge. La rama y el worktree se borraron. **Sin push**: `main` va por delante de `origin/main`.
 
@@ -68,7 +69,6 @@ Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migració
 **El plan V8 está cerrado en `v8-onboarding`.** Las 16 casillas de `docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md` están marcadas. Lo siguiente lo decide el usuario:
 
 1. Aprobar la rama para fusionarla y publicarla. Nada toca `main` antes de eso.
-2. Aprobar o no el cambio de `docs/producto/modulos.md`, líneas 27, 33, 141 y 146. Cambia lo que el producto promete al cliente.
 
 El «pulido móvil» de V8 sigue fuera de este plan.
 
