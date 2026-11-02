@@ -17,7 +17,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 5. Son tres migraciones en vez de una.
 6. `scripts/dev/seed-local.ts` no existe en el repositorio.
 7. Se arreglaron dos pruebas que ya fallaban en `main`: `cash-day` y `no-brand-hex`.
-8. El spec §7.2 todavía no tiene el parche: lo aplica el coordinador cuando el usuario lo apruebe. Por eso CFG-RN-24 lleva «⚠ difiere del spec».
+8. El spec quedó en r11: el usuario aprobó el parche de §2.1 y §7.2 el 2026-11-02, y CFG-RN-24 ya no difiere.
 
 **Fase:** V5 (citas, avisos de WhatsApp, pantalla Mensajes, editor de plantillas y teléfono por usuario) está **implementada, revisada, verificada y fusionada** en `main` (merge local `f4fd894`, 33 commits de producto `b7c5c53`..`15202b6` más la anotación del spec `0ba86ca`). Una migración: `20261021010147_v5_appointments_messages`. Cada tarea tuvo revisión Opus; la revisión renderizada con P/A/V (390 y 1280) encontró tres Importantes (Propietario sin vendedoras en el selector, «Guardado» ausente en plantillas, ADMIN sin salones con error) que se arreglaron y se revisaron. **Pushed:** ver Git. V4a está en `main` (merge `21fd5a4`). V4b (contrato, estado de cuenta, pestaña Documentos, interruptor del contrato automático) está **implementada, revisada, verificada y fusionada** en `main` (merge local `0754e92`). Revisión final de rama: sin Critical ni Important; sus arreglos entraron antes del merge. La rama y el worktree se borraron. **Sin push**: `main` va por delante de `origin/main`.
 
@@ -31,7 +31,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 
 | Pieza | Estado |
 |---|---|
-| Spec | r8 (2026-10-26: fórmulas de V7 en §7.2, §8.4, §8.5 y CA-8; diseño `2026-10-26-v7-panel-reportes-design.md`). Antes r7 (2026-10-24) |
+| Spec | r11 (2026-11-02: onboarding por plan en §2.1 y §7.2; diseño `2026-10-29-v8-onboarding-design.md`). Antes r10 (2026-10-28, planes por instalación) y r8 (2026-10-26, fórmulas de V7) |
 | Plan V0 | ejecutado: `docs/superpowers/plans/2026-10-12-v0-foundation.md` |
 | Plan V0.5 | ejecutado: `docs/superpowers/plans/2026-10-13-v0.5-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-12-v0.5-visual-system.md` |
 | Plan V1 | ejecutado en `v1-clientes-calendario`: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-implementation.md`. Alcance: `docs/superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md` |
@@ -68,8 +68,7 @@ Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migració
 **El plan V8 está cerrado en `v8-onboarding`.** Las 16 casillas de `docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md` están marcadas. Lo siguiente lo decide el usuario:
 
 1. Aprobar la rama para fusionarla y publicarla. Nada toca `main` antes de eso.
-2. Aprobar el parche del spec §7.2, línea del Onboarding y fila «Configuración y onboarding» de §2.1. El texto propuesto está en la fila de cierre de V8 Task 16.
-3. Aprobar o no el cambio de `docs/producto/modulos.md`, líneas 27, 33, 141 y 146. Cambia lo que el producto promete al cliente.
+2. Aprobar o no el cambio de `docs/producto/modulos.md`, líneas 27, 33, 141 y 146. Cambia lo que el producto promete al cliente.
 
 El «pulido móvil» de V8 sigue fuera de este plan.
 
