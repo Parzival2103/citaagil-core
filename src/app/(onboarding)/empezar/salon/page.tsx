@@ -14,7 +14,7 @@ export default async function VenueStepPage() {
   return (
     <WizardFrame
       title="Tu primer salón"
-      description="Con esto ya puedes apartar fechas. El anticipo propio y más salones se ven en Configuración."
+      description="Con esto ya puedes apartar fechas. Queda en día completo, con 2 horas de montaje y limpieza; lo demás se ajusta en Configuración."
       bar={bar}
       position={position}
       total={total}
@@ -26,8 +26,8 @@ export default async function VenueStepPage() {
           capacity: venue?.capacity ?? 0,
           occupancyMode: venue?.occupancyMode ?? 'FULL_DAY',
           shifts: (venue?.shifts as Shift[] | undefined) ?? [],
-          bufferBeforeMin: venue?.bufferBeforeMin ?? 0,
-          bufferAfterMin: venue?.bufferAfterMin ?? 0,
+          bufferBeforeMin: venue?.bufferBeforeMin ?? 120,
+          bufferAfterMin: venue?.bufferAfterMin ?? 120,
         }}
       />
     </WizardFrame>

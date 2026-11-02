@@ -32,10 +32,42 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   )
   const error = state && !state.ok ? state.error : null
   const fieldError = (field: string) => (error?.field === field ? error.message : null)
+  // El paso pide lo mínimo: un salón nuevo nace en día completo. El modo solo se muestra si
+  // el salón ya venía configurado de otra forma (se edita en Configuración).
+  const simple = venue.occupancyMode === 'FULL_DAY'
+
+  const montaje = (
+    <details
+      className={
+        simple
+          ? 'group self-start rounded-control border-[1.5px] border-border-control bg-card md:col-span-2'
+          : 'group self-start rounded-control border-[1.5px] border-border-control bg-card'
+      }
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+        </span>
+        <span className="flex-1">Montaje y limpieza</span>
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="grid gap-3 px-3 pb-3 md:grid-cols-2">
+        <Field label="Montaje (min antes)" htmlFor="bufferBeforeMin" error={fieldError('bufferBeforeMin')}>
+          <input name="bufferBeforeMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferBeforeMin} className={controlClass} />
+        </Field>
+        <Field label="Limpieza (min después)" htmlFor="bufferAfterMin" error={fieldError('bufferAfterMin')}>
+          <input name="bufferAfterMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferAfterMin} className={controlClass} />
+        </Field>
+      </div>
+    </details>
+  )
 
   return (
     <form action={action} className="flex flex-1 flex-col gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2 md:items-start">
         <Field label="Nombre del salón" htmlFor="name" error={fieldError('name')}>
           <input
             name="name"
@@ -47,43 +79,32 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
         <Field label="Capacidad (personas)" htmlFor="capacity" error={fieldError('capacity')}>
           <input name="capacity" type="number" inputMode="numeric" min={0} defaultValue={venue.capacity} className={controlClass} />
         </Field>
-        <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
-          <select
-            name="occupancyMode"
-            value={mode}
-            onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
-            className={controlClass}
-          >
-            {MODES.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </Field>
 
-        <details className="group self-start rounded-control border-[1.5px] border-border-control bg-card">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-            </span>
-            <span className="flex-1">Montaje y limpieza</span>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
-            />
-          </summary>
-          <div className="grid gap-3 px-3 pb-3">
-            <Field label="Montaje (min antes)" htmlFor="bufferBeforeMin" error={fieldError('bufferBeforeMin')}>
-              <input name="bufferBeforeMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferBeforeMin} className={controlClass} />
-            </Field>
-            <Field label="Limpieza (min después)" htmlFor="bufferAfterMin" error={fieldError('bufferAfterMin')}>
-              <input name="bufferAfterMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferAfterMin} className={controlClass} />
-            </Field>
-          </div>
-        </details>
+        {simple ? <input type="hidden" name="occupancyMode" value="FULL_DAY" /> : null}
 
-        {mode === 'SHIFTS' ? (
+        {simple ? (
+          montaje
+        ) : (
+          <>
+            <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
+              <select
+                name="occupancyMode"
+                value={mode}
+                onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
+                className={controlClass}
+              >
+                {MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {montaje}
+          </>
+        )}
+
+        {!simple && mode === 'SHIFTS' ? (
           <fieldset className="grid gap-3 md:col-span-2">
             <legend className="text-sm font-medium">Turnos</legend>
             <div className="grid gap-3 md:grid-cols-2">
