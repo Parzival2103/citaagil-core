@@ -1,10 +1,10 @@
 # Compilación — 2026-11-02
 
-Rama `v8-onboarding` (worktree `.worktrees/v8-onboarding`), sin fusionar. Base: `main` en `33a7aaf` (PR 15).
+`main` en `02ac1bf` (PR 16, V8). Staging corre `02ac1bf`.
 
 ## Dónde vamos
 
-El plan V8 (`docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md`) está cerrado: las 16 tareas están implementadas, revisadas y verificadas en la rama. El cierre con pruebas y hallazgos está en `docs/status.md` (filas «V8 Task 15» y «V8 Task 16»). Nada está en `main` todavía.
+V8 (`docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md`) está cerrado, fusionado en `main` y desplegado en staging. El cierre con pruebas, hallazgos y deploy está en `docs/status.md` (filas «V8 Task 15», «V8 Task 16» y «V8: publicación y deploy a staging»).
 
 ## Hecho (no rehacer)
 
@@ -22,8 +22,6 @@ El plan V8 (`docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md`)
 
 ## Siguiente paso
 
-Lo decide el usuario:
-
-1. Aprobar la rama para fusionarla y publicarla.
+Sin entrega siguiente empezada; la elige el usuario. Queda a mano probar una subida real de comprobante en staging. El worktree `.worktrees/v8-onboarding` ya se puede borrar.
 
 Menores anotados, sin arreglar: barra del asistente por posición, capacidad 0 precargada, Catálogo sin transacción común y entrada de glosario. En esta máquina `pnpm` no está en el PATH de la sesión del agente: se usaron los binarios de `node_modules/.bin`.
