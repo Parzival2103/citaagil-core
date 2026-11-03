@@ -7,6 +7,7 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import { saveVenueStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
+import { useFieldErrors } from '../use-field-errors'
 
 type Shift = { name: string; start: string; end: string; endsNextDay: boolean }
 type Venue = {
@@ -31,7 +32,7 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
     venue.shifts.length ? venue.shifts : [{ name: '', start: '14:00', end: '22:00', endsNextDay: false }],
   )
   const error = state && !state.ok ? state.error : null
-  const fieldError = (field: string) => (error?.field === field ? error.message : null)
+  const { fieldError, onInput } = useFieldErrors(error)
   // El paso pide lo mínimo: un salón nuevo nace en día completo. El modo solo se muestra si
   // el salón ya venía configurado de otra forma (se edita en Configuración).
   const simple = venue.occupancyMode === 'FULL_DAY'
@@ -66,7 +67,13 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   )
 
   return (
-    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
+    <form
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      onInput={onInput}
+      onChange={onInput}
+      className="flex flex-1 flex-col gap-5"
+    >
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
         <Field label="Nombre del salón" htmlFor="name" error={fieldError('name')}>
           <input
@@ -105,7 +112,7 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
         )}
 
         {!simple && mode === 'SHIFTS' ? (
-          <fieldset className="grid gap-3 md:col-span-2">
+          <fieldset data-field="shifts" className="grid gap-3 md:col-span-2">
             <legend className="text-sm font-medium">Turnos</legend>
             <div className="grid gap-3 md:grid-cols-2">
               {shifts.map((shift, i) => (

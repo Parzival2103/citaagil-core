@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import { addTeamMemberAction } from './actions'
+import { useFieldErrors } from '../use-field-errors'
 
 export function TeamStepForm({
   venues,
@@ -21,7 +22,7 @@ export function TeamStepForm({
     null,
   )
   const error = state && !state.ok ? state.error : null
-  const fieldError = (field: string) => (error?.field === field ? error.message : null)
+  const { fieldError, onInput } = useFieldErrors(error)
 
   if (disabled) {
     return (
@@ -33,7 +34,14 @@ export function TeamStepForm({
 
   return (
     // La clave cambia con cada alta: el formulario queda limpio para la siguiente persona.
-    <form key={state?.ok ? state.data.id : 'nuevo'} action={action} onReset={(event) => event.preventDefault()} className="grid gap-4">
+    <form
+      key={state?.ok ? state.data.id : 'nuevo'}
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      onInput={onInput}
+      onChange={onInput}
+      className="grid gap-4"
+    >
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <Field label="Nombre" htmlFor="name" error={fieldError('name')}>
           <input name="name" autoComplete="off" placeholder="Ej. Ana López" className={controlClass} />
