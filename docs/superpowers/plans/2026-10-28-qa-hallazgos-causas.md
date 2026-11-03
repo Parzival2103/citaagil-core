@@ -108,6 +108,8 @@ No está modelado. El «beneficiario» del código es el vendedor de la comisió
 
 ## 9. Confirmar el abono deja una pantalla en blanco
 
+> **Reparado.** El usuario confirmó el 2026-11-03 que la pantalla en blanco ya no sale. La causa probable era la de abajo: el comprobante se abría fuera de la app. Eso lo arregló el hallazgo 11 en la ola de QA (commit `92b1504`, «el comprobante se abre y se cierra dentro de la app»). No hubo cambio en el botón de confirmar. Lo que sigue es el análisis original.
+
 «Confirmar aceptación» no navega a ninguna ruta vacía. El blanco no está escrito como una vista. Esto es lo que hace el código, y lo que esta búsqueda no pudo cerrar.
 
 - El botón está en Por revisar (`src/app/(app)/cobros/review-actions.tsx`). Al tener éxito, la acción llama `revalidatePath` de Cobros, Inicio, el evento y el calendario (`actions.ts`) y el cliente solo vuelve a los botones (`setMode('idle')`) y limpia el aviso. No llama `router.refresh()` ni cambia de URL.
@@ -320,7 +322,7 @@ No existe el reporte anual del hallazgo 24, y tampoco una clasificación de mese
 
 ## Por tamaño de cambio
 
-El 15 y el 23 son un solo aviso. El 18 entra en ese aviso; si se hace antes, el arreglo suelto es mínimo. El 9 no está en ninguna lista.
+El 15 y el 23 son un solo aviso. El 18 entra en ese aviso; si se hace antes, el arreglo suelto es mínimo. El 9 no está en ninguna lista: quedó reparado con el 11. El 4 se resuelve en `2026-11-03-pulido-movil-implementation.md`, repartiendo la reserva: apartar, confirmar y extender pasan a Pagos (Apartar lo sigue viendo el vendedor); Reprogramar y Marcar realizado pasan a Acciones.
 
 ### Cambio mínimo
 
