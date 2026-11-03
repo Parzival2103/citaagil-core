@@ -68,6 +68,14 @@ type SchedulingEvent = {
 
 const UNSUPPORTED_VENUE = 'Este salón todavía no admite apartados desde la app.'
 
+export type HoldEntryProps = {
+  event: SchedulingEvent
+  canManage: boolean
+  canBackdate: boolean
+  today: string
+  requireProof: boolean
+}
+
 /** Casilla y campos de "Registrar abono ahora" (D-15). Sin marcar, el formulario no envía abono. */
 function PaymentOption({
   checked,
@@ -116,26 +124,23 @@ function PaymentOption({
   )
 }
 
-function HoldForm({
+export function HoldForm({
   event,
   canManage,
   canBackdate,
   today,
   requireProof,
-}: {
-  event: SchedulingEvent
-  canManage: boolean
-  canBackdate: boolean
-  today: string
-  requireProof: boolean
-}) {
-  const [withPayment, setWithPayment] = useState(false)
+  defaultWithPayment = false,
+  onDone,
+}: HoldEntryProps & { defaultWithPayment?: boolean; onDone?: () => void }) {
+  const [withPayment, setWithPayment] = useState(defaultWithPayment)
   const [amount, setAmount] = useState('')
   const { onSubmit, pending, error } = useSubmit((fd) => holdEventAction(event.id, fd), {
     idempotent: true,
     onSuccess: () => {
-      setWithPayment(false)
+      setWithPayment(defaultWithPayment)
       setAmount('')
+      onDone?.()
     },
   })
   const reHold = event.status === 'EXPIRED'
@@ -334,6 +339,7 @@ export function SchedulingActions({
   canBackdate,
   today,
   requireProof,
+  holdInEntry = false,
 }: {
   event: SchedulingEvent
   canHold: boolean
@@ -343,6 +349,8 @@ export function SchedulingActions({
   canBackdate: boolean
   today: string
   requireProof: boolean
+  /** El apartado vive en el botón de Pagos: aquí solo quedan las acciones de gestión. */
+  holdInEntry?: boolean
 }) {
   const s = event.status
   const showHold = canHold && (s === 'DRAFT' || s === 'QUOTED' || s === 'EXPIRED')
@@ -350,7 +358,8 @@ export function SchedulingActions({
   const showReschedule = canManage && (s === 'HOLD' || s === 'CONFIRMED')
   const showComplete = canManage && s === 'CONFIRMED'
   const reschedulable = venues.filter((v) => v.occupancyMode !== 'SHIFTS')
-  const nothing = !showHold && !showHoldManagement && !showReschedule && !showComplete
+  const nothing =
+    !(showHold && !holdInEntry) && !showHoldManagement && !showReschedule && !showComplete
 
   return (
     <section
@@ -360,7 +369,7 @@ export function SchedulingActions({
       <h2 id="reserva-acciones" className="text-sm font-semibold">
         Reserva
       </h2>
-      {showHold ? (
+      {showHold && !holdInEntry ? (
         <HoldForm
           event={event}
           canManage={canManage}

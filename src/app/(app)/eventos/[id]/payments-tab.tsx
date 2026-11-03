@@ -1,21 +1,24 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { formatShortDate } from '@/lib/calendar-format'
-import { formatMoney, parseMoney } from '@/lib/money'
+import { formatMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/modules/payments/domain/labels'
-import type { PaymentMethodName, PaymentStatusName } from '@/modules/payments/domain/review'
-import { registerPaymentAction, voidRefundAction } from './actions'
-import { PaymentFields } from './payment-fields'
+import type { PaymentStatusName } from '@/modules/payments/domain/review'
+import { voidRefundAction } from './actions'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
-import { useToast } from '@/components/toast'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
+import { Wallet } from 'lucide-react'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
+import { PaymentEntry, PaymentEntryButton } from './payment-entry'
+import type { PaymentEntryKind } from './payment-entry-kind'
+import type { HoldEntryProps } from './scheduling-actions'
 import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 import { RefundPaymentForm } from './refund-payment-form'
@@ -96,16 +99,6 @@ export type EventExpensesView =
       canBackdate: boolean
       today: string
     }
-
-/** Importe escrito en centavos, o 0 si todavía no es un importe válido (solo para la vista previa). */
-function typedCents(text: string): bigint {
-  try {
-    const cents = parseMoney(text)
-    return cents > 0n ? cents : 0n
-  } catch {
-    return 0n
-  }
-}
 
 function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundView }) {
   const [open, setOpen] = useState(false)
@@ -282,84 +275,6 @@ function PaymentItem({
   )
 }
 
-function RegisterPaymentForm({
-  eventId,
-  status,
-  money,
-  canBackdate,
-  today,
-  requireProof,
-}: {
-  eventId: string
-  status: EventStatus
-  money: MoneyView
-  canBackdate: boolean
-  today: string
-  requireProof: boolean
-}) {
-  const toast = useToast()
-  const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState<PaymentMethodName>('CASH')
-  const { onSubmit, pending, error } = useSubmit((fd) => registerPaymentAction(eventId, fd), {
-    idempotent: true,
-    onSuccess: () => {
-      setAmount('')
-      toast('Abono registrado')
-    },
-  })
-  const typed = typedCents(amount)
-  // Starter cobra cualquier método al momento y no confirma el evento por anticipo.
-  const counts = !requireProof || method === 'CASH'
-  const collectedAfter = BigInt(money.collected) + typed
-  const exigible = BigInt(money.exigible)
-  const pendingAfter = exigible > collectedAfter ? exigible - collectedAfter : 0n
-  const creditAfter = collectedAfter > exigible ? collectedAfter - exigible : 0n
-  const confirms =
-    requireProof &&
-    counts &&
-    status === 'HOLD' &&
-    typed > 0n &&
-    money.minDeposit !== null &&
-    collectedAfter >= BigInt(money.minDeposit)
-  return (
-    <form onSubmit={onSubmit} className="mt-6 grid max-w-md gap-3 border-t border-border pt-4">
-      <h2 className="text-sm font-semibold">Registrar abono</h2>
-      <PaymentFields
-        amount={amount}
-        onAmountChange={setAmount}
-        onMethodChange={setMethod}
-        canBackdate={canBackdate}
-        today={today}
-        requireProof={requireProof}
-      />
-      {counts ? (
-        <p aria-live="polite">
-          Saldo después de este abono: pendiente {formatMoney(pendingAfter)} · a favor{' '}
-          {formatMoney(creditAfter)}
-        </p>
-      ) : (
-        <div aria-live="polite" className="grid gap-1">
-          <p className="font-semibold">
-            Este abono quedará «En revisión»: no cuenta como cobrado ni confirma el evento hasta que
-            un administrador lo acepte.
-          </p>
-          <p className="text-sm">
-            Si se acepta, el saldo queda: pendiente {formatMoney(pendingAfter)} · a favor{' '}
-            {formatMoney(creditAfter)}
-          </p>
-        </div>
-      )}
-      {confirms ? (
-        <p className="font-semibold">Con este abono el evento queda confirmado.</p>
-      ) : null}
-      <FormError message={error} />
-      <Button loading={pending} type="submit">
-        {pending ? 'Registrando…' : 'Registrar abono'}
-      </Button>
-    </form>
-  )
-}
-
 export function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
   if (view.kind === 'pending') {
     return (
@@ -431,6 +346,8 @@ export function PaymentsTab({
   today,
   eventExpenses,
   requireProof,
+  entry,
+  reservation,
 }: {
   eventId: string
   status: EventStatus
@@ -445,7 +362,19 @@ export function PaymentsTab({
   today: string
   eventExpenses: EventExpensesView | null
   requireProof: boolean
+  /** Qué abre «Registrar abono». Por omisión, lo que el servidor permite. */
+  entry?: { kind: PaymentEntryKind; hold: HoldEntryProps | null }
+  /** Acciones de reserva que ahora viven en esta pestaña. */
+  reservation?: ReactNode
 }) {
+  const [entryOpen, setEntryOpen] = useState(false)
+  const kind: PaymentEntryKind = entry?.kind ?? (availability.allowed ? 'register' : 'none')
+  const effectiveKind: PaymentEntryKind = kind === 'hold' && !entry?.hold ? 'none' : kind
+  const availabilityMessage = availability.allowed ? null : availability.message
+  const entryButton =
+    effectiveKind === 'none' ? null : (
+      <PaymentEntryButton onClick={() => setEntryOpen(true)} />
+    )
   const waiting =
     documents.enabled &&
     payments.some((p) => p.receipt?.status === 'PENDING' || p.receipt?.status === 'MISSING')
@@ -453,23 +382,42 @@ export function PaymentsTab({
   return (
     <div>
       {payments.length === 0 ? (
-        <p className="text-muted-foreground">Todavía no hay abonos.</p>
+        entryOpen ? null : (
+          <IllustratedEmpty
+            icon={<Wallet className="relative size-12" strokeWidth={1.5} aria-hidden="true" />}
+            title="Todavía no hay abonos"
+            description={
+              effectiveKind === 'hold'
+                ? 'El primer abono aparta la fecha.'
+                : effectiveKind === 'none'
+                  ? (availabilityMessage ?? 'Aquí verás cada abono con su recibo.')
+                  : 'Aquí verás cada abono con su recibo.'
+            }
+            {...(entryButton ? { action: entryButton } : {})}
+          />
+        )
       ) : (
-        <ul className={listStackClass}>
-          {payments.map((payment) => (
-            <PaymentItem
-              key={payment.id}
-              eventId={eventId}
-              payment={payment}
-              documents={documents}
-              canReverse={canReverse}
-              canRefund={canRefund}
-              refundAllowed={refundAllowed}
-              canBackdate={canBackdate}
-              today={today}
-            />
-          ))}
-        </ul>
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold">Abonos</h2>
+            {entryOpen ? null : entryButton}
+          </div>
+          <ul className={listStackClass}>
+            {payments.map((payment) => (
+              <PaymentItem
+                key={payment.id}
+                eventId={eventId}
+                payment={payment}
+                documents={documents}
+                canReverse={canReverse}
+                canRefund={canRefund}
+                refundAllowed={refundAllowed}
+                canBackdate={canBackdate}
+                today={today}
+              />
+            ))}
+          </ul>
+        </>
       )}
       {timedOut ? (
         <p className="mt-2 text-sm">
@@ -479,18 +427,23 @@ export function PaymentsTab({
           </Button>
         </p>
       ) : null}
-      {availability.allowed ? (
-        <RegisterPaymentForm
-          eventId={eventId}
-          status={status}
-          money={money}
-          canBackdate={canBackdate}
-          today={today}
-          requireProof={requireProof}
-        />
-      ) : (
-        <p className="mt-6 text-muted-foreground">{availability.message}</p>
+      {effectiveKind === 'none' && payments.length > 0 && availabilityMessage ? (
+        <p className="mt-6 text-muted-foreground">{availabilityMessage}</p>
+      ) : null}
+      {effectiveKind === 'none' ? null : (
+        <div className="mt-6">
+          <PaymentEntry
+            kind={effectiveKind}
+            open={entryOpen}
+            onOpenChange={setEntryOpen}
+            register={{ eventId, status, money, canBackdate, today, requireProof }}
+            hold={entry?.hold ?? null}
+          />
+        </div>
       )}
+      {reservation ? (
+        <div className="mt-8 border-t border-border pt-6">{reservation}</div>
+      ) : null}
       {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>
   )
