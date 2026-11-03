@@ -203,7 +203,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** reservar la fecha para un cliente por un plazo, de modo que nadie más la tome mientras decide.
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
-1. Abre el evento (un Borrador o un Cotizado) y toca la pestaña «Datos». Baja a la sección «Reserva» y busca «Apartar la fecha».
+1. Abre el evento (un Borrador o un Cotizado) y toca la pestaña «Pagos». Toca «Registrar abono» y, en «Apartar la fecha», desmarca «Registrar abono ahora» si solo quieres apartar.
 2. Si el salón se renta por día, ves «Se aparta el día completo.» y no tienes que escribir nada. Si se renta por horario, escribe la «Hora de inicio» y la «Hora de fin». Si el evento pasa de la medianoche, marca «Termina al día siguiente (cruza la medianoche)».
 3. Toca «Apartar».
 
@@ -220,9 +220,9 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** apartar la fecha y recibir el abono del cliente en un solo paso. Si el abono llega al anticipo mínimo, la reserva queda Confirmada de una vez.
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
-1. Abre el evento, toca «Datos» y baja a la sección «Reserva», en «Apartar la fecha».
+1. Abre el evento, toca «Pagos» y el botón «Registrar abono»: la casilla «Registrar abono ahora» ya viene marcada.
 2. Llena el horario si hace falta (ver «Apartar una fecha»).
-3. Marca la casilla «Registrar abono ahora». Aparece el cuadro «Abono».
+3. La casilla «Registrar abono ahora» ya está marcada y aparece el cuadro «Abono».
 4. Escribe el «Importe» (por ejemplo `4500`; puedes usar hasta dos decimales).
 5. Elige el «Método»: Efectivo, Transferencia o Depósito u otro. Con Transferencia o Depósito u otro el abono queda en revisión y el apartado no se confirma hasta que se acepte; aparece «Comprobante (imagen o PDF)» y se llena igual que en «Registrar un abono».
 6. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
@@ -237,7 +237,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** recuperar una reserva cuyo plazo se cumplió sin abonos, si la fecha sigue libre.
 **Quién:** Vendedor, Administrador y Propietario. Tú lo haces **sin abono**.
 
-1. Abre el evento con la insignia Vencido y toca «Datos». En la sección «Reserva» busca «Re-apartar la fecha».
+1. Abre el evento con la insignia Vencido, toca «Pagos» y el botón «Registrar abono»; busca «Re-apartar la fecha».
 2. Llena el horario si hace falta.
 3. Toca «Re-apartar».
 4. Si el cliente quiere dejar abono, regístralo después con «Registrar un abono».
@@ -250,8 +250,8 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** anotar el dinero que entrega el cliente.
 **Quién:** Vendedor, Administrador y Propietario, en sus salones. Tú registras abonos con la fecha de hoy.
 
-1. Abre el evento y toca la pestaña «Pagos».
-2. En «Registrar abono» escribe el «Importe» (por ejemplo `4500` o `4500.50`): el campo solo deja escribir dígitos y un punto con hasta 2 decimales.
+1. Abre el evento, toca la pestaña «Pagos» y el botón «Registrar abono».
+2. En el formulario escribe el «Importe» (por ejemplo `4500` o `4500.50`): el campo solo deja escribir dígitos y un punto con hasta 2 decimales.
 3. Elige el «Método»: Efectivo, Transferencia o Depósito u otro.
 4. En Plus y Max, con Transferencia o Depósito u otro aparece «Comprobante (imagen o PDF)»: tócalo y elige la foto o el PDF (hasta 25 MB; la imagen se reduce al guardarla). Espera a ver «Comprobante listo: <nombre>». Sin comprobante el botón no envía. En Starter ningún método pide comprobante: el abono queda cobrado al guardarse.
 5. No hay campo de fecha: la pantalla dice «Fecha efectiva: hoy.», porque tú solo registras abonos de hoy.
@@ -304,7 +304,7 @@ No ves los botones de estas acciones, porque las hace un administrador o el prop
 
 Tampoco ves las pantallas de Configuración. Si abres por dirección «Empresa», «Políticas», «Salones», «Catálogo» o «Equipo», ves «No tienes permiso para ver esto»; en «Apariencia» ves una página no encontrada ([regla CFG-RN-01](../funciones/configuracion.md#reglas)). Para corregir tu nombre, tu correo, tu teléfono o tu contraseña toca el icono de persona y elige **Perfil** ([regla ACC-RN-17](../funciones/acceso-y-equipo.md#reglas)).
 
-**Al terminar ves:** en la sección «Reserva» de un evento, si no te toca ninguna acción, dice «Sin acciones de reserva en este estado.». Pasa en un evento Apartado o Confirmado y también en uno Realizado o Cancelado, donde ya no queda nada por hacer. Pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
+**Al terminar ves:** el botón «Registrar abono» solo aparece cuando tu rol y el estado permiten abonar o apartar. Si no te toca ninguna acción, no lo ves; pide la acción a un administrador y dile el nombre del cliente y la fecha del evento.
 **Si algo sale mal:** «Este salón está fuera de tu alcance» significa que intentaste una acción en un salón que no tienes asignado; pide al propietario que te asigne ese salón en Equipo ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). La lista completa de lo que puede y no puede cada rol está en la [matriz de permisos](../qa/permisos.md).
 
 ## Documentos

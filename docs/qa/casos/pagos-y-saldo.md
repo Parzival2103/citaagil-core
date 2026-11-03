@@ -75,7 +75,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el evento, toca «Datos» y baja a la sección «Reserva», en «Apartar la fecha». Mira el botón.
+1. Como Vendedor Prueba, abre el evento, toca «Pagos» y el botón «Registrar abono»; en «Apartar la fecha» mira el botón.
 2. Marca la casilla «Registrar abono ahora». Mira el cuadro «Abono» y el botón.
 3. Escribe «Importe» `abc` y toca el botón.
 4. Cambia el «Importe» a `4500`, elige «Método» «Efectivo» y «Referencia (opcional)» `SPEI 778`. Toca «Apartar y abonar».
@@ -389,13 +389,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el evento, «Pagos» y luego «Datos» y la sección «Reserva».
+1. Como Vendedor Prueba, abre el evento y toca «Pagos».
 2. Como Administrador Prueba, abre el mismo evento y lee la cabecera y «Pagos».
-3. En «Datos», sección «Reserva», toca «Extender apartado». Escribe «Motivo» `Cliente promete liquidar`.
+3. En «Pagos», sección «Reserva», toca «Extender apartado». Escribe «Motivo» `Cliente promete liquidar`.
 4. Marca «Registrar abono ahora», escribe «Importe» `3500` y toca el botón, que ahora dice «Extender y abonar».
 5. Abre «Pagos».
 
-**Resultado esperado:** Paso 1: «Pagos» dice «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario; en «Reserva» dice «Sin acciones de reserva en este estado.»; la cabecera también le muestra «Apartado vencido con abono: decide un administrador.», aviso que el Vendedor solo puede pasar al administrador. Paso 2: la cabecera avisa «Apartado vencido con abono: decide un administrador.» y «Pagos» dice «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».». La fecha sigue ocupada. Paso 4: mientras se envía, «Extendiendo…»; el evento queda «Confirmado», porque `$1,000.00` más `$3,500.00` llegan al anticipo, y desaparece el aviso. Paso 5: dos abonos y sus recibos.
+**Resultado esperado:** Paso 1: «Pagos» dice «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario ni sección «Reserva»; la cabecera también le muestra «Apartado vencido con abono: decide un administrador.», aviso que el Vendedor solo puede pasar al administrador. Paso 2: la cabecera avisa «Apartado vencido con abono: decide un administrador.» y «Pagos» dice «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».». La fecha sigue ocupada. Paso 4: mientras se envía, «Extendiendo…»; el evento queda «Confirmado», porque `$1,000.00` más `$3,500.00` llegan al anticipo, y desaparece el aviso. Paso 5: dos abonos y sus recibos.
 
 **Negativos:**
 
@@ -415,7 +415,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el primer evento Vencido, «Datos», sección «Reserva», «Re-apartar la fecha». Busca la casilla «Registrar abono ahora».
+1. Como Vendedor Prueba, abre el primer evento Vencido, «Pagos» y «Registrar abono»; busca «Re-apartar la fecha» y la casilla «Registrar abono ahora».
 2. Como Administrador Prueba, abre el segundo evento Vencido, «Datos» y «Re-apartar la fecha».
 3. Marca «Registrar abono ahora». Escribe «Importe» `4500` y «Motivo» `Cliente regresó`. Toca el botón.
 

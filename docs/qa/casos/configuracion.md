@@ -78,7 +78,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 2. Cambia la «Zona horaria» a `America/Nada` y toca «Guardar».
 3. Cámbiala a `America/Mexico_City` y toca «Guardar». Recarga.
 4. Crea un borrador para «Ana Ejemplo» y vuelve a «Empresa».
-5. Abre el borrador y apártalo (pestaña «Datos», sección «Reserva», «Apartar»). Vuelve a «Empresa».
+5. Abre el borrador y apártalo (pestaña «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y «Apartar»). Vuelve a «Empresa».
 
 **Resultado esperado:** En el paso 1, debajo del campo dice «Se fija al crear la primera reserva.». En el paso 2, «Zona horaria inválida». En el paso 3, un aviso al centro dice «Guardado» y, al recargar, el campo conserva `America/Mexico_City`. En el paso 4 el campo sigue editable. En el paso 5 el campo aparece apagado, no se puede editar, y debajo dice «Fija desde la primera reserva.». Los demás campos de la empresa siguen editables.
 
@@ -343,7 +343,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 1. Recorre «Empresa», «Apariencia», «Salones» y «Equipo» buscando campos de horas de apartado, anticipo, descuento máximo o días de liquidación.
 2. Abre el borrador, toca «Precio», elige «Importe libre», «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10000` y toca «Agregar línea».
-3. Toca «Datos» y, en «Reserva», toca «Apartar». Anota la hora a la que lo hiciste.
+3. Toca «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y toca «Apartar». Anota la hora a la que lo hiciste.
 4. Lee la cabecera.
 5. Toca «Pagos». En «Registrar abono» escribe «Importe» `1999.99` y mira la línea «Saldo después de este abono». Toca «Registrar abono».
 6. Escribe «Importe» `0.01`, mira la línea y toca «Registrar abono».
