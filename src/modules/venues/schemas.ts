@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
 const time = z.string().regex(/^\d{2}:\d{2}$/, 'Hora HH:mm')
+
+/** Capacidad que trae el alta de un salón nuevo; editarlo conserva la suya. */
+export const NEW_VENUE_CAPACITY = 100
 export const shiftSchema = z.object({
   name: z.string().trim().min(1).max(40),
   start: time,

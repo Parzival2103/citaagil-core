@@ -32,6 +32,7 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
   await expect(page).toHaveURL(/\/empezar\/salon/)
   await expect(page.getByRole('heading', { name: 'Tu primer salón' })).toBeVisible()
   await page.getByLabel('Nombre del salón').fill('Salón Jardín')
+  await expect(page.getByLabel('Capacidad (personas)')).toHaveValue('100')
   await page.getByLabel('Capacidad (personas)').fill('150')
   await page.getByRole('button', { name: 'Continuar' }).click()
 

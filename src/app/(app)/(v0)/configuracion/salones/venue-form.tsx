@@ -10,6 +10,7 @@ import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 import type { Result } from '@/lib/result'
 import { SHIFTS_UNSUPPORTED } from '@/modules/scheduling/period'
+import { NEW_VENUE_CAPACITY } from '@/modules/venues/schemas'
 import { createVenueAction, updateVenueAction } from './actions'
 import { ArchiveVenueButton } from './archive-venue-button'
 
@@ -34,7 +35,7 @@ export type VenueFormValues = {
 
 const NEW_VENUE_DEFAULTS: VenueFormValues = {
   name: '',
-  capacity: 0,
+  capacity: NEW_VENUE_CAPACITY,
   occupancyMode: 'FULL_DAY',
   shifts: [],
   bufferBeforeMin: 0,
