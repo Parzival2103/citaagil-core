@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { e2eDate, monthStart } from './dates'
-import { createDraftAndOpen, login, test } from './helpers'
+import { createDraftAndOpen, login, openPaymentEntry, test } from './helpers'
 
 test('C-7: el aviso de duplicado del servidor no sobrevive a un cambio de teléfono', async ({
   page,
@@ -49,6 +49,9 @@ test('C-9: bloquear una fecha ocupada conserva el motivo', async ({ page }) => {
     phone: '6645550103',
     date: e2eDate('v2Bloqueo'),
   })
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(page.getByText('Apartado vence:')).toBeVisible()
   const bloqueo = e2eDate('v2Bloqueo')
@@ -82,6 +85,9 @@ test('C-8: si la red falla, el reintento de Apartar reutiliza la misma clave', a
     }
     return route.continue()
   })
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(page.getByText('No se pudo completar')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Apartar', exact: true })).toBeEnabled()

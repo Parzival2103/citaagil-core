@@ -254,7 +254,7 @@ function ReasonForm({
   )
 }
 
-function RescheduleForm({
+export function RescheduleForm({
   event,
   venues,
   today,
@@ -316,7 +316,7 @@ function RescheduleForm({
   )
 }
 
-function CompleteForm({ eventId }: { eventId: string }) {
+export function CompleteForm({ eventId }: { eventId: string }) {
   const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId))
   return (
     <form onSubmit={onSubmit} className="grid gap-2">
@@ -329,13 +329,11 @@ function CompleteForm({ eventId }: { eventId: string }) {
   )
 }
 
-/** Acciones de reserva según estado y rol (alcance V2 "Pantallas" → Detalle). */
+/** Acciones de reserva que quedan en Pagos: apartar, confirmar sin anticipo y extender. */
 export function SchedulingActions({
   event,
   canHold,
   canManage,
-  canComplete,
-  venues,
   canBackdate,
   today,
   requireProof,
@@ -344,8 +342,6 @@ export function SchedulingActions({
   event: SchedulingEvent
   canHold: boolean
   canManage: boolean
-  canComplete: boolean
-  venues: VenueOption[]
   canBackdate: boolean
   today: string
   requireProof: boolean
@@ -355,21 +351,19 @@ export function SchedulingActions({
   const s = event.status
   const showHold = canHold && (s === 'DRAFT' || s === 'QUOTED' || s === 'EXPIRED')
   const showHoldManagement = canManage && s === 'HOLD'
-  const showReschedule = canManage && (s === 'HOLD' || s === 'CONFIRMED')
-  const showComplete = canManage && s === 'CONFIRMED'
-  const reschedulable = venues.filter((v) => v.occupancyMode !== 'SHIFTS')
-  const nothing =
-    !(showHold && !holdInEntry) && !showHoldManagement && !showReschedule && !showComplete
+  const showForm = showHold && !holdInEntry
+
+  if (!showForm && !showHoldManagement) return null
 
   return (
     <section
       aria-labelledby="reserva-acciones"
-      className="mt-6 grid max-w-md gap-5 border-t border-border pt-4"
+      className="mt-8 grid max-w-md gap-5 border-t border-border pt-6"
     >
       <h2 id="reserva-acciones" className="text-sm font-semibold">
         Reserva
       </h2>
-      {showHold && !holdInEntry ? (
+      {showForm ? (
         <HoldForm
           event={event}
           canManage={canManage}
@@ -393,21 +387,6 @@ export function SchedulingActions({
             requireProof={requireProof}
           />
         </>
-      ) : null}
-      {showReschedule ? (
-        <RescheduleForm event={event} venues={reschedulable} today={today} />
-      ) : null}
-      {showComplete ? (
-        canComplete ? (
-          <CompleteForm eventId={event.id} />
-        ) : (
-          <p className="text-muted-foreground">
-            Podrás marcarlo como realizado cuando termine la ocupación del salón.
-          </p>
-        )
-      ) : null}
-      {nothing ? (
-        <p className="text-muted-foreground">Sin acciones de reserva en este estado.</p>
       ) : null}
     </section>
   )

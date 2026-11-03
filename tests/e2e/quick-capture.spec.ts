@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate, longDayLabel, monthStart } from './dates'
-import { login, test } from './helpers'
+import { login, openPaymentEntry, test } from './helpers'
 
 const APARTADO = e2eDate('calendarioApartado')
 const BLOQUEO = e2eDate('qcBloqueo')
@@ -60,7 +60,7 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
 }) => {
   await login(page)
   await page.goto('/clientes')
-  await page.getByRole('link', { name: 'Nuevo cliente' }).click()
+  await page.getByRole('link', { name: 'Nuevo cliente' }).first().click()
   await page.getByLabel('Nombre', { exact: true }).fill('Cliente Ficha')
   await page.getByLabel('Teléfono', { exact: true }).fill('6645550003')
   await page.getByRole('button', { name: 'Crear cliente' }).click()
@@ -75,8 +75,14 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await page.getByLabel('Fecha de interés').fill(APARTADO)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
   await page.getByRole('link', { name: 'Completar' }).click()
-  await expect(page.getByRole('heading', { name: 'Cliente Ficha' })).toBeVisible()
-
+  // La ficha del cliente comparte el h1 con el evento: se confirma la ruta y se recarga para
+  // que el detalle esté montado antes de tocar la pestaña Pagos.
+  await expect(page).toHaveURL(/\/eventos\//)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Pagos' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(page.getByText('Apartado vence:')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar sin anticipo' })).toBeVisible()

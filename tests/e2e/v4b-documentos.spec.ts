@@ -1,13 +1,14 @@
 import { expect, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, openPaymentEntry, renderPendingDocuments, test, eventStatus } from './helpers'
 
 /** Cotiza 15 000.00 y usa "Apartar y abonar" con el anticipo (4 500.00): queda Confirmado. */
 async function confirmWithDeposit(page: Page, p: { name: string; phone: string; date: string }) {
   await createDraftAndOpen(page, p)
   await addFreeLine(page, 'Paquete boda', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()

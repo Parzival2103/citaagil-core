@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
+import { addFreeLine, createDraftAndOpen, login, openPaymentEntry, test, eventStatus } from './helpers'
 
 test('V3b: devolver parte de un abono, no anular el abono con devolución vigente, anular la devolución', async ({
   page,
@@ -13,7 +13,8 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
     date: e2eDate('v3bDevolucion'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
@@ -51,12 +52,14 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
     date: e2eDate('v3bPrecio'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
+  await page.getByRole('tab', { name: 'Datos' }).click()
   await expect(page.getByLabel('Fecha de interés')).toHaveCount(0)
   await page.getByLabel('Asistentes').fill('180')
   await page.getByRole('button', { name: 'Guardar datos' }).click()
@@ -81,7 +84,8 @@ test('V3b: la ficha del cliente lista sus abonos con enlace al evento', async ({
     date: e2eDate('v3bFichaPagos'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('2000.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()

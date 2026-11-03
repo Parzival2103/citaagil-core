@@ -441,9 +441,7 @@ export function PaymentsTab({
           />
         </div>
       )}
-      {reservation ? (
-        <div className="mt-8 border-t border-border pt-6">{reservation}</div>
-      ) : null}
+      {reservation}
       {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>
   )

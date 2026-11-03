@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Tabs } from '@/components/ui/tabs'
 import { EventActions } from './event-actions'
+import { paymentEntryKind } from './payment-entry-kind'
 import { hasEventActions } from './event-action-rules'
 import { EventDataForm, EventDataSummary } from './event-data-tab'
 import { EventHeader } from './event-header'
@@ -110,6 +111,23 @@ export function EventDetailView({
     (event.status === 'HOLD' || event.status === 'CONFIRMED') &&
     BigInt(money.pending) > 0n
   const canManage = role !== 'SELLER'
+  const schedulingEvent = {
+    id: event.id,
+    status: event.status,
+    eventDate: event.eventDate,
+    venueId: event.venue.id,
+    occupancyMode: event.venue.occupancyMode,
+    startLocal: event.startLocal,
+    endLocal: event.endLocal,
+    endsNextDay: event.endsNextDay,
+  }
+  const entryKind = paymentEntryKind({
+    status: event.status,
+    paymentAllowed: availability.allowed,
+    canHold,
+    canManage,
+    occupancyMode: event.venue.occupancyMode,
+  })
   const visibleTabs = TABS.filter(
     (t) =>
       (t.id !== 'documentos' || (documents.enabled && documentsArea)) &&
@@ -135,38 +153,16 @@ export function EventDetailView({
         onValueChange={(next) => setTab(next as TabId)}
       >
         {current === 'datos' ? (
-          <div className="grid gap-6">
-            {dataFields.editable ? (
-              <EventDataForm
-                key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
-                event={event}
-                fields={dataFields}
-                today={today}
-              />
-            ) : (
-              <EventDataSummary event={event} />
-            )}
-            <SchedulingActions
-              key={event.status}
-              event={{
-                id: event.id,
-                status: event.status,
-                eventDate: event.eventDate,
-                venueId: event.venue.id,
-                occupancyMode: event.venue.occupancyMode,
-                startLocal: event.startLocal,
-                endLocal: event.endLocal,
-                endsNextDay: event.endsNextDay,
-              }}
-              canHold={canHold}
-              canManage={canManage}
-              canComplete={canComplete}
-              venues={venues}
-              canBackdate={canBackdate}
+          dataFields.editable ? (
+            <EventDataForm
+              key={`${event.eventDate}\0${event.attendees ?? ''}\0${event.type ?? ''}\0${event.notes ?? ''}`}
+              event={event}
+              fields={dataFields}
               today={today}
-              requireProof={requireProof}
             />
-          </div>
+          ) : (
+            <EventDataSummary event={event} />
+          )
         ) : null}
         {current === 'precio' ? (
           <EventPriceTab
@@ -197,6 +193,31 @@ export function EventDetailView({
             today={today}
             eventExpenses={eventExpenses}
             requireProof={requireProof}
+            entry={{
+              kind: entryKind,
+              hold:
+                entryKind === 'hold'
+                  ? {
+                      event: schedulingEvent,
+                      canManage,
+                      canBackdate,
+                      today,
+                      requireProof,
+                    }
+                  : null,
+            }}
+            reservation={
+              <SchedulingActions
+                key={event.status}
+                event={schedulingEvent}
+                canHold={canHold}
+                canManage={canManage}
+                canBackdate={canBackdate}
+                today={today}
+                requireProof={requireProof}
+                holdInEntry={entryKind === 'hold'}
+              />
+            }
           />
         ) : null}
         {current === 'documentos' && documents.enabled && documentsArea ? (
@@ -210,6 +231,9 @@ export function EventDetailView({
             sellers={sellers}
             maxCharge={money.contracted}
             commissionAdjust={commissionAdjust}
+            venues={venues}
+            today={today}
+            canComplete={canComplete}
           />
         ) : null}
       </Tabs>
