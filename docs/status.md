@@ -68,13 +68,34 @@ Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migració
 
 **V8 está cerrado, en `main` y en staging.** Las 16 casillas de `docs/superpowers/plans/2026-10-29-v8-onboarding-implementation.md` están marcadas. Queda a mano una subida real de comprobante en staging, como pide el script de deploy.
 
-Sin entrega siguiente empezada. El «pulido móvil» de V8 quedó fuera de este plan. Los Menores de V8 están en la fila «V8 Task 16».
+Siguiente: el pulido móvil de V8, con plan en `docs/superpowers/plans/2026-11-03-pulido-movil-implementation.md` (sin empezar). Antes de V9 va también la semilla (`2026-10-29-seed-dev-wipe-*`). El hallazgo 9 de QA quedó reparado (confirmado por el usuario el 2026-11-03). Los Menores de V8 que el plan no toma siguen en la fila «V8 Task 16». La revisión en iPhone real la hará el usuario después de las últimas implementaciones.
 
 Desviación abierta: `scripts/dev/seed-local.ts` no existe en el repositorio (era un cambio local ajeno que nunca se commiteó), así que la siembra de desarrollo no recibe las dos marcas; habrá que hacerlo cuando esa semilla se implemente.
 
 Cerrado antes de V8: la interfaz de Clientes y Cobros, con Calendario, Citas, Inicio y la navegación ya en `main`. V6.5 está fusionado (políticas, catálogo, salón, equipo y perfil). Perfil abre desde el menú de la cuenta, no desde «Más».
 
-Follow-ups no bloqueantes de V5 (detalle en el informe de la sesión y en `.superpowers/sdd/2026-10-20-v5-citas-whatsapp-implementation/progress.md`, git-ignorado): selector de salón del shell que borra filtros y no filtra Mensajes; Día/Semana sin indicador del activo; rutas prohibidas responden 500 en vez de 403 (Equipo, Plantillas); validación nativa en inglés en la nota de conciliar; sin texto de confirmación tras reintentar/conciliar; el resumen del aviso no dice si es del Vendedor o del Cliente; `forAppointment` usa `findUniqueOrThrow` (INTERNAL en vez de NOT_FOUND); `getForView` distingue FORBIDDEN de NOT_FOUND (patrón de eventos); `overlapOverrideReason` viejo se conserva al reprogramar sin choque; `CUSTOMER_PHONE_EXISTS` no es atómico (no hay unique en `customers.phone`); `retryAfterSec` de Lebytek no se respeta (backoff de pg-boss); SENDING huérfano si la cita cambia entre reintentos; regex `WELL_FORMED` duplica `MARKER` del dominio de plantillas; sin prueba real de DLQ; no cubierto en la revisión renderizada: escrituras de Nueva cita como P/A, reprogramar y cierres a 390, WebKit, modo oscuro y lectores de pantalla.
+### Pendientes de V5 (citas y WhatsApp)
+
+Anotados al cerrar V5 el 2026-10-22. El detalle original está en `.superpowers/sdd/2026-10-20-v5-citas-whatsapp-implementation/progress.md`, que Git ignora; esta tabla los deja legibles sin ese archivo. Ninguno bloquea. La columna «Hoy» se revisó en el código el 2026-11-03, sin pantalla; donde dice «sin revisar», no se volvió a mirar.
+
+| # | Qué pasa | Dónde se nota | Hoy | Arreglo probable |
+|---|---|---|---|---|
+| 1 | El selector de salón borraba los demás filtros y no filtraba Mensajes | Cabecera, al cambiar de salón | **Resuelto.** `venue-select.tsx` conserva los demás parámetros, y el selector solo sale en las pantallas que filtran por salón (`VENUE_FILTER_PATHS`); Mensajes no es una de ellas | — |
+| 2 | Día y Semana no marcaban cuál vista estaba activa | Citas | **Resuelto.** Ahora es un `SegmentedControl` con `active` | — |
+| 3 | La expresión `WELL_FORMED` repetía `MARKER` de plantillas | Código de plantillas | **Resuelto.** `WELL_FORMED` ya no existe | — |
+| 4 | Una ruta prohibida responde 500 en vez de 403 | Equipo y Plantillas abiertas por URL sin permiso | Sin revisar | Lanzar el error de permiso que ya usan las demás páginas |
+| 5 | La nota de conciliar usa la validación del navegador, que sale en inglés | Mensajes → conciliar | Sigue: el campo tiene `required minLength={3}` | Validar en el servidor y mostrar el mensaje en español |
+| 6 | Tras reintentar o conciliar no aparece un texto que lo confirme | Mensajes | Sin revisar | Usar el aviso flotante común |
+| 7 | El resumen del aviso no dice si fue al Vendedor o al Cliente | Mensajes y ficha de la cita | Sin revisar | Agregar el destinatario a la línea |
+| 8 | `forAppointment` usa `findUniqueOrThrow`: una cita inexistente da error interno, no «no encontrado» | Avisos de una cita | Sigue (`notifications/queries.ts`) | `findUnique` y `NotFoundError` |
+| 9 | `getForView` separa «prohibido» de «no existe», distinto al patrón de eventos | Detalle de cita | Sin revisar | Igualarlo al de eventos |
+| 10 | Al reprogramar sin choque se conserva el motivo del choque anterior | Citas → reprogramar | Sin revisar | Borrar el motivo cuando ya no hay choque |
+| 11 | Dos altas al mismo tiempo pueden repetir un teléfono de cliente | Nueva cita con cliente nuevo | **No es un defecto.** El usuario decidió el 2026-11-03 que, por compatibilidad, dos clientes pueden tener el mismo teléfono; la app avisa que ya hay un cliente con ese número. `customers.phone` lleva índice y no `unique`, a propósito. Clientes y la captura rápida muestran las coincidencias y dejan guardar. Solo Nueva cita con cliente nuevo rechaza el número repetido (`CUSTOMER_PHONE_EXISTS`, «Elígelo en la lista»), y esa revisión no es atómica | No poner `unique`. Que la carrera rara deje dos clientes con el mismo número es aceptable |
+| 12 | Cuando Lebytek pide esperar (`retryAfterSec`), el reintento usa el tiempo de pg-boss | Envío de avisos | Sigue: el tiempo solo se muestra en el mensaje | Programar el reintento con ese tiempo |
+| 13 | Un aviso puede quedarse en «Enviando» si la cita cambia entre reintentos | Envío de avisos | Sin revisar | Cerrar el aviso al detectar el cambio |
+| 14 | No hay prueba real de la cola de fallidos (DLQ) | Pruebas | Sin revisar | Prueba con BD que agote los reintentos |
+| 15 | Sin revisión renderizada: Nueva cita como Propietario o Administrador, reprogramar y cierres de cita a 390 px | Citas en el teléfono | Sigue | Entra en la revisión en iPhone real que hará el usuario |
+| 16 | Sin revisión en WebKit, modo oscuro ni lector de pantalla | Citas y Mensajes | Sigue | Igual que el 15 |
 
 ## Registro de cierre de tareas
 
