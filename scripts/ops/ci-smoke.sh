@@ -40,11 +40,13 @@ if docker info --format '{{.OperatingSystem}}' 2>/dev/null | grep -q 'Docker Des
 fi
 sudo -E "$ROOT/scripts/ops/backup.sh" "$WORK/a"     # sudo: lee el volumen de Docker desde el host
 test -f "$WORK/a/backups/ULTIMA_SUBIDA"
-# El dump en el hosting debe estar cifrado (rclone crypt): si se leyera en claro, el ensayo no vale.
+# El dump en el hosting debe estar cifrado. `pg_dump -Fc` empieza con PGDMP; el sobre de rclone
+# crypt no, así que ver esos bytes en claro delata un remoto sin cifrar (es la única puerta de
+# cifrado de la CI: `backup.sh` cae a `rclone check` si `cryptcheck` no aplica).
 dump_remoto="$(find "$WORK/hosting/a/diarios" -maxdepth 1 -type f -name 'db-*.dump*' | sort | head -n 1)"
 [[ -n "$dump_remoto" ]] || { echo "no llegó ningún respaldo al hosting" >&2; exit 1; }
-if head -c 200 "$dump_remoto" | grep -q 'dump'; then
-  echo "el respaldo del hosting se puede leer en claro" >&2
+if [[ "$(head -c 5 "$dump_remoto")" == PGDMP ]]; then
+  echo "FALLA: el dump remoto no está cifrado" >&2
   exit 1
 fi
 sudo -E "$ROOT/scripts/ops/ensayo-remote.sh" a

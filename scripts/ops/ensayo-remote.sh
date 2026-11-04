@@ -15,12 +15,23 @@ ensayo() { # cliente [fecha]
   # recibe un proyecto válido y luego se corrige el .env temporal.
   local proj="ensayo-$1-$RANDOM"
   [[ -f "$dir/.env" ]] || { echo "no existe $dir" >&2; return 2; }
-  t0="$(date +%s)"; tmp="$(mktemp -d)"
+  t0="$(date +%s)"
   img="$(cd "$dir" && envget CITAAGIL_IMAGE)" || return 1
-  mig="$(curl -fsS "http://127.0.0.1:$(cd "$dir" && envget WEB_PORT)/api/health" | sed -n 's/.*"migration":"\([^"]*\)".*/\1/p' || true)"
+  # La migración esperada se lee de la base del cliente, no de `/api/health`: un ensayo tiene que
+  # funcionar justo cuando la app está caída o degradada (health devuelve 503 y no habría mig).
+  mig="$( cd "$dir" || exit 1
+    set -a
+    # shellcheck source=/dev/null
+    . ./.env
+    set +a
+    dc exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
+      "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1" |
+      tr -d '[:space:]' || true )"
+  [[ -n "$mig" ]] || { "$OPS/alerta.sh" "ENSAYO FALLA $c: no se pudo leer la migración de la base del cliente"; return 1; }
   dump="$(rclone lsf "cifrado:$c/diarios" 2>/dev/null | grep "db-${fecha}" | sort | tail -n 1 || true)"
   [[ -n "$dump" ]] || { "$OPS/alerta.sh" "ENSAYO FALLA $c: no hay respaldo en el hosting"; return 1; }
   ts="${dump#db-}"; ts="${ts%.dump}"
+  tmp="$(mktemp -d)"
   { rclone copy "cifrado:$c/diarios/$dump" "$tmp/" && rclone copy "cifrado:$c/archivos" "$tmp/archivos"; } || rc=1
   port=$(( 3900 + RANDOM % 90 ))
   if (( rc == 0 )); then
