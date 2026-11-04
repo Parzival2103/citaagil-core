@@ -23,12 +23,21 @@ export function checkProblems(c: {
 
 /** §10 Observabilidad: lo que `healthcheck.sh` no puede ver desde `/api/health`, que es público. */
 export async function check(now: Date = new Date()) {
-  const [dlqRow] = await prisma.$queryRaw<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM pgboss.job
-    WHERE name = 'reminders.dlq' AND state IN ('created', 'retry', 'active')
+  // El worker crea el esquema `pgboss` al arrancar. Sin esta guarda, una base donde nunca corrió
+  // hace fallar el comando entero y el healthcheck alerta sin detalle. `post-restore.ts` usa la misma.
+  const [jobsTable] = await prisma.$queryRaw<{ ok: string | null }[]>`
+    SELECT to_regclass('pgboss.job')::text AS ok
   `
+  let dlq = 0
+  if (jobsTable?.ok) {
+    const [dlqRow] = await prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pgboss.job
+      WHERE name = 'reminders.dlq' AND state IN ('created', 'retry', 'active')
+    `
+    dlq = Number(dlqRow?.n ?? 0)
+  }
   const counts = {
-    dlq: Number(dlqRow?.n ?? 0),
+    dlq,
     uncertainOld: await prisma.outboundMessage.count({
       where: { status: 'UNCERTAIN', scheduledFor: { lt: new Date(now.getTime() - DAY_MS) } },
     }),

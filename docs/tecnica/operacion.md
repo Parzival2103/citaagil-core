@@ -79,6 +79,8 @@ El número es `MAYOR.MENOR.PARCHE` y lo decide el contenido:
 
 La primera versión de un cliente es `1.0.0`.
 
+Si una versión cambia `docker-compose.yml`, es **MAYOR**: `upgrade-remote.sh` no refresca ese archivo en las instalaciones —solo `subir-ops.sh` actualiza `/opt/citaagil/ops/`— y ningún script detecta el cambio. El operador copia `/opt/citaagil/ops/docker-compose.yml` sobre el de la instalación dentro de la ventana y conserva el anterior (por ejemplo `docker-compose.yml.bak-<versión>`) para poder volver.
+
 `CHANGELOG.md` tiene una sección `## X.Y.Z — AAAA-MM-DD` por versión, con «Para el operador» (el paso manual, si es MAYOR), «Cambios» y «Migraciones». Se escribe antes de publicar.
 
 ### Publicar una versión
@@ -95,7 +97,7 @@ La primera versión de un cliente es `1.0.0`.
 3. La etiqueta `vX.Y.Z` dispara `.github/workflows/imagen.yml`, que construye con `APP_VERSION=X.Y.Z` y publica `ghcr.io/parzival2103/citaagil:X.Y.Z`. Si esa etiqueta ya está en el registro, el workflow falla: una versión no se reescribe. El paquete es privado.
 4. En un push a `main`, cuando la CI de ese commit termina en verde, el mismo workflow publica `ghcr.io/parzival2103/citaagil:main-<sha7>`. Es la imagen de staging.
 
-Antes de dar por publicada una versión, `scripts/ops/versiones.sh --host <alias>` debe ver la instalación de staging en la versión nueva y los clientes en la que tenían.
+Antes de dar por publicada una versión, `scripts/ops/versiones.sh --host <alias>` debe ver la instalación de staging en la imagen `main-<sha7>` del commit de la versión y los clientes en la que tenían.
 
 ### Staging
 
@@ -176,7 +178,14 @@ Después de reabrir ya hubo escrituras, así que no hay vuelta atrás automátic
   docker compose --profile prod exec -T web sh -c 'pnpm -s cli smoke'
   ```
 
-  Comprueba después `curl -fsS http://127.0.0.1:<puerto>/api/health`: la versión debe ser la anterior. Los archivos no se tocan; solo crecen.
+  Si el `RESULTADO` fue el código 6 (o el 5 que dice «no se pudo cerrar el mantenimiento»), `MAINTENANCE` sigue puesto. Quítalo y comprueba que la salud ya no lo reporta:
+
+  ```bash
+  docker compose --profile prod exec -T web rm -f /app/files/MAINTENANCE
+  curl -fsS http://127.0.0.1:<puerto>/api/health   # "maintenance":false
+  ```
+
+  En esa misma respuesta, la versión debe ser la anterior. Los archivos no se tocan; solo crecen.
 
 **Restaurar el `pre-*` perdiendo las escrituras desde la reapertura.** Solo si la migración no es compatible con la versión anterior. Avisa al cliente antes y después: se pierden las escrituras hechas desde que se reabrió. Los archivos no se tocan (los PDF y comprobantes son inmutables y solo se añaden), así que el dump antiguo sigue teniendo los suyos.
 
@@ -190,6 +199,13 @@ restaurar_dump "backups/pre-<UTC>-<versión>/db.dump"
 cp ".env.<versión anterior>.bak" .env
 set -a; . ./.env; set +a
 docker compose --profile prod up -d web worker
+```
+
+Si el `RESULTADO` fue el código 6 (o el 5 que dice «no se pudo cerrar el mantenimiento»), `MAINTENANCE` sigue puesto. Quítalo y comprueba que la salud ya no lo reporta:
+
+```bash
+docker compose --profile prod exec -T web rm -f /app/files/MAINTENANCE
+curl -fsS http://127.0.0.1:<puerto>/api/health   # "maintenance":false
 ```
 
 Después corre `cli post-restore --backup-at <UTC del pre-* en ISO>` para que no salgan los avisos que se vencieron en el intervalo perdido, y revisa la lista que imprime. Termina con `versiones.sh` y una prueba de salud.

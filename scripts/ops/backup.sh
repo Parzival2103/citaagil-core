@@ -41,6 +41,9 @@ subir() { # dir nombre ts
     rclone check --one-way --size-only --include "db-$ts.dump" "$dir/backups/diarios" "$r/diarios" || return 1
   [[ "$(date -u +%u)" == 7 ]] && { rclone copy "$dir/backups/diarios/db-$ts.dump" "$r/semanales/" || return 1; }
   mp="$(docker volume inspect "$(envget COMPOSE_PROJECT_NAME)_files" -f '{{.Mountpoint}}')" || return 1
+  # `rclone copy` no crea el destino si la fuente no tiene archivos: una instalación nueva (sin logo
+  # ni comprobantes) dejaría el hosting sin `archivos/` y el ensayo de restauración no tendría qué bajar.
+  rclone mkdir "$r/archivos" || return 1
   rclone copy "$mp" "$r/archivos" --exclude MAINTENANCE || return 1
   retencion_remota "$nombre" || true # un problema de retención no tumba la subida ni ULTIMA_SUBIDA
 }

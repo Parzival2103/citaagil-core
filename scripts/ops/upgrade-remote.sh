@@ -21,6 +21,17 @@ fin() { echo "RESULTADO: $1"; exit "$2"; }
 alerta() { "$OPS/alerta.sh" "$1" || true; }
 health() { curl -fsS --max-time 5 "http://127.0.0.1:$(envget WEB_PORT)/api/health"; }
 mantenimiento() { dc exec -T web sh -c "$1 /app/files/MAINTENANCE"; } # "touch" o "rm -f"
+# Reabrir es quitar MAINTENANCE y comprobar que ya no está. Si no se puede, la instalación no debe
+# quedarse en mantenimiento sin avisar: nadie puede escribir y el healthcheck tarda 30 min en alertar.
+abrir() { # contexto
+  local queda
+  mantenimiento "rm -f" > /dev/null 2>&1 || true
+  queda="$(dc exec -T web sh -c 'test -e /app/files/MAINTENANCE && echo si || echo no' 2>/dev/null || echo error)"
+  [[ "$queda" == no ]] || {
+    alerta "URGENTE $NAME: no se pudo quitar MAINTENANCE ($1); sigue en mantenimiento. Revisar a mano; bitácora en $DIR/upgrades"
+    fin "no se pudo quitar MAINTENANCE ($1); sigue en mantenimiento" 6
+  }
+}
 
 exec 9>"$DIR/.ops.lock"
 flock -n 9 || fin "sin cambios (otra operación en curso en $NAME)" 3
@@ -66,7 +77,7 @@ volver() { # paso
   }
   if restaurar_dump "$BK/db.dump" && cp ".env.$OLD_VERSION.bak" .env && cargar_env &&
      dc up -d web worker && smoke "$OLD_VERSION" "$MIG_ANTERIOR"; then
-    mantenimiento "rm -f"
+    abrir "reabrir tras la vuelta"
     alerta "FALLA $NAME: la $VERSION falló en $1; de vuelta en $OLD_VERSION. Bitácora en $DIR/upgrades"
     fin "falló en $1, de vuelta en $OLD_VERSION" 4
   fi
@@ -77,13 +88,13 @@ volver() { # paso
 MIG_ANTERIOR="$(health | sed -n 's/.*"migration":"\([^"]*\)".*/\1/p')"
 log "1/7 mantenimiento"; mantenimiento touch || fin "sin cambios (no se pudo activar mantenimiento)" 3
 log "2/7 worker en pausa"
-dc stop -t 60 worker || { mantenimiento "rm -f"; fin "sin cambios (no se pudo pausar el worker)" 3; }
+dc stop -t 60 worker || { abrir "pausar el worker"; fin "sin cambios (no se pudo pausar el worker)" 3; }
 log "3/7 respaldo de la ventana"
 if ! "$OPS/backup.sh" --ventana "$BK" "$DIR"; then
-  dc start worker; mantenimiento "rm -f"; fin "sin cambios (falló el respaldo de la ventana)" 3
+  dc start worker; abrir "el respaldo de la ventana"; fin "sin cambios (falló el respaldo de la ventana)" 3
 fi
 cp .env ".env.$OLD_VERSION.bak" || {
-  dc start worker; mantenimiento "rm -f"; fin "sin cambios (no se pudo guardar el .env anterior)" 3
+  dc start worker; abrir "no se pudo guardar el .env anterior"; fin "sin cambios (no se pudo guardar el .env anterior)" 3
 }
 [[ -n "${UPGRADE_PAUSA_EN_VENTANA:-}" ]] && sleep "$UPGRADE_PAUSA_EN_VENTANA"
 log "4/7 migraciones con $IMAGE"

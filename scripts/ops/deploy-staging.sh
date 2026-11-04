@@ -95,7 +95,10 @@ if [ "$ROLLBACK" = 1 ]; then
   # El respaldo más reciente cuya imagen sea distinta de la actual (un --forzar deja un respaldo de la misma imagen).
   PREV="$(remote "cd '$DIR' && for f in \$(ls -1t .env.*.bak 2>/dev/null); do [ \"\$(grep -E '^CITAAGIL_IMAGE=' \"\$f\" | cut -d= -f2)\" != '$CUR_IMG' ] && { echo \"\$f\"; break; }; done")"
   [ -n "$PREV" ] || die "no hay un .env.<versión>.bak con otra imagen en el VPS"
-  TARGET="${PREV#.env.}"; TARGET="${TARGET%.bak}"
+  # El nombre no es fuente de verdad: `.env.rollback-from-<v>.bak` es la copia de seguridad que deja
+  # este mismo script y también puede ser el elegido. La versión destino es la del archivo.
+  TARGET="$(remote "cd '$DIR' && grep -E '^APP_VERSION=' '$PREV' | cut -d= -f2")"
+  [ -n "$TARGET" ] || die "el respaldo $PREV no trae APP_VERSION"
   PREV_IMG="$(remote "cd '$DIR' && grep -E '^CITAAGIL_IMAGE=' '$PREV' | cut -d= -f2")"
   [ -n "$PREV_IMG" ] || die "el respaldo $PREV no trae CITAAGIL_IMAGE"
 else
