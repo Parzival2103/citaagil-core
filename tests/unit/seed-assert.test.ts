@@ -11,6 +11,7 @@ const empty: SeedCounts = {
   expenses: 0,
   appointments: 0,
   pendingReview: 0,
+  wizardMarks: 0,
 }
 
 const smoke: SeedCounts = {
@@ -23,6 +24,7 @@ const smoke: SeedCounts = {
   expenses: 0,
   appointments: 1,
   pendingReview: 0,
+  wizardMarks: 2,
 }
 
 const metrics: SeedCounts = {
@@ -35,6 +37,7 @@ const metrics: SeedCounts = {
   expenses: 10,
   appointments: 1,
   pendingReview: 1,
+  wizardMarks: 2,
 }
 
 describe('assertSeed', () => {
@@ -44,6 +47,7 @@ describe('assertSeed', () => {
     expect(() => assertSeed('empty', { ...empty, events: 1 })).toThrow(/eventos/)
     expect(() => assertSeed('empty', { ...empty, packages: 1 })).toThrow(/paquetes/)
     expect(() => assertSeed('empty', { ...empty, venues: 1 })).toThrow(/salones/)
+    expect(() => assertSeed('empty', { ...empty, wizardMarks: 1 })).toThrow(/asistente/)
   })
 
   it('smoke exige salones, equipo y eventos vivos', () => {
@@ -51,6 +55,7 @@ describe('assertSeed', () => {
     expect(() => assertSeed('smoke', { ...smoke, venues: 1 })).toThrow(/salones/)
     expect(() => assertSeed('smoke', { ...smoke, users: 3 })).toThrow(/usuarios/)
     expect(() => assertSeed('smoke', { ...smoke, events: 1 })).toThrow(/eventos/)
+    expect(() => assertSeed('smoke', { ...smoke, wizardMarks: 1 })).toThrow(/asistente/)
   })
 
   it('metrics exige eventos, abonos aceptados y gastos', () => {

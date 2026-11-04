@@ -40,6 +40,8 @@ describe('seedHistory', () => {
     expect(await prisma.expense.count()).toBeGreaterThanOrEqual(3)
     expect(await prisma.commissionEntry.count()).toBe(result.payments)
     expect(occupancy).toBe(completed)
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+    expect(company.timeZoneLockedAt === null).toBe(occupancy === 0)
   })
 
   it('no deja eventos en el futuro y las ocupaciones no se solapan', async () => {

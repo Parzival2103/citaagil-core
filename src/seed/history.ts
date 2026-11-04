@@ -321,5 +321,14 @@ export async function seedHistory(opts: {
   if (skipped > 0) {
     console.warn(`Semilla: ${skipped} eventos del historial se saltaron por falta de día libre.`)
   }
+  // El historial no pasa por `holdEvent`, que es quien fija la zona (D-23). Con ocupaciones ya
+  // escritas, se bloquea como lo haría el primer apartado real.
+  const occupied = await prisma.occupancy.count()
+  if (occupied > 0) {
+    await prisma.company.updateMany({
+      where: { id: 1, timeZoneLockedAt: null },
+      data: { timeZoneLockedAt: new Date() },
+    })
+  }
   return { events, payments, expenses, skipped }
 }

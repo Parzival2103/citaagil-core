@@ -232,16 +232,16 @@ export async function seedBase(opts: { ownerRow: KeptOwner; password: string }):
     password: opts.password,
   })
 
-  // Políticas de la instalación (el vaciado ya las resetea; se reafirman si se corrió con --no-wipe).
-  await prisma.settings.update({
-    where: { id: 1 },
-    data: {
-      holdHours: 48,
-      depositRuleType: 'PERCENT',
-      depositRuleValue: 3000n,
-      settlementDaysBefore: 7,
-    },
-  })
+  // Asistente hecho, como lo dejaría el Propietario al terminar `/empezar`. Las políticas se quedan
+  // en los valores de fábrica que dejó el vaciado; solo se ponen las dos marcas.
+  const name = company.name === 'Mi empresa' ? 'Eventos del Valle' : company.name
+  await settingsService.updateCompany(owner, { name }, { confirmOnboarding: true })
+  const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
+  await settingsService.updateSettings(
+    owner,
+    { holdHours: settings.holdHours },
+    { confirmOnboarding: true },
+  )
 
   return {
     owner,

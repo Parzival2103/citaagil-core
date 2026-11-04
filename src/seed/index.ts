@@ -26,6 +26,8 @@ export async function readSeedCounts(): Promise<SeedCounts> {
     expenses,
     appointments,
     pendingReview,
+    company,
+    settings,
   ] = await Promise.all([
     prisma.event.count(),
     prisma.customer.count(),
@@ -36,6 +38,8 @@ export async function readSeedCounts(): Promise<SeedCounts> {
     prisma.expense.count(),
     prisma.appointment.count(),
     prisma.payment.count({ where: { status: 'PENDING_REVIEW' } }),
+    prisma.company.findUnique({ where: { id: 1 }, select: { onboardingConfirmedAt: true } }),
+    prisma.settings.findUnique({ where: { id: 1 }, select: { policiesConfirmedAt: true } }),
   ])
   return {
     events,
@@ -47,6 +51,7 @@ export async function readSeedCounts(): Promise<SeedCounts> {
     expenses,
     appointments,
     pendingReview,
+    wizardMarks: (company?.onboardingConfirmedAt ? 1 : 0) + (settings?.policiesConfirmedAt ? 1 : 0),
   }
 }
 

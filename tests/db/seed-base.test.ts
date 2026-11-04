@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { seedBase, type SeedBase } from '@/seed/base'
+import { needsOnboarding } from '@/usecases/onboarding-progress'
 import { truncateAll } from '../helpers/db'
 
 const PASSWORD = 'una frase de prueba larga'
@@ -32,13 +33,23 @@ describe('seedBase', () => {
     expect(base.timeZone).toBe('America/Tijuana')
   })
 
+  it('marca el asistente como hecho y da nombre a la empresa nueva', async () => {
+    const base = await arrange()
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+    const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
+    expect(company.name).toBe('Eventos del Valle')
+    expect(company.onboardingConfirmedAt).not.toBeNull()
+    expect(settings.policiesConfirmedAt).not.toBeNull()
+    expect(await needsOnboarding(base.owner)).toBe(false)
+  })
+
   it('deja políticas y comisiones legibles', async () => {
     await arrange()
     const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
     expect(settings.holdHours).toBe(48)
     expect(settings.depositRuleType).toBe('PERCENT')
-    expect(settings.depositRuleValue).toBe(3000n)
-    expect(settings.settlementDaysBefore).toBe(7)
+    expect(settings.depositRuleValue).toBe(2000n)
+    expect(settings.settlementDaysBefore).toBe(14)
 
     const users = await prisma.user.findMany({ orderBy: { email: 'asc' } })
     const byEmail = new Map(users.map((u) => [u.email, u]))

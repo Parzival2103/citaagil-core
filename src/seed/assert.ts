@@ -17,6 +17,8 @@ export type SeedCounts = {
   expenses: number
   appointments: number
   pendingReview: number
+  /** Marcas del asistente puestas (0 a 2): `onboardingConfirmedAt` y `policiesConfirmedAt`. */
+  wizardMarks: number
 }
 
 const DEFAULT_EXPECTATION = { months: 7, scale: 1 } as const
@@ -48,11 +50,13 @@ export function assertSeed(
     if (counts.packages !== 0) fail(`esperaba 0 paquetes y hay ${counts.packages}`)
     if (counts.venues !== 0) fail(`esperaba 0 salones y hay ${counts.venues}`)
     if (counts.users !== 1) fail(`esperaba 1 usuario (el propietario) y hay ${counts.users}`)
+    if (counts.wizardMarks !== 0) fail('el asistente debía quedar abierto y tiene marcas puestas')
     return
   }
 
   if (counts.venues < 2) fail(`esperaba 2 salones y hay ${counts.venues}`)
   if (counts.users < 4) fail(`esperaba al menos 4 usuarios y hay ${counts.users}`)
+  if (counts.wizardMarks !== 2) fail('el asistente debía quedar marcado como hecho')
 
   if (profile === 'smoke') {
     if (counts.events < 2) fail(`esperaba al menos 2 eventos vivos y hay ${counts.events}`)

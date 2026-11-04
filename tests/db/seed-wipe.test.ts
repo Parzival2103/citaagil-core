@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
+import { MESSAGE_TEMPLATE_DEFAULTS } from '@/modules/notifications/domain/templates'
 import { settingsService } from '@/modules/settings/service'
 import { requireSeedPassword } from '@/seed/password'
 import { findKeptOwner, wipeHard } from '@/seed/wipe'
+import { needsOnboarding } from '@/usecases/onboarding-progress'
 import { truncateAll } from '../helpers/db'
+import { owner } from '../helpers/scheduling-seed'
 
 const TZ = 'America/Tijuana'
 
@@ -68,20 +71,38 @@ describe('wipeHard', () => {
     expect(await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).toBeTruthy()
   })
 
-  it('resetea las políticas y no borra la empresa ni su zona horaria', async () => {
+  it('deja la instalación como recién creada: asistente abierto y políticas de fábrica', async () => {
     const { ownerId } = await arrange()
     await prisma.company.update({ where: { id: 1 }, data: { name: 'Salón Real', timeZone: TZ } })
+    await settingsService.updateCompany(owner, { name: 'Salón Real' }, { confirmOnboarding: true })
+    await settingsService.updateSettings(owner, { holdHours: 24 }, { confirmOnboarding: true })
+    await prisma.company.update({ where: { id: 1 }, data: { timeZoneLockedAt: new Date() } })
+    const [key] = Object.keys(MESSAGE_TEMPLATE_DEFAULTS)
+    await prisma.messageTemplate.update({
+      where: { key: key! },
+      data: { body: 'Texto editado', enabled: false },
+    })
+    expect(await prisma.auditLog.count()).toBeGreaterThan(0)
 
     await wipeHard(ownerId)
 
     const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
     expect(settings.holdHours).toBe(48)
     expect(settings.depositRuleType).toBe('PERCENT')
-    expect(settings.depositRuleValue).toBe(3000n)
-    expect(settings.settlementDaysBefore).toBe(7)
+    expect(settings.depositRuleValue).toBe(2000n)
+    expect(settings.settlementDaysBefore).toBe(14)
+    expect(settings.sellerMaxDiscountBps).toBe(500)
+    expect(settings.policiesConfirmedAt).toBeNull()
     const company = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
     expect(company.name).toBe('Salón Real')
     expect(company.timeZone).toBe(TZ)
+    expect(company.onboardingConfirmedAt).toBeNull()
+    expect(company.timeZoneLockedAt).toBeNull()
+    const template = await prisma.messageTemplate.findUniqueOrThrow({ where: { key: key! } })
+    expect(template.body).toBe(MESSAGE_TEMPLATE_DEFAULTS[key as keyof typeof MESSAGE_TEMPLATE_DEFAULTS])
+    expect(template.enabled).toBe(true)
+    expect(await prisma.auditLog.count()).toBe(0)
+    expect(await needsOnboarding(owner)).toBe(true)
   })
 
   it('se puede repetir sin error', async () => {

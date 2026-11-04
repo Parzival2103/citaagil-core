@@ -59,4 +59,24 @@ describe('seedLive', () => {
     expect(await prisma.paymentProof.count()).toBeGreaterThanOrEqual(1)
     expect(await prisma.event.count({ where: { status: 'HOLD' } })).toBeGreaterThanOrEqual(1)
   })
+
+  it('full suma cotizado, cita con aviso y comisión de Andrea en el mes en curso', async () => {
+    const base = await arrange()
+    await seedLive({ base, profile: 'full', password: PASSWORD, seed: 1 })
+
+    expect(await prisma.event.count({ where: { status: { in: ['DRAFT', 'QUOTED'] } } })).toBeGreaterThanOrEqual(1)
+    expect(await prisma.appointment.count()).toBeGreaterThanOrEqual(1)
+    const andrea = await prisma.user.findUniqueOrThrow({
+      where: { email: 'andrea.solis@citaagil.local' },
+    })
+    const month = instantToLocal(new Date(), base.timeZone).date.slice(0, 7)
+    const entries = await prisma.commissionEntry.findMany({
+      where: { beneficiaryUserId: andrea.id },
+      select: { createdAt: true },
+    })
+    const thisMonth = entries.filter(
+      (e) => instantToLocal(e.createdAt, base.timeZone).date.slice(0, 7) === month,
+    )
+    expect(thisMonth.length).toBeGreaterThanOrEqual(1)
+  })
 })

@@ -1,62 +1,39 @@
 /**
- * Vaciado duro de la instalación local.
+ * Vaciado duro: deja la instalación como recién creada.
  *
- * Deja la empresa (`company`), la configuración reseteada a los valores de instalación y **un solo
- * Propietario**. Borra negocio, catálogo, salones, equipo y asignaciones; las filas de referencia
- * (`document_templates`, `message_templates`) y la auditoría se conservan.
+ * Conserva la fila `company` (nombre, datos fiscales, logo, color, tema y zona) y **un solo
+ * Propietario**. Todo lo demás vuelve a fábrica: negocio, catálogo, salones, equipo, auditoría y
+ * sesiones se borran; las políticas toman los defaults del schema; las plantillas de WhatsApp sus
+ * textos de origen; y se borran las marcas del asistente y el bloqueo de zona, así que el
+ * Propietario vuelve a caer en `/empezar`.
  *
  * `wipe:local` y `--profile empty` usan esta misma función.
  */
 import { prisma } from '@/lib/db'
+import { MESSAGE_TEMPLATE_DEFAULTS } from '@/modules/notifications/domain/templates'
+import { settingsService } from '@/modules/settings/service'
 
 /**
- * Orden indiferente: `TRUNCATE … CASCADE` arrastra las dependencias. `RESTART IDENTITY` deja los
- * contadores en cero para que un sembrado posterior se vea como una instalación nueva.
+ * Tablas que el vaciado conserva. Todas las demás del esquema `public` se truncan, así que una
+ * tabla nueva entra sola. Para conservar una tabla nueva, agrégala aquí con su motivo.
+ *
+ * - `_prisma_migrations`: historial de migraciones.
+ * - `document_templates`, `message_templates`: datos de referencia sembrados por migración.
+ * - `company`: identidad de la empresa; solo se borran sus marcas.
+ * - `settings`: se recrea abajo con los defaults del schema.
+ * - `user`, `account`: el Propietario conservado y su credencial; el resto se borra con DELETE.
+ * - `worker_heartbeats`: latido del worker, no es dato de negocio.
  */
-const BUSINESS_TABLES = [
-  'commission_payment_voids',
-  'commission_payments',
-  'commission_entries',
-  'expense_voids',
-  'expenses',
-  'refund_voids',
-  'refunds',
-  'payment_reviews',
-  'payment_reversals',
-  'payment_proofs',
-  'payments',
-  'issued_documents',
-  'outbound_messages',
-  'appointments',
-  'occupancies',
-  'event_lines',
-  'events',
-  'customers',
-  'fake_whatsapp_messages',
-  'idempotency_records',
-  'user_venue_assignments',
-  'packages',
-  'services',
-  'venues',
+const KEEP_TABLES = [
+  '_prisma_migrations',
+  'document_templates',
+  'message_templates',
+  'company',
+  'settings',
+  'user',
+  'account',
+  'worker_heartbeats',
 ] as const
-
-/** Valores de instalación (D-…): apartado 48 h, anticipo 30 %, liquidación 7 días antes. */
-const SETTINGS_DEFAULTS = {
-  holdHours: 48,
-  depositRuleType: 'PERCENT' as const,
-  depositRuleValue: 3000n,
-  settlementDaysBefore: 7,
-  sellerMaxDiscountBps: 0,
-  reminderLateToleranceMin: 15,
-  appointmentDefaultDurationMin: 60,
-  autoIssueContract: true,
-  enabledModules: {
-    commissions: true,
-    expenses: true,
-    notifications: true,
-    documents: true,
-  },
-}
 
 export type KeptOwner = { id: string; name: string; email: string; role: string }
 
@@ -84,19 +61,39 @@ export async function findKeptOwner(email?: string): Promise<KeptOwner> {
   return owners[0]!
 }
 
+async function truncateBusinessTables(): Promise<void> {
+  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
+  const keep = new Set<string>(KEEP_TABLES)
+  const list = rows
+    .map((r) => r.tablename)
+    .filter((t) => !keep.has(t))
+    .map((t) => `"${t}"`)
+  if (list.length > 0) {
+    await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list.join(', ')} RESTART IDENTITY CASCADE`)
+  }
+}
+
 export async function wipeHard(ownerId: string): Promise<void> {
-  const list = BUSINESS_TABLES.map((t) => `"${t}"`).join(', ')
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`)
+  await truncateBusinessTables()
+  // `account` y `session` del resto caen en cascada.
   await prisma.user.deleteMany({ where: { NOT: { id: ownerId } } })
-  // La empresa no se borra (nombre, logo, zona horaria congelada); solo se reajustan las políticas.
-  await prisma.company.upsert({
+
+  // La empresa se conserva; solo pierde las marcas que el asistente y el primer apartado ponen.
+  await settingsService.ensureDefaults()
+  await prisma.company.update({
     where: { id: 1 },
-    update: {},
-    create: { id: 1, name: 'Mi empresa' },
+    data: { onboardingConfirmedAt: null, timeZoneLockedAt: null },
   })
-  await prisma.settings.upsert({
-    where: { id: 1 },
-    update: SETTINGS_DEFAULTS,
-    create: { id: 1, ...SETTINGS_DEFAULTS },
-  })
+
+  // Políticas a fábrica: el schema es la única fuente de los valores.
+  await prisma.settings.deleteMany({})
+  await settingsService.ensureDefaults()
+
+  for (const [key, body] of Object.entries(MESSAGE_TEMPLATE_DEFAULTS)) {
+    await prisma.messageTemplate.updateMany({
+      where: { key },
+      data: { body, recipients: 'STAFF', enabled: true },
+    })
+  }
 }
