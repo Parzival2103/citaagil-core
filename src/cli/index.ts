@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 import { check } from './commands/check'
 import { createOwner } from './commands/create-owner'
+import { postRestore } from './commands/post-restore'
 import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
 import { smoke } from './commands/smoke'
@@ -15,6 +16,8 @@ async function main() {
       password: { type: 'string' },
       operator: { type: 'string', default: process.env.OPERATOR ?? 'desconocido' },
       'allow-additional': { type: 'boolean', default: false },
+      'expect-migration': { type: 'string' },
+      'backup-at': { type: 'string' },
       json: { type: 'boolean', default: false },
     },
   })
@@ -42,9 +45,20 @@ async function main() {
       break
     }
     case 'verify-restore': {
-      const r = await verifyRestore()
+      const expectMigration = values['expect-migration']
+      const r = await verifyRestore(expectMigration ? { expectMigration } : {})
       console.log(JSON.stringify(r, null, 2))
       if (!r.ok) process.exit(2)
+      break
+    }
+    case 'post-restore': {
+      const raw = values['backup-at']
+      const backupAt = raw ? new Date(raw) : null
+      if (!backupAt || Number.isNaN(backupAt.getTime())) {
+        throw new Error('Falta --backup-at <ISO>')
+      }
+      const r = await postRestore({ backupAt, operator: values.operator })
+      console.log(JSON.stringify(r, null, 2))
       break
     }
     case 'render-pending': {
@@ -67,7 +81,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|render-pending|smoke|check> [--email --name --password --operator --allow-additional --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }
