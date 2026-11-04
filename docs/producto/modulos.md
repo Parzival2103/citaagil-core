@@ -24,13 +24,13 @@ Detalle: [Acceso y equipo](../funciones/acceso-y-equipo.md).
 
 ## Configuración
 
-**Etiqueta:** Disponible en parte · recorrido guiado de arranque En el plan
+**Etiqueta:** Disponible · asistente de arranque desde esta versión
 
 - Defines los datos de la empresa que salen en los documentos.
 - Creas y archivas salones, y eliges cómo se ocupan.
 - Personalizas nombre, logo, color y menú claro u oscuro.
 - No enciendes áreas: el plan (Starter, Plus o Max) lo fija quien opera el servidor.
-- El recorrido guiado de arranque está En el plan.
+- La primera vez, un asistente te guía por la empresa, el primer salón y las políticas (y en Plus y Max, por paquetes y equipo). Lo que dejes para después queda en una lista en Inicio.
 
 Detalle: [Configuración](../funciones/configuracion.md).
 
@@ -138,12 +138,12 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
 
 ## Panel y reportes
 
-**Etiqueta:** Disponible en parte · reportes y CSV desde esta versión; lista de arranque Planeado (V8)
+**Etiqueta:** Disponible · reportes y CSV; lista de primeros pasos desde esta versión
 
 - Inicio muestra las cifras del mes. «Pendiente a 30 días» muestra solo ese importe. En Reportes siguen los dos plazos, a 7 y a 30 días.
 - Reportes deja elegir el mes y ver siete bloques. Cada uno trae su definición y un archivo para Excel.
 - Ventas por vendedor está en Reportes, no en Inicio.
-- En el plan: solo la lista de arranque del propietario (Planeado, V8).
+- Mientras falte algo del arranque, el propietario ve en Inicio la lista «Primeros pasos». Se marca sola y desaparece al terminar.
 - El panel propio del vendedor no está definido (H-37). No es esa lista ni una entrega planeada.
 
 Detalle: [Panel y reportes](../funciones/panel-y-reportes.md).

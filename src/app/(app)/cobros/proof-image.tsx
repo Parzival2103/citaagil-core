@@ -22,7 +22,8 @@ export function ProofImage({ href, alt }: { href: string; alt: string }) {
     <div className="grid gap-1">
       {failed ? (
         <Callout tone="warning">
-          No se pudo cargar el comprobante. Ábrelo con «Abrir la imagen completa» o vuelve a intentarlo.
+          No se pudo cargar el comprobante. Ábrelo con «Abrir la imagen completa» o vuelve a
+          intentarlo.
         </Callout>
       ) : (
         <ProofViewer href={href} label={alt} kind="image" className="block w-full text-left">

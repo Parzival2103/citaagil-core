@@ -19,7 +19,10 @@ describe('catalog', () => {
       catalogService.createPackage(seller, { name: 'X', price: '100.00' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
 
-    await catalogService.updatePackage(owner, pkgId, { name: 'Paquete 120 personas', price: '15000.00' })
+    await catalogService.updatePackage(owner, pkgId, {
+      name: 'Paquete 120 personas',
+      price: '15000.00',
+    })
     const packages = await catalogQueries.listPackages(seller)
     expect(packages).toHaveLength(1)
     expect(packages[0]?.price).toBe(1500000n)

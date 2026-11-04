@@ -254,7 +254,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 - No hay descuento en porcentaje: el campo es un importe en pesos.
 - El aviso «El descuento se escribe en positivo» solo sale si el servidor recibe un importe con signo menos por otra vía; lo cubre `tests/db/quote-event-line.test.ts`.
 
-### QA-EVT-11 — El Vendedor no usa «Importe libre» y no da descuentos
+### QA-EVT-11 — El Vendedor no usa «Importe libre» y no pasa su tope de descuento
 
 | Campo        | Valor                                                                                                                |
 | ------------ | -------------------------------------------------------------------------------------------------------------------- |
@@ -273,7 +273,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 3. Repite el paso 2 con `0.01`.
 4. Como Administrador, repite el paso 2.
 
-**Resultado esperado:** Paso 1: «Paquete del catálogo», «Servicio del catálogo» y «Descuento»; no hay «Importe libre». Pasos 2 y 3: «El descuento excede el máximo permitido para tu rol» (hoy el tope del Vendedor es 0 %, H-06) y no se agrega la línea. Paso 4: el Administrador sí lo agrega y «Contratado» baja.
+**Resultado esperado:** Paso 1: «Paquete del catálogo», «Servicio del catálogo» y «Descuento»; no hay «Importe libre». Paso 2: la línea se agrega y «Contratado» baja a `$9,500.00`: `$500.00` es justo el tope del Vendedor (5 % de fábrica, CFG-RN-12). Paso 3: «El descuento excede el máximo permitido para tu rol» y no se agrega la línea, porque el tope cuenta el descuento que ya estaba. Paso 4: el Administrador sí lo agrega y «Contratado» baja otra vez.
 
 ### QA-EVT-12 — El Vendedor no quita ciertas líneas
 

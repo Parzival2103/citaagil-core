@@ -31,4 +31,23 @@ export const settingsQueries = {
     authorize(ctx, 'venue.read')
     return prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
   },
+  async onboardingMarks(
+    ctx: Ctx,
+  ): Promise<{ companyConfirmed: boolean; policiesConfirmed: boolean }> {
+    authorize(ctx, 'settings.manage')
+    const [company, settings] = await Promise.all([
+      prisma.company.findUniqueOrThrow({
+        where: { id: 1 },
+        select: { onboardingConfirmedAt: true },
+      }),
+      prisma.settings.findUniqueOrThrow({
+        where: { id: 1 },
+        select: { policiesConfirmedAt: true },
+      }),
+    ])
+    return {
+      companyConfirmed: company.onboardingConfirmedAt !== null,
+      policiesConfirmed: settings.policiesConfirmedAt !== null,
+    }
+  },
 }

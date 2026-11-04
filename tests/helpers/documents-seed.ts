@@ -6,7 +6,9 @@ import { withPgClient } from './db'
 import { owner, seedHeldEvent, seedVenue } from './scheduling-seed'
 
 /** HOLD vigente con contratado 15 000.00 y un abono de 1 000.00; devuelve su recibo. */
-export async function seedPaidReceipt(opts: { ctx?: (venueId: string) => Ctx; venueName?: string } = {}) {
+export async function seedPaidReceipt(
+  opts: { ctx?: (venueId: string) => Ctx; venueName?: string } = {},
+) {
   const venue = await seedVenue(opts.venueName ? { name: opts.venueName } : {})
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
   await prisma.eventLine.create({

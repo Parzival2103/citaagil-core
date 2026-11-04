@@ -6,10 +6,7 @@ import { withIdempotency } from '@/lib/idempotency'
 import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { manualAdj } from '@/modules/commissions/domain/entries'
-import {
-  adjustCommissionSchema,
-  type AdjustCommissionInput,
-} from '@/modules/commissions/schemas'
+import { adjustCommissionSchema, type AdjustCommissionInput } from '@/modules/commissions/schemas'
 import { commissionsService } from '@/modules/commissions/service'
 import { lockEventInScope } from '@/modules/events/lock'
 import { parseInput } from '@/modules/scheduling/schemas'
@@ -39,7 +36,10 @@ export async function adjustCommission(
         select: { id: true },
       })) !== null
     if (!beneficiaryOk) {
-      throw new ValidationError('Elige a alguien que ya comisiona en este evento', 'beneficiaryUserId')
+      throw new ValidationError(
+        'Elige a alguien que ya comisiona en este evento',
+        'beneficiaryUserId',
+      )
     }
 
     const { data } = await withIdempotency(

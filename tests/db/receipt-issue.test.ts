@@ -58,7 +58,9 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     })
     expect(snapshot.event.statusLabel).toBe('Apartado')
     expect(await renderJobs(doc.id)).toBe(1)
-    const audit = await prisma.auditLog.findMany({ where: { entity: 'IssuedDocument', entityId: doc.id } })
+    const audit = await prisma.auditLog.findMany({
+      where: { entity: 'IssuedDocument', entityId: doc.id },
+    })
     expect(audit.map((a) => a.action)).toEqual(['document.issue'])
   })
 
@@ -75,10 +77,17 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     const venue = await seedVenue()
     const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
     for (const amount of ['100.00', '200.00']) {
-      await registerPayment(owner, event.id, { idempotencyKey: randomUUID(), amount, method: 'CASH' })
+      await registerPayment(owner, event.id, {
+        idempotencyKey: randomUUID(),
+        amount,
+        method: 'CASH',
+      })
     }
     const folios = (
-      await prisma.issuedDocument.findMany({ where: { eventId: event.id }, orderBy: { folio: 'asc' } })
+      await prisma.issuedDocument.findMany({
+        where: { eventId: event.id },
+        orderBy: { folio: 'asc' },
+      })
     ).map((d) => Number(d.folio.slice(2)))
     expect(folios).toHaveLength(2)
     expect(folios[1]).toBeGreaterThan(folios[0]!)
@@ -91,7 +100,12 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     await expect(
       withTx(async (tx) => {
         await lockEventInScope(tx, owner, event.id)
-        await postPaymentInTx(tx, owner, event.id, toPaymentDraft({ amount: '100.00', method: 'CASH' }))
+        await postPaymentInTx(
+          tx,
+          owner,
+          event.id,
+          toPaymentDraft({ amount: '100.00', method: 'CASH' }),
+        )
         throw new Error('rollback')
       }),
     ).rejects.toThrow('rollback')
@@ -104,7 +118,13 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id)
     await prisma.eventLine.create({
-      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_500_000n,
+        amount: 1_500_000n,
+      },
     })
     const result = await holdEvent(sellerOf(venue.id), event.id, {
       idempotencyKey: randomUUID(),
@@ -119,7 +139,13 @@ describe('recibo en la transacción del abono (§5.4, CA-4, CA-20)', () => {
   it('CA-23: el actor de sistema no emite', async () => {
     const { event, paymentId } = await seedPaidReceipt()
     await expect(
-      withTx((tx) => issueReceiptInTx(tx, systemCtx('worker:prueba'), { eventId: event.id, paymentId, reviewStatus: 'ACCEPTED' })),
+      withTx((tx) =>
+        issueReceiptInTx(tx, systemCtx('worker:prueba'), {
+          eventId: event.id,
+          paymentId,
+          reviewStatus: 'ACCEPTED',
+        }),
+      ),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 

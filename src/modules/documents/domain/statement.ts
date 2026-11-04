@@ -32,13 +32,23 @@ export function statementMovements(
       amount: p.amount,
     })
     if (p.reversal) {
-      rows.push({ at: p.reversal.at, order: rows.length, concept: 'Abono anulado', amount: -p.amount })
+      rows.push({
+        at: p.reversal.at,
+        order: rows.length,
+        concept: 'Abono anulado',
+        amount: -p.amount,
+      })
     }
   }
   for (const r of refunds) {
     rows.push({ at: r.refundedAt, order: rows.length, concept: 'Devolución', amount: -r.amount })
     if (r.void) {
-      rows.push({ at: r.void.at, order: rows.length, concept: 'Devolución anulada', amount: r.amount })
+      rows.push({
+        at: r.void.at,
+        order: rows.length,
+        concept: 'Devolución anulada',
+        amount: r.amount,
+      })
     }
   }
   rows.sort((a, b) => a.at.getTime() - b.at.getTime() || a.order - b.order)

@@ -51,7 +51,7 @@ describe('appearance.save cuando publishStagedLogo falla', () => {
     // La transacción nunca corrió: ni el logo ni el resto de la apariencia cambiaron.
     expect(row.logoPath).toBeNull()
     expect(row.name).toBe('Mi empresa')
-    expect(row.primaryColor).toBe('#1F4D3A')
+    expect(row.primaryColor).toBe('#366EDD')
     // El archivo jamás se publicó.
     await expect(access(publishedLogo)).rejects.toThrow()
   })

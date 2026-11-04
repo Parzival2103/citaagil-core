@@ -20,7 +20,12 @@ export const customersQueries = {
       where: {
         archivedAt: null,
         ...(q
-          ? { OR: [{ name: { contains: q, mode: 'insensitive' as const } }, { phone: { contains: q } }] }
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' as const } },
+                { phone: { contains: q } },
+              ],
+            }
           : {}),
       },
       orderBy: { name: 'asc' },
@@ -38,5 +43,9 @@ export const customersQueries = {
       include: { venue: { select: { name: true } } },
     })
     return { customer, events }
+  },
+  countAll(ctx: Ctx): Promise<number> {
+    authorize(ctx, 'settings.manage')
+    return prisma.customer.count()
   },
 }

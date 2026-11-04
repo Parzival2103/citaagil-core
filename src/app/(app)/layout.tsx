@@ -11,6 +11,7 @@ import { areaOn, currentPlan } from '@/lib/plan'
 import { logoDataUrl } from '@/modules/appearance/logo-src'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { needsOnboarding } from '@/usecases/onboarding-progress'
 
 export const instant = false
 
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       select: { mustChangePassword: true },
     })
     if (pending?.mustChangePassword) redirect('/cambiar-contrasena')
+    if (await needsOnboarding(ctx)) redirect('/empezar')
   }
   const plan = currentPlan().name
   const [company, venues] = await Promise.all([

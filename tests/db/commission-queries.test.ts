@@ -10,7 +10,10 @@ import {
   sellerOf,
 } from '../helpers/scheduling-seed'
 
-const range = { from: new Date('2020-01-01T00:00:00.000Z'), to: new Date('2099-01-01T00:00:00.000Z') }
+const range = {
+  from: new Date('2020-01-01T00:00:00.000Z'),
+  to: new Date('2099-01-01T00:00:00.000Z'),
+}
 
 async function insertEntry(venueId: string, amount: bigint) {
   const event = await seedEvent(venueId, { status: 'CONFIRMED' })

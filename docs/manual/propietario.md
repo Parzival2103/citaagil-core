@@ -1,12 +1,52 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V7); onboarding: Planeado (V8) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
 Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre, correo, teléfono y contraseña están en el menú de la cuenta, en **Perfil**.
+
+## Empezar
+
+### Dejar lista la instalación
+
+**Para qué:** dejar lo mínimo para operar (tu empresa, tu primer salón y tus políticas) la primera vez que entras.
+**Quién:** Propietario. Un administrador o un vendedor nunca ve este asistente: si abre `/empezar`, llega a Inicio ([regla CFG-RN-23](../funciones/configuracion.md#reglas)).
+
+Mientras falte tu empresa, tu salón o tus políticas, cualquier pantalla te lleva al asistente. Va a pantalla completa, un paso a la vez, con «Paso N de M» y una barra arriba, y «Atrás» y «Continuar» abajo. En Starter son 4 pasos; en Plus y Max, 6 ([regla CFG-RN-24](../funciones/configuracion.md#reglas)).
+
+1. Entra con tu correo y contraseña. Si es tu primera vez, elige tu contraseña nueva; después se abre el asistente.
+2. **Tu empresa.** Escribe el «Nombre de empresa». Revisa la «Zona horaria»: viene sugerida en Tijuana; elige la de tu salón **antes de apartar la primera fecha**, porque después ya no cambia. Elige el «Color principal» y el «Esquema» («Claro» u «Oscuro»): la pantalla se pinta al momento para que veas cómo queda. Si quieres, sube tu logo (PNG o JPEG para que salga en recibos y contratos). Toca «Continuar» ([regla CFG-RN-28](../funciones/configuracion.md#reglas)).
+3. **Tu primer salón.** Escribe el «Nombre del salón» y la «Capacidad (personas)». El salón se renta por día completo. Si necesitas tiempo antes y después del evento, abre «Montaje y limpieza»: vienen 120 minutos en cada uno. Toca «Continuar» ([regla CFG-RN-30](../funciones/configuracion.md#reglas)).
+4. **Políticas.** Revisa las «Horas de apartado» (48). En Plus y Max revisa también «Días para liquidar» (14), «Descuento máximo del vendedor (%)» (5) y el «Anticipo mínimo»: «Porcentaje» (20) o «Importe fijo» ($1,000.00 sugerido). Toca «Continuar» ([regla CFG-RN-31](../funciones/configuracion.md#reglas)).
+5. **Paquetes y servicios** (Plus y Max). En cada renglón elige «Tipo» («Paquete» o «Servicio»), escribe «Nombre» y «Precio (MXN)». «Agregar otro renglón» suma otro. Toca «Continuar», o «Hacerlo después» si aún no lo tienes ([regla CFG-RN-32](../funciones/configuracion.md#reglas)).
+6. **Tu equipo** (Plus y Max). Arriba ves «N de M usuarios». Para cada persona escribe «Nombre», «Correo», elige «Rol» y «Salón», escribe la «Contraseña temporal (mínimo 10)» y toca «Agregar usuario». Entrégale la contraseña por un medio privado. Cuando termines, toca «Continuar»; si no agregaste a nadie, el botón dice «Hacerlo después» ([regla CFG-RN-33](../funciones/configuracion.md#reglas)).
+7. **Listo para operar.** Lee la lista de lo que falta y toca «Ir a Inicio».
+
+**Al terminar ves:** Inicio con la franja «Primeros pasos · N de M» arriba de las cifras (ver abajo).
+**Si algo sale mal:**
+
+- Si un dato está mal, el mensaje sale en su campo, el paso no avanza y lo que escribiste se queda. Corrígelo y vuelve a tocar «Continuar» ([regla CFG-RN-25](../funciones/configuracion.md#reglas)).
+- Si se corta la conexión o cierras la aplicación, al volver a entrar retomas donde ibas: cada paso quedó guardado al tocar «Continuar».
+- Con «Atrás» vuelves a un paso hecho y lo puedes corregir. Volver al salón y guardar corrige el mismo salón; no crea otro.
+- Si en «Tu equipo» ves «Llegaste al tope de usuarios de tu plan. Archiva uno en Configuración para agregar otro.», tu plan ya no admite más personas.
+- Si abres un paso que tu plan no incluye, ves «No encontramos esta página.» con «Ir a Inicio».
+- Lo que el asistente no pide (razón social, teléfono, correo y dirección de la empresa, el anticipo propio del salón, cómo se renta, el contrato automático, el teléfono y la comisión de cada persona) está en Configuración.
+
+### Seguir los primeros pasos desde Inicio
+
+**Para qué:** terminar lo que dejaste para después y hacer tu primera operación real.
+**Quién:** Propietario. El administrador y el vendedor no ven la franja ([regla REP-RN-11](../funciones/panel-y-reportes.md#reglas)).
+
+1. En Inicio, toca la franja «Primeros pasos · N de M». Debajo dice «Sigue:» y lo siguiente que falta.
+2. Se despliega la lista. Cada renglón dice «Hecho» o «Pendiente».
+3. Toca el botón del pendiente que quieras: «Agregar» en Paquetes y servicios o en Tu equipo (abre ese paso y, al guardar, vuelves a Inicio), «Registrar» para tu primer cliente (abre Clientes con el alta abierta), «Apartar» para apartar una fecha (abre la reserva nueva) y «Abonar» para registrar un abono (abre la pestaña Pagos del último evento apartado).
+4. Toca otra vez la franja para plegarla.
+
+**Al terminar ves:** cada renglón se marca solo cuando lo haces de verdad. Cuando todo está hecho, la franja desaparece.
+**Si algo sale mal:** «Registra un abono» dice «Tras apartar» y no tiene botón hasta que apartes una fecha. Si archivas tu único salón, la lista vuelve a pedir «Tu primer salón» ([regla CFG-RN-27](../funciones/configuracion.md#reglas)). Ningún pendiente se puede ocultar.
 
 ## Lo que haces igual que el administrador
 
@@ -80,7 +120,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Quién:** Propietario.
 
 1. Abre Más → Configuración y toca «Políticas».
-2. Revisa «Horas de apartado», «Anticipo mínimo», «Días para liquidar» y «Descuento máximo del vendedor». El porcentaje se escribe como 30, no como 3000.
+2. Revisa «Horas de apartado», «Anticipo mínimo», «Días para liquidar» y «Descuento máximo del vendedor». El porcentaje se escribe como 20, no como 2000.
 3. Lee el aviso arriba del botón: el anticipo y los días para liquidar también valen en eventos ya abiertos; las horas de apartado, desde el próximo apartado o extensión; el descuento máximo, desde la próxima cotización.
 4. Toca «Guardar».
 
@@ -166,7 +206,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 1. En «Apariencia», toca «Restablecer».
 
-**Al terminar ves:** el color verde y el esquema claro del producto. El nombre no cambia.
+**Al terminar ves:** el color de fábrica del producto (azul) y el esquema claro. El nombre no cambia.
 **Si algo sale mal:** la pantalla dice «Vuelve al color y al menú de producto. El nombre no cambia.», y «Restablecer» también quita el logo ([regla CFG-RN-17](../funciones/configuracion.md#reglas)).
 
 ### El plan de la instalación
@@ -325,9 +365,3 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 
 **Al terminar ves:** el archivo se descarga sin salir de Reportes. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».
 **Si algo sale mal:** si la dirección del archivo trae un rango ilegible, la descarga responde «Indica un rango de fechas válido» ([regla REP-RN-10](../funciones/panel-y-reportes.md#reglas)). El pendiente no usa el mes: cuenta desde hoy ([regla REP-RN-07](../funciones/panel-y-reportes.md#reglas)).
-
-## Próximamente
-
-Esto aún no está disponible. Puede cambiar antes de entregarse.
-
-- Guía de arranque de 6 pasos (empresa y apariencia, primer salón, políticas, paquetes y servicios, equipo y primera operación): `Planeado (V8)` ([Configuración](../funciones/configuracion.md) y [regla REP-RN-11](../funciones/panel-y-reportes.md#reglas)).

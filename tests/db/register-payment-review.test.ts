@@ -39,13 +39,21 @@ async function heldEvent() {
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: inOneHour() })
   await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 1000 } })
   await prisma.eventLine.create({
-    data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
   })
   return { venue, event }
 }
 
 async function receiptReviewStatus(paymentId: string) {
-  const doc = await prisma.issuedDocument.findFirstOrThrow({ where: { paymentId, kind: 'RECEIPT' } })
+  const doc = await prisma.issuedDocument.findFirstOrThrow({
+    where: { paymentId, kind: 'RECEIPT' },
+  })
   const snapshot = parseSnapshot(doc.dataSnapshot)
   if (snapshot.kind !== 'RECEIPT') throw new Error('se esperaba un recibo')
   return { reviewStatus: snapshot.receipt.reviewStatus, methodLabel: snapshot.receipt.methodLabel }
@@ -58,13 +66,21 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
   it('una transferencia con comprobante nace PENDING_REVIEW: no cobra, no confirma, sin comisión, recibo «Pendiente»', async () => {
     const { event } = await heldEvent()
     const proof = await stageTestProof(owner)
-    const result = await registerPayment(owner, event.id, withProof('TRANSFER', '4500.00', proof.proofId))
+    const result = await registerPayment(
+      owner,
+      event.id,
+      withProof('TRANSFER', '4500.00', proof.proofId),
+    )
     expect(result).toEqual({ paymentId: expect.any(String), confirmed: false, pendingReview: true })
     const payment = await prisma.payment.findUniqueOrThrow({
       where: { id: result.paymentId },
       include: { proof: true },
     })
-    expect(payment).toMatchObject({ status: 'PENDING_REVIEW', method: 'TRANSFER', amount: 450_000n })
+    expect(payment).toMatchObject({
+      status: 'PENDING_REVIEW',
+      method: 'TRANSFER',
+      amount: 450_000n,
+    })
     expect(payment.proof?.id).toBe(proof.proofId)
     expect(payment.proof?.attachedAt).toBeInstanceOf(Date)
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
@@ -76,7 +92,11 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
   it('«Depósito u otro» también nace pendiente y el recibo lo rotula así', async () => {
     const { event } = await heldEvent()
     const proof = await stageTestProof(owner)
-    const result = await registerPayment(owner, event.id, withProof('OTHER', '100.00', proof.proofId))
+    const result = await registerPayment(
+      owner,
+      event.id,
+      withProof('OTHER', '100.00', proof.proofId),
+    )
     expect(result).toMatchObject({ pendingReview: true })
     expect(await receiptReviewStatus(result.paymentId)).toEqual({
       reviewStatus: 'PENDING',
@@ -87,18 +107,32 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
   it('el efectivo nace POSTED con su comisión, el recibo «Aceptado», y un proofId enviado se ignora', async () => {
     const { event } = await heldEvent()
     const proof = await stageTestProof(owner)
-    const result = await registerPayment(owner, event.id, cash('1000.00', { proofId: proof.proofId }))
+    const result = await registerPayment(
+      owner,
+      event.id,
+      cash('1000.00', { proofId: proof.proofId }),
+    )
     expect(result).toEqual({ paymentId: expect.any(String), confirmed: false })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: result.paymentId } })).status).toBe('POSTED')
-    expect(await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } })).toBe(1)
-    expect((await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })).paymentId).toBeNull()
+    expect(
+      (await prisma.payment.findUniqueOrThrow({ where: { id: result.paymentId } })).status,
+    ).toBe('POSTED')
+    expect(
+      await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } }),
+    ).toBe(1)
+    expect(
+      (await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })).paymentId,
+    ).toBeNull()
     expect(await receiptReviewStatus(result.paymentId)).toMatchObject({ reviewStatus: 'ACCEPTED' })
   })
 
   it('sin comprobante, una transferencia se rechaza y no deja nada', async () => {
     const { event } = await heldEvent()
     await expect(
-      registerPayment(owner, event.id, { idempotencyKey: randomUUID(), amount: '100.00', method: 'TRANSFER' }),
+      registerPayment(owner, event.id, {
+        idempotencyKey: randomUUID(),
+        amount: '100.00',
+        method: 'TRANSFER',
+      }),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'proofId' })
     expect(await prisma.payment.count()).toBe(0)
     expect(await prisma.issuedDocument.count()).toBe(0)
@@ -111,7 +145,9 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
       registerPayment(sellerOf(venue.id), event.id, withProof('TRANSFER', '100.00', proof.proofId)),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'proofId' })
     expect(await prisma.payment.count()).toBe(0)
-    expect((await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })).paymentId).toBeNull()
+    expect(
+      (await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })).paymentId,
+    ).toBeNull()
   })
 
   it('un comprobante no se adjunta a dos abonos', async () => {
@@ -140,18 +176,28 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     const other = await stageTestProof(owner)
     const input = withProof('TRANSFER', '4500.00', proof.proofId)
     await registerPayment(owner, event.id, input)
-    await expect(registerPayment(owner, event.id, { ...input, proofId: other.proofId })).rejects.toMatchObject({
+    await expect(
+      registerPayment(owner, event.id, { ...input, proofId: other.proofId }),
+    ).rejects.toMatchObject({
       code: 'IDEMPOTENCY_MISMATCH',
     })
     expect(await prisma.payment.count()).toBe(1)
-    expect((await prisma.paymentProof.findUniqueOrThrow({ where: { id: other.proofId } })).paymentId).toBeNull()
+    expect(
+      (await prisma.paymentProof.findUniqueOrThrow({ where: { id: other.proofId } })).paymentId,
+    ).toBeNull()
   })
 
   it('«Apartar y abonar» con transferencia aparta, deja el abono pendiente y no confirma', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'QUOTED' })
     await prisma.eventLine.create({
-      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_500_000n,
+        amount: 1_500_000n,
+      },
     })
     const proof = await stageTestProof(owner)
     const result = await holdEvent(owner, event.id, {
@@ -170,7 +216,13 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() - 1_000) })
     await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 1000 } })
     await prisma.eventLine.create({
-      data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+      data: {
+        eventId: event.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_500_000n,
+        amount: 1_500_000n,
+      },
     })
     const proof = await stageTestProof(owner)
     const result = await extendHold(owner, event.id, {
@@ -184,9 +236,9 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
       status: 'HOLD',
       holdExpiresAt: new Date(result.holdExpiresAt!),
     })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: result.payment!.paymentId } })).status).toBe(
-      'PENDING_REVIEW',
-    )
+    expect(
+      (await prisma.payment.findUniqueOrThrow({ where: { id: result.payment!.paymentId } })).status,
+    ).toBe('PENDING_REVIEW')
     expect(await prisma.commissionEntry.count({ where: { eventId: event.id } })).toBe(0)
     expect(await withTx((tx) => paymentsService.collectedFor(tx, event.id))).toBe(0n)
   })
@@ -195,19 +247,32 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     const { event } = await heldEvent()
     await registerPayment(owner, event.id, cash('100.00'))
     const proof = await stageTestProof(owner)
-    const result = await registerPayment(owner, event.id, withProof('TRANSFER', '4400.00', proof.proofId))
+    const result = await registerPayment(
+      owner,
+      event.id,
+      withProof('TRANSFER', '4400.00', proof.proofId),
+    )
     expect(result).toMatchObject({ confirmed: false, pendingReview: true })
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
     expect(await withTx((tx) => paymentsService.collectedFor(tx, event.id))).toBe(10_000n)
-    expect(await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } })).toBe(1)
+    expect(
+      await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } }),
+    ).toBe(1)
   })
 
   it('un abono pendiente no se anula ni se devuelve (decisión: se rechaza)', async () => {
     const { event } = await heldEvent()
     const proof = await stageTestProof(owner)
-    const { paymentId } = await registerPayment(owner, event.id, withProof('TRANSFER', '100.00', proof.proofId))
+    const { paymentId } = await registerPayment(
+      owner,
+      event.id,
+      withProof('TRANSFER', '100.00', proof.proofId),
+    )
     await expect(
-      reversePayment(owner, paymentId, { idempotencyKey: randomUUID(), reason: 'Error de captura' }),
+      reversePayment(owner, paymentId, {
+        idempotencyKey: randomUUID(),
+        reason: 'Error de captura',
+      }),
     ).rejects.toMatchObject({ code: 'PAYMENT_PENDING_REVIEW' })
     await expect(
       registerRefund(owner, paymentId, {
@@ -219,7 +284,10 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     ).rejects.toMatchObject({ code: 'PAYMENT_PENDING_REVIEW' })
     await prisma.payment.update({ where: { id: paymentId }, data: { status: 'REJECTED' } })
     await expect(
-      reversePayment(owner, paymentId, { idempotencyKey: randomUUID(), reason: 'Error de captura' }),
+      reversePayment(owner, paymentId, {
+        idempotencyKey: randomUUID(),
+        reason: 'Error de captura',
+      }),
     ).rejects.toMatchObject({ code: 'PAYMENT_REJECTED' })
     await expect(
       registerRefund(owner, paymentId, {
@@ -235,7 +303,11 @@ describe('registrar un abono pendiente de revisión (D-27, decisiones 2, 3, 11 y
     const { event } = await heldEvent()
     await registerPayment(owner, event.id, cash('200.00'))
     const proof = await stageTestProof(owner)
-    const pending = await registerPayment(owner, event.id, withProof('TRANSFER', '100.00', proof.proofId))
+    const pending = await registerPayment(
+      owner,
+      event.id,
+      withProof('TRANSFER', '100.00', proof.proofId),
+    )
     const statement = () => withTx((tx) => buildStatementSnapshot(tx, event.id, new Date()))
 
     let snapshot = await statement()

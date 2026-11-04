@@ -130,7 +130,9 @@ export function PrototypeShell({
           </span>
           <div className="min-w-0">
             <strong className="block truncate text-[0.95rem]">{companyName}</strong>
-            <span className="block truncate text-[0.8125rem] text-muted-foreground">{userName}</span>
+            <span className="block truncate text-[0.8125rem] text-muted-foreground">
+              {userName}
+            </span>
           </div>
         </div>
         <NavLinks current={current} venue={venue} venueCount={venueCount} placement="side" />

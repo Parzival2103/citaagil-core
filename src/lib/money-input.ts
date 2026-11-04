@@ -7,7 +7,10 @@
  *
  * `allowNegative` conserva un signo menos inicial, para el único campo que admite ajustes en contra.
  */
-export function sanitizeMoneyInput(raw: string, options?: { allowNegative?: boolean | undefined }): string {
+export function sanitizeMoneyInput(
+  raw: string,
+  options?: { allowNegative?: boolean | undefined },
+): string {
   const negative = options?.allowNegative === true && raw.trimStart().startsWith('-')
   const cleaned = raw.replace(/[^\d.,]/g, '')
   const [whole = '', ...rest] = cleaned.split('.')

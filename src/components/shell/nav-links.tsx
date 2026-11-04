@@ -131,7 +131,9 @@ function renderItems({
         aria-current={active ? 'page' : undefined}
         className={cn(
           sharedClassName,
-          active ? 'border-primary-on-page font-semibold text-primary-on-page' : 'border-transparent',
+          active
+            ? 'border-primary-on-page font-semibold text-primary-on-page'
+            : 'border-transparent',
         )}
       >
         <Icon aria-hidden="true" className="size-5 shrink-0" />

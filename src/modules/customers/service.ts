@@ -61,13 +61,17 @@ function parseUpdate(raw: CustomerUpdateInput) {
 }
 
 export type CreateCustomerResult =
-  | { kind: 'duplicate'; matches: DuplicateMatch[] }
-  | { kind: 'created'; id: string }
-export type UpdateCustomerResult = { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'updated' }
+  { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'created'; id: string }
+export type UpdateCustomerResult =
+  { kind: 'duplicate'; matches: DuplicateMatch[] } | { kind: 'updated' }
 
 export const customersService = {
   /** Usado también por `src/usecases/quick-capture.ts` dentro de su propia transacción. */
-  async createInTx(tx: Tx, ctx: Ctx, input: ReturnType<typeof parseCreate>): Promise<{ id: string }> {
+  async createInTx(
+    tx: Tx,
+    ctx: Ctx,
+    input: ReturnType<typeof parseCreate>,
+  ): Promise<{ id: string }> {
     const data = customerCreateData(input)
     const c = await tx.customer.create({ data })
     await audit.record(tx, {

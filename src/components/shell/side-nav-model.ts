@@ -35,7 +35,8 @@ export function sideGroups(input: { more: readonly MoreLink[]; cobros: boolean }
 
 /** Sección activa en la barra lateral. En el móvil, Citas y el resto siguen marcando «Más». */
 export function sideLinkActive(pathname: string, id: string, href: string): boolean {
-  if (id === 'calendario') return pathname.startsWith('/calendario') || pathname.startsWith('/eventos')
+  if (id === 'calendario')
+    return pathname.startsWith('/calendario') || pathname.startsWith('/eventos')
   if (id === 'clientes') return pathname.startsWith('/clientes')
   if (id === 'configuracion' || href.startsWith('/configuracion'))
     return pathname.startsWith('/configuracion')

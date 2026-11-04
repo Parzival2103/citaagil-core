@@ -15,7 +15,10 @@ function clean(name: string): string {
 
 function hasCommercialName(companyName: string): boolean {
   const name = clean(companyName)
-  return name.length > 0 && name.toLocaleLowerCase('es') !== COMPANY_NAME_PLACEHOLDER.toLocaleLowerCase('es')
+  return (
+    name.length > 0 &&
+    name.toLocaleLowerCase('es') !== COMPANY_NAME_PLACEHOLDER.toLocaleLowerCase('es')
+  )
 }
 
 function initialsOf(name: string): string {
@@ -56,5 +59,10 @@ export function shellIdentity(input: {
     }
   }
   const title = clean(input.companyName)
-  return { title, subtitle: countLine(count, 'plain'), mark: 'initials', initials: initialsOf(title) }
+  return {
+    title,
+    subtitle: countLine(count, 'plain'),
+    mark: 'initials',
+    initials: initialsOf(title),
+  }
 }

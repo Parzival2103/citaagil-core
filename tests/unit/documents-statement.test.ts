@@ -9,7 +9,13 @@ describe('movimientos del estado de cuenta (§3.4)', () => {
   it('cada anulación compensa su hecho; la suma es el cobrado', () => {
     const movements = statementMovements(
       [
-        { amount: 500_000n, method: 'CASH', paidAt: at('2026-01-10T20:00:00Z'), reference: 'A1', reversal: null },
+        {
+          amount: 500_000n,
+          method: 'CASH',
+          paidAt: at('2026-01-10T20:00:00Z'),
+          reference: 'A1',
+          reversal: null,
+        },
         {
           amount: 100_000n,
           method: 'TRANSFER',
@@ -19,7 +25,11 @@ describe('movimientos del estado de cuenta (§3.4)', () => {
         },
       ],
       [
-        { amount: 50_000n, refundedAt: at('2026-01-13T20:00:00Z'), void: { at: at('2026-01-14T20:00:00Z') } },
+        {
+          amount: 50_000n,
+          refundedAt: at('2026-01-13T20:00:00Z'),
+          void: { at: at('2026-01-14T20:00:00Z') },
+        },
         { amount: 20_000n, refundedAt: at('2026-01-15T20:00:00Z'), void: null },
       ],
       'America/Tijuana',
@@ -39,7 +49,15 @@ describe('movimientos del estado de cuenta (§3.4)', () => {
   it('la fecha es la del evento, no la de UTC', () => {
     // 2026-01-11 05:00 UTC = 10 de enero, 21:00 en Tijuana.
     const [m] = statementMovements(
-      [{ amount: 1n, method: 'CASH', paidAt: at('2026-01-11T05:00:00Z'), reference: null, reversal: null }],
+      [
+        {
+          amount: 1n,
+          method: 'CASH',
+          paidAt: at('2026-01-11T05:00:00Z'),
+          reference: null,
+          reversal: null,
+        },
+      ],
       [],
       'America/Tijuana',
     )

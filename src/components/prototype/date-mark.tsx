@@ -12,15 +12,7 @@ const caslonBold = Libre_Caslon_Text({
   subsets: ['latin'],
 })
 
-export function DateMark({
-  weekday,
-  day,
-  month,
-}: {
-  weekday: string
-  day: string
-  month: string
-}) {
+export function DateMark({ weekday, day, month }: { weekday: string; day: string; month: string }) {
   return (
     <p className="m-0">
       <span

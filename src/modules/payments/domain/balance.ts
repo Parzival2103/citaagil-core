@@ -24,13 +24,19 @@ export function collected(
   refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[] = [],
 ): Cents {
   const paid = payments.filter((p) => p.status === 'POSTED').reduce((sum, p) => sum + p.amount, 0n)
-  const returned = refunds.filter((r) => r.status === 'POSTED').reduce((sum, r) => sum + r.amount, 0n)
+  const returned = refunds
+    .filter((r) => r.status === 'POSTED')
+    .reduce((sum, r) => sum + r.amount, 0n)
   return paid - returned
 }
 
 /** V6a: dinero de abonos `PENDING_REVIEW`. Es informativo: nunca resta del pendiente ni entra al cobrado. */
-export function reviewAmount(payments: readonly { amount: Cents; status: PaymentStatusName }[]): Cents {
-  return payments.filter((p) => p.status === 'PENDING_REVIEW').reduce((sum, p) => sum + p.amount, 0n)
+export function reviewAmount(
+  payments: readonly { amount: Cents; status: PaymentStatusName }[],
+): Cents {
+  return payments
+    .filter((p) => p.status === 'PENDING_REVIEW')
+    .reduce((sum, p) => sum + p.amount, 0n)
 }
 
 /** §3.4: lo que aún se puede devolver de un pago. Un pago anulado no tiene disponible. */
@@ -39,7 +45,9 @@ export function refundAvailable(
   refunds: readonly { amount: Cents; status: 'POSTED' | 'VOIDED' }[],
 ): Cents {
   if (payment.status !== 'POSTED') return 0n
-  const returned = refunds.filter((r) => r.status === 'POSTED').reduce((sum, r) => sum + r.amount, 0n)
+  const returned = refunds
+    .filter((r) => r.status === 'POSTED')
+    .reduce((sum, r) => sum + r.amount, 0n)
   return payment.amount - returned
 }
 
@@ -126,7 +134,9 @@ export function indicators(p: {
     liquidado: balance.pending === 0n && balance.credit === 0n,
     conSaldoAFavor: balance.credit > 0n,
     liquidacionVencida:
-      (p.status === 'HOLD' || p.status === 'CONFIRMED') && balance.pending > 0n && p.today > settleBy,
+      (p.status === 'HOLD' || p.status === 'CONFIRMED') &&
+      balance.pending > 0n &&
+      p.today > settleBy,
     settleBy,
   }
 }

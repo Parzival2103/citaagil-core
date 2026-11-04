@@ -33,8 +33,13 @@ describe('salones con reservas vivas', () => {
     const error = await venuesService.archive(owner, venue.id).catch((e: unknown) => e)
     expect(error).toMatchObject({ code: 'VENUE_HAS_RESERVATIONS' })
     expect((error as Error).message).toContain('1 reserva apartada o confirmada')
-    expect((await prisma.venue.findUniqueOrThrow({ where: { id: venue.id } })).archivedAt).toBeNull()
-    await prisma.event.updateMany({ where: { venueId: venue.id, status: 'HOLD' }, data: { status: 'CANCELLED' } })
+    expect(
+      (await prisma.venue.findUniqueOrThrow({ where: { id: venue.id } })).archivedAt,
+    ).toBeNull()
+    await prisma.event.updateMany({
+      where: { venueId: venue.id, status: 'HOLD' },
+      data: { status: 'CANCELLED' },
+    })
     await prisma.occupancy.deleteMany({ where: { venueId: venue.id } })
     await venuesService.archive(owner, venue.id)
   })
@@ -46,7 +51,9 @@ describe('salones con reservas vivas', () => {
       venuesService.update(owner, venue.id, { ...base, occupancyMode: 'TIME_RANGE' }),
     ).rejects.toMatchObject({ code: 'VENUE_HAS_RESERVATIONS' })
     await venuesService.update(owner, venue.id, { ...base, bufferAfterMin: 60 })
-    expect((await prisma.venue.findUniqueOrThrow({ where: { id: venue.id } })).bufferAfterMin).toBe(60)
+    expect((await prisma.venue.findUniqueOrThrow({ where: { id: venue.id } })).bufferAfterMin).toBe(
+      60,
+    )
   })
 
   it('archivar espera a un apartado en curso y lo ve (candado del salón)', async () => {
@@ -108,7 +115,9 @@ describe('salones con reservas vivas', () => {
     try {
       await holder.query('BEGIN')
       await holder.query('SELECT id FROM venues WHERE id = $1 FOR UPDATE', [venue.id])
-      await holder.query(`UPDATE venues SET occupancy_mode = 'TIME_RANGE' WHERE id = $1`, [venue.id])
+      await holder.query(`UPDATE venues SET occupancy_mode = 'TIME_RANGE' WHERE id = $1`, [
+        venue.id,
+      ])
       await holder.query(`UPDATE events SET status = 'HOLD' WHERE id = $1`, [event.id])
       const pending = venuesService.update(owner, venue.id, { ...base }).then(
         () => 'ok' as const,

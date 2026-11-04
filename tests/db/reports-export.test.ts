@@ -197,7 +197,9 @@ describe('buildExport', { concurrent: false }, () => {
   })
 
   it('el vendedor y un salón ajeno no exportan, y el admin no ve el gasto general', async () => {
-    await expect(buildExport(sellerOf(venueId), 'flujo', oct)).rejects.toBeInstanceOf(ForbiddenError)
+    await expect(buildExport(sellerOf(venueId), 'flujo', oct)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    )
 
     const other = await seedVenue({ name: 'Salón Norte' })
     await expect(

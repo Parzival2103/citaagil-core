@@ -56,7 +56,13 @@ export function PaySheet({
             <MoneyField id="pay-amount" name="amount" required defaultValue={defaultAmount} />
           </Field>
           <Field label="Método" htmlFor="pay-method">
-            <select id="pay-method" name="method" required className={controlClass} defaultValue="CASH">
+            <select
+              id="pay-method"
+              name="method"
+              required
+              className={controlClass}
+              defaultValue="CASH"
+            >
               {METHODS.map((key) => (
                 <option key={key} value={key}>
                   {PAYMENT_METHOD_LABEL[key]}
@@ -66,13 +72,7 @@ export function PaySheet({
           </Field>
           {canBackdate ? (
             <Field label="Fecha de pago (opcional)" htmlFor="pay-date">
-              <input
-                id="pay-date"
-                name="paidOn"
-                type="date"
-                max={today}
-                className={controlClass}
-              />
+              <input id="pay-date" name="paidOn" type="date" max={today} className={controlClass} />
             </Field>
           ) : null}
           <Field label="Nota (opcional)" htmlFor="pay-note">

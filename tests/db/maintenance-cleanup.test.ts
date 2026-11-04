@@ -37,8 +37,18 @@ describe('maintenance.cleanup (§8.3)', () => {
     const now = new Date('2030-06-01T12:00:00Z')
     await prisma.idempotencyRecord.createMany({
       data: [
-        { scope: 'event.hold', key: 'vieja', requestHash: 'h', createdAt: new Date(now.getTime() - 31 * DAY) },
-        { scope: 'event.hold', key: 'reciente', requestHash: 'h', createdAt: new Date(now.getTime() - 29 * DAY) },
+        {
+          scope: 'event.hold',
+          key: 'vieja',
+          requestHash: 'h',
+          createdAt: new Date(now.getTime() - 31 * DAY),
+        },
+        {
+          scope: 'event.hold',
+          key: 'reciente',
+          requestHash: 'h',
+          createdAt: new Date(now.getTime() - 29 * DAY),
+        },
       ],
     })
     await prisma.workerHeartbeat.createMany({
@@ -54,10 +64,9 @@ describe('maintenance.cleanup (§8.3)', () => {
       stagedProofs: 0,
     })
     expect((await prisma.idempotencyRecord.findMany()).map((r) => r.key)).toEqual(['reciente'])
-    expect((await prisma.workerHeartbeat.findMany({ orderBy: { name: 'asc' } })).map((h) => h.name)).toEqual([
-      'holds.expire',
-      'maintenance.cleanup',
-    ])
+    expect(
+      (await prisma.workerHeartbeat.findMany({ orderBy: { name: 'asc' } })).map((h) => h.name),
+    ).toEqual(['holds.expire', 'maintenance.cleanup'])
   })
 
   it('§8.3: borra los temporales de render de más de un día y deja los recientes', async () => {

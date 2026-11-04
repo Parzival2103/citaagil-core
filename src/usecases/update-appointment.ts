@@ -6,7 +6,10 @@ import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertAppointmentAccess } from '@/modules/appointments/access'
 import { appointmentChanged, lockAppointment, lockSellers } from '@/modules/appointments/lock'
-import { updateAppointmentSchema, type UpdateAppointmentInput } from '@/modules/appointments/schemas'
+import {
+  updateAppointmentSchema,
+  type UpdateAppointmentInput,
+} from '@/modules/appointments/schemas'
 import { appointmentsService } from '@/modules/appointments/service'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -23,7 +26,10 @@ export async function updateAppointment(
   assertArea(currentPlan().name, 'appointments')
   const input = parseInput(updateAppointmentSchema, raw)
   if (input.venueId) await venuesQueries.getInScope(ctx, input.venueId)
-  const seen = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { sellerId: true } })
+  const seen = await prisma.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { sellerId: true },
+  })
   if (!seen) throw new NotFoundError('Cita')
   const { idempotencyKey, ...request } = input
   return withTx(async (tx) => {
@@ -56,7 +62,12 @@ export async function updateAppointment(
           action: 'appointment.update',
           entity: 'Appointment',
           entityId: appt.id,
-          before: { kind: appt.kind, venueId: appt.venueId, interestDate: appt.interestDate, notes: appt.notes },
+          before: {
+            kind: appt.kind,
+            venueId: appt.venueId,
+            interestDate: appt.interestDate,
+            notes: appt.notes,
+          },
           after: request,
         })
         return { appointmentId: appt.id }

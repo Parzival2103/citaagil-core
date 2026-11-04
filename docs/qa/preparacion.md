@@ -33,6 +33,8 @@ OPERATOR=tu-nombre pnpm cli create-owner --email <correo de prueba> --name "Prop
 
 Detalle del comando y de sus mensajes en [comandos del CLI](../tecnica/trabajos.md#comandos-del-cli). Si ya existe un propietario, el comando lo dice y no crea otro.
 
+**Asistente de arranque.** En una instalación nueva, el primer acceso del Propietario abre el asistente (`/empezar`), no Inicio. Recórrelo con los datos de esta página: empresa, «Salón Jardín Demo» como primer salón y las políticas tal como vienen. En Plus y Max, deja Catálogo y Equipo con «Hacerlo después» y sigue con los apartados 2 y 3. Al terminar, Inicio muestra la franja «Primeros pasos», que no estorba los casos. El asistente tiene sus propios casos en [Onboarding](casos/onboarding.md) (CFG-RN-23).
+
 **Administrador y Vendedor.** Los crea el Propietario desde la aplicación. Para poder asignarles salones, primero crea los salones (apartado 3). Entra como Propietario en `/login` («Entrar»), desde **Inicio** abre **Equipo** en el menú y llena el formulario **Nuevo usuario**:
 
 | Campo                                       | Administrador                                 | Vendedor                          |
@@ -65,7 +67,7 @@ Se capturan en este orden, entrando como Propietario.
 
 Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos no admite apartar ni bloquear (CFG-RN-07). Si un valor queda mal, usa **Editar** en la lista de Salones en lugar de archivar y crear otro.
 
-**Sus políticas.** En **Configuración → Políticas** (o Inicio → Políticas) el Propietario deja los valores iniciales o los cambia: apartado a 48 horas, anticipo mínimo 30 %, descuento máximo del vendedor 0 % y liquidación 7 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores salvo que el caso pida otro. El contrato automático sigue en **Empresa**; viene encendido.
+**Sus políticas.** En **Configuración → Políticas** (o Inicio → Políticas) el Propietario deja los valores iniciales o los cambia: apartado a 48 horas, anticipo mínimo 20 %, descuento máximo del vendedor 5 % y liquidación 14 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores salvo que el caso pida otro. El contrato automático sigue en **Empresa**; viene encendido.
 
 **Un cliente.** En **Clientes**, formulario **Nuevo cliente**: Nombre «Ana Ejemplo», Teléfono `5500000000` (se guarda en 10 dígitos; también se acepta con máscara, `52`, `+52` o `01`, y un `+1` u otro largo dice «Teléfono a 10 dígitos») y el Origen es opcional. Pulsa **Crear cliente**; debe aparecer el aviso «Cliente creado.». Para los casos del aviso de teléfono repetido necesitas intentar crear otro cliente con el mismo teléfono (CLI-RN-04).
 
@@ -92,7 +94,7 @@ Tres caminos, en orden de preferencia:
 
    Solo vence un apartado **sin dinero cobrado**; con un abono vigente sigue ocupando y el detalle dice «Apartado vencido con abono: decide un administrador.» (CAL-RN-11). Este camino edita datos a mano: no lo uses en staging ni en una instalación con datos reales, y no sustituye una prueba con el reloj real. No es una función del producto y no está documentada en otro lugar.
 
-**Para tener un evento de fecha pasada.** La aplicación ya no aparta, reprograma ni captura una reserva en un día anterior a hoy (CAL-RN-05, CAL-RN-15 y EVT-RN-03): dice «Elige hoy o un día posterior». Un evento Confirmado de fecha pasada solo existe cuando el tiempo corre: confirma un evento cuya fecha es hoy (cotiza con «Importe libre» como Propietario, aparta hoy y regístrale un abono de al menos el 30 % de lo contratado) y vuelve a él al día siguiente, con el worker corriendo; «Marcar realizado» aparece cuando la ocupación ya terminó (CAL-RN-18) y el worker también lo hace solo en la siguiente hora en punto. Los casos que piden un evento de fecha pasada llevan «requiere esperar o datos preparados».
+**Para tener un evento de fecha pasada.** La aplicación ya no aparta, reprograma ni captura una reserva en un día anterior a hoy (CAL-RN-05, CAL-RN-15 y EVT-RN-03): dice «Elige hoy o un día posterior». Un evento Confirmado de fecha pasada solo existe cuando el tiempo corre: confirma un evento cuya fecha es hoy (cotiza con «Importe libre» como Propietario, aparta hoy y regístrale un abono de al menos el 20 % de lo contratado) y vuelve a él al día siguiente, con el worker corriendo; «Marcar realizado» aparece cuando la ocupación ya terminó (CAL-RN-18) y el worker también lo hace solo en la siguiente hora en punto. Los casos que piden un evento de fecha pasada llevan «requiere esperar o datos preparados».
 
 ## 5. Staging
 

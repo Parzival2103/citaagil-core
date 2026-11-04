@@ -129,7 +129,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Vendedor Prueba, abre el evento y toca «Datos».
-2. Baja a la sección «Reserva» y lee «Apartar la fecha».
+2. Toca «Pagos» y el botón «Registrar abono»; lee «Apartar la fecha».
 3. Anota la hora y toca «Apartar».
 4. Lee la cabecera.
 5. Abre «Calendario» en ese mes y mira el día.
@@ -156,7 +156,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el evento, «Datos» y baja a «Reserva».
+1. Abre el evento y toca «Pagos».
 2. Escribe «Hora de inicio» `18:00` y «Hora de fin» `18:10`. Toca «Apartar».
 3. Cambia «Hora de fin» a `22:00` y toca «Apartar».
 4. Lee «Ocupa el salón:» en la cabecera.
@@ -206,14 +206,14 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el primer evento, «Datos» y baja a «Reserva».
+1. Abre el primer evento y toca «Pagos».
 2. Marca la casilla «Registrar abono ahora». Mira el cuadro «Abono» y el botón.
 3. Escribe «Importe» `0` y toca el botón.
-4. Cambia «Importe» a `2000`, deja «Método» en «Efectivo» y toca «Apartar y abonar».
+4. Cambia «Importe» a `1000`, deja «Método» en «Efectivo» y toca «Apartar y abonar».
 5. Toca la pestaña «Pagos».
-6. En el segundo evento, repite el proceso con «Importe» `3000`.
+6. En el segundo evento, repite el proceso con «Importe» `2000`.
 
-**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Depósito u otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$2,000.00` está en la lista; la cabecera dice «Cobrado» `$2,000.00` y «Pendiente» `$8,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (3 000 son el 30 % de 10 000).
+**Resultado esperado:** Paso 2: el cuadro «Abono» trae «Importe», «Método» («Efectivo», «Transferencia», «Depósito u otro»), «Fecha efectiva: hoy.» (sin campo de fecha), «Referencia (opcional)» y «Nota (opcional)»; el botón dice «Apartar y abonar». Paso 3: «El importe debe ser mayor que cero» y el evento sigue Cotizado, no apartado. Paso 4: queda «Apartado» con «Apartado vence:». Paso 5: el abono de `$1,000.00` está en la lista; la cabecera dice «Cobrado» `$1,000.00` y «Pendiente» `$9,000.00`. Paso 6: el evento queda «Confirmado» de una vez, sin «Apartado vence:» (2 000 son el 20 % de 10 000).
 
 ### QA-CAL-10 — Re-apartar un apartado vencido
 
@@ -229,10 +229,10 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el primer evento Vencido, «Datos» y la sección «Reserva».
+1. Como Vendedor Prueba, abre el primer evento Vencido, «Pagos» y el botón «Registrar abono».
 2. Mira si hay una casilla «Registrar abono ahora» y toca «Re-apartar».
 3. Abre «Historial».
-4. Como Administrador, abre el segundo evento Vencido, «Datos» y «Reserva».
+4. Como Administrador, abre el segundo evento Vencido, «Pagos» y «Registrar abono».
 5. Marca «Registrar abono ahora», escribe «Importe» `3000` y «Motivo» `Cliente confirmó por teléfono`, y toca «Re-apartar y abonar».
 
 **Resultado esperado:** Paso 1: la sección dice «Re-apartar la fecha». Paso 2: el Vendedor no ve la casilla y, al tocar «Re-apartar», el evento queda «Apartado» con un vencimiento nuevo. Paso 3: el historial conserva «Apartado vencido» y agrega «Fecha apartada». Paso 5: el Administrador sí ve la casilla y el campo «Motivo»; el evento queda «Confirmado» con el abono de `$3,000.00` en «Pagos».
@@ -282,7 +282,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Toca «Pagos» y mira la zona de «Registrar abono».
 3. Intenta apartar el segundo evento sobre la misma fecha.
 4. Como Administrador, abre el evento y toca «Pagos».
-5. Toca «Datos» y baja a «Reserva».
+5. Toca «Pagos».
 
 **Resultado esperado:** Paso 1: el evento no vence: sigue «Apartado» y la cabecera dice «Apartado vencido con abono: decide un administrador.». Paso 2: «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario de abono. Paso 3: «Salón Jardín Demo ya está ocupado el …»: la fecha sigue ocupada. Paso 4: «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» y tampoco hay abono suelto. Paso 5: el Administrador ve «Confirmar sin anticipo» y «Extender apartado». El aviso solo se ve al abrir el evento; no hay lista de pendientes en Inicio (H-23).
 
@@ -300,7 +300,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el primer evento, «Datos» y «Reserva». Anota «Apartado vence:» y la hora actual.
+1. Abre el primer evento y toca «Pagos». Anota «Apartado vence:» y la hora actual.
 2. En «Extender apartado» escribe «Motivo» `Cliente pidió más tiempo` y toca «Extender apartado».
 3. En el segundo evento, escribe «Motivo», marca «Registrar abono ahora», escribe «Importe» `3000` y toca «Extender y abonar».
 4. Abre «Historial» del primer evento.
@@ -325,13 +325,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el evento, «Datos» y «Reserva».
+1. Abre el evento y toca «Pagos».
 2. En «Confirmar sin anticipo» escribe «Motivo» `Cliente conocido` y toca «Confirmar sin anticipo».
 3. Lee la cabecera.
 4. En «Pagos», registra un abono de `3000`.
 5. Abre «Historial».
 
-**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $3,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo · Administrador Prueba» con el motivo.
+**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo · Administrador Prueba» con el motivo.
 
 ### QA-CAL-15 — Reprogramar un apartado o un confirmado
 
@@ -347,7 +347,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el evento Apartado del Jardín, «Datos» y «Reserva». Anota «Apartado vence:».
+1. Abre el evento Apartado del Jardín y toca «Pagos». Anota «Apartado vence:».
 2. En «Reprogramar» elige una «Nueva fecha» libre y toca «Reprogramar».
 3. Elige como «Nueva fecha» la fecha del evento ocupado y toca «Reprogramar».
 4. En «Salón» elige «Salón Terraza Demo», escribe «Hora de inicio» `18:00` y «Hora de fin» `22:00` en una fecha libre, y toca «Reprogramar».
@@ -376,8 +376,8 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el Confirmado de fecha futura, «Datos» y «Reserva».
-2. Abre el Confirmado de fecha pasada, «Datos» y «Reserva».
+1. Abre el Confirmado de fecha futura y toca «Pagos».
+2. Abre el Confirmado de fecha pasada y toca «Pagos».
 3. Toca «Marcar realizado».
 4. Abre «Historial» y «Calendario».
 5. Intenta apartar otro evento del Jardín en esa misma fecha pasada (requiere datos preparados: un evento con esa fecha pasada que aún no esté apartado).
@@ -492,7 +492,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el borrador de «Salón Turnos Demo», «Datos» y «Reserva».
+1. Abre el borrador de «Salón Turnos Demo» y toca «Pagos».
 2. Mira el borrador de otro salón del Administrador para comparar.
 3. Con el Administrador que solo tiene el salón por turnos, toca un día en «Calendario» y «Bloquear esta fecha».
 
@@ -512,13 +512,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el evento Apartado, «Datos» y baja a «Reserva».
+1. Como Vendedor Prueba, abre el evento Apartado y toca «Pagos».
 2. Repite con el Confirmado y con el Confirmado de fecha pasada.
 3. Baja hasta el final de cada uno de los tres eventos.
 4. En «Calendario», toca el día del bloqueo y el de un día con eventos.
 5. Escribe `/calendario?dia=` y una fecha con `&bloqueo=1` en la barra de direcciones.
 
-**Resultado esperado:** Pasos 1 y 2: la sección «Reserva» dice «Sin acciones de reserva en este estado.»; no hay «Extender apartado», «Confirmar sin anticipo», «Reprogramar» ni «Marcar realizado». Paso 3: no hay «Cancelar evento». Paso 4: la hoja del día trae «Nueva reserva» y no «Bloquear esta fecha»; junto al bloqueo no hay «Quitar bloqueo». Paso 5: no se abre el formulario «Bloquear fecha»; se ve la hoja normal del día.
+**Resultado esperado:** Pasos 1 y 2: en «Pagos» no hay botón «Registrar abono» ni «Extender apartado» ni «Confirmar sin anticipo», y en «Acciones» no hay «Reprogramar» ni «Marcar realizado». Paso 3: no hay «Cancelar evento». Paso 4: la hoja del día trae «Nueva reserva» y no «Bloquear esta fecha»; junto al bloqueo no hay «Quitar bloqueo». Paso 5: no se abre el formulario «Bloquear fecha»; se ve la hoja normal del día.
 
 ### QA-CAL-23 — Apartar sin conexión
 
@@ -534,7 +534,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Abre el evento, «Datos» y «Reserva».
+1. Abre el evento y toca «Pagos».
 2. Pon la red en «Sin conexión» y toca «Apartar».
 3. Restablece la red y toca «Apartar» otra vez.
 4. Recarga y abre «Historial».

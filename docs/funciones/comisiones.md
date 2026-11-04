@@ -8,14 +8,14 @@ Cada vez que se cobra un evento, el sistema anota cuánto le toca de comisión a
 
 ## Quién puede hacerlo
 
-| Acción                                                                                | Propietario                     | Administrador                   | Vendedor                        |
-| ------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
-| Ver el aviso «Comisión sobre la base…» en el evento (Disponible, V3)                  | Sí                              | Sí, en sus salones              | No                              |
-| Cambiar la tasa de comisión de un evento                                              | No existe en la primera versión | No existe en la primera versión | No existe en la primera versión |
-| Ver sus propias comisiones (Disponible, V6b)                                          | Sí                              | Sí                              | Sí                              |
-| Ver y ajustar los asientos de los salones, con motivo (Disponible, V6b)               | Sí                              | Sí, en sus salones              | No                              |
-| Pagar comisiones al vendedor, por saldo, y anular un pago (Disponible, V6b)         | Sí                              | No                              | No                              |
-| Definir el porcentaje de comisión por defecto de cada usuario en Equipo (Disponible, V6b) | Sí                          | No                              | No                              |
+| Acción                                                                                    | Propietario                     | Administrador                   | Vendedor                        |
+| ----------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
+| Ver el aviso «Comisión sobre la base…» en el evento (Disponible, V3)                      | Sí                              | Sí, en sus salones              | No                              |
+| Cambiar la tasa de comisión de un evento                                                  | No existe en la primera versión | No existe en la primera versión | No existe en la primera versión |
+| Ver sus propias comisiones (Disponible, V6b)                                              | Sí                              | Sí                              | Sí                              |
+| Ver y ajustar los asientos de los salones, con motivo (Disponible, V6b)                   | Sí                              | Sí, en sus salones              | No                              |
+| Pagar comisiones al vendedor, por saldo, y anular un pago (Disponible, V6b)               | Sí                              | No                              | No                              |
+| Definir el porcentaje de comisión por defecto de cada usuario en Equipo (Disponible, V6b) | Sí                              | No                              | No                              |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
@@ -23,12 +23,12 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra. Lo que cambia es el saldo, que se obtiene sumando los asientos. Cada movimiento de dinero produce, cuando corresponde, un asiento de este tipo.
 
-| Movimiento                    | Asiento que deja                        | Disponibilidad  | Quién lo dispara                       |
-| ----------------------------- | --------------------------------------- | --------------- | -------------------------------------- |
-| Registrar un abono            | Devengo (suma comisión)                 | Disponible (V3) | El sistema, al registrar el abono      |
-| Anular un abono               | Anulación (el contrario exacto)         | Disponible (V3) | El sistema, al anular el abono         |
-| Devolver dinero de un abono   | Ajuste por devolución (resta, con tope) | Disponible (V3) | El sistema, al registrar la devolución |
-| Anular una devolución         | El contrario exacto del ajuste          | Disponible (V3) | El sistema, al anular la devolución    |
+| Movimiento                    | Asiento que deja                        | Disponibilidad   | Quién lo dispara                       |
+| ----------------------------- | --------------------------------------- | ---------------- | -------------------------------------- |
+| Registrar un abono            | Devengo (suma comisión)                 | Disponible (V3)  | El sistema, al registrar el abono      |
+| Anular un abono               | Anulación (el contrario exacto)         | Disponible (V3)  | El sistema, al anular el abono         |
+| Devolver dinero de un abono   | Ajuste por devolución (resta, con tope) | Disponible (V3)  | El sistema, al registrar la devolución |
+| Anular una devolución         | El contrario exacto del ajuste          | Disponible (V3)  | El sistema, al anular la devolución    |
 | Corregir a mano con un motivo | Ajuste manual                           | Disponible (V6b) | Propietario o Administrador            |
 | Pagar al vendedor su saldo    | Pago de comisión (resta el saldo)       | Disponible (V6b) | Propietario                            |
 

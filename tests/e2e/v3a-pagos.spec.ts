@@ -1,7 +1,14 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, login, test, eventStatus } from './helpers'
+import {
+  addFreeLine,
+  createDraftAndOpen,
+  login,
+  openPaymentEntry,
+  test,
+  eventStatus,
+} from './helpers'
 
 test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anular un abono', async ({
   page,
@@ -13,12 +20,14 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
     date: e2eDate('v3aAbonos'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Pagos' }).click()
-  await expect(page.getByText('Todavía no hay abonos.')).toBeVisible()
+  await expect(page.getByText('Todavía no hay abonos')).toBeVisible()
+  await openPaymentEntry(page)
   await expect(page.getByLabel('Fecha efectiva')).toHaveValue('')
   await page.getByLabel('Importe').fill('1000.00')
   await expect(
@@ -29,7 +38,8 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   await expect(page.getByText('Registrado el')).toHaveCount(0)
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
-  await page.getByLabel('Importe').fill('3500.00')
+  await openPaymentEntry(page)
+  await page.getByLabel('Importe').fill('2500.00')
   await expect(page.getByText('Con este abono el evento queda confirmado.')).toBeVisible()
   await page.getByRole('button', { name: 'Registrar abono' }).click()
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
@@ -65,7 +75,8 @@ test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado 
     date: e2eDate('v3aAnticipo'),
   })
   await addFreeLine(page, 'Paquete boda', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByLabel('Referencia (opcional)').fill('SPEI 778')

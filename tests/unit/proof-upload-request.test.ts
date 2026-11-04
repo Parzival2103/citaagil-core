@@ -48,7 +48,10 @@ describe('subida del comprobante: todo fallo dice que no se guardó nada', () =>
   })
 
   it('mensaje del servidor: se le añade «No se guardó nada.» sin puntuación doble', async () => {
-    for (const message of ['El archivo no es una imagen válida', 'El archivo no es una imagen válida.']) {
+    for (const message of [
+      'El archivo no es una imagen válida',
+      'El archivo no es una imagen válida.',
+    ]) {
       const { xhr, result } = start()
       xhr.answer(400, { error: 'BAD', message })
       expect(await result).toEqual({

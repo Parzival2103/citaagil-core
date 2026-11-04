@@ -26,7 +26,13 @@ describe('esquema de pagos (I-03, I-07b)', () => {
     const event = await seedEvent(venue.id)
     await expect(
       prisma.payment.create({
-        data: { eventId: event.id, amount: 0n, method: 'CASH', paidAt: new Date(), registeredById: 'u-owner' },
+        data: {
+          eventId: event.id,
+          amount: 0n,
+          method: 'CASH',
+          paidAt: new Date(),
+          registeredById: 'u-owner',
+        },
       }),
     ).rejects.toThrow()
   })
@@ -34,14 +40,24 @@ describe('esquema de pagos (I-03, I-07b)', () => {
   it('importe, método y fecha no se editan; el estado solo pasa de POSTED a REVERSED; no se borra', async () => {
     const { payment } = await seedPayment()
     await withPgClient(async (c) => {
-      await expect(c.query('UPDATE payments SET amount = 1 WHERE id = $1', [payment.id])).rejects.toThrow(/I-03/)
-      await expect(c.query(`UPDATE payments SET method = 'TRANSFER' WHERE id = $1`, [payment.id])).rejects.toThrow(/I-03/)
       await expect(
-        c.query(`UPDATE payments SET paid_at = paid_at - interval '1 day' WHERE id = $1`, [payment.id]),
+        c.query('UPDATE payments SET amount = 1 WHERE id = $1', [payment.id]),
+      ).rejects.toThrow(/I-03/)
+      await expect(
+        c.query(`UPDATE payments SET method = 'TRANSFER' WHERE id = $1`, [payment.id]),
+      ).rejects.toThrow(/I-03/)
+      await expect(
+        c.query(`UPDATE payments SET paid_at = paid_at - interval '1 day' WHERE id = $1`, [
+          payment.id,
+        ]),
       ).rejects.toThrow(/I-03/)
       await c.query(`UPDATE payments SET status = 'REVERSED' WHERE id = $1`, [payment.id])
-      await expect(c.query(`UPDATE payments SET status = 'POSTED' WHERE id = $1`, [payment.id])).rejects.toThrow(/I-03/)
-      await expect(c.query('DELETE FROM payments WHERE id = $1', [payment.id])).rejects.toThrow(/I-03/)
+      await expect(
+        c.query(`UPDATE payments SET status = 'POSTED' WHERE id = $1`, [payment.id]),
+      ).rejects.toThrow(/I-03/)
+      await expect(c.query('DELETE FROM payments WHERE id = $1', [payment.id])).rejects.toThrow(
+        /I-03/,
+      )
     })
   })
 
@@ -60,8 +76,12 @@ describe('esquema de pagos (I-03, I-07b)', () => {
     const entry = await prisma.commissionEntry.create({ data })
     await expect(prisma.commissionEntry.create({ data })).rejects.toThrow()
     await withPgClient(async (c) => {
-      await expect(c.query('UPDATE commission_entries SET amount = 1 WHERE id = $1', [entry.id])).rejects.toThrow(/I-03/)
-      await expect(c.query('DELETE FROM commission_entries WHERE id = $1', [entry.id])).rejects.toThrow(/I-03/)
+      await expect(
+        c.query('UPDATE commission_entries SET amount = 1 WHERE id = $1', [entry.id]),
+      ).rejects.toThrow(/I-03/)
+      await expect(
+        c.query('DELETE FROM commission_entries WHERE id = $1', [entry.id]),
+      ).rejects.toThrow(/I-03/)
     })
   })
 })

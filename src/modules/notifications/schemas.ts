@@ -20,7 +20,11 @@ export type ReconcileMessageInput = z.input<typeof reconcileMessageSchema>
 
 export const updateMessageTemplateSchema = z.object({
   key: z.enum(TEMPLATE_KEYS),
-  body: z.string().trim().min(1, 'Escribe el texto del aviso').max(1000, 'El aviso no puede pasar de 1000 caracteres'),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Escribe el texto del aviso')
+    .max(1000, 'El aviso no puede pasar de 1000 caracteres'),
   recipients: z.enum(['STAFF', 'CUSTOMER', 'BOTH']),
   enabled: z.boolean(),
 })

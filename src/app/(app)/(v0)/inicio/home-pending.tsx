@@ -38,7 +38,12 @@ export function HomePendingPanel({ items }: { items: HomePending[] }) {
                         </>
                       ) : (
                         <>
-                          <span className={cn('block font-semibold [overflow-wrap:anywhere]', TONE[item.tone])}>
+                          <span
+                            className={cn(
+                              'block font-semibold [overflow-wrap:anywhere]',
+                              TONE[item.tone],
+                            )}
+                          >
                             {item.title}
                           </span>
                           <span className="block text-sm text-muted-foreground">{item.detail}</span>

@@ -14,21 +14,42 @@ import {
 
 describe('asientos (§5.6, D-19)', () => {
   it('la base no pasa del contratado; el exceso no comisiona', () => {
-    expect(accrualFor({ paymentAmount: 700_000n, contracted: 1_500_000n, consumedBase: 1_000_000n, rateBps: 800, beneficiaryUserId: 's2' })).toEqual({
+    expect(
+      accrualFor({
+        paymentAmount: 700_000n,
+        contracted: 1_500_000n,
+        consumedBase: 1_000_000n,
+        rateBps: 800,
+        beneficiaryUserId: 's2',
+      }),
+    ).toEqual({
       kind: 'ACCRUAL',
       beneficiaryUserId: 's2',
       rateBps: 800,
       baseAmount: 500_000n,
       amount: 40_000n,
     })
-    expect(accrualFor({ paymentAmount: 100n, contracted: 1_000n, consumedBase: 1_000n, rateBps: 1000, beneficiaryUserId: 's1' })).toMatchObject({
+    expect(
+      accrualFor({
+        paymentAmount: 100n,
+        contracted: 1_000n,
+        consumedBase: 1_000n,
+        rateBps: 1000,
+        beneficiaryUserId: 's1',
+      }),
+    ).toMatchObject({
       baseAmount: 0n,
       amount: 0n,
     })
   })
 
   it('el REVERSAL copia en negativo exacto beneficiario, tasa, base e importe', () => {
-    const accrual = { beneficiaryUserId: 's1', rateBps: 1000, amount: 100_000n, baseAmount: 1_000_000n }
+    const accrual = {
+      beneficiaryUserId: 's1',
+      rateBps: 1000,
+      amount: 100_000n,
+      baseAmount: 1_000_000n,
+    }
     expect(reversalOf(accrual)).toEqual({
       kind: 'REVERSAL',
       beneficiaryUserId: 's1',
@@ -42,7 +63,13 @@ describe('asientos (§5.6, D-19)', () => {
     const contracted = 1_500_000n
     const entries: EntryDraft[] = []
     const pay = (amount: bigint, rateBps: number, who: string) => {
-      const e = accrualFor({ paymentAmount: amount, contracted, consumedBase: consumedBase(entries), rateBps, beneficiaryUserId: who })
+      const e = accrualFor({
+        paymentAmount: amount,
+        contracted,
+        consumedBase: consumedBase(entries),
+        rateBps,
+        beneficiaryUserId: who,
+      })
       entries.push(e)
       return e
     }
@@ -54,7 +81,8 @@ describe('asientos (§5.6, D-19)', () => {
     expect(consumedBase(entries)).toBe(500_000n)
     const p3 = pay(300_000n, 800, 's2')
     expect(p3).toMatchObject({ baseAmount: 300_000n, amount: 24_000n })
-    const balanceOf = (who: string) => entries.filter((e) => e.beneficiaryUserId === who).reduce((s, e) => s + e.amount, 0n)
+    const balanceOf = (who: string) =>
+      entries.filter((e) => e.beneficiaryUserId === who).reduce((s, e) => s + e.amount, 0n)
     expect(balanceOf('s1')).toBe(0n)
     expect(balanceOf('s2')).toBe(64_000n)
   })
@@ -70,24 +98,40 @@ describe('devoluciones (§5.6 REFUND_ADJ)', () => {
 
   it('CA-12: tres devoluciones del pago 2 liberan primero su base y después el exceso sin base', () => {
     const a = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: 0n })
-    expect(a).toEqual({ kind: 'REFUND_ADJ', beneficiaryUserId: 's2', rateBps: 800, baseAmount: -200_000n, amount: -16_000n })
+    expect(a).toEqual({
+      kind: 'REFUND_ADJ',
+      beneficiaryUserId: 's2',
+      rateBps: 800,
+      baseAmount: -200_000n,
+      amount: -16_000n,
+    })
     const b = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: -200_000n })
     expect(b).toMatchObject({ baseAmount: -200_000n, amount: -16_000n })
     const c = refundAdjFor({ refundAmount: 300_000n, accrual, priorRefundAdjBase: -400_000n })
     expect(c).toMatchObject({ baseAmount: -100_000n, amount: -8_000n })
-    expect(refundAdjFor({ refundAmount: 50_000n, accrual, priorRefundAdjBase: -500_000n })).toBeNull()
+    expect(
+      refundAdjFor({ refundAmount: 50_000n, accrual, priorRefundAdjBase: -500_000n }),
+    ).toBeNull()
   })
 
   it('anular una devolución crea el inverso exacto de su ajuste', () => {
     const adj = refundAdjFor({ refundAmount: 200_000n, accrual, priorRefundAdjBase: 0n })!
-    expect(inverseOf(adj)).toEqual({ kind: 'REFUND_ADJ', beneficiaryUserId: 's2', rateBps: 800, baseAmount: 200_000n, amount: 16_000n })
+    expect(inverseOf(adj)).toEqual({
+      kind: 'REFUND_ADJ',
+      beneficiaryUserId: 's2',
+      rateBps: 800,
+      baseAmount: 200_000n,
+      amount: 16_000n,
+    })
   })
 })
 
 it('el ajuste manual no consume base y el pago resta el saldo', () => {
   const adj = manualAdj({ beneficiaryUserId: 'u', rateBps: 1000, amount: -10_000n })
   expect(adj).toMatchObject({ kind: 'MANUAL_ADJ', baseAmount: 0n, amount: -10_000n })
-  expect(() => manualAdj({ beneficiaryUserId: 'u', rateBps: 1000, amount: 0n })).toThrow(/distinto de cero/)
+  expect(() => manualAdj({ beneficiaryUserId: 'u', rateBps: 1000, amount: 0n })).toThrow(
+    /distinto de cero/,
+  )
   const pay = payoutEntry({ beneficiaryUserId: 'u', amount: 24_000n })
   expect(pay).toEqual({
     kind: 'PAYOUT',

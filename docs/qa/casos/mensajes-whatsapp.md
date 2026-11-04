@@ -392,13 +392,13 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 
 ### QA-MSG-20 — En Plus no nacen avisos y uno que despierta queda cancelado
 
-| Campo        | Valor                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                          |
+| Campo        | Valor                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                         |
 | Cubre        | [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) · [CIT-RN-22](../../funciones/citas.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
-| Rol          | Propietario                                                                                                     |
-| Dispositivo  | Escritorio                                                                                                      |
-| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                          |
+| Rol          | Propietario                                                                                                                                                    |
+| Dispositivo  | Escritorio                                                                                                                                                     |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                                                                         |
 
 **Precondición:** en Max, una cita con avisos «Pendientes» (worker detenido). Quien opera reinició con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`.
 

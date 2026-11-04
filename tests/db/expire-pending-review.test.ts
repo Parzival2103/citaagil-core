@@ -7,7 +7,14 @@ import { paymentsQueries } from '@/modules/payments/queries'
 import { OccupancyOverlapError } from '@/modules/scheduling/service'
 import { expireHoldIfDue } from '@/usecases/expire-hold'
 import { holdEvent } from '@/usecases/hold-event'
-import { occupancyOf, owner, resetScheduling, seedEvent, seedHeldEvent, seedVenue } from '../helpers/scheduling-seed'
+import {
+  occupancyOf,
+  owner,
+  resetScheduling,
+  seedEvent,
+  seedHeldEvent,
+  seedVenue,
+} from '../helpers/scheduling-seed'
 
 const system = systemCtx('worker:holds.expire')
 const hourAgo = () => new Date(Date.now() - 3_600_000)
@@ -17,7 +24,13 @@ async function expiredHoldWithPending() {
   const venue = await seedVenue()
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: hourAgo() })
   await prisma.eventLine.create({
-    data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
   })
   const payment = await prisma.payment.create({
     data: {
@@ -51,9 +64,9 @@ describe('apartado vencido con un abono en revisión (decisión 5 de V6a)', () =
   it('apartar otro evento sobre la misma fecha choca en lugar de expirarlo en línea', async () => {
     const { venue, event } = await expiredHoldWithPending()
     const other = await seedEvent(venue.id)
-    await expect(holdEvent(owner, other.id, { idempotencyKey: randomUUID() })).rejects.toBeInstanceOf(
-      OccupancyOverlapError,
-    )
+    await expect(
+      holdEvent(owner, other.id, { idempotencyKey: randomUUID() }),
+    ).rejects.toBeInstanceOf(OccupancyOverlapError)
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
     expect(await occupancyOf(event.id)).not.toBeNull()
   })
@@ -62,7 +75,9 @@ describe('apartado vencido con un abono en revisión (decisión 5 de V6a)', () =
     const { event, payment } = await expiredHoldWithPending()
     await prisma.payment.update({ where: { id: payment.id }, data: { status: 'REJECTED' } })
     expect(await runHoldsExpire(new Date())).toEqual({ checked: 1, expired: 1 })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('EXPIRED')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'EXPIRED',
+    )
     expect(await occupancyOf(event.id)).toBeNull()
   })
 

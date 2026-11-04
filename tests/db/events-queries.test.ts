@@ -39,7 +39,10 @@ describe('events queries', () => {
 
   it('listOnDate y listByMonth respetan el alcance del vendedor', async () => {
     const { venueA, eventA } = await seed()
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
     const sellerA: Ctx = {
       actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
       venueIds: [venueA.id],
@@ -76,7 +79,10 @@ describe('events queries', () => {
 
   it('calendario: interés + ocupación real con su estado; vencidos y cancelados no aparecen', async () => {
     const { venueA, customer, eventA } = await seed()
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
     const ids: Record<string, string> = { DRAFT: eventA.id }
     for (const status of ['HOLD', 'CONFIRMED', 'COMPLETED', 'EXPIRED', 'CANCELLED'] as const) {
       const e = await prisma.event.create({
@@ -110,14 +116,20 @@ describe('events queries', () => {
 
   it('listAgenda ordena por fecha dentro del rango', async () => {
     await seed()
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
     const agenda = await eventsQueries.listAgenda(owner, 'todos', '2026-11-01', '2026-12-31')
     expect(agenda.map((a) => a.eventDate)).toEqual(['2026-11-14', '2026-11-20'])
   })
 
   it('getDetailInScope incluye líneas/cliente/salón y respeta Forbidden', async () => {
     const { venueB, eventA } = await seed()
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
     const sellerB: Ctx = {
       actor: { kind: 'user', id: 's2', role: 'SELLER', name: 'S2' },
       venueIds: [venueB.id],

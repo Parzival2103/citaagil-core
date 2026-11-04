@@ -23,4 +23,12 @@ export const catalogQueries = {
     if (!row || row.archivedAt) throw new NotFoundError('Servicio')
     return row
   },
+  async countActive(ctx: Ctx): Promise<number> {
+    authorize(ctx, 'settings.manage')
+    const [packages, services] = await Promise.all([
+      prisma.package.count({ where: { archivedAt: null } }),
+      prisma.service.count({ where: { archivedAt: null } }),
+    ])
+    return packages + services
+  },
 }

@@ -15,6 +15,8 @@ function definedFields<T extends object>(input: T): { [K in keyof T]?: Exclude<T
   return data
 }
 
+type ConfirmOptions = { confirmOnboarding?: boolean }
+
 export const settingsService = {
   async ensureDefaults(): Promise<void> {
     await prisma.company.upsert({
@@ -25,7 +27,7 @@ export const settingsService = {
     await prisma.settings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } })
   },
 
-  async updateCompany(ctx: Ctx, raw: CompanyInput): Promise<void> {
+  async updateCompany(ctx: Ctx, raw: CompanyInput, opts: ConfirmOptions = {}): Promise<void> {
     authorize(ctx, 'settings.manage')
     const parsed = companySchema.safeParse(raw)
     if (!parsed.success)
@@ -44,7 +46,14 @@ export const settingsService = {
           'timeZone',
         )
       }
-      const after = await tx.company.update({ where: { id: 1 }, data: definedFields(input) })
+      const mark =
+        opts.confirmOnboarding && !before.onboardingConfirmedAt
+          ? { onboardingConfirmedAt: new Date() }
+          : {}
+      const after = await tx.company.update({
+        where: { id: 1 },
+        data: { ...definedFields(input), ...mark },
+      })
       await audit.record(tx, {
         actorId: actorId(ctx),
         actorLabel: actorLabel(ctx),
@@ -57,7 +66,7 @@ export const settingsService = {
     })
   },
 
-  async updateSettings(ctx: Ctx, raw: SettingsInput): Promise<void> {
+  async updateSettings(ctx: Ctx, raw: SettingsInput, opts: ConfirmOptions = {}): Promise<void> {
     authorize(ctx, 'settings.manage')
     const parsed = settingsSchema.safeParse(raw)
     if (!parsed.success)
@@ -75,7 +84,14 @@ export const settingsService = {
       if (depositRuleType === 'FIXED' && depositRuleValue > MAX_ABS_CENTS) {
         throw new ValidationError('Importe fuera de límite', 'depositRuleValue')
       }
-      const after = await tx.settings.update({ where: { id: 1 }, data: definedFields(parsed.data) })
+      const mark =
+        opts.confirmOnboarding && !before.policiesConfirmedAt
+          ? { policiesConfirmedAt: new Date() }
+          : {}
+      const after = await tx.settings.update({
+        where: { id: 1 },
+        data: { ...definedFields(parsed.data), ...mark },
+      })
       await audit.record(tx, {
         actorId: actorId(ctx),
         actorLabel: actorLabel(ctx),

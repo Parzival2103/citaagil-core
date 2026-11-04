@@ -1,8 +1,8 @@
 # Casos de QA: configuración
 
-> Estado: Disponible (V0, V0.5) · Revisado: 2026-10-23 contra `ef73c66` · Fuente: spec §2.1, §4.3, §7.1; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0, V0.5, V6.5, V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §2.1, §4.3, §7.1, §7.2; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
-Casos para los datos de la empresa, los salones, la apariencia y el plan. Solo el Propietario configura la instalación. El plan lo fijan las tres variables de [Preparación](../preparacion.md#1-requisitos-y-arranque-local), no Apariencia. Prepara el entorno con [Preparación](../preparacion.md). El onboarding de 6 pasos es Planeado (V8) y no tiene casos.
+Casos para los datos de la empresa, los salones, la apariencia y el plan. Solo el Propietario configura la instalación. El plan lo fijan las tres variables de [Preparación](../preparacion.md#1-requisitos-y-arranque-local), no Apariencia. Prepara el entorno con [Preparación](../preparacion.md). El asistente de arranque (V8) tiene sus casos en [Onboarding](onboarding.md).
 
 Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (horas de apartado, anticipo, descuento máximo del Vendedor y liquidación, H-06), editar un salón ya creado (H-15) y el catálogo de paquetes y servicios (H-12). De esas cosas se prueba solo lo que sí se ve, como que no existan los campos y que los valores iniciales se comporten como dice el catálogo.
 
@@ -78,7 +78,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 2. Cambia la «Zona horaria» a `America/Nada` y toca «Guardar».
 3. Cámbiala a `America/Mexico_City` y toca «Guardar». Recarga.
 4. Crea un borrador para «Ana Ejemplo» y vuelve a «Empresa».
-5. Abre el borrador y apártalo (pestaña «Datos», sección «Reserva», «Apartar»). Vuelve a «Empresa».
+5. Abre el borrador y apártalo (pestaña «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y «Apartar»). Vuelve a «Empresa».
 
 **Resultado esperado:** En el paso 1, debajo del campo dice «Se fija al crear la primera reserva.». En el paso 2, «Zona horaria inválida». En el paso 3, un aviso al centro dice «Guardado» y, al recargar, el campo conserva `America/Mexico_City`. En el paso 4 el campo sigue editable. En el paso 5 el campo aparece apagado, no se puede editar, y debajo dice «Fija desde la primera reserva.». Los demás campos de la empresa siguen editables.
 
@@ -280,7 +280,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 1. En «Apariencia», lee el texto encima de «Restablecer».
 2. Toca «Restablecer». Recarga.
 
-**Resultado esperado:** El texto dice «Vuelve al color y al menú de producto. El nombre no cambia.». Tras restablecer, el color vuelve al verde del producto y el esquema a «Claro»; el nombre no cambia y se quita el logo. El plan no cambia: Apariencia no tiene interruptores ([CFG-RN-17](../../funciones/configuracion.md#reglas)).
+**Resultado esperado:** El texto dice «Vuelve al color y al menú de producto. El nombre no cambia.». Tras restablecer, el color vuelve al de fábrica del producto (el azul `#366EDD`) y el esquema a «Claro»; el nombre no cambia y se quita el logo. El plan no cambia: Apariencia no tiene interruptores ([CFG-RN-17](../../funciones/configuracion.md#reglas)).
 
 ### QA-CFG-13 — Apariencia no enciende áreas
 
@@ -343,16 +343,16 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 1. Recorre «Empresa», «Apariencia», «Salones» y «Equipo» buscando campos de horas de apartado, anticipo, descuento máximo o días de liquidación.
 2. Abre el borrador, toca «Precio», elige «Importe libre», «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10000` y toca «Agregar línea».
-3. Toca «Datos» y, en «Reserva», toca «Apartar». Anota la hora a la que lo hiciste.
+3. Toca «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y toca «Apartar». Anota la hora a la que lo hiciste.
 4. Lee la cabecera.
-5. Toca «Pagos». En «Registrar abono» escribe «Importe» `2999.99` y mira la línea «Saldo después de este abono». Toca «Registrar abono».
+5. Toca «Pagos». En «Registrar abono» escribe «Importe» `1999.99` y mira la línea «Saldo después de este abono». Toca «Registrar abono».
 6. Escribe «Importe» `0.01`, mira la línea y toca «Registrar abono».
 
-**Resultado esperado:** Paso 1: no existe ningún campo de política; el único interruptor es el contrato automático. Paso 2: «Contratado: $10,000.00» y el evento pasa a Cotizado. Paso 4: «Apartado vence:» marca una hora 48 horas después de la que anotaste, y «Liquidar antes del …» marca la fecha 7 días antes del evento. Paso 5: dice «Saldo después de este abono: pendiente $7,000.01 · a favor $0.00», sin «Con este abono el evento queda confirmado.»; tras registrar, el evento sigue Apartado. Paso 6: ahora la línea dice «Con este abono el evento queda confirmado.» y, tras registrar, el evento queda Confirmado (30 % de $10,000.00 son $3,000.00, que ya se alcanzan).
+**Resultado esperado:** Paso 1: no existe ningún campo de política; el único interruptor es el contrato automático. Paso 2: «Contratado: $10,000.00» y el evento pasa a Cotizado. Paso 4: «Apartado vence:» marca una hora 48 horas después de la que anotaste, y «Liquidar antes del …» marca la fecha 14 días antes del evento. Paso 5: dice «Saldo después de este abono: pendiente $8,000.01 · a favor $0.00», sin «Con este abono el evento queda confirmado.»; tras registrar, el evento sigue Apartado. Paso 6: ahora la línea dice «Con este abono el evento queda confirmado.» y, tras registrar, el evento queda Confirmado (20 % de $10,000.00 son $2,000.00, que ya se alcanzan).
 
 **Negativos:**
 
-- El tope de descuento del Vendedor (0 %, CFG-RN-12) se comprueba en QA-EVT-11.
+- El tope de descuento del Vendedor (5 %, CFG-RN-12) se comprueba en QA-EVT-11.
 
 ### QA-CFG-16 — El catálogo no tiene pantalla de edición
 
@@ -399,13 +399,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-18 — Qué se ve en Starter
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                                               |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) · [PAG-RN-06](../../funciones/pagos-y-saldo.md#reglas) |
-| Rol          | Propietario; repetir el menú con Vendedor                                                                                           |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-caps.test.ts`, `tests/db/starter-account.test.ts`                               |
+| Rol          | Propietario; repetir el menú con Vendedor                                                                                                                          |
+| Dispositivo  | Ambos                                                                                                                                                              |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-caps.test.ts`, `tests/db/starter-account.test.ts`                                                               |
 
 **Precondición:** quien opera arrancó con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`. Un salón y los tres usuarios de Preparación (el Propietario cuenta). Sesión del Propietario.
 
@@ -426,13 +426,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-19 — Qué se ve en Plus
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                            |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CIT-RN-22](../../funciones/citas.md#reglas) · [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) |
-| Rol          | Propietario                                                                                                                         |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-gates.test.ts`                                                                  |
+| Rol          | Propietario                                                                                                                                                     |
+| Dispositivo  | Ambos                                                                                                                                                           |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-gates.test.ts`                                                                                               |
 
 **Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`. Los datos de Preparación (dos salones y tres usuarios) caben. Sesión del Propietario.
 
@@ -451,13 +451,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-20 — Qué se ve en Max
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                      |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [REP-RN-13](../../funciones/panel-y-reportes.md#reglas) · [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) |
-| Rol          | Propietario                                                                                                                         |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`                                                                                                 |
+| Rol          | Propietario                                                                                                                                                               |
+| Dispositivo  | Ambos                                                                                                                                                                     |
+| Automatizado | parcial: `tests/unit/plan.test.ts`                                                                                                                                        |
 
 **Precondición:** el arranque de Preparación, `PLAN=max`, `MAX_VENUES=5` y `MAX_USERS=20`. Sesión del Propietario.
 

@@ -23,7 +23,11 @@ describe('ProofViewer (cerrado)', () => {
 
   it('el contenido del botón puede ser otro (la miniatura)', () => {
     const thumb = renderToStaticMarkup(
-      createElement(ProofViewer, { href, label, kind: 'image' }, createElement('span', null, 'Miniatura')),
+      createElement(
+        ProofViewer,
+        { href, label, kind: 'image' },
+        createElement('span', null, 'Miniatura'),
+      ),
     )
     expect(thumb).toContain('Miniatura')
   })

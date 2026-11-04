@@ -4,13 +4,7 @@ import { prisma, withTx } from '@/lib/db'
 import { commissionsService } from '@/modules/commissions/service'
 import { payCommission } from '@/usecases/pay-commission'
 import { voidCommissionPayment } from '@/usecases/void-commission-payment'
-import {
-  adminOf,
-  owner,
-  resetScheduling,
-  seedEvent,
-  seedVenue,
-} from '../helpers/scheduling-seed'
+import { adminOf, owner, resetScheduling, seedEvent, seedVenue } from '../helpers/scheduling-seed'
 
 const k = () => randomUUID()
 

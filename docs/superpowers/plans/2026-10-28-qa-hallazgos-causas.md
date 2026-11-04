@@ -56,6 +56,8 @@ Quedaron ahí a propósito cuando se creó la pestaña Acciones. No es un resto 
 
 **Cambio medio.** Mover los formularios de reserva a la pestaña Acciones. Apartar también lo ve el vendedor, así que hay que decidir si ese se queda. Las pruebas de extremo a extremo y los manuales dicen que esas acciones siguen en Datos.
 
+**Resuelto (2026-11-03).** El plan `2026-11-03-pulido-movil-implementation.md` sacó Apartar, Re-apartar, Confirmar sin anticipo y Extender apartado a la pestaña Pagos (detrás de «Registrar abono») y Reprogramar y Marcar realizado a Acciones; Datos quedó solo con los datos del evento. Rama `cursor/pulido-movil`, commits `b143a89`…`9229eb2`, E2E 71/71.
+
 ## 5. La tarjeta de gastos no muestra la nota
 
 La nota se guarda al registrar. Ninguna tarjeta la vuelve a leer.
@@ -107,6 +109,8 @@ No está modelado. El «beneficiario» del código es el vendedor de la comisió
 **Cambio mayor.** Cuentas de la empresa, pantalla para darlas de alta, selector en el abono, y mostrarlo en la revisión y en el recibo. Hoy no existe el dato.
 
 ## 9. Confirmar el abono deja una pantalla en blanco
+
+> **Reparado.** El usuario confirmó el 2026-11-03 que la pantalla en blanco ya no sale. La causa probable era la de abajo: el comprobante se abría fuera de la app. Eso lo arregló el hallazgo 11 en la ola de QA (commit `92b1504`, «el comprobante se abre y se cierra dentro de la app»). No hubo cambio en el botón de confirmar. Lo que sigue es el análisis original.
 
 «Confirmar aceptación» no navega a ninguna ruta vacía. El blanco no está escrito como una vista. Esto es lo que hace el código, y lo que esta búsqueda no pudo cerrar.
 
@@ -320,7 +324,7 @@ No existe el reporte anual del hallazgo 24, y tampoco una clasificación de mese
 
 ## Por tamaño de cambio
 
-El 15 y el 23 son un solo aviso. El 18 entra en ese aviso; si se hace antes, el arreglo suelto es mínimo. El 9 no está en ninguna lista.
+El 15 y el 23 son un solo aviso. El 18 entra en ese aviso; si se hace antes, el arreglo suelto es mínimo. El 9 no está en ninguna lista: quedó reparado con el 11. El 4 se resuelve en `2026-11-03-pulido-movil-implementation.md`, repartiendo la reserva: apartar, confirmar y extender pasan a Pagos (Apartar lo sigue viendo el vendedor); Reprogramar y Marcar realizado pasan a Acciones.
 
 ### Cambio mínimo
 

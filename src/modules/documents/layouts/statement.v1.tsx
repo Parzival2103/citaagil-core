@@ -40,7 +40,12 @@ const s = StyleSheet.create({
   label: { color: PDF_MUTED, fontSize: 8 },
   section: { marginTop: 14, fontFamily: 'Helvetica-Bold' },
   table: { marginTop: 4, borderTopWidth: 1, borderTopColor: PDF_RULE },
-  row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: PDF_RULE, paddingVertical: 4 },
+  row: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: PDF_RULE,
+    paddingVertical: 4,
+  },
   head: { fontFamily: 'Helvetica-Bold' },
   colDate: { width: '20%' },
   colConcept: { width: '55%', paddingRight: 6 },
@@ -82,7 +87,13 @@ function Total({ label, value, bold = false }: { label: string; value: string; b
   )
 }
 
-export function StatementV1({ snapshot, folio, body, issuedAt, logoPath }: LayoutProps<StatementSnapshot>) {
+export function StatementV1({
+  snapshot,
+  folio,
+  body,
+  issuedAt,
+  logoPath,
+}: LayoutProps<StatementSnapshot>) {
   const { company, customer, event, balance } = snapshot
   return (
     <Document {...pdfMeta(issuedAt, `Estado de cuenta ${folio}`)}>
@@ -166,7 +177,9 @@ export function StatementV1({ snapshot, folio, body, issuedAt, logoPath }: Layou
         <Text
           style={s.footer}
           fixed
-          render={({ pageNumber, totalPages }) => `${folio} · Página ${pageNumber} de ${totalPages}`}
+          render={({ pageNumber, totalPages }) =>
+            `${folio} · Página ${pageNumber} de ${totalPages}`
+          }
         />
       </Page>
     </Document>

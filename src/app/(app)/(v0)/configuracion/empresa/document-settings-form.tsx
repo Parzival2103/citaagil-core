@@ -17,24 +17,25 @@ export function DocumentSettingsForm({ autoIssueContract }: { autoIssueContract:
   return (
     <Section id="documentos" title="Documentos">
       <Surface>
-      <form action={action} className="grid gap-3">
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            name="autoIssueContract"
-            defaultChecked={autoIssueContract}
-            className="size-6"
-          />
-          <span>Emitir el contrato automáticamente al confirmar</span>
-        </label>
-        <p className="text-sm text-muted-foreground">
-          Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento confirmado.
-        </p>
-        <FormError message={state && !state.ok ? state.error.message : null} />
-        <Button type="submit" loading={pending} className="w-fit">
-          {pending ? 'Guardando…' : 'Guardar'}
-        </Button>
-      </form>
+        <form action={action} className="grid gap-3">
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              name="autoIssueContract"
+              defaultChecked={autoIssueContract}
+              className="size-6"
+            />
+            <span>Emitir el contrato automáticamente al confirmar</span>
+          </label>
+          <p className="text-sm text-muted-foreground">
+            Si lo apagas, el contrato se emite desde la pestaña Documentos de cada evento
+            confirmado.
+          </p>
+          <FormError message={state && !state.ok ? state.error.message : null} />
+          <Button type="submit" loading={pending} className="w-fit">
+            {pending ? 'Guardando…' : 'Guardar'}
+          </Button>
+        </form>
       </Surface>
     </Section>
   )

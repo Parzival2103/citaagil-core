@@ -8,13 +8,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-01 — Un usuario nuevo nace con 10 % y el Propietario lo cambia
 
-| Campo        | Valor                                                    |
-| ------------ | -------------------------------------------------------- |
-| Prioridad    | alta                                                     |
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                  |
 | Cubre        | [COM-RN-15](../../funciones/comisiones.md#reglas) · [COM-RN-02](../../funciones/comisiones.md#reglas) |
-| Rol          | Propietario                                              |
-| Dispositivo  | Ambos                                                    |
-| Automatizado | no                                            |
+| Rol          | Propietario                                                                                           |
+| Dispositivo  | Ambos                                                                                                 |
+| Automatizado | no                                                                                                    |
 
 **Pasos:**
 
@@ -33,13 +33,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-02 — La vendedora ve sus comisiones
 
-| Campo        | Valor                                                    |
-| ------------ | -------------------------------------------------------- |
-| Prioridad    | alta                                                     |
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                  |
 | Cubre        | [COM-RN-14](../../funciones/comisiones.md#reglas) · [COM-RN-12](../../funciones/comisiones.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                             |
-| Dispositivo  | Ambos                                                    |
-| Automatizado | no                                            |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                          |
+| Dispositivo  | Ambos                                                                                                 |
+| Automatizado | no                                                                                                    |
 
 **Precondición:** un evento con un abono en efectivo de `4500`.
 
@@ -55,13 +55,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-03 — Pagar parte del saldo de un vendedor
 
-| Campo        | Valor                                                              |
-| ------------ | ------------------------------------------------------------------ |
-| Prioridad    | alta                                                               |
+| Campo        | Valor                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                          |
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · [COM-RN-12](../../funciones/comisiones.md#reglas) · CA-12 |
-| Rol          | Propietario                                                        |
-| Dispositivo  | Ambos                                                              |
-| Automatizado | sí (`tests/e2e/v6b-caja-comisiones.spec.ts`)                       |
+| Rol          | Propietario                                                                                                   |
+| Dispositivo  | Ambos                                                                                                         |
+| Automatizado | sí (`tests/e2e/v6b-caja-comisiones.spec.ts`)                                                                  |
 
 **Precondición:** el saldo de «Vendedor Prueba» es `$450.00`.
 
@@ -80,13 +80,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-04 — No se puede pagar más que el saldo
 
-| Campo        | Valor                                                    |
-| ------------ | -------------------------------------------------------- |
-| Prioridad    | alta                                                     |
+| Campo        | Valor                                                     |
+| ------------ | --------------------------------------------------------- |
+| Prioridad    | alta                                                      |
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · CA-12 |
-| Rol          | Propietario                                              |
-| Dispositivo  | Ambos                                                    |
-| Automatizado | no                                            |
+| Rol          | Propietario                                               |
+| Dispositivo  | Ambos                                                     |
+| Automatizado | no                                                        |
 
 **Precondición:** el saldo de «Vendedor Prueba» es `$150.00`.
 
@@ -111,7 +111,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-13](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 9) |
 | Rol          | Propietario                                                                                                                                               |
 | Dispositivo  | Ambos                                                                                                                                                     |
-| Automatizado | no                                                                                                                                             |
+| Automatizado | no                                                                                                                                                        |
 
 **Precondición:** el pago de `$300.00` de QA-COM-03.
 
@@ -130,13 +130,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-06 — Ajustar la comisión de un evento con motivo
 
-| Campo        | Valor                                                    |
-| ------------ | -------------------------------------------------------- |
-| Prioridad    | alta                                                     |
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                  |
 | Cubre        | [COM-RN-11](../../funciones/comisiones.md#reglas) · [COM-RN-09](../../funciones/comisiones.md#reglas) |
-| Rol          | Administrador (Salón Jardín Demo)                        |
-| Dispositivo  | Ambos                                                    |
-| Automatizado | no                                            |
+| Rol          | Administrador (Salón Jardín Demo)                                                                     |
+| Dispositivo  | Ambos                                                                                                 |
+| Automatizado | no                                                                                                    |
 
 **Precondición:** un evento Confirmado con un abono de `4500` (comisión `$450.00`) al que luego se le quitó precio, de modo que muestra el aviso de comisión sobre la base.
 
@@ -163,7 +163,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 | Cubre        | [COM-RN-14](../../funciones/comisiones.md#reglas) · [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md) (decisión 13) · CA-1 |
 | Rol          | Administrador (Salón Jardín Demo)                                                                                                                                 |
 | Dispositivo  | Ambos                                                                                                                                                             |
-| Automatizado | no                                                                                                                                                     |
+| Automatizado | no                                                                                                                                                                |
 
 **Precondición:** «Vendedor Prueba» tiene comisión en «Salón Jardín Demo» y también en el segundo salón (preparado por el Propietario).
 
@@ -180,13 +180,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-08 — Anular un abono ya pagado deja el saldo en negativo
 
-| Campo        | Valor                                                    |
-| ------------ | -------------------------------------------------------- |
-| Prioridad    | normal                                                   |
+| Campo        | Valor                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                            |
 | Cubre        | [COM-RN-12](../../funciones/comisiones.md#reglas) · [COM-RN-13](../../funciones/comisiones.md#reglas) · [COM-RN-05](../../funciones/comisiones.md#reglas) · CA-12 |
-| Rol          | Propietario                                              |
-| Dispositivo  | Escritorio ≥1280                                         |
-| Automatizado | no                                            |
+| Rol          | Propietario                                                                                                                                                       |
+| Dispositivo  | Escritorio ≥1280                                                                                                                                                  |
+| Automatizado | no                                                                                                                                                                |
 
 **Precondición:** un evento con un abono de `4500`; el Propietario ya pagó los `$450.00` y el saldo está en `$0.00`.
 
@@ -203,13 +203,13 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 ### QA-COM-09 — Fuera de Max no hay pantalla, y el asiento se escribe igual
 
-| Campo        | Valor                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | normal                                                                                                             |
+| Campo        | Valor                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                                                       |
 | Cubre        | [COM-RN-01](../../funciones/comisiones.md#reglas) · [COM-RN-10](../../funciones/comisiones.md#reglas) · [PAG-RN-27](../../funciones/pagos-y-saldo.md#reglas) |
-| Rol          | Propietario                                                                                                        |
-| Dispositivo  | Escritorio ≥1280                                                                                                   |
-| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                             |
+| Rol          | Propietario                                                                                                                                                  |
+| Dispositivo  | Escritorio ≥1280                                                                                                                                             |
+| Automatizado | parcial: `tests/db/plan-gates.test.ts`                                                                                                                       |
 
 **Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8` (Starter vale igual para la pantalla). Un evento Confirmado de «Ana Ejemplo» con vendedor al 10 %.
 

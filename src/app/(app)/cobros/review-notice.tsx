@@ -21,9 +21,7 @@ export function ReviewNotice({ children }: { children: ReactNode }) {
     <NoticeContext.Provider value={value}>
       {message ? (
         <Callout tone="warning" className="flex flex-wrap items-center justify-between gap-2">
-          <span className="[overflow-wrap:anywhere]">
-            {message}. La cola ya se actualizó.
-          </span>
+          <span className="[overflow-wrap:anywhere]">{message}. La cola ya se actualizó.</span>
           <Button type="button" variant="ghost" onClick={clear}>
             Entendido
           </Button>

@@ -61,9 +61,7 @@ export function shiftsFromForm(fd: FormData): {
 
 export function venueFromForm(fd: FormData): VenueInput {
   const occupancyMode = String(fd.get('occupancyMode') ?? 'FULL_DAY') as
-    | 'FULL_DAY'
-    | 'SHIFTS'
-    | 'TIME_RANGE'
+    'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE'
   const shifts = occupancyMode === 'SHIFTS' ? shiftsFromForm(fd) : []
   return {
     name: String(fd.get('name') ?? ''),

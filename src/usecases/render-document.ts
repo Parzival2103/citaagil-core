@@ -102,7 +102,10 @@ export async function renderDocument(
     const final = claim.attempts >= MAX_RENDER_ATTEMPTS
     await documentsService.recordRenderError(prisma, documentId, message, final)
     if (final) {
-      logger.error({ err, documentId, folio: doc.folio }, 'documents.render: el PDF no se pudo generar')
+      logger.error(
+        { err, documentId, folio: doc.folio },
+        'documents.render: el PDF no se pudo generar',
+      )
       return 'FAILED'
     }
     throw err

@@ -12,4 +12,8 @@ describe('pestaña «Acciones» del detalle', () => {
   it.each(['COMPLETED', 'CANCELLED', 'EXPIRED'])('%s no ofrece acciones (D-20)', (status) => {
     expect(hasEventActions(status, true)).toBe(false)
   })
+  it('Confirmado con P/A abre Acciones para reprogramar o marcar realizado', () => {
+    expect(hasEventActions('CONFIRMED', true)).toBe(true)
+    expect(hasEventActions('CONFIRMED', false)).toBe(false)
+  })
 })

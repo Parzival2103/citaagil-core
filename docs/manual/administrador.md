@@ -106,7 +106,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** darle más tiempo a un cliente que aún no confirma, con o sin un abono.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento con la insignia Apartado y toca «Datos». En la sección «Reserva» busca «Extender apartado».
+1. Abre el evento con la insignia Apartado y toca «Pagos». En «Reserva» busca «Extender apartado».
 2. Escribe el «Motivo» (de 3 a 500 caracteres).
 3. Si el cliente deja un abono ahora, marca «Registrar abono ahora» y llena el cuadro «Abono»: «Importe», «Método», «Fecha efectiva» (vacía es hoy), «Referencia (opcional)» y «Nota (opcional)».
 4. Toca «Extender apartado» (o «Extender y abonar» si marcaste la casilla).
@@ -119,7 +119,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** recuperar una fecha vencida y recibir al mismo tiempo un abono del cliente.
 **Quién:** Administrador (en sus salones) y Propietario. El vendedor re-aparta sin abono.
 
-1. Abre el evento con la insignia Vencido y toca «Datos». En «Reserva» busca «Re-apartar la fecha».
+1. Abre el evento con la insignia Vencido, toca «Pagos» y «Registrar abono»; busca «Re-apartar la fecha».
 2. Llena el horario si el salón es por horario.
 3. Marca «Registrar abono ahora» y llena el cuadro «Abono».
 4. Escribe el «Motivo» (de 3 a 500 caracteres).
@@ -133,7 +133,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** asegurar la fecha de un cliente que aún no llega al anticipo mínimo, por una decisión tuya.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento con la insignia Apartado y toca «Datos». En «Reserva» busca «Confirmar sin anticipo».
+1. Abre el evento con la insignia Apartado y toca «Pagos». En «Reserva» busca «Confirmar sin anticipo».
 2. Escribe el «Motivo».
 3. Toca «Confirmar sin anticipo».
 
@@ -145,7 +145,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** mover una reserva apartada o confirmada a otra fecha, horario o salón.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento Apartado o Confirmado y toca «Datos». En «Reserva» busca «Reprogramar».
+1. Abre el evento Apartado o Confirmado y toca «Acciones». Busca «Reprogramar».
 2. Si tienes más de un salón, elige el «Salón» de destino.
 3. Elige la «Nueva fecha» (hoy o un día posterior).
 4. Si el salón es por horario, escribe la «Hora de inicio» y la «Hora de fin»; marca «Termina al día siguiente (cruza la medianoche)» si hace falta.
@@ -165,7 +165,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** dejar constancia de que el evento ya ocurrió.
 **Quién:** Administrador (en sus salones) y Propietario. El sistema también lo hace solo cada hora cuando termina la ocupación.
 
-1. Abre el evento Confirmado y toca «Datos». En «Reserva» busca «Evento realizado».
+1. Abre el evento Confirmado y toca «Acciones». Busca «Evento realizado».
 2. Toca «Marcar realizado».
 
 **Al terminar ves:** la insignia Realizado y, en «Historial», «Marcado como realizado». La fecha sigue ocupada. Realizado no significa que el cliente haya liquidado: los pagos y las devoluciones siguen permitidos.

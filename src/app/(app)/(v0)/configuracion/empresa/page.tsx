@@ -36,16 +36,16 @@ async function CompanySettings({ ctx }: { ctx: Ctx }) {
         <Section id="datos-empresa" title="Datos de la empresa">
           <Surface>
             <CompanyForm
-            company={{
-              name: company.name,
-              legalName: company.legalName,
-              phone: company.phone,
-              email: company.email,
-              address: company.address,
-              timeZone: company.timeZone,
-              timeZoneLockedAt: company.timeZoneLockedAt,
-            }}
-          />
+              company={{
+                name: company.name,
+                legalName: company.legalName,
+                phone: company.phone,
+                email: company.email,
+                address: company.address,
+                timeZone: company.timeZone,
+                timeZoneLockedAt: company.timeZoneLockedAt,
+              }}
+            />
           </Surface>
         </Section>
         {settings ? <DocumentSettingsForm autoIssueContract={settings.autoIssueContract} /> : null}

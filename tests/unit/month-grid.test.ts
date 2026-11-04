@@ -67,7 +67,9 @@ describe('día pasado', () => {
   })
 
   it('el día pasado lo dice en su etiqueta, no solo con color; hoy y el futuro no', () => {
-    expect(dayAriaLabel('27 de octubre, libre', true, false)).toBe('27 de octubre, libre, día pasado')
+    expect(dayAriaLabel('27 de octubre, libre', true, false)).toBe(
+      '27 de octubre, libre, día pasado',
+    )
     expect(dayAriaLabel('28 de octubre, libre', false, true)).toBe('28 de octubre, libre')
     expect(dayAriaLabel('29 de octubre, libre', false, false)).toBe('29 de octubre, libre')
   })

@@ -109,10 +109,11 @@ model Company {
   email            String?
   logoPath         String?    @map("logo_path")
   logoSha256       String?    @map("logo_sha256")
-  primaryColor     String     @default("#1F4D3A") @map("primary_color")
+  primaryColor     String     @default("#366EDD") @map("primary_color")
   menuScheme       MenuScheme @default(LIGHT) @map("menu_scheme")
   timeZone         String     @default("America/Tijuana") @map("time_zone")
   timeZoneLockedAt DateTime?  @map("time_zone_locked_at")
+  onboardingConfirmedAt DateTime? @map("onboarding_confirmed_at")
   currency         String     @default("MXN")
   locale           String     @default("es-MX")
   createdAt        DateTime   @default(now()) @map("created_at")
@@ -130,12 +131,13 @@ model Settings {
   id                            Int             @id @default(1)
   holdHours                     Int             @default(48) @map("hold_hours")
   depositRuleType               DepositRuleType @default(PERCENT) @map("deposit_rule_type")
-  depositRuleValue              BigInt          @default(3000) @map("deposit_rule_value") // bps si PERCENT, centavos si FIXED
-  settlementDaysBefore          Int             @default(7) @map("settlement_days_before")
-  sellerMaxDiscountBps          Int             @default(0) @map("seller_max_discount_bps")
+  depositRuleValue              BigInt          @default(2000) @map("deposit_rule_value") // bps si PERCENT, centavos si FIXED
+  settlementDaysBefore          Int             @default(14) @map("settlement_days_before")
+  sellerMaxDiscountBps          Int             @default(500) @map("seller_max_discount_bps")
   reminderLateToleranceMin      Int             @default(15) @map("reminder_late_tolerance_min")
   appointmentDefaultDurationMin Int             @default(60) @map("appointment_default_duration_min")
   autoIssueContract             Boolean         @default(true) @map("auto_issue_contract")
+  policiesConfirmedAt           DateTime?       @map("policies_confirmed_at")
   enabledModules                Json            @default("{\"commissions\":true,\"expenses\":true,\"notifications\":true,\"documents\":true}") @map("enabled_modules")
   updatedAt                     DateTime        @updatedAt @map("updated_at")
 

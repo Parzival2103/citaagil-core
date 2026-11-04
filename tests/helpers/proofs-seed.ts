@@ -9,7 +9,9 @@ import { stagePaymentProof, type StagedProof } from '@/usecases/stage-payment-pr
 
 export async function pngBytes(width = 64, height = 48): Promise<Uint8Array> {
   return new Uint8Array(
-    await sharp({ create: { width, height, channels: 3, background: '#2255aa' } }).png().toBuffer(),
+    await sharp({ create: { width, height, channels: 3, background: '#2255aa' } })
+      .png()
+      .toBuffer(),
   )
 }
 

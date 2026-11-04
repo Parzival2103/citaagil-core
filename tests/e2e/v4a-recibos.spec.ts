@@ -1,7 +1,15 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, login, renderPendingDocuments, test, eventStatus } from './helpers'
+import {
+  addFreeLine,
+  createDraftAndOpen,
+  login,
+  openPaymentEntry,
+  renderPendingDocuments,
+  test,
+  eventStatus,
+} from './helpers'
 
 test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', async ({ page }) => {
   await login(page)
@@ -13,11 +21,13 @@ test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', asyn
     date: e2eDate('v4aRecibo'),
   })
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Importe').fill('1000.00')
   await page.getByRole('button', { name: 'Registrar abono' }).click()
   await expect(page.getByText(/^Recibo R-\d{6}$/)).toBeVisible()

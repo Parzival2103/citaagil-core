@@ -4,7 +4,9 @@ import { documentsQueries } from '@/modules/documents/queries'
 import { renderDocument } from '@/usecases/render-document'
 
 /** Operación: genera los PDF que esperan (PENDING o MISSING), por ejemplo tras un worker caído. */
-export async function renderPending(p: { operator: string }): Promise<{ ready: number; failed: number }> {
+export async function renderPending(p: {
+  operator: string
+}): Promise<{ ready: number; failed: number }> {
   const ctx = systemCtx('cli:render-pending', p.operator)
   let ready = 0
   let failed = 0

@@ -105,7 +105,7 @@ Apartado, Confirmado y Realizado ocupan el salón. Borrador, Cotizado, Vencido y
 ## Dónde se ve
 
 - Calendario: `/calendario`, con «Mes» y «Agenda» en un control que se desliza: tocar cualquiera de los dos cambia a la otra vista. El mes se desvanece mientras entra la agenda, y al revés. Selector de mes con flechas y «Hoy», selector de salón (si hay más de uno) y hoja del día («Nueva reserva», «Bloquear esta fecha», «Quitar bloqueo»). Menú inferior (móvil) o lateral (escritorio): Calendario.
-- Acciones de la reserva: `/eventos/[id]`, pestaña Datos, sección «Reserva» (Apartar, Re-apartar, Extender apartado, Confirmar sin anticipo, Reprogramar, Marcar realizado) y, al pie del detalle, «Cancelar evento».
+- Acciones de la reserva: `/eventos/[id]`. Apartar, Re-apartar, Extender apartado y Confirmar sin anticipo viven en la pestaña **Pagos**, detrás del botón «Registrar abono» (en línea en escritorio, hoja desde abajo en el teléfono). Reprogramar y Marcar realizado, en la pestaña **Acciones**, junto con Cancelar evento.
 - Avisos de vencimiento y de anticipo: cabecera de `/eventos/[id]`.
 
 ## Referencias

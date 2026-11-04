@@ -34,14 +34,23 @@ async function confirmedEvent(venueName = 'Salón Jardín') {
   const venue = await seedVenue({ name: venueName })
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
   const line = await prisma.eventLine.create({
-    data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
   })
   await registerPayment(owner, event.id, pay('4500.00'))
   return { venue, event, line }
 }
 
 const contractsOf = (eventId: string) =>
-  prisma.issuedDocument.findMany({ where: { eventId, kind: 'CONTRACT' }, orderBy: { issuedAt: 'asc' } })
+  prisma.issuedDocument.findMany({
+    where: { eventId, kind: 'CONTRACT' },
+    orderBy: { issuedAt: 'asc' },
+  })
 
 describe('contrato: versión nueva (CA-6)', () => {
   beforeEach(resetScheduling)
@@ -55,7 +64,10 @@ describe('contrato: versión nueva (CA-6)', () => {
     // Cambia lo vivo: precio de catálogo y línea del evento.
     const pkg = await prisma.package.create({ data: { name: 'Boda', price: 4_000_000n } })
     await prisma.package.update({ where: { id: pkg.id }, data: { price: 4_500_000n } })
-    await prisma.eventLine.update({ where: { id: line.id }, data: { unitAmount: 1_800_000n, amount: 1_800_000n } })
+    await prisma.eventLine.update({
+      where: { id: line.id },
+      data: { unitAmount: 1_800_000n, amount: 1_800_000n },
+    })
 
     const after = await prisma.issuedDocument.findUniqueOrThrow({ where: { id: v1!.id } })
     expect(after.dataSnapshot).toEqual(ready.dataSnapshot)
@@ -64,9 +76,9 @@ describe('contrato: versión nueva (CA-6)', () => {
     await rm(path.join(env.FILES_DIR, ready.pdfPath!))
     expect(await openDocument(owner, v1!.id)).toEqual({ kind: 'regenerating' })
     await renderDocument(sys, v1!.id)
-    expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id: v1!.id } })).contentHash).toBe(
-      ready.contentHash,
-    )
+    expect(
+      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: v1!.id } })).contentHash,
+    ).toBe(ready.contentHash)
 
     const input = { ...key(), reason: 'Cambió el precio de la renta' }
     const v2 = await reissueContract(adminOf(venue.id), event.id, input)
@@ -95,7 +107,8 @@ describe('contrato: versión nueva (CA-6)', () => {
     // Una tercera versión sustituye a la vigente (v2), no a la original.
     const v3 = await reissueContract(owner, event.id, { ...key(), reason: 'Cambió el horario' })
     expect(
-      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: v3.documentId } })).supersedesId,
+      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: v3.documentId } }))
+        .supersedesId,
     ).toBe(v2.documentId)
   })
 
@@ -158,7 +171,9 @@ describe('estado de cuenta (decisión 11)', () => {
     const { venue, event } = await confirmedEvent()
     const second = await registerPayment(owner, event.id, pay('1000.00'))
     await reversePayment(owner, second.paymentId, { ...key(), reason: 'Capturado dos veces' })
-    const first = await prisma.payment.findFirstOrThrow({ where: { eventId: event.id, status: 'POSTED' } })
+    const first = await prisma.payment.findFirstOrThrow({
+      where: { eventId: event.id, status: 'POSTED' },
+    })
     const refund = await registerRefund(owner, first.id, {
       ...key(),
       amount: '500.00',
@@ -166,13 +181,20 @@ describe('estado de cuenta (decisión 11)', () => {
       reason: 'Ajuste',
     })
     await voidRefund(owner, refund.refundId, { ...key(), reason: 'No se entregó' })
-    await registerRefund(owner, first.id, { ...key(), amount: '200.00', method: 'CASH', reason: 'Ajuste' })
+    await registerRefund(owner, first.id, {
+      ...key(),
+      amount: '200.00',
+      method: 'CASH',
+      reason: 'Ajuste',
+    })
 
     const input = key()
     const statement = await issueStatement(sellerOf(venue.id), event.id, input)
     expect(await issueStatement(sellerOf(venue.id), event.id, input)).toEqual(statement)
     expect(statement.folio).toMatch(/^E-\d{6}$/)
-    const row = await prisma.issuedDocument.findUniqueOrThrow({ where: { id: statement.documentId } })
+    const row = await prisma.issuedDocument.findUniqueOrThrow({
+      where: { id: statement.documentId },
+    })
     expect(row).toMatchObject({ kind: 'STATEMENT', originalOf: null, supersedesId: null })
     const snapshot = parseSnapshot(row.dataSnapshot)
     expect(snapshot.kind).toBe('STATEMENT')
@@ -198,7 +220,8 @@ describe('estado de cuenta (decisión 11)', () => {
     const quoted = await seedEvent(venue.id, { status: 'QUOTED' })
     const doc = await issueStatement(owner, quoted.id, key())
     const snapshot = parseSnapshot(
-      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.documentId } })).dataSnapshot,
+      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.documentId } }))
+        .dataSnapshot,
     )
     expect(snapshot.kind === 'STATEMENT' && snapshot.movements).toEqual([])
     const draft = await seedEvent(venue.id, { eventDate: '2030-04-01' })
@@ -215,12 +238,18 @@ describe('alcance y sistema (CA-1, CA-23)', () => {
     const a = await confirmedEvent('Salón A')
     const b = await confirmedEvent('Salón B')
     const sellerA = sellerOf(a.venue.id)
-    await expect(issueStatement(sellerA, b.event.id, key())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(issueContract(sellerA, b.event.id, key())).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(issueStatement(sellerA, b.event.id, key())).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await expect(issueContract(sellerA, b.event.id, key())).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
     await expect(
       reissueContract(adminOf(a.venue.id), b.event.id, { ...key(), reason: 'Fuera de alcance' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(issueStatement(systemCtx('worker:prueba'), a.event.id, key())).rejects.toMatchObject({
+    await expect(
+      issueStatement(systemCtx('worker:prueba'), a.event.id, key()),
+    ).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
   })

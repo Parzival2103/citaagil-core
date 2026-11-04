@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 
 export function Page({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 md:py-6 lg:px-8">{children}</div>
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 md:py-6 lg:px-8">{children}</div>
+  )
 }
 
 export function PageGrid({ children, aside }: { children: ReactNode; aside?: ReactNode }) {

@@ -73,6 +73,13 @@ export const E2E_SLOTS = {
   v55Medidas: { month: 4, day: 12 },
   v55CancelaTab: { month: 4, day: 14 },
   v55UnaColumna: { month: 4, day: 15 },
+  /** pulido móvil: entrada de Pagos (apartar), Datos, Acciones y el panel de escritorio. */
+  pagosEntradaAparta: { month: 6, day: 1 },
+  pagosEntradaDatos: { month: 6, day: 2 },
+  pagosEntradaAcciones: { month: 6, day: 3 },
+  pagosEntradaEscritorio: { month: 6, day: 4 },
+  /** onboarding CA-11: la primera fecha apartada de la instalación nueva. */
+  onboardingCa11: { month: 4, day: 27 },
 
   // +5 meses (antes marzo de 2027).
   /** helpers.appointmentFromCustomer: borrador previo a la cita (no ocupa el día). */

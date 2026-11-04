@@ -25,9 +25,7 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
   const showSales = areaOn(currentPlan().name, 'catalog')
   const settings = await settingsQueries.getSettings(ctx)
   const depositPercent =
-    settings.depositRuleType === 'PERCENT'
-      ? String(Number(settings.depositRuleValue) / 100)
-      : '0'
+    settings.depositRuleType === 'PERCENT' ? String(Number(settings.depositRuleValue) / 100) : '0'
   const depositAmount =
     settings.depositRuleType === 'FIXED' ? formatMoney(settings.depositRuleValue) : ''
 
@@ -36,23 +34,21 @@ async function PoliciesSettings({ ctx }: { ctx: Ctx }) {
       <PageHeader
         title="Políticas"
         description={
-          showSales
-            ? 'Horas de apartado, anticipo, liquidación y descuento'
-            : 'Horas de apartado'
+          showSales ? 'Horas de apartado, anticipo, liquidación y descuento' : 'Horas de apartado'
         }
       />
       <Surface>
         <PoliciesForm
-        policies={{
-          holdHours: settings.holdHours,
-          depositRuleType: settings.depositRuleType,
-          depositPercent,
-          depositAmount,
-          settlementDaysBefore: settings.settlementDaysBefore,
-          sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
-        }}
-        showSales={showSales}
-      />
+          policies={{
+            holdHours: settings.holdHours,
+            depositRuleType: settings.depositRuleType,
+            depositPercent,
+            depositAmount,
+            settlementDaysBefore: settings.settlementDaysBefore,
+            sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
+          }}
+          showSales={showSales}
+        />
       </Surface>
     </>
   )

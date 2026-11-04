@@ -20,7 +20,11 @@ describe('esquemas de fecha (C-3)', () => {
     })
     expect(reschedule.success).toBe(false)
     expect(reschedule.error?.issues[0]?.path).toEqual(['eventDate'])
-    const block = adminBlockSchema.safeParse({ venueId: 'v1', date: '2030-02-31', reason: 'Fumigación' })
+    const block = adminBlockSchema.safeParse({
+      venueId: 'v1',
+      date: '2030-02-31',
+      reason: 'Fumigación',
+    })
     expect(block.success).toBe(false)
   })
 })

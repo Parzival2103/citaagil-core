@@ -51,7 +51,8 @@ export function planMessages(p: {
     const tooLate = offset !== undefined && scheduledFor.getTime() < p.now.getTime()
     const roles: ('STAFF' | 'CUSTOMER')[] =
       template.recipients === 'BOTH' ? ['STAFF', 'CUSTOMER'] : [template.recipients]
-    for (const recipientRole of roles) out.push({ templateKey: key, recipientRole, scheduledFor, tooLate })
+    for (const recipientRole of roles)
+      out.push({ templateKey: key, recipientRole, scheduledFor, tooLate })
   }
   return out
 }

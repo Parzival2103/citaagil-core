@@ -84,8 +84,7 @@ export async function CobrosDayPanel({
     buttonVariants({ variant: 'outline' }),
     'shrink-0 border-transparent bg-primary/10 font-semibold text-primary-on-page hover:bg-primary/15',
   )
-  const dayLink = (target: LocalDate) =>
-    withQuery(PATH, { tab: 'dia', dia: target, salon })
+  const dayLink = (target: LocalDate) => withQuery(PATH, { tab: 'dia', dia: target, salon })
   const todayDate = today as LocalDate
   const beforeToday = date < todayDate
   const afterToday = date > todayDate
@@ -98,32 +97,32 @@ export async function CobrosDayPanel({
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex min-w-0 items-center gap-2">
-          {afterToday ? (
-            todayLink
-          ) : (
-            <Link
-              href={dayLink(addLocalDays(date, -1))}
-              aria-label={`Día anterior, ${addLocalDays(date, -1)}`}
-              className={cn(dayNavClass, 'rounded-full')}
-            >
-              ‹
-            </Link>
-          )}
-          <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
-            {bounds.label}
-          </h2>
-          {beforeToday ? (
-            todayLink
-          ) : (
-            <Link
-              href={dayLink(addLocalDays(date, 1))}
-              aria-label={`Día siguiente, ${addLocalDays(date, 1)}`}
-              className={cn(dayNavClass, 'rounded-full')}
-            >
-              ›
-            </Link>
-          )}
-        </div>
+        {afterToday ? (
+          todayLink
+        ) : (
+          <Link
+            href={dayLink(addLocalDays(date, -1))}
+            aria-label={`Día anterior, ${addLocalDays(date, -1)}`}
+            className={cn(dayNavClass, 'rounded-full')}
+          >
+            ‹
+          </Link>
+        )}
+        <h2 className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-background px-4 text-base font-semibold shadow-sm ring-1 ring-foreground/10">
+          {bounds.label}
+        </h2>
+        {beforeToday ? (
+          todayLink
+        ) : (
+          <Link
+            href={dayLink(addLocalDays(date, 1))}
+            aria-label={`Día siguiente, ${addLocalDays(date, 1)}`}
+            className={cn(dayNavClass, 'rounded-full')}
+          >
+            ›
+          </Link>
+        )}
+      </div>
 
       <CashSummary
         title="Resumen del día"

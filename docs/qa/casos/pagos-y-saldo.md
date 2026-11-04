@@ -4,7 +4,7 @@
 
 Casos para registrar un abono, apartar y abonar en un solo paso, ver el saldo, anular un abono, devolver dinero, anular una devolución y cobrar el cargo de un evento cancelado. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para que los recibos pasen de «Generando…» a «Descargar». Los recibos y los PDF se prueban a fondo en [Documentos](documentos.md); aquí solo se comprueba que el abono muestre su recibo.
 
-Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» en «Salón Jardín Demo», a 30 días o más, y llevan una línea de «Importe libre» `Renta del salón` de `15000` que agregó el Propietario o el Administrador, porque el catálogo no tiene pantalla y el Vendedor no puede escribir una línea libre (H-12). Con esos valores el anticipo mínimo es el 30 %: `$4,500.00`. Las contraseñas y los correos los pones tú; no se anotan en ningún caso.
+Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» en «Salón Jardín Demo», a 30 días o más, y llevan una línea de «Importe libre» `Renta del salón` de `15000` que agregó el Propietario o el Administrador, porque el catálogo no tiene pantalla y el Vendedor no puede escribir una línea libre (H-12). Con esos valores el anticipo mínimo es el 20 %: `$3,000.00`. Las contraseñas y los correos los pones tú; no se anotan en ningún caso.
 
 Los casos que dependen de un apartado vencido llevan «requiere esperar o datos preparados» (H-40): ver Preparación, apartado 4. Ese camino edita la base local a mano y no sirve en staging. Las carreras entre dos personas que mueven el dinero del mismo evento, el redondeo y la clave repetida con datos distintos no se reproducen a mano; los cubren las pruebas automáticas ([README](../README.md#cubierto-solo-por-pruebas-automáticas)). Tampoco se alcanzan desde la pantalla el aviso «La fecha efectiva no puede ser futura» (el selector de fecha no deja elegir un día de mañana) ni «Elige un método» (el método siempre viene con una opción elegida).
 
@@ -29,7 +29,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Toca «Registrar abono».
 6. Mira la lista de abonos y la cabecera del evento.
 
-**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: el efectivo no pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde y entonces un aviso al centro dice «Abono registrado» y se va solo. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Efectivo · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 7 días antes del evento.
+**Resultado esperado:** Paso 2: la lista dice «Todavía no hay abonos.»; no hay campo de fecha y el formulario dice «Fecha efectiva: hoy.». Paso 3: el efectivo no pide comprobante ni espera una revisión; el abono cuenta al momento. Paso 4: «Saldo después de este abono: pendiente $14,000.00 · a favor $0.00» y no dice que el evento queda confirmado. Paso 5: mientras se envía, el botón dice «Registrando…» y no se puede volver a tocar; el abono aparece solo cuando el servidor responde y entonces un aviso al centro dice «Abono registrado» y se va solo. Paso 6: la lista trae la fecha de hoy, `$1,000.00`, «Efectivo · Vendedor Prueba · SPEI 778», la nota «Primer abono» y debajo «Recibo R-» con seis dígitos y «Generando…», que luego muestra «Descargar» y «Compartir». No dice «Registrado el», porque se capturó el mismo día. El formulario queda vacío. La cabecera trae «Contratado» `$15,000.00`, «Cobrado» `$1,000.00`, «Pendiente» `$14,000.00` y «Saldo a favor» `$0.00`. El evento sigue «Apartado», con «Apartado vence:». Debajo de las cifras dice «Liquidar antes del …» con una fecha 14 días antes del evento.
 
 **Negativos:**
 
@@ -50,12 +50,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Vendedor Prueba, abre el evento y la pestaña «Pagos».
-2. Escribe «Importe» `3499.99` y lee la línea de saldo. No toques el botón.
+2. Escribe «Importe» `1999.99` y lee la línea de saldo. No toques el botón.
 3. Cambia el «Importe» a `3500` y lee otra vez.
 4. Toca «Registrar abono».
 5. Mira la cabecera y abre «Historial».
 
-**Resultado esperado:** Paso 2: «Saldo después de este abono: pendiente $10,500.01 · a favor $0.00», sin la frase de confirmación (lo cobrado sumaría `$4,499.99`, un centavo menos que el anticipo). Paso 3: «Saldo después de este abono: pendiente $10,500.00 · a favor $0.00» y, en negritas, «Con este abono el evento queda confirmado.»; el anticipo se compara contra todo lo cobrado (`$1,000.00` más `$3,500.00`), no solo contra este abono. Paso 4: la insignia pasa a «Confirmado» y desaparece «Apartado vence:». Paso 5: «Cobrado» `$4,500.00`, «Pendiente» `$10,500.00`. «Historial» trae, de arriba abajo, «Abono registrado» → «Confirmado por anticipo» → «Abono registrado» (el segundo abono confirma antes de quedar registrado en el historial). El contrato se emite solo si el interruptor de Empresa está encendido (ver [Documentos](documentos.md)).
+**Resultado esperado:** Paso 2: «Saldo después de este abono: pendiente $12,000.01 · a favor $0.00», sin la frase de confirmación (lo cobrado sumaría `$2,999.99`, un centavo menos que el anticipo de `$3,000.00`). Paso 3: «Saldo después de este abono: pendiente $10,500.00 · a favor $0.00» y, en negritas, «Con este abono el evento queda confirmado.»; el anticipo se compara contra todo lo cobrado (`$1,000.00` más `$3,500.00`), no solo contra este abono. Paso 4: la insignia pasa a «Confirmado» y desaparece «Apartado vence:». Paso 5: «Cobrado» `$4,500.00`, «Pendiente» `$10,500.00`. «Historial» trae, de arriba abajo, «Abono registrado» → «Confirmado por anticipo» → «Abono registrado» (el segundo abono confirma antes de quedar registrado en el historial). El contrato se emite solo si el interruptor de Empresa está encendido (ver [Documentos](documentos.md)).
 
 **Negativos:**
 
@@ -75,13 +75,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el evento, toca «Datos» y baja a la sección «Reserva», en «Apartar la fecha». Mira el botón.
+1. Como Vendedor Prueba, abre el evento, toca «Pagos» y el botón «Registrar abono»; en «Apartar la fecha» mira el botón.
 2. Marca la casilla «Registrar abono ahora». Mira el cuadro «Abono» y el botón.
 3. Escribe «Importe» `abc` y toca el botón.
 4. Cambia el «Importe» a `4500`, elige «Método» «Efectivo» y «Referencia (opcional)» `SPEI 778`. Toca «Apartar y abonar».
 5. Abre «Pagos».
 
-**Resultado esperado:** Paso 1: el botón dice «Apartar». Paso 2: aparece el cuadro «Abono» con «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha («Fecha efectiva: hoy.»), y el botón pasa a «Apartar y abonar». Paso 3: «Importe inválido» y el evento sigue «Cotizado»: la fecha no queda apartada. Paso 4: mientras se envía, «Apartando…»; después el evento queda «Confirmado» de una vez, porque `$4,500.00` es el anticipo. Paso 5: «Efectivo · Vendedor Prueba · SPEI 778» con `$4,500.00` y su recibo. Con Transferencia el abono quedaría «En revisión» y el evento seguiría Apartado (QA-PAG-24).
+**Resultado esperado:** Paso 1: el botón dice «Apartar». Paso 2: aparece el cuadro «Abono» con «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha («Fecha efectiva: hoy.»), y el botón pasa a «Apartar y abonar». Paso 3: «Importe inválido» y el evento sigue «Cotizado»: la fecha no queda apartada. Paso 4: mientras se envía, «Apartando…»; después el evento queda «Confirmado» de una vez, porque `$4,500.00` pasa del anticipo de `$3,000.00`. Paso 5: «Efectivo · Vendedor Prueba · SPEI 778» con `$4,500.00` y su recibo. Con Transferencia el abono quedaría «En revisión» y el evento seguiría Apartado (QA-PAG-24).
 
 **Negativos:**
 
@@ -180,7 +180,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Abre el evento a tres días y lee la cabecera.
 3. En el primero, registra un abono de `15000` en «Pagos» y vuelve a leer la cabecera.
 
-**Resultado esperado:** Paso 1: debajo de las cifras, «Liquidar antes del» y una fecha larga 7 días antes del evento. Paso 2: en negritas y color de alerta, «Liquidación vencida: era antes del» y una fecha 7 días antes del evento (ya pasada). Es solo un aviso: los abonos se siguen registrando. Paso 3: «Pendiente» `$0.00` y el aviso desaparece.
+**Resultado esperado:** Paso 1: debajo de las cifras, «Liquidar antes del» y una fecha larga 14 días antes del evento. Paso 2: en negritas y color de alerta, «Liquidación vencida: era antes del» y una fecha 14 días antes del evento (ya pasada). Es solo un aviso: los abonos se siguen registrando. Paso 3: «Pendiente» `$0.00` y el aviso desaparece.
 
 ### QA-PAG-08 — Anular un abono
 
@@ -197,12 +197,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos».
-2. Debajo del abono de `$1,000.00`, toca «Anular abono de $1,000.00». Lee el resumen.
+2. Debajo del abono de `$3,500.00`, toca «Anular abono de $3,500.00». Lee el resumen.
 3. Toca «No anular».
-4. Vuelve a tocar «Anular abono de $1,000.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
+4. Vuelve a tocar «Anular abono de $3,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 5. Mira la lista, la cabecera y el recibo del abono anulado.
 
-**Resultado esperado:** Paso 2: aparece el formulario con «Anular abono de $1,000.00» y «El abono queda en la lista como anulado y el cobrado baja $1,000.00. El estado del evento no cambia.». Paso 3: se cierra y no pasa nada. Paso 4: mientras se envía, «Anulando…». Paso 5: el abono sigue en la lista con el importe tachado y «Anulado el» con la fecha de hoy y «Motivo: Se capturó por error»; ya no tiene botón «Anular abono». «Cobrado» baja a `$3,500.00` y «Pendiente» sube a `$11,500.00`. El evento sigue «Confirmado» y la cabecera avisa, en negritas, «Confirmado sin anticipo completo: faltan $1,000.00 para el anticipo mínimo.»: el sistema no lo regresa a Apartado, lo decide una persona. El recibo no desaparece: dice «Recibo de pago anulado el» con la fecha y su folio, y sigue con «Descargar».
+**Resultado esperado:** Paso 2: aparece el formulario con «Anular abono de $3,500.00» y «El abono queda en la lista como anulado y el cobrado baja $3,500.00. El estado del evento no cambia.». Paso 3: se cierra y no pasa nada. Paso 4: mientras se envía, «Anulando…». Paso 5: el abono sigue en la lista con el importe tachado y «Anulado el» con la fecha de hoy y «Motivo: Se capturó por error»; ya no tiene botón «Anular abono». «Cobrado» baja a `$1,000.00` y «Pendiente» sube a `$14,000.00`. El evento sigue «Confirmado» y la cabecera avisa, en negritas, «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»: el sistema no lo regresa a Apartado, lo decide una persona. El recibo no desaparece: dice «Recibo de pago anulado el» con la fecha y su folio, y sigue con «Descargar».
 
 **Negativos:**
 
@@ -230,7 +230,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Cambia el importe a `1000`, elige la «Fecha efectiva de la devolución» de hace un día y toca «Confirmar devolución».
 6. Mira la lista, la cabecera y el botón «Devolver de este abono».
 
-**Resultado esperado:** Paso 2: aparece «Devolver dinero de este abono» con «Disponible para devolver: $4,500.00. El cobrado baja lo que devuelvas; el estado del evento no cambia.» y los campos «Importe a devolver», «Método de la devolución», «Fecha efectiva de la devolución» («Déjala vacía si la devolución es de hoy.») y «Motivo de la devolución». Paso 3: «La devolución no puede pasar del disponible del abono ($4,500.00)». Paso 4: el campo se queda con `10.00`: el tercer decimal no se escribe. Paso 5: mientras se envía, «Devolviendo…». Paso 6: debajo del abono, «Devuelto» con la fecha elegida, `$1,000.00` y «Quitó la mesa de dulces». El abono sigue vigente, con su importe `$4,500.00` sin tachar. «Cobrado» `$3,500.00` y «Pendiente» `$11,500.00`. El evento sigue «Confirmado» y avisa «Confirmado sin anticipo completo: faltan $1,000.00 para el anticipo mínimo.». El formulario de una nueva devolución dice «Disponible para devolver: $3,500.00».
+**Resultado esperado:** Paso 2: aparece «Devolver dinero de este abono» con «Disponible para devolver: $4,500.00. El cobrado baja lo que devuelvas; el estado del evento no cambia.» y los campos «Importe a devolver», «Método de la devolución», «Fecha efectiva de la devolución» («Déjala vacía si la devolución es de hoy.») y «Motivo de la devolución». Paso 3: «La devolución no puede pasar del disponible del abono ($4,500.00)». Paso 4: el campo se queda con `10.00`: el tercer decimal no se escribe. Paso 5: mientras se envía, «Devolviendo…». Paso 6: debajo del abono, «Devuelto» con la fecha elegida, `$1,000.00` y «Quitó la mesa de dulces». El abono sigue vigente, con su importe `$4,500.00` sin tachar. «Cobrado» `$3,500.00` y «Pendiente» `$11,500.00`. El evento sigue «Confirmado», sin aviso de anticipo incompleto: `$3,500.00` todavía alcanza el anticipo de `$3,000.00`. El formulario de una nueva devolución dice «Disponible para devolver: $3,500.00».
 
 **Negativos:**
 
@@ -389,13 +389,13 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el evento, «Pagos» y luego «Datos» y la sección «Reserva».
+1. Como Vendedor Prueba, abre el evento y toca «Pagos».
 2. Como Administrador Prueba, abre el mismo evento y lee la cabecera y «Pagos».
-3. En «Datos», sección «Reserva», toca «Extender apartado». Escribe «Motivo» `Cliente promete liquidar`.
+3. En «Pagos», sección «Reserva», toca «Extender apartado». Escribe «Motivo» `Cliente promete liquidar`.
 4. Marca «Registrar abono ahora», escribe «Importe» `3500` y toca el botón, que ahora dice «Extender y abonar».
 5. Abre «Pagos».
 
-**Resultado esperado:** Paso 1: «Pagos» dice «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario; en «Reserva» dice «Sin acciones de reserva en este estado.»; la cabecera también le muestra «Apartado vencido con abono: decide un administrador.», aviso que el Vendedor solo puede pasar al administrador. Paso 2: la cabecera avisa «Apartado vencido con abono: decide un administrador.» y «Pagos» dice «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».». La fecha sigue ocupada. Paso 4: mientras se envía, «Extendiendo…»; el evento queda «Confirmado», porque `$1,000.00` más `$3,500.00` llegan al anticipo, y desaparece el aviso. Paso 5: dos abonos y sus recibos.
+**Resultado esperado:** Paso 1: «Pagos» dice «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario ni sección «Reserva»; la cabecera también le muestra «Apartado vencido con abono: decide un administrador.», aviso que el Vendedor solo puede pasar al administrador. Paso 2: la cabecera avisa «Apartado vencido con abono: decide un administrador.» y «Pagos» dice «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».». La fecha sigue ocupada. Paso 4: mientras se envía, «Extendiendo…»; el evento queda «Confirmado», porque `$1,000.00` más `$3,500.00` llegan al anticipo, y desaparece el aviso. Paso 5: dos abonos y sus recibos.
 
 **Negativos:**
 
@@ -415,7 +415,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Vendedor Prueba, abre el primer evento Vencido, «Datos», sección «Reserva», «Re-apartar la fecha». Busca la casilla «Registrar abono ahora».
+1. Como Vendedor Prueba, abre el primer evento Vencido, «Pagos» y «Registrar abono»; busca «Re-apartar la fecha» y la casilla «Registrar abono ahora».
 2. Como Administrador Prueba, abre el segundo evento Vencido, «Datos» y «Re-apartar la fecha».
 3. Marca «Registrar abono ahora». Escribe «Importe» `4500` y «Motivo» `Cliente regresó`. Toca el botón.
 

@@ -15,7 +15,13 @@ describe('quickCapture', () => {
   it('crea cliente nuevo + evento DRAFT con un solo salón (autocompletado)', async () => {
     const venue = await prisma.venue.create({ data: { name: 'Único salón' } })
     await prisma.user.create({
-      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER', defaultCommissionBps: 800 },
+      data: {
+        id: 's1',
+        name: 'Vendedor',
+        email: 's1@x.test',
+        role: 'SELLER',
+        defaultCommissionBps: 800,
+      },
     })
     const seller: Ctx = {
       actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
@@ -37,7 +43,13 @@ describe('quickCapture', () => {
   it('guarda el teléfono en 10 dígitos y avisa del duplicado escrito con 01', async () => {
     const venue = await prisma.venue.create({ data: { name: 'Único salón' } })
     await prisma.user.create({
-      data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER', defaultCommissionBps: 800 },
+      data: {
+        id: 's1',
+        name: 'Vendedor',
+        email: 's1@x.test',
+        role: 'SELLER',
+        defaultCommissionBps: 800,
+      },
     })
     const seller: Ctx = {
       actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
@@ -116,12 +128,17 @@ describe('quickCapture', () => {
     await prisma.user.create({
       data: { id: 's1', name: 'Vendedor', email: 's1@x.test', role: 'SELLER' },
     })
-    const customer = await prisma.customer.create({ data: { name: 'Existente', phone: '6649990000' } })
+    const customer = await prisma.customer.create({
+      data: { name: 'Existente', phone: '6649990000' },
+    })
     const seller: Ctx = {
       actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'Vendedor' },
       venueIds: [venue.id],
     }
-    const result = await quickCapture(seller, { customerId: customer.id, interestDate: '2030-12-01' })
+    const result = await quickCapture(seller, {
+      customerId: customer.id,
+      interestDate: '2030-12-01',
+    })
     expect(result).toMatchObject({ kind: 'created', customerId: customer.id })
     expect(await prisma.customer.count()).toBe(1)
   })
@@ -158,8 +175,14 @@ describe('quickCapture', () => {
     const venue = await prisma.venue.create({ data: { name: 'Viejo', archivedAt: new Date() } })
     await prisma.venue.create({ data: { name: 'Activo' } })
     await prisma.user.create({ data: { id: 'o', name: 'Dueña', email: 'o@x.test', role: 'OWNER' } })
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'Dueña' }, venueIds: 'ALL' }
-    const input = { newCustomer: { name: 'Ana Ruiz', phone: '6649998877' }, interestDate: '2030-05-10' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'Dueña' },
+      venueIds: 'ALL',
+    }
+    const input = {
+      newCustomer: { name: 'Ana Ruiz', phone: '6649998877' },
+      interestDate: '2030-05-10',
+    }
     await expect(quickCapture(owner, { ...input, venueId: venue.id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     })

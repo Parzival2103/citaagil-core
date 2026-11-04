@@ -33,7 +33,7 @@ describe('paintStyle', () => {
   it('si el guardado tampoco se puede pintar, usa el sello por defecto', () => {
     const raw = encodePreview({ primaryColor: '#F5F5F5', menuScheme: 'LIGHT' })
     const css = paintStyle({ primaryColor: '#F5F5F5', menuScheme: 'LIGHT' }, decodePreview(raw))
-    expect(css).toContain('--primary:#1F4D3A')
+    expect(css).toContain('--primary:#366EDD')
     expect(css).toContain('--background:#EEF1F4')
   })
   it('paintedAppearance deriva la marca una sola vez cuando no hay preview', () => {

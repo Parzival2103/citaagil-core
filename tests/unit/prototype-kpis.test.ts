@@ -31,8 +31,14 @@ describe('acceso del prototipo', () => {
     expect(prototypesAllowed('dev')).toBe(true)
   })
   it('solo el propietario pasa ownerOnly', () => {
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
-    const admin: Ctx = { actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' }, venueIds: ['v'] }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    const admin: Ctx = {
+      actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+      venueIds: ['v'],
+    }
     const seller: Ctx = {
       actor: { kind: 'user', id: 's', role: 'SELLER', name: 'S' },
       venueIds: ['v'],

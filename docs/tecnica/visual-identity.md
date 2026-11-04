@@ -12,24 +12,24 @@ Hay dos capas. La paleta de producto (fondos, textos, bordes y estados) cambia c
 
 Paleta clara actual (`PRODUCT_LIGHT`):
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--background` | `#EEF1F4` | Fondo de página |
-| `--foreground` | `#1B2430` | Texto |
-| `--card` | `#F8F9FB` | Superficie elevada |
-| `--muted` | `#E2E7EC` | Relleno suave y carril |
-| `--muted-foreground` | `#4E5966` | Texto secundario |
-| `--border` | `#D5DCE3` | Divisiones |
-| `--border-control` | `#7E8A96` | Borde de campo y de hoja |
-| `--success` | `#145C38` | Entrada, hecho favorable |
-| `--warning` | `#6E4A12` | Aviso |
-| `--danger` | `#8C2F2F` | Salida, error, daño |
-| `--info` | `#1E3A5F` | Información |
-| `--lilac` | `#6B538F` | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
+| Token                | Valor     | Uso                                                                      |
+| -------------------- | --------- | ------------------------------------------------------------------------ |
+| `--background`       | `#EEF1F4` | Fondo de página                                                          |
+| `--foreground`       | `#1B2430` | Texto                                                                    |
+| `--card`             | `#F8F9FB` | Superficie elevada                                                       |
+| `--muted`            | `#E2E7EC` | Relleno suave y carril                                                   |
+| `--muted-foreground` | `#4E5966` | Texto secundario                                                         |
+| `--border`           | `#D5DCE3` | Divisiones                                                               |
+| `--border-control`   | `#7E8A96` | Borde de campo y de hoja                                                 |
+| `--success`          | `#145C38` | Entrada, hecho favorable                                                 |
+| `--warning`          | `#6E4A12` | Aviso                                                                    |
+| `--danger`           | `#8C2F2F` | Salida, error, daño                                                      |
+| `--info`             | `#1E3A5F` | Información                                                              |
+| `--lilac`            | `#6B538F` | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
 
 En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`). `--destructive` apunta a `--danger`.
 
-El primario de producto, si la instalación no eligió otro, es `#1F4D3A` (`DEFAULT_PRIMARY`). No es un azul del sistema. Un azul en pantalla es el color guardado de esa instalación. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
+El primario de producto, si la instalación no eligió otro, es `#366EDD` (`DEFAULT_PRIMARY`, el azul del logo actual). Cada instalación puede cambiarlo en Configuración → Apariencia o en el paso Empresa del asistente; el valor guardado manda sobre el de fábrica. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
 
 El primario se usa en el botón principal, en el segmento activo, en el anillo de foco y en enlaces de texto (`text-primary-on-page`). No significa dinero. El signo de un importe va en el color de texto, en `success` o en `danger`, y siempre con palabra. Un importe en primario, cuando una pantalla lo hace, es acento de «esta es la cifra del bloque», no una regla de contabilidad. Eso se anota en la guía de esa pantalla.
 
@@ -39,16 +39,16 @@ Los componentes no escriben estos hex. Usan las variables. Una prueba (`tests/un
 
 No hay una escala con nombre en el código. Hay papeles ya usados. La familia es `ui-sans-serif, system-ui, sans-serif`. Los importes y las fechas numéricas llevan `tabular-nums`.
 
-| Papel | Cómo está | Dónde |
-|---|---|---|
-| Título de página | `text-2xl`, semibold, `tracking-tight` | `PageHeader` |
-| Título de sección | `text-lg`, semibold | `Section` |
-| Título de un grupo | `text-base`, semibold | Grupos de un día en Citas |
-| Cuerpo del marco | `0.9375rem` / `leading-6`; desde `md`, `text-base` | `AppShell` |
-| Texto secundario | `text-sm`, `text-muted-foreground` | Metadatos, descripciones |
-| Ayuda de campo y pastilla | `0.8125rem` | `Field`, `Badge` |
-| Día en `DateMark` | `text-xl`; mes y semana `0.625rem` | `DateMark` |
-| Cifra de un KPI | Baja de `text-2xl` a `text-xs` según la longitud | `kpiFigureClass` |
+| Papel                     | Cómo está                                          | Dónde                     |
+| ------------------------- | -------------------------------------------------- | ------------------------- |
+| Título de página          | `text-2xl`, semibold, `tracking-tight`             | `PageHeader`              |
+| Título de sección         | `text-lg`, semibold                                | `Section`                 |
+| Título de un grupo        | `text-base`, semibold                              | Grupos de un día en Citas |
+| Cuerpo del marco          | `0.9375rem` / `leading-6`; desde `md`, `text-base` | `AppShell`                |
+| Texto secundario          | `text-sm`, `text-muted-foreground`                 | Metadatos, descripciones  |
+| Ayuda de campo y pastilla | `0.8125rem`                                        | `Field`, `Badge`          |
+| Día en `DateMark`         | `text-xl`; mes y semana `0.625rem`                 | `DateMark`                |
+| Cifra de un KPI           | Baja de `text-2xl` a `text-xs` según la longitud   | `kpiFigureClass`          |
 
 El spec pide tipografía base de 16 px. El marco está a 15 px por debajo de `md`. La autoridad es el spec; el código no se toca en este documento. Ver [contradicciones](screen-guidelines.md#contradicciones).
 
@@ -58,14 +58,14 @@ Un `text-3xl` en un resumen de Cobros o de Comisiones es de esa pantalla. No es 
 
 Escala con nombre en `@theme` (comentario H-05 del CSS: en pantallas nuevas no se inventan píxeles sueltos):
 
-| Token | Valor | Utilidad |
-|---|---|---|
-| `--spacing-tight` | 0.25rem | `gap-tight`, `p-tight` |
-| `--spacing-related` | 0.5rem | `gap-related` |
-| `--spacing-inset` | 0.75rem | `px-inset`, `gap-inset` |
-| `--spacing-card` | 1rem | `p-card` |
-| `--spacing-section` | 1.5rem | `p-section` |
-| `--spacing-page` | 2rem | Separación de página |
+| Token               | Valor   | Utilidad                |
+| ------------------- | ------- | ----------------------- |
+| `--spacing-tight`   | 0.25rem | `gap-tight`, `p-tight`  |
+| `--spacing-related` | 0.5rem  | `gap-related`           |
+| `--spacing-inset`   | 0.75rem | `px-inset`, `gap-inset` |
+| `--spacing-card`    | 1rem    | `p-card`                |
+| `--spacing-section` | 1.5rem  | `p-section`             |
+| `--spacing-page`    | 2rem    | Separación de página    |
 
 Los pasos 1, 2, 3, 4, 6 y 8 de Tailwind coinciden con esa escala (4 px, 8 px, 12 px, 16 px, 24 px, 32 px). `p-4` y `p-card` son el mismo paso. Lo que no está en la escala (`gap-2.5`, `gap-1.5`) queda en pantallas viejas; una pantalla nueva usa la escala.
 
@@ -75,12 +75,12 @@ Los pasos 1, 2, 3, 4, 6 y 8 de Tailwind coinciden con esa escala (4 px, 8 px, 12
 
 Escala con nombre, la que usan las superficies:
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--radius-surface` | 1.5rem | Panel de sección (`Surface`) |
-| `--radius-card` | 1rem | Tarjeta, fila elevada, grupo |
-| `--radius-control` | 0.75rem | Botón, campo, segmento |
-| `--radius-tile` | 0.75rem | `DateMark` |
+| Token              | Valor   | Uso                          |
+| ------------------ | ------- | ---------------------------- |
+| `--radius-surface` | 1.5rem  | Panel de sección (`Surface`) |
+| `--radius-card`    | 1rem    | Tarjeta, fila elevada, grupo |
+| `--radius-control` | 0.75rem | Botón, campo, segmento       |
+| `--radius-tile`    | 0.75rem | `DateMark`                   |
 
 `--radius` (0.625rem) y sus múltiplos (`rounded-sm` … `rounded-4xl`) vienen del tema base. Las superficies nuevas usan los cuatro nombres de arriba, no un radio suelto.
 
@@ -118,12 +118,12 @@ En un flex o un grid, el hijo que lleva texto tiene `min-w-0`. El nombre parte c
 
 ## Movimiento
 
-| Token | Valor | Uso actual |
-|---|---|---|
-| `--motion-fast` | 180 ms | Entrada de hoja y del panel del día |
-| `--motion-reveal` | 420 ms | Indicador del control segmentado suave; aparición corta |
-| `--motion-crossfade` | 640 ms | Fundido del mes y la agenda |
-| `--motion-ease` | `cubic-bezier(0.22, 1, 0.36, 1)` | Esas curvas, salvo el fundido del calendario, que es `ease-in-out` |
+| Token                | Valor                            | Uso actual                                                         |
+| -------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| `--motion-fast`      | 180 ms                           | Entrada de hoja y del panel del día                                |
+| `--motion-reveal`    | 420 ms                           | Indicador del control segmentado suave; aparición corta            |
+| `--motion-crossfade` | 640 ms                           | Fundido del mes y la agenda                                        |
+| `--motion-ease`      | `cubic-bezier(0.22, 1, 0.36, 1)` | Esas curvas, salvo el fundido del calendario, que es `ease-in-out` |
 
 Con `prefers-reduced-motion: reduce`, las animaciones y transiciones bajan a 0.01 ms. Un control que espera a que termine la animación para navegar no espera en ese caso.
 

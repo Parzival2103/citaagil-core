@@ -36,7 +36,10 @@ describe('CA-1 aislamiento por salón', () => {
       },
     })
 
-    const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
     const sellerA: Ctx = {
       actor: { kind: 'user', id: 's1', role: 'SELLER', name: 'V' },
       venueIds: [venueA.id],

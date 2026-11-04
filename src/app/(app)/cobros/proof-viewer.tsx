@@ -107,7 +107,11 @@ export function ProofDialog({
           <img src={href} alt={label} className="max-h-[70dvh] w-full object-contain" />
         ) : (
           <>
-            <iframe src={href} title={label} className="h-[70dvh] w-full rounded-md border border-border" />
+            <iframe
+              src={href}
+              title={label}
+              className="h-[70dvh] w-full rounded-md border border-border"
+            />
             {/* Android Chrome no pinta un PDF en un iframe e iOS Safari solo la primera página:
                 siempre debe quedar una salida para ver el archivo completo. */}
             <a
@@ -160,7 +164,10 @@ export function ProofViewer({
       </button>
       {open
         ? // En `body`: un ancestro con transform o contención no recorta el `fixed`.
-          createPortal(<ProofDialog href={href} label={label} kind={kind} onClose={close} />, document.body)
+          createPortal(
+            <ProofDialog href={href} label={label} kind={kind} onClose={close} />,
+            document.body,
+          )
         : null}
     </>
   )

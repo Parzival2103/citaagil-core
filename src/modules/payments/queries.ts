@@ -313,4 +313,8 @@ export const paymentsQueries = {
     }
     return { apartadosConAbono, anticiposCortos }
   },
+  countAll(ctx: Ctx): Promise<number> {
+    authorize(ctx, 'settings.manage')
+    return prisma.payment.count()
+  },
 }

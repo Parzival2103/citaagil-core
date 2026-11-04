@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { paymentsQueries } from '@/modules/payments/queries'
+import { settingsService } from '@/modules/settings/service'
 import { confirmWithoutDeposit } from '@/usecases/confirm-without-deposit'
 import { registerPayment } from '@/usecases/register-payment'
 import { registerRefund } from '@/usecases/register-refund'
@@ -36,7 +37,17 @@ async function heldEvent() {
 }
 
 describe('paymentsQueries.forEvent', () => {
-  beforeEach(resetScheduling)
+  beforeEach(async () => {
+    await resetScheduling()
+    // Estas pruebas razonan con el anticipo histórico del 30 % y 7 días; se fijan aquí
+    // para no depender de los valores de fábrica.
+    await settingsService.updateSettings(owner, {
+      depositRuleType: 'PERCENT',
+      depositRuleValue: '3000',
+      settlementDaysBefore: 7,
+      sellerMaxDiscountBps: 0,
+    })
+  })
 
   it('saldo con pagos vigentes y anulados, lista con quién registró y la anulación', async () => {
     const { event } = await heldEvent()

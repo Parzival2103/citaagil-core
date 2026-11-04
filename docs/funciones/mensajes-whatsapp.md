@@ -44,19 +44,19 @@ stateDiagram-v2
     Incierto --> Enviado : Confirmar enviado
 ```
 
-| Desde               | Hacia                  | Quién      | Qué lo dispara                                                                                |
-| ------------------- | ---------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| (alta)              | Pendiente              | El sistema | Agendar o reprogramar una cita (MSG-RN-01, MSG-RN-05).                                        |
-| (alta)              | Cancelado              | El sistema | El aviso nace con la hora ya pasada (MSG-RN-03).                                              |
+| Desde               | Hacia                  | Quién      | Qué lo dispara                                                                                           |
+| ------------------- | ---------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| (alta)              | Pendiente              | El sistema | Agendar o reprogramar una cita (MSG-RN-01, MSG-RN-05).                                                   |
+| (alta)              | Cancelado              | El sistema | El aviso nace con la hora ya pasada (MSG-RN-03).                                                         |
 | Pendiente           | Cancelado              | El sistema | Reprogramar, cancelar o cerrar la cita; el plan no incluye avisos; plantilla deshabilitada; llegó tarde. |
-| Pendiente           | Enviando               | El worker  | Llega la hora del aviso.                                                                      |
-| Enviando            | Aceptado               | El worker  | El proveedor acepta el mensaje.                                                               |
-| Aceptado            | Enviado / No entregado | El worker  | Consulta del estado al proveedor (MSG-RN-17).                                                 |
-| Pendiente           | Falló                  | El worker  | Teléfono inválido, antes de intentar el envío (MSG-RN-11).                                    |
-| Enviando            | Falló                  | El worker  | Rechazo definitivo del proveedor o intentos agotados (MSG-RN-18).                             |
-| Enviando            | Incierto               | El worker  | Sin respuesta concluyente tras agotar intentos o 24 horas (MSG-RN-18).                        |
-| Falló, No entregado | Pendiente              | P, A       | «Reintentar» (MSG-RN-19).                                                                     |
-| Incierto            | Enviado / Pendiente    | P, A       | «Confirmar enviado» o «Reenviar como nuevo» (MSG-RN-20).                                      |
+| Pendiente           | Enviando               | El worker  | Llega la hora del aviso.                                                                                 |
+| Enviando            | Aceptado               | El worker  | El proveedor acepta el mensaje.                                                                          |
+| Aceptado            | Enviado / No entregado | El worker  | Consulta del estado al proveedor (MSG-RN-17).                                                            |
+| Pendiente           | Falló                  | El worker  | Teléfono inválido, antes de intentar el envío (MSG-RN-11).                                               |
+| Enviando            | Falló                  | El worker  | Rechazo definitivo del proveedor o intentos agotados (MSG-RN-18).                                        |
+| Enviando            | Incierto               | El worker  | Sin respuesta concluyente tras agotar intentos o 24 horas (MSG-RN-18).                                   |
+| Falló, No entregado | Pendiente              | P, A       | «Reintentar» (MSG-RN-19).                                                                                |
+| Incierto            | Enviado / Pendiente    | P, A       | «Confirmar enviado» o «Reenviar como nuevo» (MSG-RN-20).                                                 |
 
 ## Reglas
 

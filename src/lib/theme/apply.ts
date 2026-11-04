@@ -1,5 +1,5 @@
 import { deriveBrand } from './contrast'
-import { DEFAULT_PRIMARY, PRODUCT_DARK, PRODUCT_LIGHT, type MenuScheme } from './tokens'
+import { DEFAULT_PRIMARY, PRODUCT_DARK, PRODUCT_LIGHT, WHATSAPP, type MenuScheme } from './tokens'
 
 export { DEFAULT_PRIMARY }
 export type { MenuScheme }
@@ -25,6 +25,7 @@ export function themeStyle(input: { scheme: MenuScheme; primary: string }): Reco
     '--danger': palette.danger,
     '--info': palette.info,
     '--lilac': palette.lilac,
+    '--whatsapp': WHATSAPP,
   }
 }
 
