@@ -48,7 +48,8 @@ smoke() { # versión migración
   for i in $(seq 1 45); do
     body="$(health 2>/dev/null || true)"
     age="$(sed -n 's/.*"workerHeartbeatAgeSec":\([0-9]*\).*/\1/p' <<< "$body")"
-    if [[ "$body" == *"\"version\":\"$1\""* && "$body" == *'"db":"ok"'* && -n "$age" && "$age" -lt 90 ]]; then break; fi
+    # El diseño pide un latido de menos de 60 s; los 45×2 s son el presupuesto total de espera.
+    if [[ "$body" == *"\"version\":\"$1\""* && "$body" == *'"db":"ok"'* && -n "$age" && "$age" -lt 60 ]]; then break; fi
     (( i == 45 )) && { log "humo: /api/health no llegó a $1"; return 1; }
     sleep 2
   done
@@ -59,7 +60,10 @@ smoke() { # versión migración
 
 volver() { # paso
   log "FALLA en $1: vuelta a $OLD_VERSION"
-  dc stop web worker
+  dc stop web worker || {
+    alerta "URGENTE $NAME: la $VERSION falló en $1 y NO se pudo detener web/worker para volver. Sigue en mantenimiento. Bitácora en $DIR/upgrades"
+    fin "falló en $1 y no se pudo volver; sigue en mantenimiento" 6
+  }
   if restaurar_dump "$BK/db.dump" && cp ".env.$OLD_VERSION.bak" .env && cargar_env &&
      dc up -d web worker && smoke "$OLD_VERSION" "$MIG_ANTERIOR"; then
     mantenimiento "rm -f"
@@ -72,21 +76,31 @@ volver() { # paso
 
 MIG_ANTERIOR="$(health | sed -n 's/.*"migration":"\([^"]*\)".*/\1/p')"
 log "1/7 mantenimiento"; mantenimiento touch || fin "sin cambios (no se pudo activar mantenimiento)" 3
-log "2/7 worker en pausa"; dc stop -t 60 worker
+log "2/7 worker en pausa"
+dc stop -t 60 worker || { mantenimiento "rm -f"; fin "sin cambios (no se pudo pausar el worker)" 3; }
 log "3/7 respaldo de la ventana"
 if ! "$OPS/backup.sh" --ventana "$BK" "$DIR"; then
   dc start worker; mantenimiento "rm -f"; fin "sin cambios (falló el respaldo de la ventana)" 3
 fi
-cp .env ".env.$OLD_VERSION.bak"
+cp .env ".env.$OLD_VERSION.bak" || {
+  dc start worker; mantenimiento "rm -f"; fin "sin cambios (no se pudo guardar el .env anterior)" 3
+}
 [[ -n "${UPGRADE_PAUSA_EN_VENTANA:-}" ]] && sleep "$UPGRADE_PAUSA_EN_VENTANA"
 log "4/7 migraciones con $IMAGE"
 CITAAGIL_IMAGE="$IMAGE" dc run --rm --no-deps web pnpm prisma migrate deploy || volver "migraciones"
 log "5/7 imagen nueva"
-envset CITAAGIL_IMAGE "$IMAGE"; envset APP_VERSION "$VERSION"
+if ! envset CITAAGIL_IMAGE "$IMAGE" || ! envset APP_VERSION "$VERSION" ||
+   [[ "$(envget CITAAGIL_IMAGE)" != "$IMAGE" || "$(envget APP_VERSION)" != "$VERSION" ]]; then
+  volver "cambiar .env"
+fi
 export CITAAGIL_IMAGE="$IMAGE" APP_VERSION="$VERSION"
 dc up -d web worker || volver "arranque"
 log "6/7 prueba de humo"; smoke "$VERSION" "$MIG_ESPERADA" || volver "prueba de humo"
-log "7/7 reabrir"; mantenimiento "rm -f"
+log "7/7 reabrir"
+if ! mantenimiento "rm -f"; then
+  alerta "URGENTE $NAME: la $VERSION no pudo reabrir (MAINTENANCE sigue puesto). Revisar a mano; bitácora en $DIR/upgrades"
+  fin "falló después de reabrir; no se pudo cerrar el mantenimiento" 5
+fi
 if [[ "${UPGRADE_SIMULAR_FALLA:-}" == despues ]] || ! smoke "$VERSION" "$MIG_ESPERADA"; then
   alerta "URGENTE $NAME: la $VERSION falló después de reabrir. No se restauró: sigue el procedimiento de conciliación (docs/tecnica/operacion.md)"
   fin "falló después de reabrir; no se restauró" 5
