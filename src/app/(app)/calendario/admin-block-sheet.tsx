@@ -10,6 +10,7 @@ import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { formatLongDate } from '@/lib/calendar-format'
 import { submitWithoutReset } from '../submit-without-reset'
 import { adminBlockAction } from './actions'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 type BlockVenue = { id: string; name: string; occupancyMode: 'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE' }
 
@@ -25,7 +26,7 @@ export function AdminBlockSheet({
   venues: BlockVenue[]
   defaultVenueId: string
 }) {
-  const [state, action, pending] = useActionState(adminBlockAction, null)
+  const [state, action, pending] = useActionState(withSubmitFailure(adminBlockAction), null)
   const [venueId, setVenueId] = useState(defaultVenueId)
   const selected = venues.find((v) => v.id === venueId) ?? venues[0]
 

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Result } from '@/lib/result'
 import { previewAppearanceAction, resetAppearanceAction, saveAppearanceAction } from './actions'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 type Appearance = {
   name: string
@@ -30,27 +31,29 @@ export function AppearanceForm({
   const toast = useToast()
   const [notice, setNotice] = useState<Notice | null>(null)
   const [previewState, previewAction, previewPending] = useActionState(
-    async (prev: Result<null> | null, fd: FormData) => {
-      const result = await previewAppearanceAction(prev, fd)
+    withSubmitFailure(async (prev: Result<null> | null, fd: FormData) => {
+      // `setNotice` va antes del envío: si no llega a responder, se muestra el error de esta acción.
       setNotice('preview')
-      return result
-    },
+      return previewAppearanceAction(prev, fd)
+    }),
     null,
   )
   const [saveState, saveAction, savePending] = useActionState(
-    async (prev: Result<null> | null, fd: FormData) => {
-      const result = await saveAppearanceAction(prev, fd)
+    withSubmitFailure(async (prev: Result<null> | null, fd: FormData) => {
       setNotice('save')
+      const result = await saveAppearanceAction(prev, fd)
       if (result.ok) toast('Guardado')
       return result
-    },
+    }),
     null,
   )
-  const [resetState, resetAction, resetPending] = useActionState(async () => {
-    const result = await resetAppearanceAction()
-    setNotice('reset')
-    return result
-  }, null)
+  const [resetState, resetAction, resetPending] = useActionState(
+    withSubmitFailure(async (_prev: Result<null> | null) => {
+      setNotice('reset')
+      return resetAppearanceAction()
+    }),
+    null,
+  )
   const busy = previewPending || savePending || resetPending
   const syncKey = [
     appearance.name,

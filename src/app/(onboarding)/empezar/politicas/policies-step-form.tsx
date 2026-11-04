@@ -9,6 +9,7 @@ import { cn } from 'cn'
 import { savePoliciesStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
 import { useFieldErrors } from '../use-field-errors'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 type Policies = {
   holdHours: number
@@ -28,7 +29,7 @@ export function PoliciesStepForm({
   showSales: boolean
   policies: Policies
 }) {
-  const [state, action, pending] = useActionState(savePoliciesStepAction, null)
+  const [state, action, pending] = useActionState(withSubmitFailure(savePoliciesStepAction), null)
   const [depositType, setDepositType] = useState(policies.depositRuleType)
   const error = state && !state.ok ? state.error : null
   const { fieldError, onInput } = useFieldErrors(error)
