@@ -96,7 +96,7 @@ Reglas:
   - no es `EXPIRED`, o quien entra es P/A. Re-apartar con abono es de P/A (§4.3, como `paymentAllowed` en `HoldForm`).
 - `'none'` en cualquier otro caso. La pestaña muestra `availability.message`, como hoy. En un Apartado vencido ese mensaje manda a «Extender apartado», que ahora está en la misma pestaña.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -136,12 +136,12 @@ describe('paymentEntryKind', () => {
 })
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm vitest run --project unit tests/unit/payment-entry-kind.test.ts`
 Expected: FAIL, module not found.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```ts
 import type { EventStatus } from '@/generated/prisma/enums'
@@ -166,8 +166,8 @@ export function paymentEntryKind(p: {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes** — mismo comando, PASS.
-- [ ] **Step 5: Commit** — `feat(pagos): regla de qué abre «Registrar abono»`
+- [x] **Step 4: Run test to verify it passes** — mismo comando, PASS.
+- [x] **Step 5: Commit** — `feat(pagos): regla de qué abre «Registrar abono»`
 
 ---
 
@@ -208,13 +208,13 @@ Comportamiento de la pestaña:
 | Panel abierto en `lg` | El panel en lugar del vacío o de la fila del botón |
 | Panel abierto en el teléfono | Hoja desde abajo sobre la pestaña |
 
-- [ ] **Step 1:** Crear `inline-or-sheet.tsx`. Reusar `Sheet` sin cambiarlo.
-- [ ] **Step 2:** En `scheduling-actions.tsx`, exportar `HoldForm` y agregar `defaultWithPayment` y `onDone`. `useState(defaultWithPayment ?? false)`, y en `onSuccess` dejar la casilla en su estado inicial y llamar `onDone?.()`.
-- [ ] **Step 3:** En `payments-tab.tsx`, agregar `onDone` a `RegisterPaymentForm` y una variante sin borde ni `<h2>` para el panel (prop `inPanel`).
-- [ ] **Step 4:** Crear `payment-entry.tsx` con la tabla de arriba.
-- [ ] **Step 5:** En `PaymentsTab`, quitar el `RegisterPaymentForm` siempre abierto y pintar el vacío o la fila con `PaymentEntry`. El aviso de «el recibo tarda» y los gastos quedan igual.
-- [ ] **Step 6:** `pnpm typecheck && pnpm lint`. Exit 0.
-- [ ] **Step 7: Commit** — `feat(pagos): vacío ilustrado y «Registrar abono» en línea o en hoja`
+- [x] **Step 1:** Crear `inline-or-sheet.tsx`. Reusar `Sheet` sin cambiarlo.
+- [x] **Step 2:** En `scheduling-actions.tsx`, exportar `HoldForm` y agregar `defaultWithPayment` y `onDone`. `useState(defaultWithPayment ?? false)`, y en `onSuccess` dejar la casilla en su estado inicial y llamar `onDone?.()`.
+- [x] **Step 3:** En `payments-tab.tsx`, agregar `onDone` a `RegisterPaymentForm` y una variante sin borde ni `<h2>` para el panel (prop `inPanel`).
+- [x] **Step 4:** Crear `payment-entry.tsx` con la tabla de arriba.
+- [x] **Step 5:** En `PaymentsTab`, quitar el `RegisterPaymentForm` siempre abierto y pintar el vacío o la fila con `PaymentEntry`. El aviso de «el recibo tarda» y los gastos quedan igual.
+- [x] **Step 6:** `pnpm typecheck && pnpm lint`. Exit 0.
+- [x] **Step 7: Commit** — `feat(pagos): vacío ilustrado y «Registrar abono» en línea o en hoja`
 
 Las pruebas de pantalla de esta tarea van en la Task 3, porque las dos cambian los mismos selectores.
 
@@ -257,7 +257,7 @@ Casos a cuidar:
 - Salón por turnos: `kind` es `'none'` y la reserva muestra el aviso de `UNSUPPORTED_VENUE`, como hoy.
 - Si un evento pasa de Cotizado a Apartado, la pestaña sigue en Pagos (`key={event.status}` ya rehace la reserva).
 
-- [ ] **Step 1: Write the failing e2e test** en `tests/e2e/pagos-entrada.spec.ts`. El proyecto corre en iPhone 13, así que el caso del teléfono es el de por defecto.
+- [x] **Step 1: Write the failing e2e test** en `tests/e2e/pagos-entrada.spec.ts`. El proyecto corre en iPhone 13, así que el caso del teléfono es el de por defecto.
 
 ```ts
 import { expect, test } from '@playwright/test'
@@ -305,16 +305,16 @@ test.describe('escritorio', () => {
 
 Ajustar los argumentos de `createDraftAndOpen` y el llenado del importe a como ya los usan `ca11-onboarding.spec.ts` y `v3a-pagos.spec.ts`. No inventar helpers distintos.
 
-- [ ] **Step 2: Run to verify it fails** — `pnpm test:e2e tests/e2e/pagos-entrada.spec.ts`. FAIL: Datos todavía tiene Reserva y no existe `openPaymentEntry`.
-- [ ] **Step 3:** En `helpers.ts`, `openPaymentEntry(page)` hace clic en el botón «Registrar abono» de la pestaña Pagos (`getByRole('button', { name: 'Registrar abono', exact: true })`).
-- [ ] **Step 4:** Implementar los cambios de `event-detail-view.tsx`, `scheduling-actions.tsx` y `payments-tab.tsx`.
-- [ ] **Step 5:** Actualizar los specs de la lista.
+- [x] **Step 2: Run to verify it fails** — `pnpm test:e2e tests/e2e/pagos-entrada.spec.ts`. FAIL: Datos todavía tiene Reserva y no existe `openPaymentEntry`.
+- [x] **Step 3:** En `helpers.ts`, `openPaymentEntry(page)` hace clic en el botón «Registrar abono» de la pestaña Pagos (`getByRole('button', { name: 'Registrar abono', exact: true })`).
+- [x] **Step 4:** Implementar los cambios de `event-detail-view.tsx`, `scheduling-actions.tsx` y `payments-tab.tsx`.
+- [x] **Step 5:** Actualizar los specs de la lista.
   - `tab Datos` → `tab Pagos` cuando sigue Apartar, Confirmar sin anticipo o Extender.
   - `tab Datos` → `tab Acciones` cuando sigue Reprogramar o Marcar realizado.
   - Cada registro de abono abre primero `openPaymentEntry`. Un spec que apartaba sin abono desmarca la casilla en la hoja.
   - Las afirmaciones de negocio no se cambian.
-- [ ] **Step 6:** `pnpm test:e2e` completo en verde, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
-- [ ] **Step 7: Commit** — `feat(eventos): la reserva sale de Datos, a Pagos y a Acciones`
+- [x] **Step 6:** `pnpm test:e2e` completo en verde, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
+- [x] **Step 7: Commit** — `feat(eventos): la reserva sale de Datos, a Pagos y a Acciones`
 
 ---
 
@@ -330,16 +330,16 @@ Decisión 6. Menor (b) de V8.
 
 Editar un salón que ya existe conserva su capacidad. Solo cambia el alta.
 
-- [ ] **Step 1: Write the failing test** — en `ca11-onboarding.spec.ts`, antes de `getByLabel('Capacidad (personas)').fill('150')`:
+- [x] **Step 1: Write the failing test** — en `ca11-onboarding.spec.ts`, antes de `getByLabel('Capacidad (personas)').fill('150')`:
 
 ```ts
 await expect(page.getByLabel('Capacidad (personas)')).toHaveValue('100')
 ```
 
-- [ ] **Step 2:** Correr el spec. FAIL con `'0'`.
-- [ ] **Step 3:** Implementar los tres cambios.
-- [ ] **Step 4:** El spec pasa; `pnpm typecheck`.
-- [ ] **Step 5: Commit** — `feat(salones): un salón nuevo trae capacidad 100`
+- [x] **Step 2:** Correr el spec. FAIL con `'0'`.
+- [x] **Step 3:** Implementar los tres cambios.
+- [x] **Step 4:** El spec pasa; `pnpm typecheck`.
+- [x] **Step 5: Commit** — `feat(salones): un salón nuevo trae capacidad 100`
 
 ---
 
@@ -365,7 +365,7 @@ El resto de la app solo muestra el error del formulario (`FormError`), no el de 
 - `useFieldErrors(error)` devuelve `{ fieldError(field), onInput }`. Guarda el conjunto de campos editados junto con el `error` al que pertenecen. Si llega un `error` nuevo (otro envío), el conjunto empieza vacío.
 - Cada formulario pone `onInput={onInput}` y `onChange={onInput}` en el `<form>` (los `select` y las casillas disparan `change`) y usa `fieldError` en lugar de su función local.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -391,11 +391,11 @@ describe('visibleFieldError', () => {
 })
 ```
 
-- [ ] **Step 2:** FAIL, el módulo no existe.
-- [ ] **Step 3:** Implementar `field-errors.ts` y `use-field-errors.ts`, y conectar los cuatro formularios. El `FormError` general (sin `field`) se queda como está.
-- [ ] **Step 4:** Unitarias en verde. Agregar a `ca11-onboarding.spec.ts`, o a un spec nuevo del asistente que use `resetToFreshInstall`, un caso: enviar Empresa con el nombre vacío, ver el error, escribir una letra y comprobar que el error ya no está.
-- [ ] **Step 5:** `pnpm typecheck && pnpm lint`.
-- [ ] **Step 6: Commit** — `fix(asistente): el error de un campo se quita al corregirlo`
+- [x] **Step 2:** FAIL, el módulo no existe.
+- [x] **Step 3:** Implementar `field-errors.ts` y `use-field-errors.ts`, y conectar los cuatro formularios. El `FormError` general (sin `field`) se queda como está.
+- [x] **Step 4:** Unitarias en verde. Agregar a `ca11-onboarding.spec.ts`, o a un spec nuevo del asistente que use `resetToFreshInstall`, un caso: enviar Empresa con el nombre vacío, ver el error, escribir una letra y comprobar que el error ya no está.
+- [x] **Step 5:** `pnpm typecheck && pnpm lint`.
+- [x] **Step 6: Commit** — `fix(asistente): el error de un campo se quita al corregirlo`
 
 ---
 
@@ -408,9 +408,9 @@ describe('visibleFieldError', () => {
 - `docs/qa/permisos.md` y `docs/qa/casos/*.md`: los pasos que dicen «pestaña Datos» para una acción de reserva. Buscar con `grep -rn "Datos" docs/qa docs/manual docs/funciones`.
 - `docs/funciones/configuracion.md`: el alta de salón trae capacidad 100.
 
-- [ ] **Step 1:** Editar. No copiar fórmulas del spec. Citar la regla donde ya se cite.
-- [ ] **Step 2:** `pnpm docs:check` OK.
-- [ ] **Step 3: Commit** — `docs(pagos): reserva en Pagos y capacidad inicial`
+- [x] **Step 1:** Editar. No copiar fórmulas del spec. Citar la regla donde ya se cite.
+- [x] **Step 2:** `pnpm docs:check` OK.
+- [x] **Step 3: Commit** — `docs(pagos): reserva en Pagos y capacidad inicial`
 
 ---
 
@@ -418,8 +418,9 @@ describe('visibleFieldError', () => {
 
 Coordinador.
 
-- [ ] `pnpm check:versions`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:db`, `pnpm build`, `pnpm test:e2e` y `pnpm docs:check`. Anotar los conteos.
+- [x] `pnpm check:versions`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:db`, `pnpm build`, `pnpm test:e2e` y `pnpm docs:check`. Anotar los conteos.
 - [ ] Revisión renderizada (D-25, CA-25), con el navegador integrado y una base aparte, a 390×844 y a 1280×800, con Propietario y con Vendedor:
+  - Revisado en esta sesión: Pagos vacío en Borrador a 390 (vacío ilustrado, «El primer abono aparta la fecha.», botón), hoja con la casilla marcada, apartar y abonar $4,500, Pagos con el abono, Datos sin Reserva, Acciones con Reprogramar y el panel en línea a 1280 sin diálogo. Pendiente: 10+ abonos, error de importe, teclado dentro de la hoja, Cancelado y Vencido, Vendedor e iPhone real.
   - Pagos vacío en Cotizado, en Apartado y en Cancelado;
   - la hoja abierta con el teclado (el último campo y el botón se ven);
   - el panel en línea en escritorio;
@@ -429,7 +430,7 @@ Coordinador.
   - Datos sin Reserva;
   - Acciones con Reprogramar y Marcar realizado, en un evento Confirmado;
   - el asistente con el error que se quita y la capacidad 100.
-- [ ] Registrar el cierre en `docs/status.md` y marcar el hallazgo 4 como resuelto en `2026-10-28-qa-hallazgos-causas.md`.
+- [x] Registrar el cierre en `docs/status.md` y marcar el hallazgo 4 como resuelto en `2026-10-28-qa-hallazgos-causas.md`.
 
 ## Self-review
 
