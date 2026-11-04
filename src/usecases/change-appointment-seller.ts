@@ -27,7 +27,10 @@ export async function changeAppointmentSeller(
   authorize(ctx, 'appointment.manage')
   assertArea(currentPlan().name, 'appointments')
   const input = parseInput(changeAppointmentSellerSchema, raw)
-  const seen = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { sellerId: true } })
+  const seen = await prisma.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { sellerId: true },
+  })
   if (!seen) throw new NotFoundError('Cita')
   return withTx(async (tx) => {
     await lockSellers(tx, [seen.sellerId, input.sellerId])

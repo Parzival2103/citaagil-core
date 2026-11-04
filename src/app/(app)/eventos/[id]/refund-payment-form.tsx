@@ -39,8 +39,8 @@ export function RefundPaymentForm({
     <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-border p-3">
       <p className="font-semibold">Devolver dinero de este abono</p>
       <p className="text-sm">
-        Disponible para devolver: {availableFormatted}. El cobrado baja lo que devuelvas; el estado del
-        evento no cambia.
+        Disponible para devolver: {availableFormatted}. El cobrado baja lo que devuelvas; el estado
+        del evento no cambia.
       </p>
       <Field label="Importe a devolver" htmlFor="payme-2">
         <MoneyField name="amount" required placeholder="0.00" />

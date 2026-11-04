@@ -56,9 +56,9 @@ describe('barra lateral', () => {
   it('marca la sección por ruta, incluido un evento y una subpágina de configuración', () => {
     expect(sideLinkActive('/inicio', 'inicio', '/inicio')).toBe(true)
     expect(sideLinkActive('/eventos/abc', 'calendario', '/calendario')).toBe(true)
-    expect(sideLinkActive('/configuracion/salones', 'configuracion', '/configuracion/empresa')).toBe(
-      true,
-    )
+    expect(
+      sideLinkActive('/configuracion/salones', 'configuracion', '/configuracion/empresa'),
+    ).toBe(true)
     expect(sideLinkActive('/citas/nueva', 'citas', '/citas')).toBe(true)
     expect(sideLinkActive('/inicio', 'citas', '/citas')).toBe(false)
   })

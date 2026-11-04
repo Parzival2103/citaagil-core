@@ -1,7 +1,15 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, login, openPaymentEntry, renderPendingDocuments, test, eventStatus } from './helpers'
+import {
+  addFreeLine,
+  createDraftAndOpen,
+  login,
+  openPaymentEntry,
+  renderPendingDocuments,
+  test,
+  eventStatus,
+} from './helpers'
 
 test('V4a: el abono emite su recibo → Generando… → Descargar el PDF', async ({ page }) => {
   await login(page)

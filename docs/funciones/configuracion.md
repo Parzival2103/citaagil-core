@@ -12,17 +12,17 @@ Cada instalación atiende a una sola empresa, así que esta configuración es de
 
 ## Quién puede hacerlo
 
-| Acción                                                             | Propietario               | Administrador | Vendedor |
-| ------------------------------------------------------------------ | ------------------------- | ------------- | -------- |
-| Ver y cambiar los datos de la empresa y la zona horaria            | Sí                        | No            | No       |
-| Elegir si el contrato se emite solo al confirmar                   | Sí                        | No            | No       |
-| Crear y archivar salones                                           | Sí                        | No            | No       |
-| Cambiar apariencia (nombre, color, esquema y logo)                 | Sí                        | No            | No       |
-| Cambiar las políticas (apartado, anticipo, descuento, liquidación) | Sí                        | No            | No       |
-| Crear, editar y archivar paquetes y servicios                      | Sí                        | No            | No       |
-| Usar el catálogo al cotizar                                        | Sí                        | Sí            | Sí       |
-| Ver el nombre y la marca de la empresa                             | Sí                        | Sí            | Sí       |
-| Recorrer el asistente de arranque (`/empezar`)                     | Sí                        | No            | No       |
+| Acción                                                             | Propietario | Administrador | Vendedor |
+| ------------------------------------------------------------------ | ----------- | ------------- | -------- |
+| Ver y cambiar los datos de la empresa y la zona horaria            | Sí          | No            | No       |
+| Elegir si el contrato se emite solo al confirmar                   | Sí          | No            | No       |
+| Crear y archivar salones                                           | Sí          | No            | No       |
+| Cambiar apariencia (nombre, color, esquema y logo)                 | Sí          | No            | No       |
+| Cambiar las políticas (apartado, anticipo, descuento, liquidación) | Sí          | No            | No       |
+| Crear, editar y archivar paquetes y servicios                      | Sí          | No            | No       |
+| Usar el catálogo al cotizar                                        | Sí          | Sí            | Sí       |
+| Ver el nombre y la marca de la empresa                             | Sí          | Sí            | Sí       |
+| Recorrer el asistente de arranque (`/empezar`)                     | Sí          | No            | No       |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 

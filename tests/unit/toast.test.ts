@@ -75,10 +75,28 @@ describe('ToastView', () => {
     )
     expect(html).toContain('role="status"')
     expect(html).toContain('Cliente creado.')
-    for (const cls of ['fixed', 'inset-x-0', 'top-1/3', 'z-50', 'flex', 'justify-center', 'pointer-events-none']) {
-      expect(html).toMatch(new RegExp(`class="[^"]*(?<![\\w-])${cls.replace('/', '\\/')}(?![\\w-])`))
+    for (const cls of [
+      'fixed',
+      'inset-x-0',
+      'top-1/3',
+      'z-50',
+      'flex',
+      'justify-center',
+      'pointer-events-none',
+    ]) {
+      expect(html).toMatch(
+        new RegExp(`class="[^"]*(?<![\\w-])${cls.replace('/', '\\/')}(?![\\w-])`),
+      )
     }
-    for (const cls of ['pointer-events-auto', 'max-w-sm', 'rounded-tile', 'px-4', 'py-3', 'shadow', 'text-foreground']) {
+    for (const cls of [
+      'pointer-events-auto',
+      'max-w-sm',
+      'rounded-tile',
+      'px-4',
+      'py-3',
+      'shadow',
+      'text-foreground',
+    ]) {
       expect(html).toContain(cls)
     }
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
@@ -126,7 +144,10 @@ describe('withToast', () => {
   it('con error no avisa: el error sigue en el formulario', async () => {
     const toast = vi.fn()
     const run = withToast(
-      async () => ({ ok: false as const, error: { code: 'VALIDATION', message: 'Falta el nombre' } }),
+      async () => ({
+        ok: false as const,
+        error: { code: 'VALIDATION', message: 'Falta el nombre' },
+      }),
       toast,
       'Guardado',
     )

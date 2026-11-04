@@ -10,14 +10,14 @@ Inicio muestra la tarjeta de fecha, «Eventos del mes», las próximas citas y l
 
 ## Quién puede hacerlo
 
-| Acción                                                                                                   | Propietario           | Administrador        | Vendedor           |
-| -------------------------------------------------------------------------------------------------------- | --------------------- | -------------------- | ------------------ |
-| Ver Inicio: tarjeta de fecha, atajos, «Eventos del mes» y próximas citas y eventos                       | Sí, todos los salones | Sí, en sus salones   | Sí, en sus salones |
-| Ver «Cobros del mes», «Flujo neto del mes» y «Pendiente a 30 días» | Sí                    | Sí, en sus salones   | No                 |
-| Ver «Ventas por vendedor» en Inicio                                                                      | No: está en Reportes  | No: está en Reportes | No                 |
-| Ver los pendientes de Inicio (REP-RN-04)                                                                 | Sí                    | Sí, en sus salones   | No                 |
-| Abrir Reportes, cambiar de mes y exportar CSV                                                            | Sí, todos los salones | Sí, en sus salones   | No                 |
-| Ver la franja «Primeros pasos» en Inicio (REP-RN-11)                                                     | Sí, mientras falte algo | No                 | No                 |
+| Acción                                                                             | Propietario             | Administrador        | Vendedor           |
+| ---------------------------------------------------------------------------------- | ----------------------- | -------------------- | ------------------ |
+| Ver Inicio: tarjeta de fecha, atajos, «Eventos del mes» y próximas citas y eventos | Sí, todos los salones   | Sí, en sus salones   | Sí, en sus salones |
+| Ver «Cobros del mes», «Flujo neto del mes» y «Pendiente a 30 días»                 | Sí                      | Sí, en sus salones   | No                 |
+| Ver «Ventas por vendedor» en Inicio                                                | No: está en Reportes    | No: está en Reportes | No                 |
+| Ver los pendientes de Inicio (REP-RN-04)                                           | Sí                      | Sí, en sus salones   | No                 |
+| Abrir Reportes, cambiar de mes y exportar CSV                                      | Sí, todos los salones   | Sí, en sus salones   | No                 |
+| Ver la franja «Primeros pasos» en Inicio (REP-RN-11)                               | Sí, mientras falte algo | No                   | No                 |
 
 El permiso para ver reportes (`report.read`) es del Propietario y del Administrador, y ya tiene pantalla. Para el panel propio del Vendedor no hay permiso definido (H-37).
 

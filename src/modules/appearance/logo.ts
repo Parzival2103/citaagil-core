@@ -64,7 +64,11 @@ export async function discardStagedLogo(root: string, staged: StagedLogo): Promi
  * Decisión 12 de V4: copia del logo por contenido para los PDF. No se borra nunca; un documento
  * emitido sigue apuntando a su hash aunque el logo vigente cambie. Devuelve el sha256.
  */
-export async function publishLogoAsset(root: string, bytes: Uint8Array, ext: LogoExt): Promise<string> {
+export async function publishLogoAsset(
+  root: string,
+  bytes: Uint8Array,
+  ext: LogoExt,
+): Promise<string> {
   const sha = createHash('sha256').update(bytes).digest('hex')
   const dir = path.join(root, ASSETS_DIR)
   await mkdir(dir, { recursive: true })

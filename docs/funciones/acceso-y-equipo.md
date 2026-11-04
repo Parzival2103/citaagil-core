@@ -10,16 +10,16 @@ Hay tres roles: Propietario, Administrador y Vendedor. El rol define qué accion
 
 ## Quién puede hacerlo
 
-| Acción                                                   | Propietario                                                       | Administrador      | Vendedor           |
-| -------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ | ------------------ |
-| Iniciar sesión y salir                                   | Sí                                                                | Sí                 | Sí                 |
-| Ver los salones y su actividad                           | Sí, todos (también los que se creen después)                      | Sí, en sus salones | Sí, en sus salones |
-| Ver el menú Equipo y dar de alta usuarios                | Sí                                                                | No                 | No                 |
-| Elegir los salones de un usuario nuevo                   | Sí                                                                | No                 | No                 |
-| Cambiar el rol o los salones de un usuario, o archivarlo | Sí                                                                | No                 | No                 |
-| Editar el propio nombre, correo y contraseña (Perfil)    | Sí                                                                | Sí                 | Sí                 |
-| Generar el enlace de recuperación de otro usuario        | Sí, en «Editar» de Equipo. No se envía por correo.        | No                 | No                 |
-| Crear al primer propietario de la instalación            | No: lo crea el operador por consola                               | No                 | No                 |
+| Acción                                                   | Propietario                                        | Administrador      | Vendedor           |
+| -------------------------------------------------------- | -------------------------------------------------- | ------------------ | ------------------ |
+| Iniciar sesión y salir                                   | Sí                                                 | Sí                 | Sí                 |
+| Ver los salones y su actividad                           | Sí, todos (también los que se creen después)       | Sí, en sus salones | Sí, en sus salones |
+| Ver el menú Equipo y dar de alta usuarios                | Sí                                                 | No                 | No                 |
+| Elegir los salones de un usuario nuevo                   | Sí                                                 | No                 | No                 |
+| Cambiar el rol o los salones de un usuario, o archivarlo | Sí                                                 | No                 | No                 |
+| Editar el propio nombre, correo y contraseña (Perfil)    | Sí                                                 | Sí                 | Sí                 |
+| Generar el enlace de recuperación de otro usuario        | Sí, en «Editar» de Equipo. No se envía por correo. | No                 | No                 |
+| Crear al primer propietario de la instalación            | No: lo crea el operador por consola                | No                 | No                 |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 

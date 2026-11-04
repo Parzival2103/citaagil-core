@@ -116,6 +116,8 @@ describe('layouts CONTRACT v1 y STATEMENT v1 (I-05, CA-20)', () => {
   })
 
   it('el tipo del snapshot tiene que coincidir con el del documento', () => {
-    expect(() => renderIssued({ ...contractInput, snapshot: statementSnapshot })).toThrow(/Sin layout/)
+    expect(() => renderIssued({ ...contractInput, snapshot: statementSnapshot })).toThrow(
+      /Sin layout/,
+    )
   })
 })

@@ -43,11 +43,20 @@ describe('subir comprobantes (decisiones 11 y 12 de V6a)', () => {
   afterEach(removeTestProofFiles)
 
   it('una imagen grande se compacta a JPEG de 2000 px y queda en espera con su hash', async () => {
-    const big = new Uint8Array(await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#336699' } }).png().toBuffer())
+    const big = new Uint8Array(
+      await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#336699' } })
+        .png()
+        .toBuffer(),
+    )
     const staged = await stagePaymentProof(sellerOf('v'), big)
     expect(staged.kind).toBe('IMAGE')
     const row = await prisma.paymentProof.findUniqueOrThrow({ where: { id: staged.proofId } })
-    expect(row).toMatchObject({ paymentId: null, attachedAt: null, uploadedById: 'u-seller', kind: 'IMAGE' })
+    expect(row).toMatchObject({
+      paymentId: null,
+      attachedAt: null,
+      uploadedById: 'u-seller',
+      kind: 'IMAGE',
+    })
     expect(row.path).toBe(`proofs/${staged.proofId}.jpg`)
     const stored = await readFile(path.resolve(env.FILES_DIR, row.path))
     expect(sha256(stored)).toBe(row.contentHash)
@@ -68,7 +77,10 @@ describe('subir comprobantes (decisiones 11 y 12 de V6a)', () => {
   it('un archivo inválido se rechaza sin dejar fila ni archivo', async () => {
     const before = await listProofFiles()
     const html = new TextEncoder().encode('<html><script>alert(1)</script></html>')
-    await expect(stagePaymentProof(owner, html)).rejects.toMatchObject({ code: 'VALIDATION', field: 'proof' })
+    await expect(stagePaymentProof(owner, html)).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'proof',
+    })
     const huge = new Uint8Array(PROOF_MAX_UPLOAD_BYTES + 1)
     huge.set([0x25, 0x50, 0x44, 0x46, 0x2d])
     await expect(stagePaymentProof(owner, huge)).rejects.toMatchObject({ code: 'VALIDATION' })
@@ -80,7 +92,9 @@ describe('subir comprobantes (decisiones 11 y 12 de V6a)', () => {
   })
 
   it('el actor de sistema no sube comprobantes', async () => {
-    await expect(stagePaymentProof(systemCtx('worker:prueba'), await pngBytes())).rejects.toMatchObject({
+    await expect(
+      stagePaymentProof(systemCtx('worker:prueba'), await pngBytes()),
+    ).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
   })
@@ -103,8 +117,14 @@ describe('adjuntar un comprobante a un abono', () => {
     const row = await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })
     expect(row.paymentId).toBe(first.id)
     expect(row.attachedAt).toBeInstanceOf(Date)
-    await expect(attach(proof.proofId, second.id)).rejects.toMatchObject({ code: 'VALIDATION', field: 'proofId' })
-    await expect(attach('no-existe', second.id)).rejects.toMatchObject({ code: 'VALIDATION', field: 'proofId' })
+    await expect(attach(proof.proofId, second.id)).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'proofId',
+    })
+    await expect(attach('no-existe', second.id)).rejects.toMatchObject({
+      code: 'VALIDATION',
+      field: 'proofId',
+    })
   })
 })
 
@@ -127,8 +147,12 @@ describe('abrir un comprobante (CA-1, decisión 14 y T-4)', () => {
     expect(asOwner.contentType).toBe('image/jpeg')
     expect(asOwner.filename).toBe(`comprobante-${payment.id}.jpg`)
     expect(asOwner.bytes.byteLength).toBeGreaterThan(0)
-    expect((await openPaymentProof(sellerOf(venue.id), payment.id)).bytes.equals(asOwner.bytes)).toBe(true)
-    await expect(openPaymentProof(sellerOf(other.id), payment.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(
+      (await openPaymentProof(sellerOf(venue.id), payment.id)).bytes.equals(asOwner.bytes),
+    ).toBe(true)
+    await expect(openPaymentProof(sellerOf(other.id), payment.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
     await expect(openPaymentProof(owner, 'no-existe')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
@@ -137,9 +161,13 @@ describe('abrir un comprobante (CA-1, decisión 14 y T-4)', () => {
     const row = await prisma.paymentProof.findUniqueOrThrow({ where: { id: proof.proofId } })
     const file = path.resolve(env.FILES_DIR, row.path)
     await writeFile(file, new Uint8Array([1, 2, 3]))
-    await expect(openPaymentProof(owner, payment.id)).rejects.toMatchObject({ code: 'PROOF_ALTERED' })
+    await expect(openPaymentProof(owner, payment.id)).rejects.toMatchObject({
+      code: 'PROOF_ALTERED',
+    })
     await rm(file)
-    await expect(openPaymentProof(owner, payment.id)).rejects.toMatchObject({ code: 'PROOF_MISSING' })
+    await expect(openPaymentProof(owner, payment.id)).rejects.toMatchObject({
+      code: 'PROOF_MISSING',
+    })
   })
 })
 
@@ -155,7 +183,15 @@ describe('limpieza de comprobantes en espera (decisión 11)', () => {
     const seed = async (id: string, createdAt: Date) => {
       const rel = await writeProofFile(env.FILES_DIR, id, 'pdf', pdfBytes())
       await prisma.paymentProof.create({
-        data: { id, kind: 'PDF', path: rel, contentHash: 'h', bytes: 10, uploadedById: 'u-seller', createdAt },
+        data: {
+          id,
+          kind: 'PDF',
+          path: rel,
+          contentHash: 'h',
+          bytes: 10,
+          uploadedById: 'u-seller',
+          createdAt,
+        },
       })
       return path.resolve(env.FILES_DIR, rel)
     }
@@ -166,10 +202,9 @@ describe('limpieza de comprobantes en espera (decisión 11)', () => {
 
     const result = await runMaintenanceCleanup(now)
     expect(result.stagedProofs).toBe(1)
-    expect((await prisma.paymentProof.findMany({ orderBy: { id: 'asc' } })).map((p) => p.id)).toEqual([
-      'attached-proof',
-      'fresh-proof',
-    ])
+    expect(
+      (await prisma.paymentProof.findMany({ orderBy: { id: 'asc' } })).map((p) => p.id),
+    ).toEqual(['attached-proof', 'fresh-proof'])
     await expect(stat(staleFile)).rejects.toThrow()
     await expect(stat(freshFile)).resolves.toBeTruthy()
     await expect(stat(attachedFile)).resolves.toBeTruthy()
@@ -184,8 +219,24 @@ describe('limpieza de comprobantes en espera (decisión 11)', () => {
     const rel = await writeProofFile(env.FILES_DIR, 'good-proof', 'pdf', pdfBytes())
     await prisma.paymentProof.createMany({
       data: [
-        { id: 'a-blocked', kind: 'PDF', path: 'proofs/estorbo.pdf', contentHash: 'h', bytes: 1, uploadedById: 'u-seller', createdAt: old },
-        { id: 'b-good', kind: 'PDF', path: rel, contentHash: 'h', bytes: 1, uploadedById: 'u-seller', createdAt: old },
+        {
+          id: 'a-blocked',
+          kind: 'PDF',
+          path: 'proofs/estorbo.pdf',
+          contentHash: 'h',
+          bytes: 1,
+          uploadedById: 'u-seller',
+          createdAt: old,
+        },
+        {
+          id: 'b-good',
+          kind: 'PDF',
+          path: rel,
+          contentHash: 'h',
+          bytes: 1,
+          uploadedById: 'u-seller',
+          createdAt: old,
+        },
       ],
     })
     try {
@@ -193,7 +244,9 @@ describe('limpieza de comprobantes en espera (decisión 11)', () => {
       expect(result.stagedProofs).toBe(1)
       expect(await prisma.paymentProof.count()).toBe(0)
       await expect(stat(path.resolve(env.FILES_DIR, rel))).rejects.toThrow()
-      expect(await prisma.workerHeartbeat.findUnique({ where: { name: 'maintenance.cleanup' } })).not.toBeNull()
+      expect(
+        await prisma.workerHeartbeat.findUnique({ where: { name: 'maintenance.cleanup' } }),
+      ).not.toBeNull()
     } finally {
       await rm(blocked, { recursive: true, force: true })
     }

@@ -55,7 +55,11 @@ describe('apartado vencido solo por esperar la revisión (decisión 6 bis)', () 
     const recordedAt = new Date('2030-03-09T12:00:00Z')
     expect(holdExpiredForReview({ holdExpiresAt: null, now: expiresAt, recordedAt })).toBe(false)
     expect(
-      holdExpiredForReview({ holdExpiresAt: expiresAt, now: new Date('2030-03-10T11:59:59Z'), recordedAt }),
+      holdExpiredForReview({
+        holdExpiresAt: expiresAt,
+        now: new Date('2030-03-10T11:59:59Z'),
+        recordedAt,
+      }),
     ).toBe(false)
   })
 

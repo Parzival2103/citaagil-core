@@ -129,7 +129,10 @@ export default async function CobrosPage({
           <ReviewNotice>
             {queue.length === 0 ? (
               <div className="rounded-card bg-card px-6 py-10 text-center shadow-sm ring-1 ring-foreground/10">
-                <div className="relative mx-auto mb-5 grid size-28 place-items-center" aria-hidden="true">
+                <div
+                  className="relative mx-auto mb-5 grid size-28 place-items-center"
+                  aria-hidden="true"
+                >
                   <span className="absolute size-24 rounded-full bg-success/10" />
                   <span className="relative grid size-16 place-items-center rounded-full bg-success text-background">
                     <Check className="size-8" strokeWidth={3} />

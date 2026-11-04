@@ -33,9 +33,13 @@ export default async function PoliciesStepPage() {
           sellerDiscountPercent: settings.sellerMaxDiscountBps / 100,
           depositRuleType: settings.depositRuleType,
           depositPercent:
-            settings.depositRuleType === 'PERCENT' ? String(Number(settings.depositRuleValue) / 100) : '20',
+            settings.depositRuleType === 'PERCENT'
+              ? String(Number(settings.depositRuleValue) / 100)
+              : '20',
           depositAmount:
-            settings.depositRuleType === 'FIXED' ? formatMoney(settings.depositRuleValue) : formatMoney(100_000n),
+            settings.depositRuleType === 'FIXED'
+              ? formatMoney(settings.depositRuleValue)
+              : formatMoney(100_000n),
         }}
       />
     </WizardFrame>

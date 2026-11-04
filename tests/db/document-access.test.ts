@@ -44,7 +44,9 @@ describe('descarga y reintento de documentos (§8.2, CA-20, CA-1)', () => {
     expect(await renderDocument(sys, doc.id)).toBe('READY')
     const again = await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.id } })
     expect(again.contentHash).toBe(doc.contentHash)
-    const audit = await prisma.auditLog.findMany({ where: { entity: 'IssuedDocument', entityId: doc.id } })
+    const audit = await prisma.auditLog.findMany({
+      where: { entity: 'IssuedDocument', entityId: doc.id },
+    })
     expect(audit.map((a) => a.action)).toEqual(['document.issue', 'document.missing'])
   })
 
@@ -61,7 +63,10 @@ describe('descarga y reintento de documentos (§8.2, CA-20, CA-1)', () => {
     const { doc } = await seedPaidReceipt()
     expect(await openDocument(owner, doc.id)).toEqual({ kind: 'generating' })
     await withPgClient((c) =>
-      c.query(`UPDATE issued_documents SET render_status = 'FAILED', render_attempts = 4 WHERE id = $1`, [doc.id]),
+      c.query(
+        `UPDATE issued_documents SET render_status = 'FAILED', render_attempts = 4 WHERE id = $1`,
+        [doc.id],
+      ),
     )
     expect(await openDocument(owner, doc.id)).toEqual({ kind: 'failed' })
   })
@@ -98,9 +103,9 @@ describe('descarga y reintento de documentos (§8.2, CA-20, CA-1)', () => {
     await expect(openDocument(sellerA, 'no-existe')).rejects.toMatchObject(missing)
     await expect(retryRender(sellerA, 'no-existe')).rejects.toMatchObject(missing)
     // Y sin efectos: el documento ajeno sigue READY y sin auditoría nueva.
-    expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id: b.doc.id } })).renderStatus).toBe(
-      'READY',
-    )
+    expect(
+      (await prisma.issuedDocument.findUniqueOrThrow({ where: { id: b.doc.id } })).renderStatus,
+    ).toBe('READY')
     expect(
       await prisma.auditLog.count({ where: { entity: 'IssuedDocument', entityId: b.doc.id } }),
     ).toBe(1)

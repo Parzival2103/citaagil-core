@@ -25,10 +25,18 @@ export function documentElement(input: LayoutInput): ReactElement<DocumentProps>
     // Se llama como función: el resultado es el `<Document>` que espera `renderToBuffer`.
     return ReceiptV1({ snapshot: input.snapshot, ...common })
   }
-  if (input.kind === 'CONTRACT' && input.layoutVersion === 1 && input.snapshot.kind === 'CONTRACT') {
+  if (
+    input.kind === 'CONTRACT' &&
+    input.layoutVersion === 1 &&
+    input.snapshot.kind === 'CONTRACT'
+  ) {
     return ContractV1({ snapshot: input.snapshot, ...common })
   }
-  if (input.kind === 'STATEMENT' && input.layoutVersion === 1 && input.snapshot.kind === 'STATEMENT') {
+  if (
+    input.kind === 'STATEMENT' &&
+    input.layoutVersion === 1 &&
+    input.snapshot.kind === 'STATEMENT'
+  ) {
     return StatementV1({ snapshot: input.snapshot, ...common })
   }
   throw new Error(`Sin layout para ${input.kind} v${input.layoutVersion}`)

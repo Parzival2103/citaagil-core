@@ -31,7 +31,9 @@ describe('logo por contenido para los PDF (decisión 12)', () => {
 
     const other = Buffer.concat([PNG_1PX, Buffer.from([0])])
     await appearanceService.save(owner, {}, png(other))
-    expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(sha256(other))
+    expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(
+      sha256(other),
+    )
     expect(await readFile(assetOf(first))).toEqual(PNG_1PX)
   })
 
@@ -44,14 +46,28 @@ describe('logo por contenido para los PDF (decisión 12)', () => {
   it('el worker rellena el hash de un logo anterior a V4; solo el sistema puede', async () => {
     await mkdir(path.join(env.FILES_DIR, 'brand'), { recursive: true })
     await writeFile(path.join(env.FILES_DIR, 'brand', 'logo.png'), PNG_1PX)
-    await prisma.company.update({ where: { id: 1 }, data: { logoPath: 'brand/logo.png', logoSha256: null } })
-    await expect(appearanceService.ensureLogoAsset(owner)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    expect(await appearanceService.ensureLogoAsset(systemCtx('worker:startup'))).toBe(sha256(PNG_1PX))
-    expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(sha256(PNG_1PX))
+    await prisma.company.update({
+      where: { id: 1 },
+      data: { logoPath: 'brand/logo.png', logoSha256: null },
+    })
+    await expect(appearanceService.ensureLogoAsset(owner)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(await appearanceService.ensureLogoAsset(systemCtx('worker:startup'))).toBe(
+      sha256(PNG_1PX),
+    )
+    expect((await prisma.company.findUniqueOrThrow({ where: { id: 1 } })).logoSha256).toBe(
+      sha256(PNG_1PX),
+    )
     expect(await readFile(assetOf(sha256(PNG_1PX)))).toEqual(PNG_1PX)
   })
   it('una ruta de logo fuera de brand/logo.<ext> no se acepta ni se lee del disco', async () => {
-    for (const logoPath of ['../../etc/passwd', 'brand/../../secreto.png', '/etc/hosts', 'brand/logo.svg']) {
+    for (const logoPath of [
+      '../../etc/passwd',
+      'brand/../../secreto.png',
+      '/etc/hosts',
+      'brand/logo.svg',
+    ]) {
       await expect(appearanceService.update(owner, { logoPath })).rejects.toMatchObject({
         code: 'VALIDATION',
       })

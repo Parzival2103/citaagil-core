@@ -5,9 +5,30 @@ import { OnboardingChecklist } from '@/components/onboarding/checklist'
 import type { ChecklistRow } from '@/modules/onboarding/links'
 
 const rows: ChecklistRow[] = [
-  { id: 'empresa', label: 'Datos de tu empresa', done: true, cta: 'Completar', href: '/empezar/empresa', hint: null },
-  { id: 'cliente', label: 'Registra a tu primer cliente', done: false, cta: 'Registrar', href: '/clientes?nuevo=1', hint: null },
-  { id: 'abono', label: 'Registra un abono', done: false, cta: 'Abonar', href: null, hint: 'Tras apartar' },
+  {
+    id: 'empresa',
+    label: 'Datos de tu empresa',
+    done: true,
+    cta: 'Completar',
+    href: '/empezar/empresa',
+    hint: null,
+  },
+  {
+    id: 'cliente',
+    label: 'Registra a tu primer cliente',
+    done: false,
+    cta: 'Registrar',
+    href: '/clientes?nuevo=1',
+    hint: null,
+  },
+  {
+    id: 'abono',
+    label: 'Registra un abono',
+    done: false,
+    cta: 'Abonar',
+    href: null,
+    hint: 'Tras apartar',
+  },
 ]
 
 describe('OnboardingChecklist', () => {

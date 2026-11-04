@@ -399,13 +399,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-18 — Qué se ve en Starter
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                                               |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CFG-RN-21](../../funciones/configuracion.md#reglas) · [PAG-RN-06](../../funciones/pagos-y-saldo.md#reglas) |
-| Rol          | Propietario; repetir el menú con Vendedor                                                                                           |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-caps.test.ts`, `tests/db/starter-account.test.ts`                               |
+| Rol          | Propietario; repetir el menú con Vendedor                                                                                                                          |
+| Dispositivo  | Ambos                                                                                                                                                              |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-caps.test.ts`, `tests/db/starter-account.test.ts`                                                               |
 
 **Precondición:** quien opera arrancó con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`. Un salón y los tres usuarios de Preparación (el Propietario cuenta). Sesión del Propietario.
 
@@ -426,13 +426,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-19 — Qué se ve en Plus
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                            |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [CIT-RN-22](../../funciones/citas.md#reglas) · [CAJ-RN-14](../../funciones/caja-gastos-cobros.md#reglas) |
-| Rol          | Propietario                                                                                                                         |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-gates.test.ts`                                                                  |
+| Rol          | Propietario                                                                                                                                                     |
+| Dispositivo  | Ambos                                                                                                                                                           |
+| Automatizado | parcial: `tests/unit/plan.test.ts`, `tests/db/plan-gates.test.ts`                                                                                               |
 
 **Precondición:** quien opera arrancó con `PLAN=plus`, `MAX_VENUES=3` y `MAX_USERS=8`. Los datos de Preparación (dos salones y tres usuarios) caben. Sesión del Propietario.
 
@@ -451,13 +451,13 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 ### QA-CFG-20 — Qué se ve en Max
 
-| Campo        | Valor                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                |
+| Campo        | Valor                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                      |
 | Cubre        | [CFG-RN-20](../../funciones/configuracion.md#reglas) · [REP-RN-13](../../funciones/panel-y-reportes.md#reglas) · [MSG-RN-22](../../funciones/mensajes-whatsapp.md#reglas) |
-| Rol          | Propietario                                                                                                                         |
-| Dispositivo  | Ambos                                                                                                                               |
-| Automatizado | parcial: `tests/unit/plan.test.ts`                                                                                                 |
+| Rol          | Propietario                                                                                                                                                               |
+| Dispositivo  | Ambos                                                                                                                                                                     |
+| Automatizado | parcial: `tests/unit/plan.test.ts`                                                                                                                                        |
 
 **Precondición:** el arranque de Preparación, `PLAN=max`, `MAX_VENUES=5` y `MAX_USERS=20`. Sesión del Propietario.
 

@@ -71,7 +71,10 @@ export async function openDocument(ctx: Ctx, documentId: string): Promise<Docume
   }
   if (sha256(bytes) !== doc.contentHash) {
     // §10 Observabilidad: alerta de archivo alterado (el webhook llega en V9).
-    logger.error({ documentId: doc.id, folio: doc.folio }, 'documento alterado: el hash no coincide')
+    logger.error(
+      { documentId: doc.id, folio: doc.folio },
+      'documento alterado: el hash no coincide',
+    )
     await markMissing(ctx, doc.id, 'hash distinto')
     return { kind: 'regenerating' }
   }

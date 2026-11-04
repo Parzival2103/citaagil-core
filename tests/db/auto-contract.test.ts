@@ -26,13 +26,22 @@ async function heldEvent() {
   const venue = await seedVenue()
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
   await prisma.eventLine.create({
-    data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
   })
   return { venue, event }
 }
 
 const contractsOf = (eventId: string) =>
-  prisma.issuedDocument.findMany({ where: { eventId, kind: 'CONTRACT' }, orderBy: { issuedAt: 'asc' } })
+  prisma.issuedDocument.findMany({
+    where: { eventId, kind: 'CONTRACT' },
+    orderBy: { issuedAt: 'asc' },
+  })
 
 describe('contrato automático al confirmar (O-02, §3.2)', () => {
   beforeEach(resetScheduling)
@@ -62,7 +71,9 @@ describe('contrato automático al confirmar (O-02, §3.2)', () => {
     expect(snapshot.event.statusLabel).toBe('Confirmado')
     expect(snapshot.balance.collected).toBe('450000')
     expect(await renderJobs(contract!.id)).toBe(1)
-    expect(await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'RECEIPT' } })).toBe(1)
+    expect(
+      await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'RECEIPT' } }),
+    ).toBe(1)
   })
 
   it('un abono que no confirma no emite contrato', async () => {
@@ -112,6 +123,8 @@ describe('contrato automático al confirmar (O-02, §3.2)', () => {
       await observer.end()
     }
     expect(await contractsOf(event.id)).toHaveLength(1)
-    expect(await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'RECEIPT' } })).toBe(2)
+    expect(
+      await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'RECEIPT' } }),
+    ).toBe(2)
   })
 })

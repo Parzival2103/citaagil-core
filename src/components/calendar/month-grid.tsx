@@ -36,10 +36,7 @@ export function MonthGrid({
             key={item.label}
             className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1"
           >
-            <span
-              className={`size-3 shrink-0 rounded-full ${item.className}`}
-              aria-hidden="true"
-            />
+            <span className={`size-3 shrink-0 rounded-full ${item.className}`} aria-hidden="true" />
             {item.label}
           </li>
         ))}

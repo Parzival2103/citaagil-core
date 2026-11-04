@@ -13,7 +13,13 @@ describe('esquema de clientes/eventos/catálogo', () => {
 
     const venue = await prisma.venue.create({ data: { name: 'Salón Norte' } })
     const user = await prisma.user.create({
-      data: { id: 'u1', name: 'Vendedor', email: 'v@x.test', role: 'SELLER', defaultCommissionBps: 1000 },
+      data: {
+        id: 'u1',
+        name: 'Vendedor',
+        email: 'v@x.test',
+        role: 'SELLER',
+        defaultCommissionBps: 1000,
+      },
     })
     const pkg = await prisma.package.create({ data: { name: 'Paquete básico', price: 1250000n } })
     const svc = await prisma.service.create({ data: { name: 'Mesa de dulces', price: 180000n } })

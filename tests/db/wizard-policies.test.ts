@@ -13,7 +13,8 @@ function form(entries: Record<string, string>): FormData {
   for (const [k, v] of Object.entries(entries)) fd.set(k, v)
   return fd
 }
-const mark = async () => (await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).policiesConfirmedAt
+const mark = async () =>
+  (await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })).policiesConfirmedAt
 
 describe('paso Políticas', () => {
   beforeEach(async () => {
@@ -22,7 +23,11 @@ describe('paso Políticas', () => {
   })
 
   it('Starter: solo horas de apartado; deja el resto como estaba y marca', async () => {
-    await settingsService.updateSettings(owner, policiesFromForm(form({ holdHours: '24' }), false), { confirmOnboarding: true })
+    await settingsService.updateSettings(
+      owner,
+      policiesFromForm(form({ holdHours: '24' }), false),
+      { confirmOnboarding: true },
+    )
     const s = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
     expect(s.holdHours).toBe(24)
     expect(s.depositRuleValue).toBe(2000n)
@@ -31,12 +36,23 @@ describe('paso Políticas', () => {
 
   it('Plus y Max: anticipo, liquidación y descuento', async () => {
     const policies = policiesFromForm(
-      form({ holdHours: '72', settlementDaysBefore: '10', sellerDiscountPercent: '5', depositRuleType: 'PERCENT', depositPercent: '40' }),
+      form({
+        holdHours: '72',
+        settlementDaysBefore: '10',
+        sellerDiscountPercent: '5',
+        depositRuleType: 'PERCENT',
+        depositPercent: '40',
+      }),
       true,
     )
     await settingsService.updateSettings(owner, policies, { confirmOnboarding: true })
     const s = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
-    expect(s).toMatchObject({ holdHours: 72, settlementDaysBefore: 10, sellerMaxDiscountBps: 500, depositRuleValue: 4000n })
+    expect(s).toMatchObject({
+      holdHours: 72,
+      settlementDaysBefore: 10,
+      sellerMaxDiscountBps: 500,
+      depositRuleValue: 4000n,
+    })
   })
 
   it('horas vacías se rechazan en el campo y no marcan', async () => {

@@ -50,10 +50,7 @@ export function ReviewCard({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
           {item.proofKind === 'IMAGE' ? (
-            <ProofImage
-              href={proofHref}
-              alt={`Comprobante del abono de ${item.customerName}`}
-            />
+            <ProofImage href={proofHref} alt={`Comprobante del abono de ${item.customerName}`} />
           ) : item.proofKind === 'PDF' ? (
             <div className="flex flex-wrap gap-2">
               <ProofViewer
@@ -65,11 +62,7 @@ export function ReviewCard({
                 Abrir el comprobante (PDF)
               </ProofViewer>
               {/* Misma ruta autenticada: `download` fuerza el guardado aunque la ruta sirva `inline`. */}
-              <a
-                href={proofHref}
-                download
-                className={buttonVariants({ variant: 'outline' })}
-              >
+              <a href={proofHref} download className={buttonVariants({ variant: 'outline' })}>
                 Descargar el PDF
               </a>
             </div>
@@ -83,8 +76,14 @@ export function ReviewCard({
           </p>
           <dl className="grid gap-2 text-sm">
             <Row label="Método" value={PAYMENT_METHOD_LABEL[item.method]} />
-            <Row label="Fecha efectiva" value={formatLongDate(instantToLocal(item.paidAt, item.timeZone).date)} />
-            <Row label="Registrado" value={`${when(item.recordedAt, item.timeZone)} por ${item.registeredByName}`} />
+            <Row
+              label="Fecha efectiva"
+              value={formatLongDate(instantToLocal(item.paidAt, item.timeZone).date)}
+            />
+            <Row
+              label="Registrado"
+              value={`${when(item.recordedAt, item.timeZone)} por ${item.registeredByName}`}
+            />
             {item.reference ? <Row label="Referencia" value={item.reference} /> : null}
             {item.note ? <Row label="Nota" value={item.note} /> : null}
           </dl>

@@ -59,13 +59,20 @@ describe('agendar una cita (§5.4, D-07)', () => {
       ['appointment.start', 'STAFF', 'PENDING'],
     ])
     for (const m of msgs) expect(await jobsOf('reminders.send', m.dedupeKey)).toBe(1)
-    const log = await prisma.auditLog.findFirst({ where: { entity: 'Appointment', entityId: appointmentId } })
+    const log = await prisma.auditLog.findFirst({
+      where: { entity: 'Appointment', entityId: appointmentId },
+    })
     expect(log?.action).toBe('appointment.schedule')
   })
 
   it('misma clave → misma cita; misma clave con otros datos → IDEMPOTENCY_MISMATCH', async () => {
     const { venue, customer } = await setup()
-    const input = { idempotencyKey: key(), customerId: customer.id, kind: 'CALL' as const, ...localIn(240) }
+    const input = {
+      idempotencyKey: key(),
+      customerId: customer.id,
+      kind: 'CALL' as const,
+      ...localIn(240),
+    }
     const first = await scheduleAppointment(sellerOf(venue.id), input)
     expect(await scheduleAppointment(sellerOf(venue.id), input)).toEqual(first)
     expect(await prisma.appointment.count()).toBe(1)
@@ -110,7 +117,11 @@ describe('agendar una cita (§5.4, D-07)', () => {
 
   it('CA-15: A anula el solapamiento con motivo (auditado); V no puede', async () => {
     const { venue, customer } = await setup()
-    await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 600, venueId: venue.id })
+    await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 600,
+      venueId: venue.id,
+    })
     await expect(
       scheduleIn(sellerOf(venue.id), {
         customerId: customer.id,
@@ -134,19 +145,36 @@ describe('agendar una cita (§5.4, D-07)', () => {
 
   it('CA-15: dos vendedores a la misma hora en el mismo salón → ambas se crean', async () => {
     const { venue, customer } = await setup()
-    await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 900, venueId: venue.id })
-    await scheduleIn(adminOf(venue.id), { customerId: customer.id, minutes: 900, venueId: venue.id })
+    await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 900,
+      venueId: venue.id,
+    })
+    await scheduleIn(adminOf(venue.id), {
+      customerId: customer.id,
+      minutes: 900,
+      venueId: venue.id,
+    })
     expect(await prisma.appointment.count()).toBe(2)
   })
 
   it('V no agenda para otro vendedor; un vendedor ajeno al salón no se asigna', async () => {
     const { venue, customer } = await setup()
     await expect(
-      scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 300, sellerId: 'u-admin' }),
+      scheduleIn(sellerOf(venue.id), {
+        customerId: customer.id,
+        minutes: 300,
+        sellerId: 'u-admin',
+      }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     const other = await seedVenue({ name: 'Salón Terraza' })
     await expect(
-      scheduleIn(owner, { customerId: customer.id, minutes: 300, venueId: other.id, sellerId: 'u-seller' }),
+      scheduleIn(owner, {
+        customerId: customer.id,
+        minutes: 300,
+        venueId: other.id,
+        sellerId: 'u-seller',
+      }),
     ).rejects.toMatchObject({ code: 'VALIDATION', field: 'sellerId' })
   })
 

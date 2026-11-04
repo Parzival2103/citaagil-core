@@ -73,13 +73,7 @@ function DepositMode({
   )
 }
 
-export function PoliciesForm({
-  policies,
-  showSales,
-}: {
-  policies: Policies
-  showSales: boolean
-}) {
+export function PoliciesForm({ policies, showSales }: { policies: Policies; showSales: boolean }) {
   const toast = useToast()
   const [state, action, pending] = useActionState(
     withToast(updatePoliciesAction, toast, 'Políticas guardadas'),
@@ -98,7 +92,9 @@ export function PoliciesForm({
   return (
     <form
       onSubmit={submitWithoutReset(action)}
-      className={showSales ? 'grid items-start gap-4 sm:grid-cols-2' : 'grid max-w-sm items-start gap-4'}
+      className={
+        showSales ? 'grid items-start gap-4 sm:grid-cols-2' : 'grid max-w-sm items-start gap-4'
+      }
     >
       <Field label="Horas de apartado" htmlFor="holdHours">
         <input
@@ -116,70 +112,70 @@ export function PoliciesForm({
       {showSales ? null : save}
 
       {showSales ? (
-      <>
-      <Field label="Días para liquidar" htmlFor="settlementDaysBefore">
-        <input
-          id="settlementDaysBefore"
-          name="settlementDaysBefore"
-          type="number"
-          min={0}
-          max={365}
-          step={1}
-          defaultValue={policies.settlementDaysBefore}
-          className={controlClass}
-        />
-      </Field>
-
-      <div className="grid content-start gap-4 rounded-card bg-muted/40 p-4">
-        {depositType === 'PERCENT' ? (
-          <Field label="Porcentaje (%)" htmlFor="depositPercent">
+        <>
+          <Field label="Días para liquidar" htmlFor="settlementDaysBefore">
             <input
-              id="depositPercent"
-              name="depositPercent"
+              id="settlementDaysBefore"
+              name="settlementDaysBefore"
               type="number"
               min={0}
-              max={100}
+              max={365}
               step={1}
-              defaultValue={policies.depositPercent}
+              defaultValue={policies.settlementDaysBefore}
               className={controlClass}
             />
           </Field>
-        ) : (
-          <Field label="Importe (MXN)" htmlFor="depositAmount">
-            <input
-              id="depositAmount"
-              name="depositAmount"
-              type="text"
-              inputMode="decimal"
-              defaultValue={policies.depositAmount}
-              className={controlClass}
-            />
-          </Field>
-        )}
-        <DepositMode value={depositType} onChange={setDepositType} />
-      </div>
 
-      <div className="flex flex-col gap-4 self-stretch sm:p-4">
-        <Field label="Descuento máximo del vendedor (%)" htmlFor="sellerDiscountPercent">
-          <input
-            id="sellerDiscountPercent"
-            name="sellerDiscountPercent"
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            defaultValue={policies.sellerDiscountPercent}
-            className={controlClass}
-          />
-        </Field>
-        <div className="mt-auto grid gap-1.5">
-          <span aria-hidden="true" className="invisible hidden text-sm font-medium sm:block">
-            Anticipo mínimo
-          </span>
-          {save}
-        </div>
-      </div>
-      </>
+          <div className="grid content-start gap-4 rounded-card bg-muted/40 p-4">
+            {depositType === 'PERCENT' ? (
+              <Field label="Porcentaje (%)" htmlFor="depositPercent">
+                <input
+                  id="depositPercent"
+                  name="depositPercent"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  defaultValue={policies.depositPercent}
+                  className={controlClass}
+                />
+              </Field>
+            ) : (
+              <Field label="Importe (MXN)" htmlFor="depositAmount">
+                <input
+                  id="depositAmount"
+                  name="depositAmount"
+                  type="text"
+                  inputMode="decimal"
+                  defaultValue={policies.depositAmount}
+                  className={controlClass}
+                />
+              </Field>
+            )}
+            <DepositMode value={depositType} onChange={setDepositType} />
+          </div>
+
+          <div className="flex flex-col gap-4 self-stretch sm:p-4">
+            <Field label="Descuento máximo del vendedor (%)" htmlFor="sellerDiscountPercent">
+              <input
+                id="sellerDiscountPercent"
+                name="sellerDiscountPercent"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={policies.sellerDiscountPercent}
+                className={controlClass}
+              />
+            </Field>
+            <div className="mt-auto grid gap-1.5">
+              <span aria-hidden="true" className="invisible hidden text-sm font-medium sm:block">
+                Anticipo mínimo
+              </span>
+              {save}
+            </div>
+          </div>
+        </>
       ) : null}
     </form>
   )

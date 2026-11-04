@@ -32,8 +32,8 @@ export default async function CatalogStepPage({
     >
       {existing > 0 ? (
         <p className="text-sm text-muted-foreground">
-          Ya tienes {existing} {existing === 1 ? 'renglón' : 'renglones'}. Aquí solo agregas nuevos; para
-          editarlos o archivarlos usa Configuración.
+          Ya tienes {existing} {existing === 1 ? 'renglón' : 'renglones'}. Aquí solo agregas nuevos;
+          para editarlos o archivarlos usa Configuración.
         </p>
       ) : null}
       <CatalogStepForm backHref={volver ? '/inicio' : prev} volver={volver}>

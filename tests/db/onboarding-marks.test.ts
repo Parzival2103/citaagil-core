@@ -40,19 +40,31 @@ describe('confirmOnboarding', () => {
   it('si el guardado falla, la marca no queda', async () => {
     await prisma.company.update({ where: { id: 1 }, data: { timeZoneLockedAt: new Date() } })
     await expect(
-      settingsService.updateCompany(owner, { timeZone: 'America/Mexico_City' }, { confirmOnboarding: true }),
+      settingsService.updateCompany(
+        owner,
+        { timeZone: 'America/Mexico_City' },
+        { confirmOnboarding: true },
+      ),
     ).rejects.toMatchObject({ code: 'TIMEZONE_LOCKED' })
     expect(await companyMark()).toBeNull()
     await expect(
-      settingsService.updateSettings(owner, { depositRuleType: 'PERCENT', depositRuleValue: '20000' }, { confirmOnboarding: true }),
+      settingsService.updateSettings(
+        owner,
+        { depositRuleType: 'PERCENT', depositRuleValue: '20000' },
+        { confirmOnboarding: true },
+      ),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect(await policiesMark()).toBeNull()
   })
 
   it('Administrador y Vendedor reciben Forbidden y no marcan', async () => {
     for (const ctx of [admin, seller]) {
-      await expect(settingsService.updateCompany(ctx, { name: 'X' }, { confirmOnboarding: true })).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      await expect(settingsService.updateSettings(ctx, { holdHours: 12 }, { confirmOnboarding: true })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      await expect(
+        settingsService.updateCompany(ctx, { name: 'X' }, { confirmOnboarding: true }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      await expect(
+        settingsService.updateSettings(ctx, { holdHours: 12 }, { confirmOnboarding: true }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     }
     expect(await companyMark()).toBeNull()
     expect(await policiesMark()).toBeNull()

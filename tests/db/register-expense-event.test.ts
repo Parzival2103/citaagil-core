@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { registerExpense } from '@/usecases/register-expense'
 import { voidExpense } from '@/usecases/void-expense'
-import { adminOf, resetScheduling, seedEvent, seedHeldEvent, seedVenue } from '../helpers/scheduling-seed'
+import {
+  adminOf,
+  resetScheduling,
+  seedEvent,
+  seedHeldEvent,
+  seedVenue,
+} from '../helpers/scheduling-seed'
 
 describe('registerExpense (evento)', { concurrent: false }, () => {
   beforeEach(resetScheduling)

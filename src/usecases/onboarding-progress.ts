@@ -65,8 +65,5 @@ export async function needsOnboarding(ctx: Ctx): Promise<boolean> {
     settingsQueries.onboardingMarks(ctx),
     venuesQueries.countForOnboarding(ctx),
   ])
-  return needsWizard(
-    ctx.actor.role,
-    requiredDone({ ...marks, everHadVenue: venues.ever }),
-  )
+  return needsWizard(ctx.actor.role, requiredDone({ ...marks, everHadVenue: venues.ever }))
 }

@@ -47,9 +47,9 @@ describe('confirmWithoutDeposit', () => {
     await expect(
       confirmWithoutDeposit(adminOf(b.id), held.id, { reason: 'fuera de alcance' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(confirmWithoutDeposit(adminOf(a.id), held.id, { reason: '' })).rejects.toMatchObject(
-      { code: 'VALIDATION', field: 'reason' },
-    )
+    await expect(
+      confirmWithoutDeposit(adminOf(a.id), held.id, { reason: '' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'reason' })
     await expect(
       confirmWithoutDeposit(adminOf(a.id), draft.id, { reason: 'no aplica' }),
     ).rejects.toMatchObject({ code: 'STATE_CHANGED' })

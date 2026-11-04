@@ -12,7 +12,11 @@ describe('recibos del evento (§7.2, CA-1)', () => {
   it('devuelve el recibo por pago', async () => {
     const { event, paymentId, doc } = await seedPaidReceipt()
     const receipts = await documentsQueries.receiptsForEvent(owner, event.id)
-    expect(receipts.get(paymentId)).toEqual({ id: doc.id, folio: doc.folio, renderStatus: 'PENDING' })
+    expect(receipts.get(paymentId)).toEqual({
+      id: doc.id,
+      folio: doc.folio,
+      renderStatus: 'PENDING',
+    })
     expect(await documentsQueries.pendingRenderIds()).toEqual([doc.id])
   })
 
@@ -43,7 +47,11 @@ describe('documentos del evento (§7.2)', () => {
     const contracts = rows.filter((r) => r.kind === 'CONTRACT')
     expect(contracts).toHaveLength(2)
     expect(contracts[0]?.supersededByFolio).toBe(v2.folio)
-    expect(contracts[1]).toMatchObject({ folio: v2.folio, supersededByFolio: null, reason: 'Cambió el horario' })
+    expect(contracts[1]).toMatchObject({
+      folio: v2.folio,
+      supersededByFolio: null,
+      reason: 'Cambió el horario',
+    })
     expect(rows.filter((r) => r.kind === 'RECEIPT')).toHaveLength(2)
     expect(rows.every((r, i) => i === 0 || r.issuedAt >= rows[i - 1]!.issuedAt)).toBe(true)
   })
@@ -51,8 +59,10 @@ describe('documentos del evento (§7.2)', () => {
   it('fuera de alcance no revela nada', async () => {
     const a = await seedPaidReceipt({ venueName: 'Salón A' })
     const b = await seedPaidReceipt({ venueName: 'Salón B' })
-    await expect(documentsQueries.forEvent(sellerOf(a.venue.id), b.event.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
+    await expect(documentsQueries.forEvent(sellerOf(a.venue.id), b.event.id)).rejects.toMatchObject(
+      {
+        code: 'FORBIDDEN',
+      },
+    )
   })
 })

@@ -44,10 +44,21 @@ export function TeamStepForm({
     >
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <Field label="Nombre" htmlFor="name" error={fieldError('name')}>
-          <input name="name" autoComplete="off" placeholder="Ej. Ana López" className={controlClass} />
+          <input
+            name="name"
+            autoComplete="off"
+            placeholder="Ej. Ana López"
+            className={controlClass}
+          />
         </Field>
         <Field label="Correo" htmlFor="email" error={fieldError('email')}>
-          <input name="email" type="email" autoComplete="off" placeholder="ejemplo@correo.com" className={controlClass} />
+          <input
+            name="email"
+            type="email"
+            autoComplete="off"
+            placeholder="ejemplo@correo.com"
+            className={controlClass}
+          />
         </Field>
         <Field label="Rol" htmlFor="role" error={fieldError('role')}>
           <select name="role" defaultValue="SELLER" className={controlClass}>
@@ -65,8 +76,18 @@ export function TeamStepForm({
           </select>
         </Field>
         <div className="md:col-span-2">
-          <Field label="Contraseña temporal (mínimo 10)" htmlFor="password" error={fieldError('password')}>
-            <input name="password" type="text" autoComplete="off" placeholder="Mínimo 10 caracteres" className={controlClass} />
+          <Field
+            label="Contraseña temporal (mínimo 10)"
+            htmlFor="password"
+            error={fieldError('password')}
+          >
+            <input
+              name="password"
+              type="text"
+              autoComplete="off"
+              placeholder="Mínimo 10 caracteres"
+              className={controlClass}
+            />
           </Field>
         </div>
       </div>

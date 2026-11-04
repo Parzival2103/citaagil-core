@@ -24,13 +24,19 @@ describe('confirmCompanyStep', () => {
   it('guarda nombre, color, esquema y zona, y marca el paso', async () => {
     await confirmCompanyStep(owner, input)
     const c = await company()
-    expect(c).toMatchObject({ name: 'Villa Aurora', menuScheme: 'LIGHT', timeZone: 'America/Mexico_City' })
+    expect(c).toMatchObject({
+      name: 'Villa Aurora',
+      menuScheme: 'LIGHT',
+      timeZone: 'America/Mexico_City',
+    })
     expect(c.onboardingConfirmedAt).not.toBeNull()
   })
 
   it('con la zona fija, otra zona se rechaza y el paso no queda marcado', async () => {
     await prisma.company.update({ where: { id: 1 }, data: { timeZoneLockedAt: new Date() } })
-    await expect(confirmCompanyStep(owner, input)).rejects.toMatchObject({ code: 'TIMEZONE_LOCKED' })
+    await expect(confirmCompanyStep(owner, input)).rejects.toMatchObject({
+      code: 'TIMEZONE_LOCKED',
+    })
     expect((await company()).onboardingConfirmedAt).toBeNull()
   })
 
@@ -41,8 +47,12 @@ describe('confirmCompanyStep', () => {
   })
 
   it('un nombre corto o un color inválido se rechazan sin marcar', async () => {
-    await expect(confirmCompanyStep(owner, { ...input, name: 'A' })).rejects.toMatchObject({ code: 'VALIDATION' })
-    await expect(confirmCompanyStep(owner, { ...input, primaryColor: 'rojo' })).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(confirmCompanyStep(owner, { ...input, name: 'A' })).rejects.toMatchObject({
+      code: 'VALIDATION',
+    })
+    await expect(
+      confirmCompanyStep(owner, { ...input, primaryColor: 'rojo' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION' })
     expect((await company()).onboardingConfirmedAt).toBeNull()
   })
 

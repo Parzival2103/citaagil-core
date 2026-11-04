@@ -1,7 +1,10 @@
 import { ValidationError } from '@/lib/errors'
 
 /** Convierte puntos porcentuales enteros del formulario (0–100) a bps; rechaza decimales. */
-export function commissionPercentFromForm(fd: FormData, field = 'defaultCommissionPercent'): number {
+export function commissionPercentFromForm(
+  fd: FormData,
+  field = 'defaultCommissionPercent',
+): number {
   const raw = String(fd.get(field) ?? '').trim()
   if (raw === '') throw new ValidationError('Indica el porcentaje de comisión', field)
   if (!/^\d+$/.test(raw)) {

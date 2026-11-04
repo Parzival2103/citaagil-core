@@ -54,7 +54,9 @@ export function SideNav({
             {group.links.map((link) => {
               const Icon = ICONS[link.id] ?? House
               const active = sideLinkActive(pathname, link.id, link.href)
-              const href = SALON_HREF.has(link.id) ? navHref(link.href, venue, venueCount) : link.href
+              const href = SALON_HREF.has(link.id)
+                ? navHref(link.href, venue, venueCount)
+                : link.href
               return (
                 <li key={link.id}>
                   <Link

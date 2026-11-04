@@ -12,7 +12,13 @@ const base = {
 
 describe('lo que pasa al aceptar, en palabras', () => {
   it('confirma el apartado cuando alcanza el anticipo', () => {
-    expect(describeEffect({ eventStatus: 'HOLD', amount: 450_000n, effect: { ...base, confirms: true } })).toBe(
+    expect(
+      describeEffect({
+        eventStatus: 'HOLD',
+        amount: 450_000n,
+        effect: { ...base, confirms: true },
+      }),
+    ).toBe(
       'Con este abono el apartado se confirma. Saldo después: pendiente $10,500.00 · a favor $0.00.',
     )
   })

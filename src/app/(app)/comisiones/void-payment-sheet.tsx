@@ -8,13 +8,7 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
 
-export function VoidPaymentSheet({
-  paymentId,
-  label,
-}: {
-  paymentId: string
-  label: string
-}) {
+export function VoidPaymentSheet({ paymentId, label }: { paymentId: string; label: string }) {
   const [open, setOpen] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState('')
   const { onSubmit, pending, error } = useSubmit(voidCommissionPaymentAction, {
@@ -28,9 +22,10 @@ export function VoidPaymentSheet({
         variant="outline"
         className="shrink-0 border-[var(--danger)] text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]"
         onClick={() => {
-        setIdempotencyKey(crypto.randomUUID())
-        setOpen(true)
-      }}>
+          setIdempotencyKey(crypto.randomUUID())
+          setOpen(true)
+        }}
+      >
         Anular
       </Button>
       <Sheet
@@ -46,13 +41,7 @@ export function VoidPaymentSheet({
           <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
           <input type="hidden" name="paymentId" value={paymentId} />
           <Field label="Motivo" htmlFor="void-reason">
-            <textarea
-              id="void-reason"
-              name="reason"
-              rows={3}
-              required
-              className={controlClass}
-            />
+            <textarea id="void-reason" name="reason" rows={3} required className={controlClass} />
           </Field>
           <FormAlert tone="error" message={error} />
           <Button type="submit" variant="destructive" disabled={pending}>

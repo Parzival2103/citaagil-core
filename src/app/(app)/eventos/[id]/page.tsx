@@ -333,11 +333,7 @@ export default async function EventoPage({
           event.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
-        initialTab={
-          requestedTab === 'documentos' && documentsArea
-            ? 'documentos'
-            : 'datos'
-        }
+        initialTab={requestedTab === 'documentos' && documentsArea ? 'documentos' : 'datos'}
       />
     </Page>
   )

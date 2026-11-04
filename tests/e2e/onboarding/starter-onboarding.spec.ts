@@ -5,7 +5,9 @@ import { resetToFreshInstall } from './fresh-install'
 test.use({ baseURL: 'http://127.0.0.1:3101' })
 test.beforeAll(resetToFreshInstall)
 
-test('Starter: cuatro pasos, Políticas solo pide horas y la lista no ofrece Catálogo ni Equipo', async ({ page }) => {
+test('Starter: cuatro pasos, Políticas solo pide horas y la lista no ofrece Catálogo ni Equipo', async ({
+  page,
+}) => {
   await page.goto('/inicio')
   await page.getByLabel('Correo').fill(E2E_EMAIL)
   await page.getByLabel('Contraseña').fill(E2E_PASSWORD)

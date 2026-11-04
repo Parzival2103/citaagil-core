@@ -52,7 +52,14 @@ function AdjustCommissionForm({
         />
       </Field>
       <Field label="Motivo" htmlFor="ajuste-motivo">
-        <input id="ajuste-motivo" name="reason" required minLength={3} maxLength={500} className={controlClass} />
+        <input
+          id="ajuste-motivo"
+          name="reason"
+          required
+          minLength={3}
+          maxLength={500}
+          className={controlClass}
+        />
       </Field>
       <FormError message={error} />
       <Button type="submit" loading={pending} className="w-fit">

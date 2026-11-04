@@ -4,9 +4,9 @@ import { paymentInputSchema, toPaymentDraft } from '@/modules/payments/schemas'
 
 describe('comprobante en la entrada de un abono', () => {
   it('un proofId vacío cuenta como ausente (el efectivo lo ignora)', () => {
-    expect(paymentInputSchema.safeParse({ amount: '10', method: 'CASH', proofId: '' }).success).toBe(
-      true,
-    )
+    expect(
+      paymentInputSchema.safeParse({ amount: '10', method: 'CASH', proofId: '' }).success,
+    ).toBe(true)
     expect(toPaymentDraft({ amount: '10', method: 'CASH', proofId: '' }).proofId).toBeNull()
     expect(toPaymentDraft({ amount: '10', method: 'CASH', proofId: 'abc' }).proofId).toBeNull()
   })
@@ -30,6 +30,8 @@ describe('comprobante en la entrada de un abono', () => {
   })
 
   it('conserva el comprobante de una transferencia', () => {
-    expect(toPaymentDraft({ amount: '10', method: 'TRANSFER', proofId: ' abc ' }).proofId).toBe('abc')
+    expect(toPaymentDraft({ amount: '10', method: 'TRANSFER', proofId: ' abc ' }).proofId).toBe(
+      'abc',
+    )
   })
 })

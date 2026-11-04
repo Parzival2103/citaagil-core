@@ -49,7 +49,16 @@ export function PoliciesStepForm({
             error={fieldError('holdHours')}
             hint="Tiempo que se mantiene un apartado sin abonos."
           >
-            <input name="holdHours" type="number" inputMode="numeric" min={1} max={720} step={1} defaultValue={policies.holdHours} className={controlClass} />
+            <input
+              name="holdHours"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={720}
+              step={1}
+              defaultValue={policies.holdHours}
+              className={controlClass}
+            />
           </Field>
 
           {showSales ? (
@@ -60,7 +69,16 @@ export function PoliciesStepForm({
                 error={fieldError('settlementDaysBefore')}
                 hint="Días que tiene el cliente para liquidar antes de su evento."
               >
-                <input name="settlementDaysBefore" type="number" inputMode="numeric" min={0} max={365} step={1} defaultValue={policies.settlementDaysBefore} className={controlClass} />
+                <input
+                  name="settlementDaysBefore"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={365}
+                  step={1}
+                  defaultValue={policies.settlementDaysBefore}
+                  className={controlClass}
+                />
               </Field>
 
               <Field
@@ -69,7 +87,16 @@ export function PoliciesStepForm({
                 error={fieldError('sellerMaxDiscountBps')}
                 hint="Límite de descuento que pueden aplicar tus vendedores."
               >
-                <input name="sellerDiscountPercent" type="number" inputMode="numeric" min={0} max={100} step={1} defaultValue={policies.sellerDiscountPercent} className={controlClass} />
+                <input
+                  name="sellerDiscountPercent"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100}
+                  step={1}
+                  defaultValue={policies.sellerDiscountPercent}
+                  className={controlClass}
+                />
               </Field>
             </>
           ) : null}
@@ -83,7 +110,9 @@ export function PoliciesStepForm({
               </span>
               <div className="grid gap-0.5">
                 <h2 className="text-base font-semibold">Anticipo mínimo</h2>
-                <p className="text-sm text-muted-foreground">Define cómo quieres manejar el anticipo.</p>
+                <p className="text-sm text-muted-foreground">
+                  Define cómo quieres manejar el anticipo.
+                </p>
               </div>
             </div>
 
@@ -125,7 +154,16 @@ export function PoliciesStepForm({
                   error={fieldError('depositRuleValue')}
                   hint="Porcentaje del total que el cliente debe pagar al apartar."
                 >
-                  <input name="depositPercent" type="number" inputMode="numeric" min={0} max={100} step={1} defaultValue={policies.depositPercent} className={controlClass} />
+                  <input
+                    name="depositPercent"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={100}
+                    step={1}
+                    defaultValue={policies.depositPercent}
+                    className={controlClass}
+                  />
                 </Field>
               ) : (
                 <Field
@@ -134,7 +172,13 @@ export function PoliciesStepForm({
                   error={fieldError('depositRuleValue')}
                   hint="Cantidad fija que el cliente debe pagar al apartar."
                 >
-                  <input name="depositAmount" type="text" inputMode="decimal" defaultValue={policies.depositAmount} className={controlClass} />
+                  <input
+                    name="depositAmount"
+                    type="text"
+                    inputMode="decimal"
+                    defaultValue={policies.depositAmount}
+                    className={controlClass}
+                  />
                 </Field>
               )}
             </fieldset>

@@ -24,7 +24,9 @@ describe('ocupación', () => {
   })
 
   it('por turnos no inventa un porcentaje', () => {
-    expect(occupancyOf({ venueName: 'Norte', mode: 'SHIFTS', soldDates: 0, sellableDates: 31 })).toMatchObject({
+    expect(
+      occupancyOf({ venueName: 'Norte', mode: 'SHIFTS', soldDates: 0, sellableDates: 31 }),
+    ).toMatchObject({
       soldDates: null,
       sellableDates: null,
       percent: null,

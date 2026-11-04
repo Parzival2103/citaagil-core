@@ -2,7 +2,9 @@ import { formatMoney } from '@/lib/money'
 import type { ReviewItem } from '@/modules/payments/review-queries'
 
 /** Lo que el revisor lee antes de aceptar: qué pasa con el apartado y cómo queda el saldo. */
-export function describeEffect(item: Pick<ReviewItem, 'eventStatus' | 'amount' | 'effect'>): string {
+export function describeEffect(
+  item: Pick<ReviewItem, 'eventStatus' | 'amount' | 'effect'>,
+): string {
   const e = item.effect
   const parts: string[] = []
   if (e.confirms) {

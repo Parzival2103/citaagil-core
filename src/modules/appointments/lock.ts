@@ -14,7 +14,9 @@ export async function lockSellers(tx: Tx, sellerIds: readonly string[]): Promise
 
 /** Candado de la fila, después del advisory lock del vendedor. */
 export async function lockAppointment(tx: Tx, id: string): Promise<Appointment> {
-  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM appointments WHERE id = ${id} FOR UPDATE`
+  const rows = await tx.$queryRaw<
+    { id: string }[]
+  >`SELECT id FROM appointments WHERE id = ${id} FOR UPDATE`
   if (rows.length === 0) throw new NotFoundError('Cita')
   return tx.appointment.findUniqueOrThrow({ where: { id } })
 }

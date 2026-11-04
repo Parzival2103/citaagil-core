@@ -23,7 +23,9 @@ export function CashSummary({
       <div>
         <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
         <p className="mt-2 text-sm text-muted-foreground">Neto</p>
-        <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatMoney(totals.net)}</p>
+        <p className="text-3xl font-semibold tracking-tight tabular-nums">
+          {formatMoney(totals.net)}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-card bg-success/10 p-3">
@@ -49,7 +51,9 @@ export function CashSummary({
         {(['CASH', 'TRANSFER', 'OTHER'] as const).map((method) => (
           <li key={method} className="flex items-baseline justify-between gap-3">
             <span className="text-muted-foreground">{PAYMENT_METHOD_LABEL[method]}</span>
-            <span className="font-medium tabular-nums">{formatMoney(totals.byMethod[method].net)}</span>
+            <span className="font-medium tabular-nums">
+              {formatMoney(totals.byMethod[method].net)}
+            </span>
           </li>
         ))}
       </ul>

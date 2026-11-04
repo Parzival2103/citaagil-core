@@ -52,9 +52,7 @@ export const commissionsQueries = {
       where: { eventId: { in: events.map((e) => e.id) } },
       _sum: { baseAmount: true },
     })
-    const consumedByEvent = new Map(
-      sums.map((s) => [s.eventId, s._sum.baseAmount ?? 0n] as const),
-    )
+    const consumedByEvent = new Map(sums.map((s) => [s.eventId, s._sum.baseAmount ?? 0n] as const))
     let count = 0
     for (const event of events) {
       const contracted = event.lines.reduce((sum, line) => sum + line.amount, 0n)
@@ -122,7 +120,10 @@ export const commissionsQueries = {
     })
     const sumByUser = new Map<string, Cents>()
     for (const row of rows) {
-      sumByUser.set(row.beneficiaryUserId, (sumByUser.get(row.beneficiaryUserId) ?? 0n) + row.amount)
+      sumByUser.set(
+        row.beneficiaryUserId,
+        (sumByUser.get(row.beneficiaryUserId) ?? 0n) + row.amount,
+      )
     }
     if (sumByUser.size === 0) return []
     const users = await prisma.user.findMany({
@@ -180,10 +181,7 @@ export const commissionsQueries = {
   },
 }
 
-function entryEventFilter(
-  ctx: Ctx,
-  venueIds: string[],
-): { OR: object[] } | Record<string, never> {
+function entryEventFilter(ctx: Ctx, venueIds: string[]): { OR: object[] } | Record<string, never> {
   const venueIn = venueIds.length > 0 ? { venueId: { in: venueIds } } : {}
   if (can(ctx, 'commission.pay')) {
     if (venueIds.length === 0) return {}

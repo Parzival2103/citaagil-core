@@ -32,8 +32,8 @@ export function ReversePaymentForm({
     <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-destructive p-3">
       <p className="font-semibold">Anular abono de {formatted}</p>
       <p className="text-sm">
-        El abono queda en la lista como anulado y el cobrado baja {formatted}. El estado del evento no
-        cambia.
+        El abono queda en la lista como anulado y el cobrado baja {formatted}. El estado del evento
+        no cambia.
       </p>
       <Field label="Motivo de la anulación" htmlFor="payme-1">
         <input name="reason" required minLength={3} maxLength={500} className={controlClass} />

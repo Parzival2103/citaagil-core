@@ -20,7 +20,12 @@ export const customersQueries = {
       where: {
         archivedAt: null,
         ...(q
-          ? { OR: [{ name: { contains: q, mode: 'insensitive' as const } }, { phone: { contains: q } }] }
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' as const } },
+                { phone: { contains: q } },
+              ],
+            }
           : {}),
       },
       orderBy: { name: 'asc' },

@@ -16,7 +16,10 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
-function chosenVenue(salones: string | undefined, salon: string | undefined): {
+function chosenVenue(
+  salones: string | undefined,
+  salon: string | undefined,
+): {
   venueCount: number
   venue: ProtoVenue
 } {

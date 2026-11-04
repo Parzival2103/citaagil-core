@@ -57,7 +57,10 @@ describe('customers', () => {
     expect(await customersQueries.search(owner, '5551234')).toHaveLength(1)
     expect(await customersQueries.search(owner, 'nadie')).toHaveLength(0)
 
-    const created = await customersService.create(owner, { name: 'Pedro Ruiz', phone: '6640001111' })
+    const created = await customersService.create(owner, {
+      name: 'Pedro Ruiz',
+      phone: '6640001111',
+    })
     if (created.kind !== 'created') throw new Error('se esperaba created')
     await expect(customersService.archive(seller, created.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
@@ -99,7 +102,9 @@ describe('customers', () => {
       pipelineStage: 'CONTACTADO',
     })
     expect(warned).toMatchObject({ kind: 'duplicate' })
-    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe('6641111111')
+    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe(
+      '6641111111',
+    )
 
     const confirmed = await customersService.update(
       owner,
@@ -108,12 +113,14 @@ describe('customers', () => {
       { confirmDuplicate: true },
     )
     expect(confirmed).toMatchObject({ kind: 'updated' })
-    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe('6642222222')
+    expect((await customersQueries.getWithEventsInScope(owner, a.id)).customer.phone).toBe(
+      '6642222222',
+    )
   })
 
   it('rechaza teléfono con formato inválido', async () => {
-    await expect(
-      customersService.create(owner, { name: 'X', phone: '123' }),
-    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'phone' })
+    await expect(customersService.create(owner, { name: 'X', phone: '123' })).rejects.toMatchObject(
+      { code: 'VALIDATION', field: 'phone' },
+    )
   })
 })

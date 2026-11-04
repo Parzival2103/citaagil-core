@@ -53,7 +53,13 @@ function Cell({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function ReceiptV1({ snapshot, folio, body, issuedAt, logoPath }: LayoutProps<ReceiptSnapshot>) {
+export function ReceiptV1({
+  snapshot,
+  folio,
+  body,
+  issuedAt,
+  logoPath,
+}: LayoutProps<ReceiptSnapshot>) {
   const r = snapshot.receipt
   const { company, customer, event, balance } = snapshot
   return (

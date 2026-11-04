@@ -101,12 +101,12 @@ Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `f
 
 `src/lib/plan.ts` es quien responde, ya con el entorno validado, qué áreas están encendidas y si cabe otro salón o usuario.
 
-| Plan | `MAX_VENUES` | `MAX_USERS` |
-| --- | ---: | ---: |
-| `starter` | 1 | 3 |
-| `plus` | 3 | 8 |
-| `max` | 5 | 20 |
-| `max` con n pasos, n ≥ 1 | 5 + n | 20 + 6n |
+| Plan                     | `MAX_VENUES` | `MAX_USERS` |
+| ------------------------ | -----------: | ----------: |
+| `starter`                |            1 |           3 |
+| `plus`                   |            3 |           8 |
+| `max`                    |            5 |          20 |
+| `max` con n pasos, n ≥ 1 |        5 + n |     20 + 6n |
 
 El ejemplo local, la demo y `.env.example` traen Max 5/20. Siete salones son `PLAN=max`, `MAX_VENUES=7`, `MAX_USERS=32`. Plus con 10 usuarios no arranca. `MAX_VENUES` por debajo de 5 con `PLAN=max` tampoco.
 

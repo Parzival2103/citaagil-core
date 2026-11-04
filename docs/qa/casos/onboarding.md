@@ -8,13 +8,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-01 — Una instalación nueva abre el asistente, guarda cada paso y retoma donde iba
 
-| Campo        | Valor                                                                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                                                      |
-| Cubre        | [CFG-RN-23](../../funciones/configuracion.md#reglas) · [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-25](../../funciones/configuracion.md#reglas) · CA-11 · CA-25                                      |
-| Rol          | Propietario                                                                                                                                                                                                               |
-| Dispositivo  | Ambos                                                                                                                                                                                                                     |
-| Automatizado | sí: `tests/e2e/onboarding/ca11-onboarding.spec.ts` (recorrido a 390×844 y con teclado), `tests/db/onboarding-redirect.test.ts`                                                                                         |
+| Campo        | Valor                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                               |
+| Cubre        | [CFG-RN-23](../../funciones/configuracion.md#reglas) · [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-25](../../funciones/configuracion.md#reglas) · CA-11 · CA-25 |
+| Rol          | Propietario                                                                                                                                                                        |
+| Dispositivo  | Ambos                                                                                                                                                                              |
+| Automatizado | sí: `tests/e2e/onboarding/ca11-onboarding.spec.ts` (recorrido a 390×844 y con teclado), `tests/db/onboarding-redirect.test.ts`                                                     |
 
 **Precondición:** instalación nueva en Max. Ventana de 390×844; repite en 1280.
 
@@ -36,13 +36,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-02 — El Administrador y el Vendedor no ven el asistente ni la franja
 
-| Campo        | Valor                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                    |
-| Cubre        | [CFG-RN-23](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas)                          |
-| Rol          | Administrador; repetir con Vendedor                                                                                                     |
-| Dispositivo  | Ambos                                                                                                                                   |
-| Automatizado | parcial: `tests/db/onboarding-redirect.test.ts`, `tests/db/onboarding-marks.test.ts` (el servidor rechaza confirmar los pasos)          |
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                           |
+| Cubre        | [CFG-RN-23](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas)                 |
+| Rol          | Administrador; repetir con Vendedor                                                                                            |
+| Dispositivo  | Ambos                                                                                                                          |
+| Automatizado | parcial: `tests/db/onboarding-redirect.test.ts`, `tests/db/onboarding-marks.test.ts` (el servidor rechaza confirmar los pasos) |
 
 **Precondición:** instalación con los pasos obligatorios hechos y la franja «Primeros pasos» todavía visible para el Propietario (por ejemplo, sin clientes). El Administrador Prueba y el Vendedor Prueba existen ([Preparación](../preparacion.md#2-un-usuario-por-rol)).
 
@@ -60,13 +60,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-03 — Starter: cuatro pasos y Políticas solo pide las horas
 
-| Campo        | Valor                                                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                                                                      |
-| Cubre        | [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-30](../../funciones/configuracion.md#reglas) · [CFG-RN-31](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas)          |
-| Rol          | Propietario                                                                                                                                                                                                                               |
-| Dispositivo  | Móvil 390×844                                                                                                                                                                                                                             |
-| Automatizado | sí: `tests/e2e/onboarding/starter-onboarding.spec.ts`                                                                                                                                                                                     |
+| Campo        | Valor                                                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                         |
+| Cubre        | [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-30](../../funciones/configuracion.md#reglas) · [CFG-RN-31](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) |
+| Rol          | Propietario                                                                                                                                                                                                                  |
+| Dispositivo  | Móvil 390×844                                                                                                                                                                                                                |
+| Automatizado | sí: `tests/e2e/onboarding/starter-onboarding.spec.ts`                                                                                                                                                                        |
 
 **Precondición:** instalación nueva arrancada con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`.
 
@@ -88,13 +88,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-04 — Políticas en Plus y Max: valores sugeridos, importe fijo y errores en el campo
 
-| Campo        | Valor                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                          |
+| Campo        | Valor                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                      |
 | Cubre        | [CFG-RN-31](../../funciones/configuracion.md#reglas) · [CFG-RN-25](../../funciones/configuracion.md#reglas) · [CFG-RN-10](../../funciones/configuracion.md#reglas) · [CFG-RN-11](../../funciones/configuracion.md#reglas) |
-| Rol          | Propietario                                                                                                                                                                                   |
-| Dispositivo  | Ambos                                                                                                                                                                                         |
-| Automatizado | parcial: `tests/db/wizard-policies.test.ts`                                                                                                                                                   |
+| Rol          | Propietario                                                                                                                                                                                                               |
+| Dispositivo  | Ambos                                                                                                                                                                                                                     |
+| Automatizado | parcial: `tests/db/wizard-policies.test.ts`                                                                                                                                                                               |
 
 **Precondición:** instalación nueva en Plus (`PLAN=plus`, `MAX_VENUES=3`, `MAX_USERS=8`) o Max, con «Tu empresa» y «Tu primer salón» hechos. Estás en «Políticas» (`/empezar/politicas`).
 
@@ -115,13 +115,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-05 — Paquetes y servicios: «Hacerlo después», varios renglones y regreso a Inicio
 
-| Campo        | Valor                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                                                                                                        |
-| Cubre        | [CFG-RN-26](../../funciones/configuracion.md#reglas) · [CFG-RN-32](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas)                       |
-| Rol          | Propietario                                                                                                                                                                                   |
-| Dispositivo  | Ambos                                                                                                                                                                                         |
-| Automatizado | parcial: `tests/db/wizard-catalog.test.ts`, `tests/unit/wizard-catalog-parse.test.ts`                                                                                                         |
+| Campo        | Valor                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                                |
+| Cubre        | [CFG-RN-26](../../funciones/configuracion.md#reglas) · [CFG-RN-32](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) |
+| Rol          | Propietario                                                                                                                                                           |
+| Dispositivo  | Ambos                                                                                                                                                                 |
+| Automatizado | parcial: `tests/db/wizard-catalog.test.ts`, `tests/unit/wizard-catalog-parse.test.ts`                                                                                 |
 
 **Precondición:** instalación nueva en Max, con los pasos obligatorios hechos y el catálogo vacío. Estás en «Paquetes y servicios» (`/empezar/catalogo`).
 
@@ -143,13 +143,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-06 — Tu equipo: alta, conteo, correo repetido y tope del plan
 
-| Campo        | Valor                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                          |
+| Campo        | Valor                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                        |
 | Cubre        | [CFG-RN-33](../../funciones/configuracion.md#reglas) · [CFG-RN-26](../../funciones/configuracion.md#reglas) · [ACC-RN-07](../../funciones/acceso-y-equipo.md#reglas) · [CFG-RN-20](../../funciones/configuracion.md#reglas) |
-| Rol          | Propietario                                                                                                                                                                                   |
-| Dispositivo  | Ambos                                                                                                                                                                                         |
-| Automatizado | parcial: `tests/db/wizard-team.test.ts`                                                                                                                                                       |
+| Rol          | Propietario                                                                                                                                                                                                                 |
+| Dispositivo  | Ambos                                                                                                                                                                                                                       |
+| Automatizado | parcial: `tests/db/wizard-team.test.ts`                                                                                                                                                                                     |
 
 **Precondición:** instalación nueva en Plus (`PLAN=plus`, `MAX_VENUES=3`, `MAX_USERS=8`), con los pasos obligatorios hechos y solo el Propietario como usuario. Estás en «Tu equipo» (`/empezar/equipo`).
 
@@ -169,13 +169,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-07 — Tu empresa: zona sugerida, vista previa del color y zona fija tras la primera reserva
 
-| Campo        | Valor                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                          |
+| Campo        | Valor                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                      |
 | Cubre        | [CFG-RN-28](../../funciones/configuracion.md#reglas) · [CFG-RN-04](../../funciones/configuracion.md#reglas) · [CFG-RN-16](../../funciones/configuracion.md#reglas) · [CFG-RN-23](../../funciones/configuracion.md#reglas) |
-| Rol          | Propietario                                                                                                                                                                                   |
-| Dispositivo  | Ambos                                                                                                                                                                                         |
-| Automatizado | parcial: `tests/db/onboarding-marks.test.ts`                                                                                                                                                  |
+| Rol          | Propietario                                                                                                                                                                                                               |
+| Dispositivo  | Ambos                                                                                                                                                                                                                     |
+| Automatizado | parcial: `tests/db/onboarding-marks.test.ts`                                                                                                                                                                              |
 
 **Precondición:** instalación nueva en Max. Estás en «Tu empresa».
 
@@ -196,13 +196,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-08 — La franja «Primeros pasos»: plegar, desplegar, botones por pendiente y «Tras apartar»
 
-| Campo        | Valor                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                          |
-| Cubre        | [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) · [CFG-RN-26](../../funciones/configuracion.md#reglas) · CA-11                                                                        |
-| Rol          | Propietario                                                                                                                                                                                   |
-| Dispositivo  | Ambos                                                                                                                                                                                         |
-| Automatizado | sí: `tests/e2e/onboarding/ca11-onboarding.spec.ts` (de cliente a contrato y la franja desaparece); `tests/unit/onboarding-strip.test.ts`, `tests/unit/onboarding-checklist.test.ts`              |
+| Campo        | Valor                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                |
+| Cubre        | [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) · [CFG-RN-26](../../funciones/configuracion.md#reglas) · CA-11                                                              |
+| Rol          | Propietario                                                                                                                                                                         |
+| Dispositivo  | Ambos                                                                                                                                                                               |
+| Automatizado | sí: `tests/e2e/onboarding/ca11-onboarding.spec.ts` (de cliente a contrato y la franja desaparece); `tests/unit/onboarding-strip.test.ts`, `tests/unit/onboarding-checklist.test.ts` |
 
 **Precondición:** instalación nueva en Max con los pasos obligatorios hechos, y «Paquetes y servicios» y «Tu equipo» dejados con «Hacerlo después». Sin clientes ni eventos.
 

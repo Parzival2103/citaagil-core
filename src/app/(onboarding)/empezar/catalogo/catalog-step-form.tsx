@@ -22,7 +22,11 @@ export function CatalogStepForm({
   const error = state && !state.ok ? state.error : null
 
   return (
-    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
+    <form
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      className="flex flex-1 flex-col gap-5"
+    >
       {volver ? <input type="hidden" name="volver" value="inicio" /> : null}
       <div className="grid gap-4">
         {Array.from({ length: count }, (_, i) => (
@@ -43,10 +47,21 @@ export function CatalogStepForm({
                 </select>
               </Field>
               <Field label="Nombre" htmlFor={`itemName-${i}`}>
-                <input name="itemName" maxLength={120} placeholder="Ej. Paquete XV + Banquete" className={controlClass} />
+                <input
+                  name="itemName"
+                  maxLength={120}
+                  placeholder="Ej. Paquete XV + Banquete"
+                  className={controlClass}
+                />
               </Field>
               <Field label="Precio (MXN)" htmlFor={`itemPrice-${i}`}>
-                <input name="itemPrice" type="text" inputMode="decimal" placeholder="0.00" className={controlClass} />
+                <input
+                  name="itemPrice"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className={controlClass}
+                />
               </Field>
             </div>
           </div>

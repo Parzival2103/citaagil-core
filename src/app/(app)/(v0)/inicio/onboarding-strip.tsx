@@ -41,7 +41,10 @@ export function OnboardingStrip({
         </span>
         <ChevronDown
           aria-hidden="true"
-          className={cn('size-5 shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-180')}
+          className={cn(
+            'size-5 shrink-0 transition-transform motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
         />
       </button>
       <div id={panelId} hidden={!open} className="border-t border-border">
