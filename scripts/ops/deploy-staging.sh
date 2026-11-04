@@ -124,7 +124,7 @@ fi
 TAR="$(mktemp -d)/citaagil-$SHA.tar.gz"
 git archive --format=tar.gz -o "$TAR" "$REF"
 LOCAL_HASH="$(shasum -a 256 "$TAR" | cut -d' ' -f1)"
-LATEST_MIG="$(ls prisma/migrations | grep -E '^[0-9]' | tail -1)"
+LATEST_MIG="$(find prisma/migrations -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -exec basename {} \; | sort | tail -1)"
 
 say "Plan"
 echo "desplegar $SHA (ref $REF) sobre $CUR_SHA en $HOST:$DIR"

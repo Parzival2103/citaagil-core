@@ -31,7 +31,7 @@ if [[ "$db_name" == citaagil-* ]]; then
 fi
 docker compose --profile prod run --rm --no-deps web pnpm prisma migrate deploy
 docker compose --profile prod up -d web worker
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:$(grep -E '^WEB_PORT=' .env | cut -d= -f2)/api/health" >/dev/null 2>&1; then echo "instalación lista en $DIR"; exit 0; fi
   sleep 2
 done

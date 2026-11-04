@@ -18,7 +18,6 @@ const schema = z.object({
   LEBYTEK_INSTANCE_ID: z.string().min(1).optional(),
   WHATSAPP_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
   SMTP_URL: z.string().min(1).optional(),
-  ALERT_WEBHOOK_URL: z.string().url().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('dev'),
 })
