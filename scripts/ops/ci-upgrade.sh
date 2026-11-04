@@ -45,5 +45,17 @@ set +e; UPGRADE_SIMULAR_FALLA=despues "$ROOT/scripts/ops/upgrade-remote.sh" "$I"
 [[ "$rc" == 5 ]]; health | grep -q '"version":"1.3.0"'
 grep -q 'URGENTE cliente' "$ALERTA_ARCHIVO"
 
+echo "== 4. vigilancia"
+export CITAAGIL_ROOT="$WORK/inst" CITAAGIL_EXTRA=/nonexistent
+: > "$ALERTA_ARCHIVO"
+# El healthcheck revisa los respaldos cada 15 min; sin marcadores la corrida dependería del reloj.
+mkdir -p "$I/backups"; touch "$I/backups/ULTIMO_LOCAL" "$I/backups/ULTIMA_SUBIDA"
+"$ROOT/scripts/ops/healthcheck.sh"; [[ ! -s "$ALERTA_ARCHIVO" ]]          # sana: nada
+( cd "$I" && docker compose --profile prod stop web )
+"$ROOT/scripts/ops/healthcheck.sh"; grep -q 'FALLA cliente' "$ALERTA_ARCHIVO"
+"$ROOT/scripts/ops/healthcheck.sh"; [[ "$(grep -c 'FALLA cliente' "$ALERTA_ARCHIVO")" == 1 ]]   # sin ruido
+( cd "$I" && docker compose --profile prod start web ); sleep 20
+"$ROOT/scripts/ops/healthcheck.sh"; grep -q 'OK cliente' "$ALERTA_ARCHIVO"
+
 ( cd "$I" && docker compose --profile prod down -v )
 echo "ci-upgrade OK"
