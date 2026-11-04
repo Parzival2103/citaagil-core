@@ -71,6 +71,12 @@ jobs:
     needs: [quality, db]
     steps:
       - uses: actions/checkout@v4
+      # ci-upgrade construye cinco imágenes y su caso 4 exige que healthcheck.sh no avise de nada
+      # (avisa con menos de 15 % de disco libre). Se borran herramientas del runner que no se usan.
+      - run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
       # ci-smoke usa rclone (remoto cifrado local) y sudo (volumen de Docker).
       - run: sudo apt-get install -y rclone
       - run: bash scripts/ops/ci-smoke.sh
