@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getBoss, QUEUES } from '@/jobs/boss'
 import { prisma } from '@/lib/db'
 import { postRestore } from '@/cli/commands/post-restore'
 import { withPgClient } from '../helpers/db'
 import { resetScheduling, seedVenue } from '../helpers/scheduling-seed'
+
+const dueJobAt = new Date('2026-11-01T04:00:00Z')
+const futureJobAt = new Date('2026-11-02T09:00:00Z')
 
 async function seedMessages(at: Date[]) {
   const venue = await seedVenue()
@@ -60,6 +63,19 @@ async function seedReminderJobs(
 
 describe('post-restore', () => {
   beforeEach(resetScheduling)
+  // `truncateAll` no toca `pgboss`: el archivo deja la cola como la encontró.
+  afterEach(async () => {
+    await withPgClient(async (c) => {
+      const { rows } = await c.query<{ ok: string | null }>(
+        "SELECT to_regclass('pgboss.job')::text AS ok",
+      )
+      if (!rows[0]?.ok) return
+      await c.query(
+        `DELETE FROM pgboss.job WHERE name = $1 AND start_after = ANY($2::timestamptz[])`,
+        [QUEUES.remindersSend, [dueJobAt, futureJobAt]],
+      )
+    })
+  })
   it('cancela los PENDING que debieron salir y los deja para revisión', async () => {
     const backupAt = new Date('2026-11-01T03:00:00Z')
     const now = new Date('2026-11-01T09:00:00Z')
@@ -69,8 +85,8 @@ describe('post-restore', () => {
       new Date('2026-11-02T09:00:00Z'), // c) todavía no toca
     ])
     const jobs = await seedReminderJobs(
-      new Date('2026-11-01T04:00:00Z'), // vencido al momento de restaurar
-      new Date('2026-11-02T09:00:00Z'), // todavía futuro
+      dueJobAt, // vencido al momento de restaurar
+      futureJobAt, // todavía futuro
     )
     const r = await postRestore({ backupAt, now, operator: 't' })
     expect(r.cancelled).toBe(2) // a y b ya pasaron
