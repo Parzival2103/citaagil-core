@@ -73,12 +73,12 @@ SEED_PASSWORD='una frase de al menos 10' pnpm seed:local -- --profile full
 
 `wipe:local` es el mismo código que `--profile empty`. El perfil sin `--profile` no se elige por defecto: `seed:local` aborta para no llenar `metrics` por accidente.
 
-| Perfil    | Qué deja                                                                                                                                     |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Perfil    | Qué deja                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `empty`   | Instalación recién creada: empresa y un Propietario, que vuelve a entrar al asistente (`/empezar`). Cero clientes, eventos, salones y equipo. |
-| `smoke`   | Base (dos salones, catálogo, Propietario, Administrador, dos Vendedores y el asistente hecho) más dos eventos futuros y una cita próxima.    |
-| `metrics` | `smoke` más ~7 meses de historial (eventos, abonos aceptados, gastos, comisiones) y la capa viva: apartados y una transferencia por revisar. |
-| `full`    | `metrics` más un cotizado abandonado, una transferencia aceptada y una cita con su aviso enviado por el proveedor simulado.                  |
+| `smoke`   | Base (dos salones, catálogo, Propietario, Administrador, dos Vendedores y el asistente hecho) más dos eventos futuros y una cita próxima.     |
+| `metrics` | `smoke` más ~7 meses de historial (eventos, abonos aceptados, gastos, comisiones) y la capa viva: apartados y una transferencia por revisar.  |
+| `full`    | `metrics` más un cotizado abandonado, una transferencia aceptada y una cita con su aviso enviado por el proveedor simulado.                   |
 
 | Flag                       | Efecto                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------ |

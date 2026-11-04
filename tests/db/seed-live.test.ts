@@ -64,7 +64,9 @@ describe('seedLive', () => {
     const base = await arrange()
     await seedLive({ base, profile: 'full', password: PASSWORD, seed: 1 })
 
-    expect(await prisma.event.count({ where: { status: { in: ['DRAFT', 'QUOTED'] } } })).toBeGreaterThanOrEqual(1)
+    expect(
+      await prisma.event.count({ where: { status: { in: ['DRAFT', 'QUOTED'] } } }),
+    ).toBeGreaterThanOrEqual(1)
     expect(await prisma.appointment.count()).toBeGreaterThanOrEqual(1)
     const andrea = await prisma.user.findUniqueOrThrow({
       where: { email: 'andrea.solis@citaagil.local' },

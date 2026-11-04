@@ -99,7 +99,9 @@ describe('wipeHard', () => {
     expect(company.onboardingConfirmedAt).toBeNull()
     expect(company.timeZoneLockedAt).toBeNull()
     const template = await prisma.messageTemplate.findUniqueOrThrow({ where: { key: key! } })
-    expect(template.body).toBe(MESSAGE_TEMPLATE_DEFAULTS[key as keyof typeof MESSAGE_TEMPLATE_DEFAULTS])
+    expect(template.body).toBe(
+      MESSAGE_TEMPLATE_DEFAULTS[key as keyof typeof MESSAGE_TEMPLATE_DEFAULTS],
+    )
     expect(template.enabled).toBe(true)
     expect(await prisma.auditLog.count()).toBe(0)
     expect(await needsOnboarding(owner)).toBe(true)

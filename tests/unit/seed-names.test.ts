@@ -1,11 +1,5 @@
 import { expect, it } from 'vitest'
-import {
-  EXPENSE_CONCEPTS,
-  FAMILY_NAMES,
-  GIVEN_NAMES,
-  mxPhone,
-  personName,
-} from '@/seed/names'
+import { EXPENSE_CONCEPTS, FAMILY_NAMES, GIVEN_NAMES, mxPhone, personName } from '@/seed/names'
 import { createRng } from '@/seed/rng'
 
 it('tiene espectro amplio', () => {
