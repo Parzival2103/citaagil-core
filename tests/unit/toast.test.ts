@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CONNECTION_MESSAGE } from '@/app/(app)/submit-failure'
 import {
   TOAST_MS,
   ToastProvider,
@@ -169,6 +170,23 @@ describe('withToast', () => {
     next = { ok: true, data: { kind: 'created' } }
     await run(null, new FormData())
     expect(toast).toHaveBeenCalledWith('Cliente creado.')
+  })
+
+  it('si el envío falla (ventana de actualización o red), deja el error en el formulario y no avisa', async () => {
+    const toast = vi.fn()
+    const run = withToast(
+      async (): Promise<{ ok: true; data: null }> => {
+        throw new Error('An unexpected response was received from the server.')
+      },
+      toast,
+      'Guardado',
+    )
+    // Sin servidor, `/api/health` no responde: el mensaje es el de conexión.
+    await expect(run(null, new FormData())).resolves.toEqual({
+      ok: false,
+      error: { code: 'SUBMIT_FAILED', message: CONNECTION_MESSAGE },
+    })
+    expect(toast).not.toHaveBeenCalled()
   })
 })
 

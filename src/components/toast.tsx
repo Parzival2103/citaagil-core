@@ -1,6 +1,8 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { submitFailedResult } from '@/app/(app)/submit-failure'
+import type { Result } from '@/lib/result'
 
 /** Un aviso dura 4 s o hasta que llega el siguiente (Hallazgos 15, 18 y 23). */
 export const TOAST_MS = 4000
@@ -75,14 +77,21 @@ export function ToastView({ toast }: { toast: Toast | null }) {
  * Envuelve una acción de `useActionState`: cuando el resultado sale bien, avisa una sola vez con
  * `message` (o con lo que devuelva la función; `null` = sin aviso). El aviso sale al resolver la
  * acción, no en un efecto: no se repite al volver a pintar ni se pierde si el formulario se desmonta.
+ * Si el envío no llega a responder (ventana de actualización o red), devuelve el error al formulario
+ * en lugar de lanzar (`submitFailedResult`).
  */
 export function withToast<Prev, Payload, R extends { ok: boolean }>(
   action: (prev: Prev, payload: Payload) => Promise<R>,
   toast: (message: string) => void,
   message: string | ((result: R) => string | null),
-): (prev: Prev, payload: Payload) => Promise<R> {
+): (prev: Prev, payload: Payload) => Promise<R | Result<never>> {
   return async (prev, payload) => {
-    const result = await action(prev, payload)
+    let result: R
+    try {
+      result = await action(prev, payload)
+    } catch (e) {
+      return submitFailedResult(e)
+    }
     const text = typeof message === 'function' ? message(result) : result.ok ? message : null
     if (text) toast(text)
     return result

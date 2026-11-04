@@ -1,0 +1,45 @@
+name: imagen
+on:
+  push:
+    tags: ['v*']
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publicar:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - id: v
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else echo "tag=main-${SHA::7}" >> "$GITHUB_OUTPUT"; fi
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Una versión no se reescribe
+        if: github.event_name == 'push'
+        run: |
+          if docker manifest inspect "ghcr.io/parzival2103/citaagil:${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            echo "La imagen ${{ steps.v.outputs.tag }} ya existe en ghcr.io" >&2; exit 1
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/parzival2103/citaagil:${{ steps.v.outputs.tag }}
+          build-args: APP_VERSION=${{ steps.v.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

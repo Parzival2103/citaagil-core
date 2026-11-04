@@ -1,10 +1,12 @@
 # Operación
 
-Cómo se empaqueta, se instala y se vigila una instalación. Una instalación es una empresa: un directorio con su `docker-compose.yml`, su `.env` propio, una base PostgreSQL y un volumen de archivos. Contrato: [spec §10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación).
+Cómo se empaqueta, se instala, se actualiza y se vigila una instalación. Una instalación es una empresa: un directorio con su `docker-compose.yml`, su `.env` propio, una base PostgreSQL y un volumen de archivos. Contrato: [spec §10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación) y [diseño de V9](../superpowers/specs/2026-11-03-v9-actualizaciones-controladas-design.md).
 
-Revisado: 2026-10-23 contra `4a0ce22` (V6a).
+Revisado: 2026-11-03 contra `bb93648` (V9).
 
 > Esta página no contiene valores reales: ni contraseñas, ni claves, ni direcciones de servidores. Las variables se nombran por su propósito. Los valores de una instalación nunca se escriben en el repositorio.
+
+Las reglas del producto en lenguaje llano están en [Operación](../funciones/operacion.md); esta página describe cómo se cumplen.
 
 ## La imagen (`Dockerfile`)
 
@@ -16,6 +18,8 @@ Imagen única para `web`, `worker` y CLI, en tres etapas:
 
 El `HEALTHCHECK` de la imagen pide `/api/health` y considera sano un 200 o un 503 (el servicio responde, aunque esté degradado). El contenedor `worker` no sirve HTTP, así que Compose le pone otro healthcheck: `src/jobs/healthcheck.mjs`, que mira el latido en la base. Diferencias con el spec (imagen `standalone` y `worker.js` compilado): [H-13 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md).
 
+La imagen se construye en GitHub Actions y se publica en `ghcr.io/parzival2103/citaagil`. En el VPS solo se descarga; no se compila allí.
+
 ## Compose (`docker-compose.yml`)
 
 Dos perfiles en el mismo archivo.
@@ -25,7 +29,7 @@ Dos perfiles en el mismo archivo.
 | `dev`  | `postgres` (PostgreSQL 16, publicado solo en `127.0.0.1` con un puerto propio, con una segunda base `citaagil_test` para las pruebas) | Desarrollo y CI: `pnpm db:up`, `pnpm db:down`.                                                                                                                                                                                 |
 | `prod` | `db` (PostgreSQL 16, sin puertos publicados), `web`, `worker`                                                                         | Una instalación. `web` publica solo en `127.0.0.1` el puerto configurado, para el proxy inverso del host. `web` y `worker` comparten el volumen `files`, esperan a que la base esté sana y reinician solos (`unless-stopped`). |
 
-El nombre del proyecto Compose de cada instalación es el de su directorio (lo fija `install.sh`); así los volúmenes y contenedores de dos instalaciones no se mezclan, ni con la base de desarrollo.
+El nombre del proyecto Compose de cada instalación es el de su directorio (lo fija `install.sh`); así los volúmenes y contenedores de dos instalaciones no se mezclan, ni con la base de desarrollo. Cada instalación necesita su propio `WEB_PORT` en el `.env`.
 
 ## Proxy inverso y tamaño de los comprobantes
 
@@ -39,30 +43,465 @@ Cita Ágil se puede agregar a la pantalla de inicio. El manifiesto está en `src
 
 ## Scripts de `scripts/ops/`
 
-Todos se ejecutan en el host, no dentro de un contenedor.
+Los scripts de la tabla son bash, salvo `hosting/vigia.php` (PHP) y `.env.template` (plantilla). Los que corren en el VPS se copian con `subir-ops.sh`; los de la Mac se ejecutan desde el repositorio.
 
-| Script          | Uso                                                                                                  | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install.sh`    | `PLAN=max MAX_VENUES=5 MAX_USERS=20 install.sh <directorio> <imagen:versión> <url de la app> [modo]` | Crea el directorio de la instalación, copia el `docker-compose.yml`, genera un `.env` nuevo desde `scripts/ops/.env.template` con contraseña de base y secreto de sesión aleatorios (permisos 600; si ya existe, no lo toca), levanta la base, aplica las migraciones (`prisma migrate deploy`), levanta `web` y `worker` y espera a que `/api/health` responda. Exige `PLAN`, `MAX_VENUES` y `MAX_USERS` en el entorno. Se niega a seguir si el proyecto Compose se llamara como el de desarrollo. Un `.env` que ya existe necesita las líneas `PLAN`, `MAX_VENUES` y `MAX_USERS` antes del siguiente despliegue, o el proceso no arranca. |
-| `backup.sh`     | `backup.sh <directorio> <destino>`                                                                   | Respaldo consistente: primero `pg_dump` en formato personalizado (instantánea de una transacción) y después un `tar` de los archivos. El orden importa: los PDF son inmutables y solo se añaden, así que todo documento del volcado tiene archivo. Escribe `LATEST` con la marca de tiempo.                                                                                                                                                                                                                                                                                                                                                 |
-| `restore.sh`    | `restore.sh <directorio de una instalación vacía> <respaldo> [marca]`                                | Solo sobre una instalación recién creada con `install.sh` y sin uso. Detiene `web` y `worker`, restaura la base en una base temporal y la renombra, restaura los archivos, aplica migraciones, levanta los servicios y corre `pnpm cli verify-restore`. Para ensayos, instalar con el modo `rehearsal`.                                                                                                                                                                                                                                                                                                                                     |
-| `ci-smoke.sh`   | `ci-smoke.sh`                                                                                        | Prueba de humo de operación en CI: construye la imagen, instala, crea un propietario, verifica `/api/health`, respalda, instala una segunda instalación, restaura y verifica.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `.env.template` | —                                                                                                    | Plantilla del `.env` de una instalación (marcadores de posición, no valores).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Script                   | Dónde   | Uso                                                                                                                                       | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install.sh`             | VPS     | `PLAN=… MAX_VENUES=… MAX_USERS=… install.sh <directorio> <imagen:versión> <url> [modo]`                                                   | Crea el directorio, copia el `docker-compose.yml`, genera un `.env` nuevo desde `.env.template` con contraseña de base y secreto de sesión aleatorios (permisos 600; si ya existe, no lo toca), levanta la base, aplica las migraciones (`prisma migrate deploy`), levanta `web` y `worker` y espera a que `/api/health` responda. Exige `PLAN`, `MAX_VENUES` y `MAX_USERS`. Se niega si el proyecto Compose se llamaría como el de desarrollo. Un `.env` existente necesita las líneas `PLAN`, `MAX_VENUES` y `MAX_USERS` antes del siguiente despliegue. |
+| `backup.sh`              | VPS     | `backup.sh <directorio>` · `backup.sh --ventana <destino> <directorio>` · `backup.sh --todos`                                             | Respaldo consistente: primero `pg_dump -Fc` verificado con `pg_restore --list`, después un `tar` de los archivos. Conserva 3 diarios locales, escribe `backups/ULTIMO_LOCAL` y, si existe `/etc/citaagil/rclone.conf`, sube cifrado al hosting y escribe `backups/ULTIMA_SUBIDA`. `--ventana` es el respaldo de la actualización: sin candado y solo `db.dump`. `--todos` recorre todas las instalaciones y staging.                                                                                                                                       |
+| `restore.sh`             | VPS     | `restore.sh <directorio de una instalación vacía> <origen> [marca] [--expect-migration X]`                                                | Solo sobre una instalación recién creada con `install.sh` y sin uso (no lo comprueba). Detiene `web` y `worker`, restaura la base en una base temporal y la renombra, restaura los archivos desde `files-<marca>.tgz` o desde `<origen>/archivos/`, aplica migraciones, levanta los servicios y corre `pnpm cli verify-restore`. Para ensayos, instalar con el modo `rehearsal`.                                                                                                                                                                           |
+| `upgrade.sh`             | Mac     | `upgrade.sh --host <alias> [--dir <ruta>] [--forzar] <cliente> <versión>` · `upgrade.sh --host <alias> [--dir <ruta>] --seguir <cliente>` | Copia los scripts al VPS, lanza `upgrade-remote.sh` con `setsid nohup`, muestra la bitácora hasta `RESULTADO:` y devuelve el código de ese resultado. `--seguir` se reengancha a la última bitácora.                                                                                                                                                                                                                                                                                                                                                       |
+| `upgrade-remote.sh`      | VPS     | Lo llama `upgrade.sh`; no se usa a mano                                                                                                   | Hace la ventana de mantenimiento: candado, comprobaciones previas, mantenimiento, worker en pausa, respaldo `pre-*`, migraciones, cambio de imagen, prueba de humo, reapertura y, si falla antes de reabrir, vuelta atrás. Deja la última línea `RESULTADO:`.                                                                                                                                                                                                                                                                                              |
+| `subir-ops.sh`           | Mac     | `subir-ops.sh --host <alias>`                                                                                                             | Copia `docker-compose.yml` y `scripts/ops/` (sin `hosting/` ni `tests/`) a `/opt/citaagil/ops/`, crea `/var/log/citaagil` y `/var/lib/citaagil/estado`, e instala el bloque de cron de root. Reemplaza solo su bloque.                                                                                                                                                                                                                                                                                                                                     |
+| `versiones.sh`           | Mac     | `versiones.sh --host <alias>`                                                                                                             | Tabla de cada instalación de `/srv/citaagil/*` y staging: versión, última migración, si está en mantenimiento, fecha del último respaldo local y de la última subida, y estado. Omite `_ensayo-*`.                                                                                                                                                                                                                                                                                                                                                         |
+| `release.sh`             | Mac     | `release.sh X.Y.Z`                                                                                                                        | Exige `main`, árbol limpio y al día; aplica la regla del número; crea la etiqueta anotada `vX.Y.Z` y la sube. No construye: GitHub Actions publica la imagen.                                                                                                                                                                                                                                                                                                                                                                                              |
+| `deploy-staging.sh`      | Mac     | `deploy-staging.sh [--dry-run] [--yes] [--rollback] [ref]`                                                                                | Despliega staging por el mismo camino que un cliente: llama `upgrade.sh --forzar staging main-<sha7>`. `--rollback` vuelve a la imagen anterior sin revertir migraciones. Después comprueba `sharp` y la escritura en `proofs/`.                                                                                                                                                                                                                                                                                                                           |
+| `alerta.sh`              | VPS     | `alerta.sh "texto"`                                                                                                                       | Única vía de alerta: manda WhatsApp por Green API con el prefijo `[Cita Ágil]`; reintenta 3 veces y, si no sale, lo deja en `/var/log/citaagil/alertas.log`.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `healthcheck.sh`         | VPS     | Cron cada 5 min; `--profundo` fuerza la revisión completa                                                                                 | Vigila cada instalación desde dentro: salud y latido del worker, mantenimiento, disco, pendientes de avisos y documentos, y antigüedad de los respaldos. Avisa al pasar a falla, recuerda cada 2 h y avisa al recuperarse.                                                                                                                                                                                                                                                                                                                                 |
+| `ensayo-restauracion.sh` | Mac     | `ensayo-restauracion.sh --host <alias> <cliente> [AAAAMMDD]`                                                                              | Sube los scripts y corre el ensayo en el servidor. Devuelve el código del ensayo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ensayo-remote.sh`       | VPS     | `ensayo-remote.sh <cliente> [AAAAMMDD]` · `ensayo-remote.sh --todos`                                                                      | Baja del hosting el dump y el espejo de archivos, crea `_ensayo-<cliente>` con la misma imagen y modo `rehearsal`, restaura con `--expect-migration`, anota la duración en `/var/log/citaagil/ensayos.log`, avisa el resultado y borra la instalación temporal.                                                                                                                                                                                                                                                                                            |
+| `ci-smoke.sh`            | CI      | `ci-smoke.sh`                                                                                                                             | Prueba de humo de operación: construye la imagen, instala, crea un propietario, verifica `/api/health`, respalda, instala una segunda instalación, restaura y verifica.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `ci-upgrade.sh`          | CI      | `ci-upgrade.sh`                                                                                                                           | Prueba la ventana: actualización buena, falla antes de reabrir (vuelve sola) y falla después de reabrir (no restaura y avisa).                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `hosting/vigia.php`      | Hosting | `php vigia.php` (cron) · `php vigia.php --prueba`                                                                                         | Vigilante externo: consulta cada instalación desde fuera, vigila el certificado, el latido del VPS y los respaldos en su propio disco, y manda un resumen diario.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `.env.template`          | Repo    | —                                                                                                                                         | Plantilla del `.env` de una instalación (marcadores de posición, no valores).                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-En CI (`.github/workflows/ci.yml`) corren los trabajos `quality` (versiones, lint, tipos, formato, pruebas unitarias), `db` (pruebas con PostgreSQL), `build` y `ops-smoke` (en `main` o con la etiqueta `ops`).
+`pnpm test:ops` corre la prueba de la regla del número (`node --test scripts/ops/*.test.mjs`) y la suite de shell (`scripts/ops/tests/run.sh`). La suite necesita bash 4 o superior: en macOS se corre en el contenedor `bash:5` (la CI es Ubuntu). En CI (`.github/workflows/ci.yml`) corren además `quality` (versiones, lint, tipos, formato, pruebas unitarias), `db` (pruebas con PostgreSQL), `build` y `ops-smoke` (en `main` o con la etiqueta `ops`).
 
-### Planeado (V9)
+## Versiones y publicación
 
-| Pieza                                       | Etiqueta      | Qué hará                                                                                                                                             |
-| ------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `upgrade.sh`                                | Planeado (V9) | Actualización con ventana de mantenimiento: modo mantenimiento, apagado ordenado del worker, respaldo, nueva imagen, migraciones, humo y reapertura. |
-| `healthcheck.sh`                            | Planeado (V9) | Supervisión desde el host: salud, antigüedad del último respaldo y alerta a un webhook.                                                              |
-| Instalación demo, `seed-demo`, `reset-demo` | Planeado (V9) | Una instalación más con la misma imagen y datos ficticios. Ver [trabajos](trabajos.md#comandos-planeados).                                           |
-| Respaldo a destino externo y retención      | Planeado (V9) | Copia a un almacenamiento externo con retención de respaldos diarios y semanales.                                                                    |
+El número es `MAYOR.MENOR.PARCHE` y lo decide el contenido:
+
+| Parte    | Cuándo                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| `PARCHE` | Arreglos que no traen migración.                                                                             |
+| `MENOR`  | Funciones nuevas o **cualquier** migración.                                                                  |
+| `MAYOR`  | La actualización pide un paso manual del operador; por ejemplo, una variable obligatoria nueva en el `.env`. |
+
+La primera versión de un cliente es `1.0.0`.
+
+Si una versión cambia `docker-compose.yml`, es **MAYOR**: `upgrade-remote.sh` no refresca ese archivo en las instalaciones —solo `subir-ops.sh` actualiza `/opt/citaagil/ops/`— y ningún script detecta el cambio. El operador copia `/opt/citaagil/ops/docker-compose.yml` sobre el de la instalación dentro de la ventana y conserva el anterior (por ejemplo `docker-compose.yml.bak-<versión>`) para poder volver.
+
+`CHANGELOG.md` tiene una sección `## X.Y.Z — AAAA-MM-DD` por versión, con «Para el operador» (el paso manual, si es MAYOR), «Cambios» y «Migraciones». Se escribe antes de publicar.
+
+### Publicar una versión
+
+1. Agrega la sección de la versión al principio de `CHANGELOG.md` y haz el commit en `main`.
+2. Desde la Mac, en `main`, con el árbol limpio y al día:
+
+   ```bash
+   scripts/ops/release.sh X.Y.Z
+   ```
+
+   El script se detiene si la etiqueta ya existe, si `X.Y.Z` no es mayor que la última etiqueta de versión (`vX.Y.Z`), si falta la sección en `CHANGELOG.md`, si un PARCHE trae una carpeta nueva en `prisma/migrations` o si `.env.template` ganó una variable sin valor por defecto y el número no es MAYOR.
+
+3. La etiqueta `vX.Y.Z` dispara `.github/workflows/imagen.yml`, que construye con `APP_VERSION=X.Y.Z` y publica `ghcr.io/parzival2103/citaagil:X.Y.Z`. Si esa etiqueta ya está en el registro, el workflow falla: una versión no se reescribe. El paquete es privado.
+4. En un push a `main`, cuando la CI de ese commit termina en verde, el mismo workflow publica `ghcr.io/parzival2103/citaagil:main-<sha7>`. Es la imagen de staging.
+
+Antes de dar por publicada una versión, `scripts/ops/versiones.sh --host <alias>` debe ver la instalación de staging en la imagen `main-<sha7>` del commit de la versión y los clientes en la que tenían.
+
+### Staging
+
+`deploy-staging.sh` ya no construye en el VPS: despliega `main-<sha7>` con la misma ventana que un cliente.
+
+```bash
+scripts/ops/deploy-staging.sh --dry-run
+scripts/ops/deploy-staging.sh --yes
+# o un commit concreto:
+scripts/ops/deploy-staging.sh --yes <sha>
+```
+
+`--rollback` regresa a la imagen anterior del `.env.*.bak` más reciente **cuya imagen es distinta de la actual**; **no** revierte migraciones. El deploy termina comprobando que `sharp` funciona y que `/app/files/proofs` es escribible. Una imagen `main-*` no se compara como semver: por eso la ventana se lanza con `--forzar`.
+
+## Actualizar una instalación
+
+Cada cliente se actualiza por separado, cuando el operador decide, y queda fijo en su versión. Puede haber clientes en versiones distintas.
+
+1. Mira el estado de la flota desde la Mac:
+
+   ```bash
+   scripts/ops/versiones.sh --host <alias>
+   ```
+
+2. Lanza la actualización:
+
+   ```bash
+   scripts/ops/upgrade.sh --host <alias> <cliente> <versión>
+   ```
+
+   Opciones: `--dir <ruta>` si la instalación no está en `/srv/citaagil/<cliente>` (lo usa staging con `/docker/staging-citaagil`); `--forzar` para saltar la comprobación de que la versión sea mayor (lo usa staging con `main-<sha7>`).
+
+3. `upgrade.sh` copia primero los scripts al VPS (`subir-ops.sh`) y después arranca `upgrade-remote.sh` con `setsid nohup`. La bitácora queda en `/srv/citaagil/<cliente>/upgrades/<UTC>-<versión>.log` y se muestra en vivo hasta la línea `RESULTADO:`. Si se corta la conexión, la actualización sigue en el servidor.
+
+4. Para reengancharse a la última bitácora:
+
+   ```bash
+   scripts/ops/upgrade.sh --host <alias> --seguir <cliente>
+   ```
+
+   Si no hay bitácoras, lo dice y no espera.
+
+El código de salida de `upgrade.sh` refleja el `RESULTADO`:
+
+| `RESULTADO:`                                                                                                                  | Código | Qué significa                                                                                                                                                                                                                                                                                                        | Qué haces                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | -----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `actualizado a X.Y.Z en N min`                                                                                                |      0 | La ventana terminó bien; se borró `MAINTENANCE` y se avisó `ACTUALIZADO`.                                                                                                                                                                                                                                            | Comprobar `versiones.sh`; no hay nada más.                                                                             |
+| `sin cambios (…)`                                                                                                             |      3 | No se tocó nada. El paréntesis dice por qué: no existe el directorio, no responde, la versión no es mayor, poco disco, no se pudo descargar la imagen, no se pudo activar el mantenimiento o pausar el worker, falló el respaldo de la ventana, no se pudo guardar el `.env` anterior o hay otra operación en curso. | Corregir la causa y repetir. No hay alerta: la instalación sigue como estaba.                                          |
+| `falló en <paso>, de vuelta en <versión anterior>`                                                                            |      4 | Falló antes de reabrir; la vuelta atrás automática dejó la versión y los datos anteriores, sin `MAINTENANCE`, y avisó `FALLA`.                                                                                                                                                                                       | Leer la bitácora. La instalación está abierta en la versión anterior; no hay que restaurar nada.                       |
+| `falló después de reabrir; no se restauró` (o `no se pudo cerrar el mantenimiento`)                                           |      5 | La ventana terminó con la versión nueva, pero la comprobación posterior falló (o no se pudo quitar `MAINTENANCE`). No se restauró porque ya hubo escrituras. Si el mensaje es «no se pudo cerrar el mantenimiento», `MAINTENANCE` sigue puesto; si no, ya se quitó. Avisó `URGENTE`.                                 | Seguir la [conciliación](#conciliación-tras-una-falla-después-de-reabrir).                                             |
+| `no se pudo quitar MAINTENANCE (…); sigue en mantenimiento` (o `falló en <paso> y no se pudo volver; sigue en mantenimiento`) |      6 | La ventana no se pudo cerrar (no se pudo quitar `MAINTENANCE`), o la vuelta atrás también falló. `MAINTENANCE` se queda puesto para que nadie escriba sobre algo a medias. Avisó `URGENTE`.                                                                                                                          | Atender de inmediato: la instalación no debe recibir escrituras hasta repararla. Revisar la bitácora y `versiones.sh`. |
+| (ninguna línea `RESULTADO:`)                                                                                                  |      1 | No se pudo leer el resultado.                                                                                                                                                                                                                                                                                        | Revisar la bitácora y el estado de la instalación a mano.                                                              |
+
+La ventana, en orden: comprueba `/api/health`, que la versión sea mayor (salvo `--forzar`), que haya disco para el doble de la base y que la imagen se pueda descargar; crea `MAINTENANCE`; para el worker hasta 60 s; respalda la base en `backups/pre-<UTC>-<versión>/` y la verifica; guarda `.env.<versión anterior>.bak`; corre `prisma migrate deploy` con la imagen nueva; fija `CITAAGIL_IMAGE` y `APP_VERSION`; levanta `web` y `worker`; prueba salud (versión nueva, migración esperada, base y latido de menos de 60 s), `GET /login` y `cli smoke`; borra `MAINTENANCE`; repite la comprobación. Si falla entre las migraciones y la reapertura, restaura el `pre-*`, regresa el `.env`, levanta la versión anterior y la prueba. Si falla después de reabrir, no restaura.
+
+La ventana se ve en la aplicación: arriba aparece «Estamos actualizando Cita Ágil. Puedes consultar, pero no guardar cambios. Vuelve en unos minutos.». Las consultas siguen; guardar, iniciar sesión o subir un comprobante responde 503 con el aviso. El detalle para el usuario está en [Operación](../funciones/operacion.md#reglas).
+
+### Conciliación tras una falla después de reabrir
+
+Después de reabrir ya hubo escrituras, así que no hay vuelta atrás automática. `MAINTENANCE` normalmente ya no está; si el `RESULTADO` fue el código 6, o el 5 que dice «no se pudo cerrar el mantenimiento», sigue puesto y hay que resolverlo antes de nada. Lee la bitácora y decide entre estas dos salidas.
+
+**Regresar la imagen sin bajar la base.** Solo vale si la migración nueva es compatible (la versión anterior funciona sobre el esquema nuevo).
+
+- Si la versión que falló **no trajo migración**, la ventana normal sirve:
+
+  ```bash
+  scripts/ops/upgrade.sh --host <alias> --forzar <cliente> <versión anterior>
+  ```
+
+  Repite la ventana con la imagen anterior; como no cambió el esquema, la prueba de humo pasa. La ventana exige que `/api/health` responda antes de empezar: si está degradada, termina en `sin cambios` y el cambio de imagen se hace a mano (los comandos del punto siguiente).
+
+- Si la versión que falló **sí trajo migración**, `upgrade.sh --forzar` no sirve para este regreso: su prueba de humo exige la migración de la imagen anterior y la base ya tiene la nueva, así que terminaría en `RESULTADO: falló…` y volvería a la versión nueva. Si la migración es compatible, cambia la imagen a mano:
+
+  ```bash
+  cd /srv/citaagil/<cliente>
+  cp .env.<versión anterior>.bak .env
+  docker compose --profile prod up -d web worker
+  docker compose --profile prod exec -T web sh -c 'pnpm -s cli smoke'
+  ```
+
+  Si el `RESULTADO` fue el código 6 (o el 5 que dice «no se pudo cerrar el mantenimiento»), `MAINTENANCE` sigue puesto. Quítalo y comprueba que la salud ya no lo reporta:
+
+  ```bash
+  docker compose --profile prod exec -T web rm -f /app/files/MAINTENANCE
+  curl -sS http://127.0.0.1:<puerto>/api/health   # "maintenance":false
+  ```
+
+  En esa misma respuesta, la versión debe ser la anterior. Los archivos no se tocan; solo crecen.
+
+**Restaurar el `pre-*` perdiendo las escrituras desde la reapertura.** Solo si la migración no es compatible con la versión anterior. Avisa al cliente antes y después: se pierden las escrituras hechas desde que se reabrió. Los archivos no se tocan (los PDF y comprobantes son inmutables y solo se añaden), así que el dump antiguo sigue teniendo los suyos.
+
+```bash
+cd /srv/citaagil/<cliente>
+set -a; . ./.env; set +a
+source /opt/citaagil/ops/scripts/ops/lib/comun.sh
+source /opt/citaagil/ops/scripts/ops/lib/db-restore.sh
+dc stop web worker
+restaurar_dump "backups/pre-<UTC>-<versión>/db.dump"
+cp ".env.<versión anterior>.bak" .env
+set -a; . ./.env; set +a
+docker compose --profile prod up -d web worker
+```
+
+Si el `RESULTADO` fue el código 6 (o el 5 que dice «no se pudo cerrar el mantenimiento»), `MAINTENANCE` sigue puesto. Quítalo y comprueba que la salud ya no lo reporta:
+
+```bash
+docker compose --profile prod exec -T web rm -f /app/files/MAINTENANCE
+curl -sS http://127.0.0.1:<puerto>/api/health   # "maintenance":false
+```
+
+Después corre `cli post-restore --backup-at <UTC del pre-* en ISO>` para que no salgan los avisos que se vencieron en el intervalo perdido, y revisa la lista que imprime. Termina con `versiones.sh` y una prueba de salud.
+
+## Regla de migraciones
+
+Una migración **solo agrega** (expand): columnas nuevas opcionales o con valor por defecto, tablas nuevas, índices nuevos, CHECK más amplios. La versión anterior tiene que seguir funcionando sobre el esquema nuevo, porque durante la ventana el `web` viejo sigue sirviendo consultas mientras corre `migrate deploy`.
+
+Borrar o renombrar (contract) va en una versión **MENOR posterior**, cuando lo agregado ya salió en una versión anterior y esa versión ya lee y escribe la forma nueva. No se editan migraciones aplicadas y una migración ya publicada no se reescribe.
+
+Ejemplo: renombrar `Event.notes` a `Event.observations` en dos versiones.
+
+| Versión | Migración                                                                              | Código                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `1.1.0` | Agrega `observations` (texto, nulo) y copia ahí el valor de `notes`. No borra `notes`. | Lee y escribe `observations`; `notes` se queda para que la `1.0.0` siga funcionando sobre el esquema nuevo.        |
+| `1.2.0` | Borra `notes`, después de que `1.1.0` haya salido y se haya desplegado.                | Lee y escribe `observations`. La `1.1.0` sigue funcionando sobre el esquema nuevo, así que se puede volver a ella. |
+
+En la `1.2.0`, si la actualización falla después de reabrir, no se puede volver a la `1.0.0` (escribiría `notes`, que ya no existe): toca restaurar el `pre-*` y asumir la pérdida de escrituras. Por eso el contrato se deja para una versión posterior y no se mezcla con el expand. La plantilla de PR pregunta esto en cada cambio.
+
+## Preparar el VPS (una vez)
+
+1. El VPS tiene Docker y el proxy del host (CloudPanel o equivalente). Instala `rclone` desde el paquete de la distribución y comprueba `docker --version` y `rclone version`.
+2. Inicia sesión en el registro con un token de **solo lectura** (`read:packages`), como root, para que el cron y los despliegues puedan descargar:
+
+   ```bash
+   docker login ghcr.io -u <usuario> --password-stdin
+   ```
+
+3. Crea `/etc/citaagil/alertas.env` (root, permisos 600) con las variables de la alerta. Son del host, no de la aplicación:
+
+   ```text
+   GREEN_API_URL=https://api.green-api.com
+   GREEN_API_INSTANCE=<instancia>
+   GREEN_API_TOKEN=<token>
+   ALERTA_CHAT_ID=<521…@c.us o …@g.us>
+   VIGIA_URL=https://<hosting>/<ruta>/vigia.php
+   VIGIA_TOKEN=<token largo y aleatorio>
+   ```
+
+4. Crea `/etc/citaagil/rclone.conf` (root, 600) con `rclone --config /etc/citaagil/rclone.conf config`:
+   - un remoto `hosting`, por SFTP o FTP, con la cuenta y la carpeta de respaldos del hosting;
+   - un remoto `cifrado`, de tipo `crypt`, que envuelve `hosting:<carpeta>`, con `filename_encryption = off`.
+
+   > ⚠ **Guarda la contraseña de `cifrado` en el gestor de contraseñas del operador.** Sin ella, los respaldos del hosting no se pueden abrir. No está en el repositorio y el VPS puede perderse.
+
+   Sin este archivo, `backup.sh` hace el respaldo local pero no sube nada y no escribe `ULTIMA_SUBIDA`; el healthcheck avisa cuando pasan 26 h.
+
+5. Desde la Mac, copia los scripts y el cron:
+
+   ```bash
+   scripts/ops/subir-ops.sh --host <alias>
+   ```
+
+   Deja `/opt/citaagil/ops/` con `docker-compose.yml` y `scripts/ops/`, crea `/var/log/citaagil` y `/var/lib/citaagil/estado`, e instala el bloque de cron de root (ver [Cron del VPS y del hosting](#cron-del-vps-y-del-hosting)). Vuelve a correrlo después de cambiar cualquier script de `scripts/ops/`; `upgrade.sh` y `ensayo-restauracion.sh` lo hacen solos.
+
+## Preparar el hosting
+
+El hosting es del operador y no necesita root: solo una carpeta web, PHP y una cuenta SFTP o FTP.
+
+1. Sube `scripts/ops/hosting/vigia.php` y una copia de `scripts/ops/hosting/vigia.ini.example` como `vigia.ini`, en la misma carpeta servida por web.
+2. Rellena `vigia.ini`:
+   - `[vigia]`: `token_latido` (el mismo `VIGIA_TOKEN` del VPS), `resumen_hora` y `zona`;
+   - `[green_api]`: los mismos datos que `/etc/citaagil/alertas.env`;
+   - `[respaldos]`: la ruta del hosting donde caen los respaldos;
+   - `[instalaciones]`: una línea por cliente, `nombre = https://<dominio>`.
+3. Protege la carpeta: `vigia.ini` no debe servirse nunca (permisos 600 y una regla del servidor web que lo niegue), y `vigia.php` solo debe responder a `?latido=<token>`. Sin ese token, el propio script devuelve 404.
+4. Programa el cron cada 5 minutos:
+
+   ```cron
+   */5 * * * * php /ruta/vigia.php
+   ```
+
+   Si el hosting usa un panel, la misma línea en su programador de tareas.
+
+5. Crea la cuenta SFTP o FTP de los respaldos. Su carpeta debe ser la misma que `[respaldos] ruta` y la que use el remoto `hosting` del VPS; el vigilante mira ahí los dumps de cada cliente. La cuenta solo necesita escritura en esa carpeta.
+6. Prueba sin mandar nada:
+
+   ```bash
+   php /ruta/vigia.php --prueba
+   ```
+
+   Imprime las alertas que mandaría. El resumen diario sale a la hora de `resumen_hora` en la zona de `zona`; si no llega, el canal de alertas tiene un problema.
+
+## Alta de un cliente
+
+1. Elige el nombre de la carpeta (`<cliente>`), el dominio y un `WEB_PORT` libre. El `.env` no se versiona.
+2. En el VPS, instala vacío con la imagen publicada:
+
+   ```bash
+   PLAN=<starter|plus|max> MAX_VENUES=<n> MAX_USERS=<n> \
+     /opt/citaagil/ops/scripts/ops/install.sh \
+     /srv/citaagil/<cliente> ghcr.io/parzival2103/citaagil:<X.Y.Z> https://<dominio>
+   ```
+
+   Crea la carpeta, el `.env` (600) con contraseña y secreto aleatorios, aplica migraciones y espera a que `/api/health` responda. No crea usuarios. El puerto sale de `WEB_PORT` (3000 por defecto; `install.sh` también lo toma de `APP_URL` si la URL lleva `:puerto`). En un VPS con más de una instalación, cada una necesita uno distinto: si 3000 ya está ocupado, `install.sh` fallará al levantar `web`; corrige `WEB_PORT` en su `.env` y vuelve a levantarla con `docker compose --profile prod up -d web worker`.
+
+3. Crea al Propietario. No hay registro público ni contraseña por defecto:
+
+   ```bash
+   cd /srv/citaagil/<cliente>
+   docker compose --profile prod run --rm --no-deps -e OPERATOR=<tu-nombre> web \
+     pnpm cli create-owner --email <correo> --name '<nombre>' --password '<contraseña>'
+   ```
+
+   La contraseña queda en el historial del shell: es una limitación conocida de `--password`.
+
+4. En CloudPanel, publica el dominio con el proxy inverso y emite el certificado:
+
+   ```bash
+   clpctl site:add:reverse-proxy --domainName=<dominio> \
+     --reverseProxyUrl='http://127.0.0.1:<puerto>' \
+     --siteUser=<usuario> --siteUserPassword='<contraseña>'
+   clpctl lets-encrypt:install:certificate --domainName=<dominio>
+   ```
+
+   Revisa que el proxy permita cuerpos de al menos 26 MB en `/api/payment-proofs` (ver [Proxy inverso](#proxy-inverso-y-tamaño-de-los-comprobantes)).
+
+5. Agrega la URL a `[instalaciones]` de `vigia.ini` y vuelve a subirlo. El vigilante externo empieza a revisarla.
+6. Comprueba `https://<dominio>/api/health`, entra con el Propietario, y desde la Mac corre `scripts/ops/versiones.sh --host <alias>`: debe aparecer la instalación con su versión y sus marcadores de respaldo (vacío al principio; el primer respaldo corre esa noche).
+
+## Respaldos
+
+`backup.sh` corre solo, desde el cron del VPS, una vez al día:
+
+1. Toma el candado `.ops.lock` de la instalación (el mismo que usa una actualización).
+2. Hace `pg_dump -Fc` y lo verifica con `pg_restore --list`; después empaqueta `/app/files`. Ese orden garantiza que todo documento del dump tenga archivo.
+3. Deja en `backups/diarios/` el dump y los archivos, conserva los 3 diarios más nuevos y escribe `backups/ULTIMO_LOCAL`.
+4. Sube el dump a `cifrado:<cliente>/diarios/`, los domingos también a `semanales/`, y hace un espejo que solo crece de los archivos a `cifrado:<cliente>/archivos/`. Verifica lo subido; si pasa, escribe `backups/ULTIMA_SUBIDA`.
+5. Aplica la retención del hosting: 14 diarios y 8 semanales. Borra desde el VPS, por nombre; un problema de retención no tumba la subida.
+6. Si algo falla, avisa por WhatsApp. La ventana de una actualización usa `--ventana` y guarda `db.dump` en `backups/pre-*`; de esos se conservan los dos últimos.
+
+Los respaldos locales viven en el VPS; los del hosting van **cifrados**: sin la contraseña de `cifrado` no se pueden leer, ni siquiera con los archivos en la mano. El `.env` de la instalación no se respalda: en un desastre se genera uno nuevo (se pierden las sesiones) y hay que volver a poner `PLAN`, `MAX_VENUES` y `MAX_USERS`.
+
+El último dump del hosting se puede bajar y revisar; el ensayo mensual lo hace solo.
+
+## Desastre
+
+Si el VPS o la instalación se perdieron y no se pueden levantar:
+
+1. Prepara un VPS nuevo (o una carpeta nueva) siguiendo [Preparar el VPS (una vez)](#preparar-el-vps-una-vez) y el hosting si también se perdió. Recupera `PLAN`, `MAX_VENUES` y `MAX_USERS` de tus registros.
+2. Elige el dump más reciente del hosting y bájalo con su espejo de archivos a una carpeta temporal del VPS:
+
+   ```bash
+   mkdir -p /srv/citaagil/_restauracion/archivos
+   rclone copy "cifrado:<cliente>/diarios/db-<UTC>.dump" /srv/citaagil/_restauracion/
+   rclone copy "cifrado:<cliente>/archivos" /srv/citaagil/_restauracion/archivos
+   ```
+
+3. Instala vacío con la misma imagen que tenía el cliente (si no la sabes, la última publicada; `migrate deploy` adelanta la base restaurada):
+
+   ```bash
+   PLAN=… MAX_VENUES=… MAX_USERS=… \
+     /opt/citaagil/ops/scripts/ops/install.sh \
+     /srv/citaagil/<cliente> ghcr.io/parzival2103/citaagil:<X.Y.Z> https://<dominio>
+   ```
+
+4. Restaura y verifica. `restore.sh` acepta la carpeta con `db-<UTC>.dump` y `archivos/`:
+
+   ```bash
+   /opt/citaagil/ops/scripts/ops/restore.sh \
+     /srv/citaagil/<cliente> /srv/citaagil/_restauracion
+   ```
+
+   Aplica las migraciones de la imagen instalada y corre `verify-restore`: la última migración (y la esperada si se le pide), el `contentHash` de cada documento listo, Propietario con contraseña y lectura de un evento. Si usas `--expect-migration`, pásale la última migración de la imagen que instalaste.
+
+5. Corta los avisos del intervalo perdido y revisa la lista:
+
+   ```bash
+   cd /srv/citaagil/<cliente>
+   docker compose --profile prod run --rm --no-deps web \
+     pnpm cli post-restore --backup-at <UTC del dump en ISO>
+   ```
+
+   Cancela los avisos pendientes cuya hora ya pasó (motivo `RESTORED`), borra los trabajos de aviso ya vencidos y lista los avisos que debían salir entre el respaldo y la restauración. El operador decide si los reenvía; los posteriores no se tocan.
+
+6. Rehaz el proxy y el certificado del dominio, agrega la URL a `vigia.ini` y comprueba `versiones.sh`. Avisa al cliente de la fecha del respaldo y de lo que se perdió: el objetivo es perder como máximo 24 h.
+
+## Ensayo de restauración
+
+Cada mes, el día 1 a las 04:30 (hora del servidor), el cron corre `ensayo-remote.sh --todos`: por cada cliente baja el último dump del hosting y su espejo de archivos, crea una instalación temporal `_ensayo-<cliente>` con la misma imagen y `APP_MODE=rehearsal`, restaura con `--expect-migration`, corre `verify-restore`, anota la duración y el resultado en `/var/log/citaagil/ensayos.log`, avisa por WhatsApp y borra la instalación temporal. La meta es 2 h; si tarda más o la verificación falla, avisa `FALLA`.
+
+Desde la Mac, para un cliente o una fecha:
+
+```bash
+scripts/ops/ensayo-restauracion.sh --host <alias> <cliente>
+scripts/ops/ensayo-restauracion.sh --host <alias> <cliente> AAAAMMDD
+```
+
+El script sube los scripts al VPS y devuelve el código del ensayo. Los `_ensayo-*` no cuentan como instalaciones para el healthcheck, el respaldo ni `versiones.sh`.
+
+## Cron del VPS y del hosting
+
+`subir-ops.sh` instala este bloque en la crontab de root del VPS, entre sus marcas. Reemplaza solo el bloque; no toca otras líneas.
+
+```cron
+*/5 * * * * /opt/citaagil/ops/scripts/ops/healthcheck.sh >> /var/log/citaagil/healthcheck.log 2>&1
+15 3 * * * /opt/citaagil/ops/scripts/ops/backup.sh --todos >> /var/log/citaagil/backup.log 2>&1
+30 4 1 * * /opt/citaagil/ops/scripts/ops/ensayo-remote.sh --todos >> /var/log/citaagil/ensayo.log 2>&1
+```
+
+- `healthcheck.sh` cada 5 minutos; la revisión completa corre cada 15 (o con `--profundo`). Toma un `flock` en `/var/lib/citaagil/estado/.healthcheck.lock`: si la corrida anterior sigue, esta sale sin alertar. Cada `docker compose exec` va con `timeout 120`.
+- `backup.sh --todos` cada día a las 03:15: recorre `/srv/citaagil/*` y staging una tras otra, cada una con su candado.
+- `ensayo-remote.sh --todos` el día 1 de cada mes a las 04:30.
+- Las horas son las del servidor. El resumen diario del hosting usa la zona de `vigia.ini`.
+
+En el hosting:
+
+```cron
+*/5 * * * * php /ruta/vigia.php
+```
+
+El resumen diario a la hora configurada (8:00 en el ejemplo) no es otra línea de cron: `vigia.php` lo manda en la primera corrida de esa hora.
+
+## Salud del sistema
+
+`GET /api/health` (`src/app/api/health/route.ts`) responde JSON con `status`, `version`, `maintenance`, `db`, la última migración aplicada, la antigüedad en segundos del latido `worker.heartbeat` y la del latido `holds.expire`.
+
+| Estado     | Código HTTP | Cuándo                                                                              |
+| ---------- | ----------- | ----------------------------------------------------------------------------------- |
+| `ok`       | 200         | La base responde y el latido del worker tiene 300 segundos o menos y reportó éxito. |
+| `degraded` | 503         | La base responde, pero no hay latido, tiene más de 300 segundos o reportó fallo.    |
+| `down`     | 503         | La base no responde.                                                                |
+
+`maintenance` es `true` mientras existe `${FILES_DIR}/MAINTENANCE`. En ese estado, `GET`, `HEAD` y `/api/health` pasan; toda petición que no sea `GET` ni `HEAD` recibe 503 con cuerpo `{"code":"MAINTENANCE"}` y `Retry-After: 120`. Eso incluye las Server Actions, la subida de comprobantes y el inicio de sesión. El `worker` no lee el archivo porque está detenido durante la ventana.
+
+El healthcheck del contenedor `worker` (`src/jobs/healthcheck.mjs`) aplica el mismo criterio sobre el mismo latido. Los registros se escriben como JSON a la salida estándar con `pino` (`src/lib/logger.ts`), con las variables y cabeceras sensibles redactadas.
+
+## Alertas y vigilancia
+
+Las alertas del operador no salen de la aplicación: salen del host y de un vigilante externo. `ALERT_WEBHOOK_URL` se quitó de la configuración; ya no se valida ni existe en `.env.example` ni en `scripts/ops/.env.template`.
+
+- **`alerta.sh`** es la única vía. Lee `/etc/citaagil/alertas.env` (root, 600), manda un `POST` a Green API con `{chatId, message}`, reintenta a los 5, 30 y 120 s y, si no sale, deja la línea en `/var/log/citaagil/alertas.log`. El texto empieza por `[Cita Ágil]` y la instalación, con una etiqueta: `FALLA`, `OK`, `ACTUALIZADO`, `URGENTE` o `ENSAYO`. Los avisos de staging llevan `staging`. Es solo para el operador; los avisos de la app a vendedores y clientes usan su propio adaptador.
+- **`healthcheck.sh`** (VPS) revisa cada instalación, más staging:
+  - cada 5 min: `/api/health` con `db` ok y latido del worker de menos de 5 min; más de 15 % de disco libre; mantenimiento por menos de 30 min (más significa que una actualización se colgó);
+  - cada 15 min: `cli check --json` (avisos en `reminders.dlq`, mensajes `UNCERTAIN` de más de 24 h, documentos `FAILED` o `MISSING`) y que el último respaldo local y la última subida tengan menos de 26 h. En staging no revisa respaldos.
+  - sin ruido: guarda el estado de cada verificación en `/var/lib/citaagil/estado/<instalación>.<verificación>`; avisa al pasar a falla, recuerda cada 2 h mientras siga y avisa al recuperarse.
+  - al terminar, hace `GET {VIGIA_URL}?latido=<VIGIA_TOKEN>`.
+- **`vigia.php`** (hosting) consulta cada instalación desde fuera:
+  - avisa tras **dos fallas seguidas**; si hay más de una instalación y fallan todas a la vez, manda un solo mensaje («el VPS no responde»);
+  - avisa si el certificado TLS vence en menos de 14 días;
+  - comprueba en su propio disco que cada cliente tenga un dump de menos de 26 h; también exige dos corridas seguidas sin respaldo antes de avisar, para no alertar por un dump en curso o una carpeta recién montada;
+  - si pasan 15 min sin latido del VPS, avisa que el vigilante dejó de correr;
+  - manda un resumen diario a la hora configurada: instalaciones sanas y respaldos al día. Si el resumen no llega, el canal de alertas tiene un problema.
+
+El estado del vigilante vive en `vigia-estado.json` y el latido en `vigia-latido.txt`, junto a `vigia.php`; no escribe fuera de su carpeta. `php vigia.php --prueba` imprime lo que mandaría.
+
+## Variables de entorno
+
+Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o es inválida, el proceso no arranca y dice cuál. El archivo `.env.example` del repositorio es la plantilla para desarrollo.
+
+| Variable                                                      | Obligatoria                     | Para qué sirve                                                                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                | Sí                              | Cadena de conexión a PostgreSQL.                                                                                                                                                      |
+| `BETTER_AUTH_SECRET`                                          | Sí (32 caracteres o más)        | Secreto con que Better Auth firma las sesiones.                                                                                                                                       |
+| `BETTER_AUTH_URL`                                             | Sí                              | URL base de la autenticación.                                                                                                                                                         |
+| `APP_URL`                                                     | Sí                              | URL pública de la aplicación; es el único origen de confianza para la autenticación y la base de los enlaces de recuperación.                                                         |
+| `APP_MODE`                                                    | Sí                              | `production`, `rehearsal` (ensayo: fuerza el proveedor de WhatsApp simulado y apaga el correo) o `dev`. Las propuestas visuales `/prototipo` solo se muestran en `dev` y `rehearsal`. |
+| `PLAN`                                                        | Sí                              | `starter`, `plus` o `max`. Junto con los topes define el plan de la instalación.                                                                                                      |
+| `MAX_VENUES`                                                  | Sí                              | Tope de salones. En el ejemplo de Max son 5.                                                                                                                                          |
+| `MAX_USERS`                                                   | Sí                              | Tope de usuarios. En el ejemplo de Max son 20.                                                                                                                                        |
+| `FILES_DIR`                                                   | Sí                              | Carpeta de los archivos (PDF emitidos, logo y comprobantes de abonos). En contenedor es el volumen `files`.                                                                           |
+| `WHATSAPP_PROVIDER`                                           | Sí                              | `fake` o `lebytek`. En `rehearsal` se fuerza `fake`.                                                                                                                                  |
+| `LEBYTEK_API_URL`, `LEBYTEK_API_TOKEN`, `LEBYTEK_INSTANCE_ID` | Solo con el proveedor `lebytek` | Datos de la cuenta del proveedor. Si se elige `lebytek` y falta alguno, el arranque falla.                                                                                            |
+| `SMTP_URL`                                                    | No                              | Servidor de correo. Hoy no se envía correo: si está definida, el sistema solo avisa en el registro que el envío no está implementado.                                                 |
+| `LOG_LEVEL`                                                   | No (`info`)                     | Nivel de registro: `fatal`, `error`, `warn`, `info`, `debug` o `trace`.                                                                                                               |
+| `APP_VERSION`                                                 | No (`dev`)                      | Versión que reporta `/api/health` y que lleva cada línea de registro. La fija la imagen.                                                                                              |
+| `NODE_ENV`                                                    | No                              | La define Next y el contenedor. En producción activa cookies seguras y el límite de peticiones de la autenticación.                                                                   |
+
+Las alertas **no** son variables de la aplicación: `GREEN_API_*`, `ALERTA_CHAT_ID`, `VIGIA_URL` y `VIGIA_TOKEN` viven en `/etc/citaagil/alertas.env`, y las usan `alerta.sh` y `healthcheck.sh`; `vigia.php` lee su propio `vigia.ini` en el hosting. La aplicación no manda alertas y no tiene webhook.
+
+Variables de la instalación con Compose (las lee `docker-compose.yml`, no la aplicación): `CITAAGIL_IMAGE` (imagen y versión), `WEB_PORT` (puerto local de `web`), `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB` (la base del perfil `prod`) y `COMPOSE_PROJECT_NAME` (la agrega `install.sh`). Variables de desarrollo y pruebas: `TEST_DATABASE_URL` (base de las pruebas con PostgreSQL) y `OPERATOR` (nombre del operador para el CLI).
+
+Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `fake` y descarta `SMTP_URL`, aunque el `.env` los defina. El plan se valida igual: sin las tres variables, o si no cuadran, el proceso no arranca.
+
+`src/lib/plan.ts` es quien responde, ya con el entorno validado, qué áreas están encendidas y si cabe otro salón o usuario.
+
+| Plan                     | `MAX_VENUES` | `MAX_USERS` |
+| ------------------------ | -----------: | ----------: |
+| `starter`                |            1 |           3 |
+| `plus`                   |            3 |           8 |
+| `max`                    |            5 |          20 |
+| `max` con n pasos, n ≥ 1 |        5 + n |     20 + 6n |
+
+El ejemplo local y `.env.example` traen Max 5/20. Siete salones son `PLAN=max`, `MAX_VENUES=7`, `MAX_USERS=32`. Plus con 10 usuarios no arranca. `MAX_VENUES` por debajo de 5 con `PLAN=max` tampoco.
+
+## Migraciones y datos
+
+- La entrega V9 trae una sola migración: `20261103193000_restore_cancel_reason`, que amplía el CHECK de `cancel_reason` con `RESTORED` para que `post-restore` pueda cancelar los avisos así.
+- Se aplican con `pnpm db:deploy` (`prisma migrate deploy`). `install.sh`, `restore.sh` y `upgrade-remote.sh` lo hacen por ti. En desarrollo: `pnpm db:migrate` crea una migración y `pnpm db:reset` reinicia la base.
+- Una migración por tarea, solo hacia adelante, y compatible con la versión anterior durante la ventana. Ver [regla de migraciones](#regla-de-migraciones) y [datos](datos.md).
+- No se editan migraciones ya aplicadas.
+- El volcado de la base incluye el esquema `pgboss`, las tablas de autenticación y las secuencias de folios.
 
 ## Semilla y vaciado locales
 
-Herramienta de **desarrollo**, no de producto: deja la instalación local casi nueva o la llena con datos sintéticos relativos al día de la corrida. No es el onboarding (V8) ni la instalación demo de V9 (`seed-demo`). El código vive en `src/seed/` (entra en la imagen para que V9 lo reutilice; la aplicación no lo importa); las entradas son `scripts/dev/seed-local.ts` y `scripts/dev/wipe-local.ts`, y el diseño está en el [spec de semilla y vaciado](../superpowers/specs/2026-10-29-seed-dev-wipe-design.md).
+Herramienta de **desarrollo**, no de producto: deja la instalación local casi nueva o la llena con datos sintéticos relativos al día de la corrida. No es el onboarding (V8) ni la instalación demo (que quedó fuera de V9). El código vive en `src/seed/` (entra en la imagen para que la CI lo use); las entradas son `scripts/dev/seed-local.ts` y `scripts/dev/wipe-local.ts`, y el diseño está en el [spec de semilla y vaciado](../superpowers/specs/2026-10-29-seed-dev-wipe-design.md).
 
 ```bash
 SEED_PASSWORD='una frase de al menos 10' pnpm wipe:local
@@ -95,62 +534,6 @@ Variables: `SEED_PASSWORD` (10 caracteres o más) fija la contraseña del Propie
 **Qué conserva el vaciado.** Solo la fila de empresa (nombre, datos fiscales, logo, color, tema y zona horaria) y un Propietario; la instalación queda como recién creada. Trunca todas las tablas de la base salvo una lista corta de excepciones en `src/seed/wipe.ts` (migraciones, plantillas, empresa, configuración, usuarios y latido del worker), así que una tabla nueva se vacía sola; eso incluye auditoría y sesiones, por lo que hay que volver a iniciar sesión. Borra las marcas del asistente y el bloqueo de la zona horaria, recrea las políticas con los valores de fábrica del schema y regresa las plantillas de WhatsApp a sus textos de origen. Los perfiles con datos vuelven a marcar el asistente como hecho, con las políticas de fábrica, y el historial bloquea la zona como lo haría el primer apartado.
 
 **Fechas y densidad.** Todo el historial es relativo a la fecha de la corrida en la zona de la empresa; el mes en curso solo usa los días ya vividos. La curva de temporada y los perfiles están en el código de `src/seed/`; un `--seed` fijo reproduce la misma forma (conteos y patrones), no los mismos identificadores. Al terminar, la corrida comprueba conteos mínimos y falla si el perfil quedó incompleto.
-
-## Salud del sistema
-
-`GET /api/health` (`src/app/api/health/route.ts`) responde JSON con `status`, `version`, `db`, la última migración aplicada, la antigüedad en segundos del latido `worker.heartbeat` y la del latido `holds.expire`.
-
-| Estado     | Código HTTP | Cuándo                                                                              |
-| ---------- | ----------- | ----------------------------------------------------------------------------------- |
-| `ok`       | 200         | La base responde y el latido del worker tiene 300 segundos o menos y reportó éxito. |
-| `degraded` | 503         | La base responde, pero no hay latido, tiene más de 300 segundos o reportó fallo.    |
-| `down`     | 503         | La base no responde.                                                                |
-
-El healthcheck del contenedor `worker` (`src/jobs/healthcheck.mjs`) aplica el mismo criterio sobre el mismo latido. Los registros se escriben como JSON a la salida estándar con `pino` (`src/lib/logger.ts`), con las variables y cabeceras sensibles redactadas.
-
-## Variables de entorno
-
-Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o es inválida, el proceso no arranca y dice cuál. El archivo `.env.example` del repositorio es la plantilla para desarrollo.
-
-| Variable                                                      | Obligatoria                     | Para qué sirve                                                                                                                                                                        |
-| ------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                | Sí                              | Cadena de conexión a PostgreSQL.                                                                                                                                                      |
-| `BETTER_AUTH_SECRET`                                          | Sí (32 caracteres o más)        | Secreto con que Better Auth firma las sesiones.                                                                                                                                       |
-| `BETTER_AUTH_URL`                                             | Sí                              | URL base de la autenticación.                                                                                                                                                         |
-| `APP_URL`                                                     | Sí                              | URL pública de la aplicación; es el único origen de confianza para la autenticación y la base de los enlaces de recuperación.                                                         |
-| `APP_MODE`                                                    | Sí                              | `production`, `rehearsal` (ensayo: fuerza el proveedor de WhatsApp simulado y apaga el correo) o `dev`. Las propuestas visuales `/prototipo` solo se muestran en `dev` y `rehearsal`. |
-| `PLAN`                                                        | Sí                              | `starter`, `plus` o `max`. Junto con los topes define el plan de la instalación.                                                                                                      |
-| `MAX_VENUES`                                                  | Sí                              | Tope de salones. En el ejemplo de Max son 5.                                                                                                                                          |
-| `MAX_USERS`                                                   | Sí                              | Tope de usuarios. En el ejemplo de Max son 20.                                                                                                                                        |
-| `FILES_DIR`                                                   | Sí                              | Carpeta de los archivos (PDF emitidos, logo y comprobantes de abonos). En contenedor es el volumen `files`.                                                                           |
-| `WHATSAPP_PROVIDER`                                           | Sí                              | `fake` o `lebytek`. Hoy solo se valida; el envío llega con V5.                                                                                                                        |
-| `LEBYTEK_API_URL`, `LEBYTEK_API_TOKEN`, `LEBYTEK_INSTANCE_ID` | Solo con el proveedor `lebytek` | Datos de la cuenta del proveedor. Si se elige `lebytek` y falta alguno, el arranque falla. Hoy ningún código los usa.                                                                 |
-| `SMTP_URL`                                                    | No                              | Servidor de correo. Hoy no se envía correo: si está definida, el sistema solo avisa en el registro que el envío no está implementado.                                                 |
-| `ALERT_WEBHOOK_URL`                                           | No                              | Destino de alertas. Hoy solo se valida; la supervisión que lo usa es de V9.                                                                                                           |
-| `LOG_LEVEL`                                                   | No (`info`)                     | Nivel de registro: `fatal`, `error`, `warn`, `info`, `debug` o `trace`.                                                                                                               |
-| `APP_VERSION`                                                 | No (`dev`)                      | Versión que reporta `/api/health` y que lleva cada línea de registro. La fija la imagen.                                                                                              |
-| `NODE_ENV`                                                    | No                              | La define Next y el contenedor. En producción activa cookies seguras y el límite de peticiones de la autenticación.                                                                   |
-
-Variables de la instalación con Compose (las lee `docker-compose.yml`, no la aplicación): `CITAAGIL_IMAGE` (imagen y versión), `WEB_PORT` (puerto local de `web`), `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB` (la base del perfil `prod`) y `COMPOSE_PROJECT_NAME` (la agrega `install.sh`). Variables de desarrollo y pruebas: `TEST_DATABASE_URL` (base de las pruebas con PostgreSQL) y `OPERATOR` (nombre del operador para el CLI).
-
-Con `APP_MODE` en `rehearsal`, la configuración fuerza `WHATSAPP_PROVIDER` a `fake` y descarta `SMTP_URL`, aunque el `.env` los defina. El plan se valida igual: sin las tres variables, o si no cuadran, el proceso no arranca.
-
-`src/lib/plan.ts` es quien responde, ya con el entorno validado, qué áreas están encendidas y si cabe otro salón o usuario.
-
-| Plan                     | `MAX_VENUES` | `MAX_USERS` |
-| ------------------------ | -----------: | ----------: |
-| `starter`                |            1 |           3 |
-| `plus`                   |            3 |           8 |
-| `max`                    |            5 |          20 |
-| `max` con n pasos, n ≥ 1 |        5 + n |     20 + 6n |
-
-El ejemplo local, la demo y `.env.example` traen Max 5/20. Siete salones son `PLAN=max`, `MAX_VENUES=7`, `MAX_USERS=32`. Plus con 10 usuarios no arranca. `MAX_VENUES` por debajo de 5 con `PLAN=max` tampoco.
-
-## Migraciones y datos
-
-- Se aplican con `pnpm db:deploy` (`prisma migrate deploy`). `install.sh` y `restore.sh` lo hacen por ti. En desarrollo: `pnpm db:migrate` crea una migración y `pnpm db:reset` reinicia la base.
-- Una migración por tarea, solo hacia adelante; no se editan las ya aplicadas. Ver [datos](datos.md).
-- El volcado de la base incluye el esquema `pgboss`, las tablas de autenticación y las secuencias de folios.
 
 ## Recuperar el acceso
 

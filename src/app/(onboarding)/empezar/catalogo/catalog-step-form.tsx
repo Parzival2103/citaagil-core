@@ -7,6 +7,7 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import { saveCatalogStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 export function CatalogStepForm({
   backHref,
@@ -17,7 +18,7 @@ export function CatalogStepForm({
   volver: boolean
   children: ReactNode
 }) {
-  const [state, action, pending] = useActionState(saveCatalogStepAction, null)
+  const [state, action, pending] = useActionState(withSubmitFailure(saveCatalogStepAction), null)
   const [count, setCount] = useState(1)
   const error = state && !state.ok ? state.error : null
 

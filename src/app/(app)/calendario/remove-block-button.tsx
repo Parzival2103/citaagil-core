@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { Button } from '@/components/ui/button'
 import { removeAdminBlockAction } from './actions'
 
@@ -35,7 +36,7 @@ export function RemoveBlockButton({
       const result = await removeAdminBlockAction(occupancyId)
       if (!result.ok) setError(result.error.message)
     } catch {
-      setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+      void submitFailureMessage().then(setError)
     } finally {
       setPending(false)
     }

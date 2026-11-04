@@ -11,6 +11,7 @@ import { cn } from 'cn'
 import { saveCompanyStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
 import { useFieldErrors } from '../use-field-errors'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 type Props = {
   backHref: string | null
@@ -31,11 +32,11 @@ const SCHEMES = [
 ] as const
 
 export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked, zones }: Props) {
-  const [state, action, pending] = useActionState(saveCompanyStepAction, null)
+  const [state, action, pending] = useActionState(withSubmitFailure(saveCompanyStepAction), null)
   const [color, setColor] = useState(appearance.primaryColor.toLowerCase())
   const [scheme, setScheme] = useState(appearance.menuScheme)
   const [fileName, setFileName] = useState<string | null>(null)
-  const [, previewAction] = useActionState(previewAppearanceAction, null)
+  const [, previewAction] = useActionState(withSubmitFailure(previewAppearanceAction), null)
   const previewForm = useRef<HTMLFormElement>(null)
   const first = useRef(true)
 

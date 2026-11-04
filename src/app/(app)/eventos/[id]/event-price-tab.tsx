@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { MoneyField } from '@/components/money-field'
 import { cn } from 'cn'
 import { Amount } from '@/components/ui/amount'
@@ -71,7 +72,7 @@ export function EventPriceTab({
         setRemoveError(result.error.message)
       }
     } catch {
-      setRemoveError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+      void submitFailureMessage().then(setRemoveError)
     } finally {
       setRemovingId(null)
     }
@@ -208,9 +209,7 @@ export function EventPriceTab({
                   setAddError(result.error.message)
                 }
               })
-              .catch(() =>
-                setAddError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'),
-              )
+              .catch(() => void submitFailureMessage().then(setAddError))
               .finally(() => setPending(false))
           }}
           className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"

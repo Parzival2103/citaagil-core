@@ -8,6 +8,7 @@ import { FormError } from '@/components/ui/form-alert'
 import { saveVenueStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
 import { useFieldErrors } from '../use-field-errors'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 type Shift = { name: string; start: string; end: string; endsNextDay: boolean }
 type Venue = {
@@ -26,7 +27,7 @@ const MODES = [
 ] as const
 
 export function VenueStepForm({ backHref, venue }: { backHref: string | null; venue: Venue }) {
-  const [state, action, pending] = useActionState(saveVenueStepAction, null)
+  const [state, action, pending] = useActionState(withSubmitFailure(saveVenueStepAction), null)
   const [mode, setMode] = useState(venue.occupancyMode)
   const [shifts, setShifts] = useState<Shift[]>(
     venue.shifts.length

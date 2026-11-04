@@ -67,7 +67,12 @@ describe('seedHistory', () => {
       events: await prisma.event.count(),
       payments: await prisma.payment.count(),
       expenses: await prisma.expense.count(),
-      byStatus: await prisma.event.groupBy({ by: ['status'], _count: { _all: true } }),
+      // Sin orderBy, PostgreSQL devuelve los grupos en cualquier orden y la comparación falla al azar.
+      byStatus: await prisma.event.groupBy({
+        by: ['status'],
+        _count: { _all: true },
+        orderBy: { status: 'asc' },
+      }),
     })
 
     const firstBase = await arrange()

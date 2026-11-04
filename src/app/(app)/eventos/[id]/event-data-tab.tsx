@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { useToast } from '@/components/toast'
@@ -41,7 +42,7 @@ export function EventDataForm({
             if (result.ok) toast('Datos guardados')
             else setError(result.error.message)
           })
-          .catch(() => setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'))
+          .catch(() => void submitFailureMessage().then(setError))
           .finally(() => setPending(false))
       }}
       className="grid gap-3 sm:grid-cols-2"

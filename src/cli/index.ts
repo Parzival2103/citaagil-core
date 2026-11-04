@@ -1,10 +1,21 @@
 import { parseArgs } from 'node:util'
+import { check } from './commands/check'
 import { createOwner } from './commands/create-owner'
+import { postRestore } from './commands/post-restore'
 import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
+import { seedCommand } from './commands/seed'
+import { smoke } from './commands/smoke'
 import { verifyRestore } from './commands/verify-restore'
 
 async function main() {
+  // `seed` tiene sus propias opciones (`--profile`, `--months`, …): se resuelve antes del
+  // parseArgs general, que rechaza cualquier opción que no esté en su lista cerrada.
+  if (process.argv[2] === 'seed') {
+    await seedCommand(process.argv.slice(3))
+    console.log('Semilla aplicada')
+    return
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -13,6 +24,9 @@ async function main() {
       password: { type: 'string' },
       operator: { type: 'string', default: process.env.OPERATOR ?? 'desconocido' },
       'allow-additional': { type: 'boolean', default: false },
+      'expect-migration': { type: 'string' },
+      'backup-at': { type: 'string' },
+      json: { type: 'boolean', default: false },
     },
   })
   const cmd = positionals[0]
@@ -39,9 +53,20 @@ async function main() {
       break
     }
     case 'verify-restore': {
-      const r = await verifyRestore()
+      const expectMigration = values['expect-migration']
+      const r = await verifyRestore(expectMigration ? { expectMigration } : {})
       console.log(JSON.stringify(r, null, 2))
       if (!r.ok) process.exit(2)
+      break
+    }
+    case 'post-restore': {
+      const raw = values['backup-at']
+      const backupAt = raw ? new Date(raw) : null
+      if (!backupAt || Number.isNaN(backupAt.getTime())) {
+        throw new Error('Falta --backup-at <ISO>')
+      }
+      const r = await postRestore({ backupAt, operator: values.operator })
+      console.log(JSON.stringify(r, null, 2))
       break
     }
     case 'render-pending': {
@@ -50,9 +75,21 @@ async function main() {
       if (r.failed > 0) process.exit(2)
       break
     }
+    case 'smoke': {
+      const r = await smoke()
+      console.log(JSON.stringify(r))
+      if (!r.ok) process.exit(2)
+      break
+    }
+    case 'check': {
+      const r = await check()
+      console.log(values.json ? JSON.stringify(r) : r.problems.join('\n') || 'sin problemas')
+      if (!r.ok) process.exit(2)
+      break
+    }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|render-pending> [--email --name --password --operator --allow-additional]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|seed> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }

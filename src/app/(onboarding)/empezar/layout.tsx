@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
+import { MaintenanceBanner } from '@/components/maintenance-banner'
 import { ToastProvider } from '@/components/toast'
 import { requireCtx } from '@/lib/authz/server'
 import { prisma } from '@/lib/db'
@@ -14,5 +15,12 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
     select: { mustChangePassword: true },
   })
   if (pending?.mustChangePassword) redirect('/cambiar-contrasena')
-  return <ToastProvider>{children}</ToastProvider>
+  return (
+    <ToastProvider>
+      <Suspense fallback={null}>
+        <MaintenanceBanner />
+      </Suspense>
+      {children}
+    </ToastProvider>
+  )
 }

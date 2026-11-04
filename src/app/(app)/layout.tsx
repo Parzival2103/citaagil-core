@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
+import { MaintenanceBanner } from '@/components/maintenance-banner'
 import { AppShell } from '@/components/shell/app-shell'
 import { LockDocumentScroll } from '@/components/shell/lock-document-scroll'
 import { moreItems } from '@/components/shell/more-items'
@@ -34,6 +35,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
       <AppShell
+        banner={
+          <Suspense fallback={null}>
+            <MaintenanceBanner />
+          </Suspense>
+        }
         companyName={company.name}
         logoSrc={logoSrc}
         userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}

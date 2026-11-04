@@ -1,5 +1,6 @@
 import { useRef, useState, useTransition, type FormEvent } from 'react'
 import type { Result, ResultError } from '@/lib/result'
+import { submitFailureMessage } from './submit-failure'
 
 /**
  * Envía un formulario a una Server Action y muestra su error, sin `<form action>`: así React no
@@ -43,7 +44,7 @@ export function useSubmit<T>(
           setError(opts.onError?.(result.error) === true ? null : result.error.message)
         }
       } catch {
-        setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+        setError(await submitFailureMessage())
       } finally {
         inFlight.current = false
       }

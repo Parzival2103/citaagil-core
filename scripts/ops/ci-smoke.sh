@@ -1,18 +1,54 @@
 #!/usr/bin/env bash
+# Humo de punta a punta: imagen, instalación, semilla, respaldo cifrado al hosting, ensayo de
+# restauración desde el hosting y verify-restore (diseño V9 §4 y §5).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; WORK="$(mktemp -d)"
 IMAGE="citaagil:ci"
+# Si algo falla a medias, no dejar contenedores ni el volumen de la instalación de prueba.
+cleanup() {
+  if [[ -f "$WORK/a/docker-compose.yml" ]]; then
+    ( cd "$WORK/a" && docker compose --profile prod down -v >/dev/null 2>&1 ) || true
+  fi
+}
+trap cleanup EXIT
 docker build -t "$IMAGE" --build-arg APP_VERSION=ci "$ROOT"
 # 3000 lo ocupa el servidor de desarrollo de esta máquina; el humo usa puertos libres.
 PLAN=max MAX_VENUES=5 MAX_USERS=20 "$ROOT/scripts/ops/install.sh" "$WORK/a" "$IMAGE" http://127.0.0.1:3100 rehearsal
 ( cd "$WORK/a" && docker compose --profile prod run --rm --no-deps -e OPERATOR=ci web pnpm cli create-owner --email ci@test.local --name CI --password ContraseñaLarga123 )
+# En la imagen /pnpm/pnpm es un shim sin shebang: `sh -c` lo interpreta (run/exec directo no).
+( cd "$WORK/a" && docker compose --profile prod run --rm --no-deps -e SEED_PASSWORD=ContraseñaLarga123 -e SEED_OWNER_EMAIL=ci@test.local web sh -c 'pnpm -s cli seed --profile smoke --i-know-this-is-staging' )
+( cd "$WORK/a" && docker compose --profile prod run --rm --no-deps web sh -c 'pnpm -s cli render-pending' )
 curl -fsS http://127.0.0.1:3100/api/health | tee /dev/stderr | grep -q '"db":"ok"'
-"$ROOT/scripts/ops/backup.sh" "$WORK/a" "$WORK/backups"
-( cd "$WORK/a" && docker compose --profile prod down -v )
-sed -i.bak 's/^WEB_PORT=.*/WEB_PORT=3101/' "$WORK/a/.env" 2>/dev/null || true
-PLAN=max MAX_VENUES=5 MAX_USERS=20 "$ROOT/scripts/ops/install.sh" "$WORK/b" "$IMAGE" http://127.0.0.1:3101 rehearsal
-sed -i.bak 's/^WEB_PORT=.*/WEB_PORT=3101/' "$WORK/b/.env"; ( cd "$WORK/b" && docker compose --profile prod up -d web )
-"$ROOT/scripts/ops/restore.sh" "$WORK/b" "$WORK/backups"
-( cd "$WORK/b" && docker compose --profile prod run --rm --no-deps web pnpm cli verify-restore | grep -q '"ok": true' )
-( cd "$WORK/b" && docker compose --profile prod down -v )
+export RCLONE_CONFIG="$WORK/rclone.conf" ALERTA_ARCHIVO="$WORK/alertas.log" CITAAGIL_ROOT="$WORK" CITAAGIL_EXTRA=/nonexistent CITAAGIL_LOG="$WORK/log"
+cat > "$RCLONE_CONFIG" <<EOF
+[hosting]
+type = local
+[cifrado]
+type = crypt
+remote = hosting:$WORK/hosting
+filename_encryption = off
+directory_name_encryption = false
+password = $(rclone obscure ci-clave-de-prueba)
+EOF
+# Docker Desktop no expone el /var/lib/docker del VM dentro del contenedor de CI, así que el punto
+# de montaje que backup.sh lee para espejar los archivos no existe aquí. Se materializa con los
+# archivos reales del volumen; en Linux (CI) el directorio existe y este bloque no hace nada.
+if docker info --format '{{.OperatingSystem}}' 2>/dev/null | grep -q 'Docker Desktop'; then
+  VOL_MP="$(docker volume inspect a_files --format '{{.Mountpoint}}')"
+  mkdir -p "$VOL_MP"
+  ( cd "$WORK/a" && docker compose --profile prod exec -T web tar -cf - -C /app/files . ) | tar -xf - -C "$VOL_MP"
+fi
+sudo -E "$ROOT/scripts/ops/backup.sh" "$WORK/a"     # sudo: lee el volumen de Docker desde el host
+test -f "$WORK/a/backups/ULTIMA_SUBIDA"
+# El dump en el hosting debe estar cifrado. `pg_dump -Fc` empieza con PGDMP; el sobre de rclone
+# crypt no, así que ver esos bytes en claro delata un remoto sin cifrar (es la única puerta de
+# cifrado de la CI: `backup.sh` cae a `rclone check` si `cryptcheck` no aplica).
+dump_remoto="$(find "$WORK/hosting/a/diarios" -maxdepth 1 -type f -name 'db-*.dump*' | sort | head -n 1)"
+[[ -n "$dump_remoto" ]] || { echo "no llegó ningún respaldo al hosting" >&2; exit 1; }
+if [[ "$(head -c 5 "$dump_remoto")" == PGDMP ]]; then
+  echo "FALLA: el dump remoto no está cifrado" >&2
+  exit 1
+fi
+sudo -E "$ROOT/scripts/ops/ensayo-remote.sh" a
+grep -q 'bien' "$WORK/log/ensayos.log"
 echo "ci-smoke OK"

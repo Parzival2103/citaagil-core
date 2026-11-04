@@ -28,6 +28,12 @@ jobs:
       - run: pnpm tsc --noEmit
       - run: pnpm format
       - run: pnpm test
+      - run: node --test scripts/ops/*.test.mjs
+      - run: sudo apt-get install -y shellcheck rclone php-cli
+      - run: shellcheck scripts/ops/*.sh scripts/ops/lib/*.sh scripts/ops/tests/*.sh scripts/ops/hosting/*.sh
+      - run: bash scripts/ops/tests/run.sh
+      - run: php -l scripts/ops/hosting/vigia.php
+      - run: bash scripts/ops/hosting/vigia.test.sh
   db:
     runs-on: ubuntu-latest
     services:
@@ -65,4 +71,13 @@ jobs:
     needs: [quality, db]
     steps:
       - uses: actions/checkout@v4
+      # ci-upgrade construye cinco imágenes y su caso 4 exige que healthcheck.sh no avise de nada
+      # (avisa con menos de 15 % de disco libre). Se borran herramientas del runner que no se usan.
+      - run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      # ci-smoke usa rclone (remoto cifrado local) y sudo (volumen de Docker).
+      - run: sudo apt-get install -y rclone
       - run: bash scripts/ops/ci-smoke.sh
+      - run: bash scripts/ops/ci-upgrade.sh

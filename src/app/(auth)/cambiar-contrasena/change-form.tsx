@@ -6,10 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { changeTemporaryPasswordAction } from './actions'
+import { withSubmitFailure } from '@/app/(app)/submit-failure'
 
 export function ChangePasswordForm() {
   const router = useRouter()
-  const [state, action, pending] = useActionState(changeTemporaryPasswordAction, null)
+  const [state, action, pending] = useActionState(
+    withSubmitFailure(changeTemporaryPasswordAction),
+    null,
+  )
 
   useEffect(() => {
     if (!state?.ok) return

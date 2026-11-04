@@ -1,11 +1,18 @@
+import { rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { auth } from '@/lib/auth'
+import { systemCtx } from '@/lib/authz'
+import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
+import { RENDER_ACTOR, renderDocument } from '@/usecases/render-document'
 import { createOwner } from '@/cli/commands/create-owner'
 import { resetAccess } from '@/cli/commands/reset-access'
 import { verifyRestore } from '@/cli/commands/verify-restore'
 import { truncateAll } from '../helpers/db'
+import { seedPaidReceipt } from '../helpers/documents-seed'
 import { latestMigrationName } from '../helpers/migrations'
+import { resetScheduling } from '../helpers/scheduling-seed'
 
 describe('CLI de operación', () => {
   beforeEach(truncateAll)
@@ -90,5 +97,44 @@ describe('CLI de operación', () => {
     expect(r.migration).toBe(latestMigrationName())
     expect(r.counts.user).toBe(1)
     expect(r.problems).toEqual([])
+  })
+  it('verify-restore exige la migración esperada', async () => {
+    await createOwner({
+      email: 'p@test.local',
+      name: 'P',
+      password: 'ContraseñaLarga123',
+      operator: 't',
+    })
+    expect((await verifyRestore({ expectMigration: latestMigrationName() })).ok).toBe(true)
+    const r = await verifyRestore({ expectMigration: '20990101000000_otra' })
+    expect(r.ok).toBe(false)
+    expect(r.problems.join()).toMatch(/migración/)
+  })
+  it('verify-restore detecta un PDF alterado y uno que falta', async () => {
+    await resetScheduling()
+    // `resetScheduling` ya siembra `u-owner` (OWNER sin credencial): el propietario con
+    // contraseña que exige verify-restore se crea aparte.
+    await createOwner({
+      email: 'p@test.local',
+      name: 'P',
+      password: 'ContraseñaLarga123',
+      operator: 't',
+      allowAdditional: true,
+    })
+    const { doc } = await seedPaidReceipt()
+    expect(await renderDocument(systemCtx(RENDER_ACTOR), doc.id)).toBe('READY')
+    const ready = await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.id } })
+    const file = path.join(env.FILES_DIR, ready.pdfPath!)
+    const ok = await verifyRestore()
+    expect(ok.documentsChecked).toBe(1)
+    expect(ok.ok).toBe(true)
+    await writeFile(file, 'alterado')
+    expect((await verifyRestore()).problems.join()).toMatch(/contentHash/)
+    await rm(file)
+    expect((await verifyRestore()).problems.join()).toMatch(/no existe/)
+  })
+  it('verify-restore pide un Propietario con contraseña', async () => {
+    const r = await verifyRestore()
+    expect(r.problems.join()).toMatch(/Propietario/)
   })
 })

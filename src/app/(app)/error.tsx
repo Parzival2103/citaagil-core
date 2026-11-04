@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useMaintenance } from '@/app/(app)/use-maintenance'
 import { Page } from '@/components/layout/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { FORBIDDEN_DIGEST } from '@/lib/errors'
@@ -14,12 +15,19 @@ export default function AppError({
   retry: () => void
 }) {
   const forbidden = error.digest === FORBIDDEN_DIGEST
+  const maintenance = useMaintenance()
+  const title = forbidden
+    ? 'No tienes permiso para ver esto'
+    : maintenance
+      ? 'Estamos actualizando Cita Ágil'
+      : 'Ocurrió un error'
   return (
     <Page>
       <div role="alert" className="grid gap-3">
-        <h2 className="text-lg font-semibold">
-          {forbidden ? 'No tienes permiso para ver esto' : 'Ocurrió un error'}
-        </h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {maintenance && !forbidden ? (
+          <p>Puedes consultar, pero no guardar cambios. Vuelve en unos minutos.</p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           {forbidden ? null : (
             <Button type="button" variant="outline" onClick={() => retry()}>

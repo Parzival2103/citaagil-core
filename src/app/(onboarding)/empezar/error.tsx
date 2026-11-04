@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useMaintenance } from '@/app/(app)/use-maintenance'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { FORBIDDEN_DIGEST } from '@/lib/errors'
 import { cn } from 'cn'
@@ -13,18 +14,24 @@ export default function OnboardingError({
   retry: () => void
 }) {
   const forbidden = error.digest === FORBIDDEN_DIGEST
+  const maintenance = useMaintenance()
+  const title = forbidden
+    ? 'No tienes permiso para ver esto'
+    : maintenance
+      ? 'Estamos actualizando Cita Ágil'
+      : 'Ocurrió un error'
   return (
     <main
       role="alert"
       className="mx-auto grid min-h-dvh w-full max-w-lg place-content-center gap-3 px-4 text-center"
     >
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {forbidden ? 'No tienes permiso para ver esto' : 'Ocurrió un error'}
-      </h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="text-sm text-muted-foreground">
         {forbidden
           ? 'Este paso solo lo hace el Propietario.'
-          : 'Lo que ya guardaste sigue guardado.'}
+          : maintenance
+            ? 'Puedes consultar, pero no guardar cambios. Vuelve en unos minutos.'
+            : 'Lo que ya guardaste sigue guardado.'}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {forbidden ? null : (

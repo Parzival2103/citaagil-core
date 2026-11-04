@@ -12,7 +12,7 @@ Orden de lectura:
 2. [Módulos y casos de uso](modulos.md): una fila por módulo y por caso de uso, con las tablas que posee cada módulo y quién lo usa.
 3. [Datos](datos.md): el diagrama de entidades del esquema de Prisma y una frase por entidad.
 4. [Trabajos y comandos](trabajos.md): las colas de pg-boss, sus handlers y los comandos de `pnpm cli`.
-5. [Operación](operacion.md): imagen, Compose, scripts de instalación y respaldo, salud del sistema y variables de entorno.
+5. [Operación](operacion.md): imagen, Compose, preparación del VPS y del hosting, publicación de versiones, actualización con ventana, alertas, respaldos y restauración, salud del sistema y variables de entorno.
 6. [Cómo contribuir](como-contribuir.md): el ciclo de una entrega, los comandos de verificación y dónde se documenta.
 7. [Interfaz](interfaz.md): mapa de la identidad visual, los patrones de componentes y las decisiones por pantalla.
 
