@@ -60,6 +60,42 @@ En CI (`.github/workflows/ci.yml`) corren los trabajos `quality` (versiones, lin
 | Instalación demo, `seed-demo`, `reset-demo` | Planeado (V9) | Una instalación más con la misma imagen y datos ficticios. Ver [trabajos](trabajos.md#comandos-planeados).                                           |
 | Respaldo a destino externo y retención      | Planeado (V9) | Copia a un almacenamiento externo con retención de respaldos diarios y semanales.                                                                    |
 
+## Semilla y vaciado locales
+
+Herramienta de **desarrollo**, no de producto: deja la instalación local casi nueva o la llena con datos sintéticos relativos al día de la corrida. No es el onboarding (V8) ni la instalación demo de V9 (`seed-demo`). El código vive en `src/seed/` (entra en la imagen para que V9 lo reutilice; la aplicación no lo importa); las entradas son `scripts/dev/seed-local.ts` y `scripts/dev/wipe-local.ts`, y el diseño está en el [spec de semilla y vaciado](../superpowers/specs/2026-10-29-seed-dev-wipe-design.md).
+
+```bash
+SEED_PASSWORD='una frase de al menos 10' pnpm wipe:local
+SEED_PASSWORD='una frase de al menos 10' pnpm seed:local -- --profile smoke
+SEED_PASSWORD='una frase de al menos 10' pnpm seed:local -- --profile metrics --months 7 --seed 1
+SEED_PASSWORD='una frase de al menos 10' pnpm seed:local -- --profile full
+```
+
+`wipe:local` es el mismo código que `--profile empty`. El perfil sin `--profile` no se elige por defecto: `seed:local` aborta para no llenar `metrics` por accidente.
+
+| Perfil    | Qué deja                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `empty`   | Instalación recién creada: empresa y un Propietario, que vuelve a entrar al asistente (`/empezar`). Cero clientes, eventos, salones y equipo. |
+| `smoke`   | Base (dos salones, catálogo, Propietario, Administrador, dos Vendedores y el asistente hecho) más dos eventos futuros y una cita próxima.     |
+| `metrics` | `smoke` más ~7 meses de historial (eventos, abonos aceptados, gastos, comisiones) y la capa viva: apartados y una transferencia por revisar.  |
+| `full`    | `metrics` más un cotizado abandonado, una transferencia aceptada y una cita con su aviso enviado por el proveedor simulado.                   |
+
+| Flag                       | Efecto                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `--profile <perfil>`       | Obligatorio en `seed:local`: `empty`, `smoke`, `metrics` o `full`.                               |
+| `--months <N>`             | Meses de historial hacia atrás (por defecto 7). Solo afecta a `metrics` y `full`.                |
+| `--seed <entero>`          | Semilla del generador: misma semilla, misma forma de los datos (los identificadores sí cambian). |
+| `--no-wipe`                | Omite el vaciado previo. Excepcional, para recuperar una corrida; no borra ni reinicia nada.     |
+| `--i-know-this-is-staging` | Obligatorio para correr en staging (`APP_MODE=rehearsal`).                                       |
+
+Variables: `SEED_PASSWORD` (10 caracteres o más) fija la contraseña del Propietario y del equipo sembrado; `SEED_OWNER_EMAIL` elige al Propietario a conservar cuando hay más de uno. Ninguna se guarda en el repositorio.
+
+**Guardias.** La corrida solo procede con `APP_MODE=dev` y una base llamada `citaagil_dev`. En staging (`APP_MODE=rehearsal`) exige `--i-know-this-is-staging`; sin él aborta antes de tocar la base. Cualquier otro modo o base desconocida aborta siempre: nunca se ejecuta contra producción.
+
+**Qué conserva el vaciado.** Solo la fila de empresa (nombre, datos fiscales, logo, color, tema y zona horaria) y un Propietario; la instalación queda como recién creada. Trunca todas las tablas de la base salvo una lista corta de excepciones en `src/seed/wipe.ts` (migraciones, plantillas, empresa, configuración, usuarios y latido del worker), así que una tabla nueva se vacía sola; eso incluye auditoría y sesiones, por lo que hay que volver a iniciar sesión. Borra las marcas del asistente y el bloqueo de la zona horaria, recrea las políticas con los valores de fábrica del schema y regresa las plantillas de WhatsApp a sus textos de origen. Los perfiles con datos vuelven a marcar el asistente como hecho, con las políticas de fábrica, y el historial bloquea la zona como lo haría el primer apartado.
+
+**Fechas y densidad.** Todo el historial es relativo a la fecha de la corrida en la zona de la empresa; el mes en curso solo usa los días ya vividos. La curva de temporada y los perfiles están en el código de `src/seed/`; un `--seed` fijo reproduce la misma forma (conteos y patrones), no los mismos identificadores. Al terminar, la corrida comprueba conteos mínimos y falla si el perfil quedó incompleto.
+
 ## Salud del sistema
 
 `GET /api/health` (`src/app/api/health/route.ts`) responde JSON con `status`, `version`, `db`, la última migración aplicada, la antigüedad en segundos del latido `worker.heartbeat` y la del latido `holds.expire`.

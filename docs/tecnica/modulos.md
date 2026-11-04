@@ -47,6 +47,7 @@ Notas:
 - **`notifications` sigue el plan.** Solo Max incluye avisos de WhatsApp. `notificationsOn` y `assertNotificationsOn` preguntan a `src/lib/plan.ts`. Fuera de Max, Mensajes y Plantillas no se muestran; un aviso que despierta queda `CANCELLED` con motivo `PLAN`; las colas del worker siguen programadas y no envían.
 - **Autenticación.** Better Auth (`src/lib/auth.ts`) escribe `user`, `session`, `account` y `verification`. `auth-access` administra rol, teléfono, archivado y salones asignados del usuario.
 - **Dos módulos escriben `company` y `settings`.** `settings` guarda los datos de la empresa y las políticas; `appearance` guarda color, esquema de menú y logo. La columna `enabledModules` sigue en `settings` y ya no autoriza: las áreas las enciende `src/lib/plan.ts`. Son filas únicas (una por instalación).
+- **`src/seed/` no es un módulo.** Es la semilla y el vaciado de desarrollo: escribe tablas de varios módulos a propósito y se ejecuta solo desde `scripts/dev/` y, en V9, desde `src/cli`. La aplicación (`src/app`, `src/modules`, `src/usecases`) no la importa. Ver [operación](operacion.md#semilla-y-vaciado-locales).
 - **Quién importa a quién.** Entre módulos solo hay importaciones de `audit.record` (cada servicio audita) y de esquemas o reglas puras: `payments/schemas` y `scheduling/schemas` importan `events/schemas`; `payments/schemas` y `documents/schemas` importan `scheduling/schemas`; `appearance/logo` importa `documents/assets`. Ningún servicio importa el servicio de otro módulo.
 
 ## Casos de uso

@@ -24,7 +24,8 @@
     "db:generate": "prisma generate",
     "worker": "node --import tsx src/jobs/worker.ts",
     "cli": "node --import tsx src/cli/index.ts",
-    "seed:local": "node --import tsx scripts/dev/seed-local.ts"
+    "seed:local": "node --import tsx scripts/dev/seed-local.ts",
+    "wipe:local": "node --import tsx scripts/dev/wipe-local.ts"
   },
   "engines": {
     "node": ">=22.12.0",

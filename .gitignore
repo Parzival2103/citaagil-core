@@ -54,5 +54,7 @@ src/generated/
 /files
 /backups
 .superpowers/
-# semilla local de desarrollo; no se publica
-/scripts/dev/
+# scripts locales de desarrollo: solo las dos entradas de la semilla (src/seed/) se versionan
+/scripts/dev/*
+!/scripts/dev/seed-local.ts
+!/scripts/dev/wipe-local.ts
