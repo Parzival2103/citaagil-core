@@ -1,6 +1,6 @@
 # V9 — Versiones, actualizaciones controladas, alertas y respaldos — diseño
 
-> **For agentic workers:** este documento fija cómo se publica una versión de Cita Ágil y cómo se actualiza cada instalación sin riesgo. También fija cómo se vigilan las instalaciones y cómo sus respaldos salen del VPS. Lo acordó el usuario sección por sección el 2026-11-03. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §10 (despliegue, respaldos y recuperación), CA-10, CA-24, R-10. Donde este diseño cambia el §10, el cambio queda en «Parche propuesto al spec» y espera la aprobación del usuario.
+> **For agentic workers:** este documento fija cómo se publica una versión de Cita Ágil y cómo se actualiza cada instalación sin riesgo. También fija cómo se vigilan las instalaciones y cómo sus respaldos salen del VPS. Lo acordó el usuario sección por sección el 2026-11-03. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §10 (despliegue, respaldos y recuperación), CA-10, CA-24, R-10. Donde este diseño cambia el §10, el cambio queda en «Parche al spec», aprobado el 2026-11-04 y aplicado en la r12 del spec.
 
 **Goal:** Después de que un cliente tenga su versión, seguir publicando versiones nuevas y actualizar a cada cliente cuando el operador lo decida. Si una actualización falla antes de reabrir, la instalación vuelve sola a la versión anterior. El operador se entera por WhatsApp de cualquier falla, aunque se caiga el VPS entero. Los respaldos de cada cliente viven también fuera del VPS, cifrados, y se ensaya restaurarlos cada mes.
 
@@ -125,7 +125,7 @@ Lo lee de las instalaciones mismas. No hay una lista aparte que mantener.
 - **Lectura del archivo.** Su existencia se consulta como máximo una vez cada 2 s por proceso.
 - **`/api/health`** agrega `maintenance: true|false`.
 - **El aviso.** El layout de la app y el de `/empezar` muestran arriba: «Estamos actualizando Cita Ágil. Puedes consultar, pero no guardar cambios. Vuelve en unos minutos.» Usa tokens semánticos, con texto además de color.
-- **Los formularios.** Cuando un envío falla, `useSubmit` y los demás `catch` que hoy dicen «Revisa tu conexión» preguntan a `/api/health`. Si está en mantenimiento, muestran «Estamos actualizando Cita Ágil. Inténtalo en unos minutos.». La subida de comprobantes reconoce el 503 directamente. Los formularios con `useActionState` (el asistente) caen en su `error.tsx`, que muestra el mismo mensaje.
+- **Los formularios.** Cuando un envío falla, `useSubmit` y los demás `catch` que hoy dicen «Revisa tu conexión» preguntan a `/api/health`. Si está en mantenimiento, muestran «Estamos actualizando Cita Ágil. Inténtalo en unos minutos.». La subida de comprobantes reconoce el 503 directamente. Los formularios con `useActionState` (`withToast` y `withSubmitFailure`) devuelven el mismo mensaje como error del formulario y conservan lo escrito; `error.tsx` lo muestra solo si algo más falla al pintar.
 - **El worker** no lee `MAINTENANCE`: está detenido durante la ventana.
 
 **Regla de migraciones** (ya está en §10 del spec; aquí se vuelve verificable): una migración solo **agrega** (expand). La versión anterior tiene que seguir funcionando sobre el esquema nuevo, porque sigue sirviendo consultas en el paso 4. Borrar o renombrar (contract) va en una versión MENOR posterior. `docs/tecnica/operacion.md` lo explica con un ejemplo, y la plantilla de PR lo pregunta.
@@ -259,7 +259,7 @@ El procedimiento de desastre va en `docs/tecnica/operacion.md`: instalación nue
 - Rotar la contraseña de `crypt` o volver a cifrar respaldos viejos.
 - Un Postgres compartido entre clientes. Hoy hay uno por instalación.
 
-## Parche propuesto al spec (espera aprobación del usuario)
+## Parche al spec (aprobado por el usuario el 2026-11-04; aplicado en r12)
 
 En §10:
 - **Instalación demo:** se agrega «Fuera de V9; se planeará como demos por cliente (`<salon>.citaagil.com`), cada una instalación `rehearsal` con la semilla».

@@ -1957,11 +1957,11 @@ EOF
 Coordinador, con el usuario. Spec §5, «A mano».
 
 - [ ] **Puerta en la rama:** `pnpm check:versions`, `typecheck`, `lint`, `test`, `test:db`, `test:ops`, `build`, `test:e2e` y `docs:check`. Además, `bash scripts/ops/ci-smoke.sh` y `bash scripts/ops/ci-upgrade.sh` en Linux con Docker, o el job `ops-smoke` de la CI con la etiqueta `ops` en el PR. Anotar los conteos.
-- [ ] **Revisión renderizada** del aviso de mantenimiento a 390×844 y 1280×800 (D-25). Se crea `MAINTENANCE` en una instalación local y se revisa:
+- [x] **Revisión renderizada** del aviso de mantenimiento a 390×844 y 1280×800 (D-25). Hecha por el coordinador el 2026-11-04 en Inicio, Clientes, Detalle, abono, nuevo cliente y Políticas; falta mirar `/empezar` y su página de error. Se crea `MAINTENANCE` en una instalación local y se revisa:
   - el aviso en Inicio, Detalle y `/empezar`;
   - guardar un abono dice «Estamos actualizando…»;
   - la página de error del asistente.
-- [ ] **Aprobación del usuario** del parche al spec (§10 y O-05). El coordinador lo aplica y sube la revisión del spec.
+- [x] **Aprobación del usuario** del parche al spec (§10 y O-05). El coordinador lo aplica y sube la revisión del spec. Aprobado el 2026-11-04; spec r12.
 - [ ] **Fusionar en `main`** con `publicar.sh`. Esperar el workflow `imagen` y comprobar que existe `main-<sha7>` en `ghcr.io`.
 - [ ] **Con el usuario,** las siete comprobaciones del spec §5:
   1. `release.sh 1.0.0`, y la imagen aparece en `ghcr.io`.
