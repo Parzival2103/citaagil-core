@@ -78,15 +78,15 @@ export async function createDraftAndOpen(
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
 
-/**
- * Chip de estado del detalle del evento. Con el shell en el layout, la leyenda
- * del calendario puede quedar oculta en el DOM tras soft-nav; no usar getByText suelto.
- */
 /** Abre el formulario de abono de la pestaña Pagos (en línea o en hoja según el ancho). */
 export async function openPaymentEntry(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Registrar abono', exact: true }).click()
 }
 
+/**
+ * Chip de estado del detalle del evento. Con el shell en el layout, la leyenda
+ * del calendario puede quedar oculta en el DOM tras soft-nav; no usar getByText suelto.
+ */
 export function eventStatus(
   page: Page,
   label: 'Apartado' | 'Confirmado' | 'Cotizado' | 'Borrador',

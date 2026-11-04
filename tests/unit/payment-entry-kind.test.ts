@@ -23,9 +23,16 @@ describe('paymentEntryKind', () => {
     ).toBe('hold')
   })
   it('sin permiso de apartar o salón por turnos: nada', () => {
-    expect(paymentEntryKind({ ...base, canHold: false, status: 'QUOTED', paymentAllowed: false })).toBe('none')
     expect(
-      paymentEntryKind({ ...base, occupancyMode: 'SHIFTS', status: 'QUOTED', paymentAllowed: false }),
+      paymentEntryKind({ ...base, canHold: false, status: 'QUOTED', paymentAllowed: false }),
+    ).toBe('none')
+    expect(
+      paymentEntryKind({
+        ...base,
+        occupancyMode: 'SHIFTS',
+        status: 'QUOTED',
+        paymentAllowed: false,
+      }),
     ).toBe('none')
   })
   it('apartado vencido o cancelado sin permiso: nada', () => {

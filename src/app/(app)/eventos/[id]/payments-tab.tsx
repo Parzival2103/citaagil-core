@@ -275,7 +275,13 @@ function PaymentItem({
   )
 }
 
-export function EventExpensesSection({ eventId, view }: { eventId: string; view: EventExpensesView }) {
+export function EventExpensesSection({
+  eventId,
+  view,
+}: {
+  eventId: string
+  view: EventExpensesView
+}) {
   if (view.kind === 'pending') {
     return (
       <section className="mt-8 border-t border-border pt-6">
@@ -372,8 +378,18 @@ export function PaymentsTab({
   const effectiveKind: PaymentEntryKind = kind === 'hold' && !entry?.hold ? 'none' : kind
   const availabilityMessage = availability.allowed ? null : availability.message
   const entryButton =
+    effectiveKind === 'none' ? null : <PaymentEntryButton onClick={() => setEntryOpen(true)} />
+  // Montado aunque esté cerrado, para que la hoja o el panel ya sepan el ancho al abrir.
+  // Va justo debajo del botón: con muchos abonos, el panel no queda fuera de la pantalla.
+  const entryPanel =
     effectiveKind === 'none' ? null : (
-      <PaymentEntryButton onClick={() => setEntryOpen(true)} />
+      <PaymentEntry
+        kind={effectiveKind}
+        open={entryOpen}
+        onOpenChange={setEntryOpen}
+        register={{ eventId, status, money, canBackdate, today, requireProof }}
+        hold={entry?.hold ?? null}
+      />
     )
   const waiting =
     documents.enabled &&
@@ -382,26 +398,30 @@ export function PaymentsTab({
   return (
     <div>
       {payments.length === 0 ? (
-        entryOpen ? null : (
-          <IllustratedEmpty
-            icon={<Wallet className="relative size-12" strokeWidth={1.5} aria-hidden="true" />}
-            title="Todavía no hay abonos"
-            description={
-              effectiveKind === 'hold'
-                ? 'El primer abono aparta la fecha.'
-                : effectiveKind === 'none'
-                  ? (availabilityMessage ?? 'Aquí verás cada abono con su recibo.')
-                  : 'Aquí verás cada abono con su recibo.'
-            }
-            {...(entryButton ? { action: entryButton } : {})}
-          />
-        )
+        <>
+          {entryPanel}
+          {entryOpen ? null : (
+            <IllustratedEmpty
+              icon={<Wallet className="relative size-12" strokeWidth={1.5} aria-hidden="true" />}
+              title="Todavía no hay abonos"
+              description={
+                effectiveKind === 'hold'
+                  ? 'El primer abono aparta la fecha.'
+                  : effectiveKind === 'none'
+                    ? (availabilityMessage ?? 'Aquí verás cada abono con su recibo.')
+                    : 'Aquí verás cada abono con su recibo.'
+              }
+              {...(entryButton ? { action: entryButton } : {})}
+            />
+          )}
+        </>
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">Abonos</h2>
             {entryOpen ? null : entryButton}
           </div>
+          {entryPanel ? <div className={entryOpen ? 'mb-4' : undefined}>{entryPanel}</div> : null}
           <ul className={listStackClass}>
             {payments.map((payment) => (
               <PaymentItem
@@ -430,17 +450,6 @@ export function PaymentsTab({
       {effectiveKind === 'none' && payments.length > 0 && availabilityMessage ? (
         <p className="mt-6 text-muted-foreground">{availabilityMessage}</p>
       ) : null}
-      {effectiveKind === 'none' ? null : (
-        <div className="mt-6">
-          <PaymentEntry
-            kind={effectiveKind}
-            open={entryOpen}
-            onOpenChange={setEntryOpen}
-            register={{ eventId, status, money, canBackdate, today, requireProof }}
-            hold={entry?.hold ?? null}
-          />
-        </div>
-      )}
       {reservation}
       {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>

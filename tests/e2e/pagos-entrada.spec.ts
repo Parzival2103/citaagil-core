@@ -65,9 +65,22 @@ test.describe('escritorio', () => {
       phone: '6645550724',
       date: e2eDate('pagosEntradaEscritorio'),
     })
+    await addFreeLine(page, 'Renta del salón', '15000.00')
     await page.getByRole('tab', { name: 'Pagos' }).click()
     await openPaymentEntry(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Apartar y registrar abono' })).toBeVisible()
+    const apartar = page.getByRole('region', { name: 'Apartar y registrar abono' })
+    await expect(apartar).toBeVisible()
+    await apartar.getByLabel('Importe').fill('4500.00')
+    await apartar.getByRole('button', { name: 'Apartar y abonar' }).click()
+    await expect(eventStatus(page, 'Confirmado')).toBeVisible()
+
+    // Con abonos, el panel abre bajo el botón y antes de la lista: no queda fuera de la pantalla.
+    await openPaymentEntry(page)
+    const panel = page.getByRole('region', { name: 'Registrar abono' })
+    await expect(panel).toBeInViewport()
+    const abono = page.getByRole('listitem').filter({ hasText: '$4,500.00' }).first()
+    const [panelBox, abonoBox] = await Promise.all([panel.boundingBox(), abono.boundingBox()])
+    expect(panelBox!.y).toBeLessThan(abonoBox!.y)
   })
 })

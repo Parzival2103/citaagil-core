@@ -13,7 +13,12 @@ export function paymentEntryKind(p: {
   if (p.paymentAllowed) return 'register'
   const unheld = p.status === 'DRAFT' || p.status === 'QUOTED' || p.status === 'EXPIRED'
   // §4.3: re-apartar con abono es de P/A.
-  if (unheld && p.canHold && p.occupancyMode !== 'SHIFTS' && (p.status !== 'EXPIRED' || p.canManage)) {
+  if (
+    unheld &&
+    p.canHold &&
+    p.occupancyMode !== 'SHIFTS' &&
+    (p.status !== 'EXPIRED' || p.canManage)
+  ) {
     return 'hold'
   }
   return 'none'
