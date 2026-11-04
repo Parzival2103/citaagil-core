@@ -34,10 +34,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const logoSrc = await logoDataUrl(company.logoPath)
   return (
     <ToastProvider>
-      <Suspense fallback={null}>
-        <MaintenanceBanner />
-      </Suspense>
       <AppShell
+        banner={
+          <Suspense fallback={null}>
+            <MaintenanceBanner />
+          </Suspense>
+        }
         companyName={company.name}
         logoSrc={logoSrc}
         userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}

@@ -8,7 +8,7 @@ export async function MaintenanceBanner() {
   return (
     <div
       role="status"
-      className="border-b border-warning bg-warning/15 px-4 py-2 text-sm font-medium text-foreground"
+      className="shrink-0 border-b border-warning bg-warning/15 px-4 py-2 text-sm font-medium text-foreground"
     >
       Estamos actualizando Cita Ágil. Puedes consultar, pero no guardar cambios. Vuelve en unos
       minutos.

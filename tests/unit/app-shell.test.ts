@@ -29,6 +29,7 @@ describe('AppShell fija la página', () => {
     createElement(
       AppShell as (props: Omit<ComponentProps<typeof AppShell>, 'children'>) => ReactNode,
       {
+        banner: createElement('div', null, 'Aviso de mantenimiento'),
         companyName: 'Salón Demo',
         logoSrc: null,
         userName: 'Ana',
@@ -52,6 +53,15 @@ describe('AppShell fija la página', () => {
 
   it('main sigue siendo quien hace scroll', () => {
     expect(html).toMatch(/<main\b[^>]*class="[^"]*overflow-y-auto overscroll-contain/)
+  })
+
+  it('el aviso va dentro de la columna, antes del header', () => {
+    const column = html.indexOf('flex min-h-0 min-w-0 flex-1 flex-col')
+    const banner = html.indexOf('Aviso de mantenimiento')
+    const header = html.indexOf('<header')
+    expect(column).toBeGreaterThan(-1)
+    expect(banner).toBeGreaterThan(column)
+    expect(banner).toBeLessThan(header)
   })
 })
 

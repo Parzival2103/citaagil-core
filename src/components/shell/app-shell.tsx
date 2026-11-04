@@ -31,6 +31,7 @@ function ShellMark({
 }
 
 export function AppShell({
+  banner,
   companyName,
   logoSrc,
   userName,
@@ -40,6 +41,8 @@ export function AppShell({
   includeCobros,
   children,
 }: {
+  /** Aviso de la ventana de actualización: fila propia dentro de la columna, sobre el header. */
+  banner?: ReactNode
   companyName: string
   logoSrc: string | null
   userName: string
@@ -80,6 +83,7 @@ export function AppShell({
         </Suspense>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {banner}
         <header className="shrink-0 border-b border-border">
           <div className="grid gap-2.5 px-4 py-3 md:hidden">
             <div className="flex min-w-0 items-center gap-3">
