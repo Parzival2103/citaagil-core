@@ -8,6 +8,7 @@ import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
 import { savePoliciesStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
+import { useFieldErrors } from '../use-field-errors'
 
 type Policies = {
   holdHours: number
@@ -30,10 +31,16 @@ export function PoliciesStepForm({
   const [state, action, pending] = useActionState(savePoliciesStepAction, null)
   const [depositType, setDepositType] = useState(policies.depositRuleType)
   const error = state && !state.ok ? state.error : null
-  const fieldError = (field: string) => (error?.field === field ? error.message : null)
+  const { fieldError, onInput } = useFieldErrors(error)
 
   return (
-    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
+    <form
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      onInput={onInput}
+      onChange={onInput}
+      className="flex flex-1 flex-col gap-5"
+    >
       <div className={cn('grid gap-5', showSales && 'md:grid-cols-2 md:items-start')}>
         <div className="grid gap-5">
           <Field
@@ -80,7 +87,7 @@ export function PoliciesStepForm({
               </div>
             </div>
 
-            <fieldset className="grid gap-3">
+            <fieldset data-field="depositRuleValue" className="grid gap-3">
               <legend className="sr-only">Tipo de anticipo mínimo</legend>
               <div className="grid grid-cols-2 gap-1 rounded-control bg-muted p-1">
                 {(

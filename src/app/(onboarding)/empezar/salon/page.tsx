@@ -1,4 +1,5 @@
 import { venuesQueries } from '@/modules/venues/queries'
+import { NEW_VENUE_CAPACITY } from '@/modules/venues/schemas'
 import { loadWizard } from '../wizard'
 import { WizardFrame } from '../wizard-frame'
 import { VenueStepForm } from './venue-step-form'
@@ -23,7 +24,7 @@ export default async function VenueStepPage() {
         backHref={prev}
         venue={{
           name: venue?.name ?? '',
-          capacity: venue?.capacity ?? 0,
+          capacity: venue?.capacity ?? NEW_VENUE_CAPACITY,
           occupancyMode: venue?.occupancyMode ?? 'FULL_DAY',
           shifts: (venue?.shifts as Shift[] | undefined) ?? [],
           bufferBeforeMin: venue?.bufferBeforeMin ?? 120,

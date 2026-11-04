@@ -3,7 +3,7 @@ import { expect, request as playwrightRequest, type Page } from '@playwright/tes
 import sharp from 'sharp'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, eventStatus, login, test } from './helpers'
+import { addFreeLine, createDraftAndOpen, eventStatus, login, openPaymentEntry, test } from './helpers'
 
 const REJECT_REASON = 'El monto no coincide con el comprobante'
 
@@ -15,10 +15,12 @@ async function heldEventOnPayments(page: Page, p: { name: string; phone: string;
   await login(page)
   await createDraftAndOpen(page, p)
   await addFreeLine(page, 'Renta del salón', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
+  await page.getByLabel('Registrar abono ahora').uncheck()
   await page.getByRole('button', { name: 'Apartar', exact: true }).click()
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
-  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
 }
 
 async function attachProof(page: Page) {

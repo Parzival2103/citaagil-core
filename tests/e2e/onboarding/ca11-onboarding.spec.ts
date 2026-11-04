@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { e2eDate } from '../dates'
 import { E2E_EMAIL, E2E_PASSWORD } from '../global-setup'
-import { addFreeLine, createDraftAndOpen, eventStatus, renderPendingDocuments } from '../helpers'
+import { addFreeLine, createDraftAndOpen, eventStatus, openPaymentEntry, renderPendingDocuments } from '../helpers'
 import { resetToFreshInstall } from './fresh-install'
 
 // El recorrido completo (seis pasos + cliente + captura + abono + PDF) pasa de 30 s.
@@ -32,6 +32,7 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
   await expect(page).toHaveURL(/\/empezar\/salon/)
   await expect(page.getByRole('heading', { name: 'Tu primer salón' })).toBeVisible()
   await page.getByLabel('Nombre del salón').fill('Salón Jardín')
+  await expect(page.getByLabel('Capacidad (personas)')).toHaveValue('100')
   await page.getByLabel('Capacidad (personas)').fill('150')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
@@ -91,7 +92,8 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
     date: e2eDate('onboardingCa11'),
   })
   await addFreeLine(page, 'Paquete boda', '15000.00')
-  await page.getByRole('tab', { name: 'Datos' }).click()
+  await page.getByRole('tab', { name: 'Pagos' }).click()
+  await openPaymentEntry(page)
   await page.getByLabel('Registrar abono ahora').check()
   await page.getByLabel('Importe').fill('4500.00')
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()

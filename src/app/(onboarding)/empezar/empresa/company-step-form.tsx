@@ -10,6 +10,7 @@ import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
 import { saveCompanyStepAction } from './actions'
 import { WizardFooter } from '../wizard-footer'
+import { useFieldErrors } from '../use-field-errors'
 
 type Props = {
   backHref: string | null
@@ -48,7 +49,7 @@ export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked
   }, [color, scheme])
 
   const error = state && !state.ok ? state.error : null
-  const fieldError = (field: string) => (error?.field === field ? error.message : null)
+  const { fieldError, onInput } = useFieldErrors(error)
 
   return (
     <>
@@ -56,7 +57,13 @@ export function CompanyStepForm({ backHref, appearance, timeZone, timeZoneLocked
         <input type="hidden" name="primaryColor" value={color} />
         <input type="hidden" name="menuScheme" value={scheme} />
       </form>
-      <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-1 flex-col gap-5">
+      <form
+        action={action}
+        onReset={(event) => event.preventDefault()}
+        onInput={onInput}
+        onChange={onInput}
+        className="flex flex-1 flex-col gap-5"
+      >
         <div className="grid gap-5 md:grid-cols-2 md:items-start">
           <Field label="Nombre de empresa" htmlFor="name" error={fieldError('name')}>
             <input

@@ -24,7 +24,7 @@ Prepara antes: un usuario por rol, «Salón Jardín Demo» (Día completo) y «S
 2. Toca «Clientes». En «Nuevo cliente» escribe «Nombre» `Laura Recorrido` y «Teléfono» `5500000020`, y toca «Crear cliente». Toca su nombre para abrir su ficha.
 3. En la ficha, en «Nueva reserva», elige la «Fecha de interés» (a 30 días o más) y toca «Guardar borrador». Toca «Completar».
 4. Toca «Precio». En «Tipo de línea» elige «Paquete del catálogo» y, en «Paquete», «Paquete Básico Demo · $12,000.00». Toca «Agregar línea».
-5. Toca «Datos», baja a la sección «Reserva» y, en «Apartar la fecha», toca «Apartar».
+5. Toca «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y, en «Apartar la fecha», toca «Apartar».
 6. Toca «Pagos». Escribe «Importe» `1000`, elige «Método» «Efectivo» y lee la línea de saldo. Toca «Registrar abono».
 7. Escribe «Importe» `1000` y lee la línea de saldo, sin tocar el botón. Cambia a `1400` y lee otra vez. Toca «Registrar abono».
 8. Toca «Documentos». Espera unos segundos y toca «Descargar» en el contrato.
@@ -55,10 +55,10 @@ Prepara antes: un usuario por rol, «Salón Jardín Demo» (Día completo) y «S
 1. Entra por `/login` como Administrador Prueba. Toca «Calendario» y, en la vista «Mes», toca el primero de los dos días libres. Se abre la hoja «Nueva reserva» a la derecha.
 2. Escribe «Nombre» `Mario Recorrido` y «Teléfono» `5500000021`. Elige «Salón» «Salón Jardín Demo». Toca «Guardar borrador» y luego «Completar».
 3. En «Precio», elige «Importe libre», «Cantidad» `1`, «Descripción» `Renta del salón` e «Importe unitario» `12000`. Toca «Agregar línea».
-4. En «Datos», sección «Reserva», toca «Apartar».
+4. En «Pagos», «Registrar abono», desmarca «Registrar abono ahora» y toca «Apartar».
 5. En «Pagos», registra `1000` en «Efectivo». Después registra `1400` en «Efectivo» con «Referencia (opcional)» `Recibo 778` (con Transferencia el abono quedaría «En revisión» y no confirmaría hasta aceptarlo en «Cobros»; este recorrido usa efectivo para seguir en una sola sesión).
 6. En «Documentos» espera a que el contrato muestre «Descargar» y descárgalo.
-7. En «Datos», sección «Reserva», toca «Reprogramar». Elige como «Nueva fecha» el segundo día libre y toca «Reprogramar».
+7. En «Acciones», toca «Reprogramar». Elige como «Nueva fecha» el segundo día libre y toca «Reprogramar».
 8. Abre «Pagos». Debajo del abono de `$1,000.00`, toca «Anular abono de $1,000.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 9. En «Documentos», toca «Generar estado de cuenta», espera y descárgalo. Descarga también el contrato.
 10. Abre «Historial».

@@ -10,7 +10,7 @@ import { adjustCommissionAction, changeSellerAction } from './actions'
 import { useSubmit } from '../../use-submit'
 import { CANCELLABLE, SELLER_CHANGEABLE } from './event-action-rules'
 import type { EventDetail, SellerOption } from './event-types'
-import { CancelForm } from './scheduling-actions'
+import { CancelForm, CompleteForm, RescheduleForm, type VenueOption } from './scheduling-actions'
 
 function AdjustCommissionForm({
   eventId,
@@ -115,20 +115,54 @@ export function EventActions({
   sellers,
   maxCharge,
   commissionAdjust,
+  venues,
+  today,
+  canComplete,
 }: {
   event: EventDetail
   canManage: boolean
   sellers: SellerOption[]
   maxCharge: string
   commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
+  venues: VenueOption[]
+  today: string
+  canComplete: boolean
 }) {
+  const showReschedule = canManage && (event.status === 'HOLD' || event.status === 'CONFIRMED')
+  const showComplete = canManage && event.status === 'CONFIRMED'
   const showSeller = canManage && SELLER_CHANGEABLE.includes(event.status)
   const showCancel = canManage && CANCELLABLE.includes(event.status)
   const showCommission = commissionAdjust !== null && commissionAdjust.beneficiaries.length > 0
-  if (!showSeller && !showCancel && !showCommission) return null
+  if (!showReschedule && !showComplete && !showSeller && !showCancel && !showCommission) return null
+  const reschedulable = venues.filter((v) => v.occupancyMode !== 'SHIFTS')
   return (
     <Section id="acciones-reserva" title="Acciones de la reserva">
       <div className="grid gap-6">
+        {showReschedule ? (
+          <RescheduleForm
+            event={{
+              id: event.id,
+              status: event.status,
+              eventDate: event.eventDate,
+              venueId: event.venue.id,
+              occupancyMode: event.venue.occupancyMode,
+              startLocal: event.startLocal,
+              endLocal: event.endLocal,
+              endsNextDay: event.endsNextDay,
+            }}
+            venues={reschedulable}
+            today={today}
+          />
+        ) : null}
+        {showComplete ? (
+          canComplete ? (
+            <CompleteForm eventId={event.id} />
+          ) : (
+            <p className="text-muted-foreground">
+              Podrás marcarlo como realizado cuando termine la ocupación del salón.
+            </p>
+          )
+        ) : null}
         {showCommission ? (
           <AdjustCommissionForm
             eventId={event.id}

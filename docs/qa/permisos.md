@@ -182,7 +182,7 @@ Algunas pantallas no esconden un botón: lo reemplazan por un aviso. Para el cas
 | Precio, con abonos                  | Vendedor                                      | «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.» | EVT-RN-14 |
 | Precio, Confirmado sin abonos       | Vendedor                                      | «Solo un administrador cambia el precio.»                                                                  | EVT-RN-14 |
 | Precio, con abonos                  | Vendedor                                      | Ya no ve «Importe libre» ni «Descuento» al agregar una línea; solo el catálogo.                            | EVT-RN-14 |
-| Reserva, evento sin acciones        | Vendedor, con el evento Apartado o Confirmado | Solo ve las acciones que su rol tiene; si no queda ninguna, dice «Sin acciones de reserva en este estado.» | CAL-RN-05 |
+| Reserva, evento sin acciones        | Vendedor, con el evento Apartado o Confirmado | Solo ve las acciones que su rol tiene; si no queda ninguna, no aparece «Registrar abono» ni la sección «Reserva» | CAL-RN-05 |
 
 ## Lo que el servidor rechaza aunque la pantalla no lo ofrezca
 
