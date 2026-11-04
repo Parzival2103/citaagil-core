@@ -1,7 +1,9 @@
 import { parseArgs } from 'node:util'
+import { check } from './commands/check'
 import { createOwner } from './commands/create-owner'
 import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
+import { smoke } from './commands/smoke'
 import { verifyRestore } from './commands/verify-restore'
 
 async function main() {
@@ -13,6 +15,7 @@ async function main() {
       password: { type: 'string' },
       operator: { type: 'string', default: process.env.OPERATOR ?? 'desconocido' },
       'allow-additional': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
     },
   })
   const cmd = positionals[0]
@@ -50,9 +53,21 @@ async function main() {
       if (r.failed > 0) process.exit(2)
       break
     }
+    case 'smoke': {
+      const r = await smoke()
+      console.log(JSON.stringify(r))
+      if (!r.ok) process.exit(2)
+      break
+    }
+    case 'check': {
+      const r = await check()
+      console.log(values.json ? JSON.stringify(r) : r.problems.join('\n') || 'sin problemas')
+      if (!r.ok) process.exit(2)
+      break
+    }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|render-pending> [--email --name --password --operator --allow-additional]',
+        'Uso: cli <create-owner|reset-access|verify-restore|render-pending|smoke|check> [--email --name --password --operator --allow-additional --json]',
       )
       process.exit(1)
   }
