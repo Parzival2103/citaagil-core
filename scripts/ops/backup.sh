@@ -11,13 +11,20 @@ source "$OPS/lib/comun.sh"
 export RCLONE_CONFIG="${RCLONE_CONFIG:-/etc/citaagil/rclone.conf}"
 
 retencion_remota() { # nombre
-  local r="cifrado:$1" carpeta n f
+  local r="cifrado:$1" carpeta n f lista
   for carpeta in diarios:14 semanales:8; do
     n="${carpeta#*:}"; carpeta="${carpeta%%:*}"
-    rclone lsf "$r/$carpeta" 2>/dev/null | sobrantes "$n" | while read -r f; do
-      rclone deletefile "$r/$carpeta/$f"
-    done
+    # La carpeta puede no existir todavía (semanales hasta el primer domingo): la retención es
+    # best-effort y no debe tumbar la subida ni el marcador.
+    if ! lista="$(rclone lsf "$r/$carpeta" 2>/dev/null | sobrantes "$n")"; then
+      continue
+    fi
+    while IFS= read -r f; do
+      [[ -n "$f" ]] || continue
+      rclone deletefile "$r/$carpeta/$f" || echo "retención: no se pudo borrar $r/$carpeta/$f" >&2
+    done <<< "$lista"
   done
+  return 0
 }
 # La prueba de retención solo carga las funciones: `BACKUP_SOLO_FUNCIONES=1 source backup.sh`.
 if [[ -n "${BACKUP_SOLO_FUNCIONES:-}" && "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
@@ -35,7 +42,7 @@ subir() { # dir nombre ts
   [[ "$(date -u +%u)" == 7 ]] && { rclone copy "$dir/backups/diarios/db-$ts.dump" "$r/semanales/" || return 1; }
   mp="$(docker volume inspect "$(envget COMPOSE_PROJECT_NAME)_files" -f '{{.Mountpoint}}')" || return 1
   rclone copy "$mp" "$r/archivos" --exclude MAINTENANCE || return 1
-  retencion_remota "$nombre"
+  retencion_remota "$nombre" || true # un problema de retención no tumba la subida ni ULTIMA_SUBIDA
 }
 
 diario() { # dir
