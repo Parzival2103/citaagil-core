@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
+import { isMaintenance } from '@/lib/maintenance'
 
 export async function GET() {
   try {
@@ -19,6 +20,7 @@ export async function GET() {
       {
         status: degraded ? 'degraded' : 'ok',
         version: env.APP_VERSION,
+        maintenance: isMaintenance(),
         db: 'ok',
         migration: mig?.migration_name ?? null,
         workerHeartbeatAgeSec: age,
@@ -28,7 +30,7 @@ export async function GET() {
     )
   } catch {
     return NextResponse.json(
-      { status: 'down', version: env.APP_VERSION, db: 'error' },
+      { status: 'down', version: env.APP_VERSION, maintenance: isMaintenance(), db: 'error' },
       { status: 503 },
     )
   }

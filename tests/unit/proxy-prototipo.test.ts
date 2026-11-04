@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
 import { proxy } from '@/proxy'
@@ -10,8 +9,7 @@ describe('proxy prototipo', () => {
     expect(res.headers.get('location')).toBe('http://localhost/login')
   })
 
-  it('el matcher incluye los prototipos', () => {
-    const src = readFileSync(new URL('../../src/proxy.ts', import.meta.url), 'utf8')
-    expect(src).toContain("'/prototipo/:path*'")
+  it('fuera de las rutas con sesión, el proxy deja pasar', () => {
+    expect(proxy(new NextRequest('http://localhost/login')).status).toBe(200)
   })
 })

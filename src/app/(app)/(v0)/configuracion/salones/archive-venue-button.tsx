@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { Button } from '@/components/ui/button'
 import { FormError } from '@/components/ui/form-alert'
 import { archiveVenueAction } from './actions'
@@ -20,7 +21,7 @@ export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
       if (result && !result.ok) setError(result.error.message)
       else setConfirming(false)
     } catch {
-      setError('No se pudo completar. Revisa tu conexión e inténtalo de nuevo.')
+      void submitFailureMessage().then(setError)
     } finally {
       setPending(false)
     }

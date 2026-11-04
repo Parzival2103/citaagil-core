@@ -1,3 +1,4 @@
+import { MAINTENANCE_MESSAGE } from '@/app/(app)/submit-failure'
 import {
   PROOF_MAX_UPLOAD_BYTES,
   PROOF_TOO_LARGE_MESSAGE,
@@ -54,6 +55,7 @@ export function uploadProof(
     request.onload = () => {
       const body = request.response as { proofId?: string; message?: unknown } | null
       if (request.status === 201 && body?.proofId) resolve({ ok: true, proofId: body.proofId })
+      else if (request.status === 503) fail(MAINTENANCE_MESSAGE)
       else fail(typeof body?.message === 'string' ? body.message : NOT_SAVED)
     }
     signal?.addEventListener('abort', () => request.abort(), { once: true })
