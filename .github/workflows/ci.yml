@@ -28,6 +28,7 @@ jobs:
       - run: pnpm tsc --noEmit
       - run: pnpm format
       - run: pnpm test
+      - run: node --test scripts/ops/*.test.mjs
   db:
     runs-on: ubuntu-latest
     services:
