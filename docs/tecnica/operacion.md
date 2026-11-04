@@ -43,7 +43,7 @@ Cita Ágil se puede agregar a la pantalla de inicio. El manifiesto está en `src
 
 ## Scripts de `scripts/ops/`
 
-Todos son bash. Los que corren en el VPS se copian con `subir-ops.sh`; los de la Mac se ejecutan desde el repositorio.
+Los scripts de la tabla son bash, salvo `hosting/vigia.php` (PHP) y `.env.template` (plantilla). Los que corren en el VPS se copian con `subir-ops.sh`; los de la Mac se ejecutan desde el repositorio.
 
 | Script                   | Dónde   | Uso                                                                                                                                       | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,7 +108,7 @@ scripts/ops/deploy-staging.sh --yes
 scripts/ops/deploy-staging.sh --yes <sha>
 ```
 
-`--rollback` regresa a la imagen anterior del `.env.*.bak` más reciente; **no** revierte migraciones. El deploy termina comprobando que `sharp` funciona y que `/app/files/proofs` es escribible. Una imagen `main-*` no se compara como semver: por eso la ventana se lanza con `--forzar`.
+`--rollback` regresa a la imagen anterior del `.env.*.bak` más reciente **cuya imagen es distinta de la actual**; **no** revierte migraciones. El deploy termina comprobando que `sharp` funciona y que `/app/files/proofs` es escribible. Una imagen `main-*` no se compara como semver: por eso la ventana se lanza con `--forzar`.
 
 ## Actualizar una instalación
 
@@ -140,14 +140,14 @@ Cada cliente se actualiza por separado, cuando el operador decide, y queda fijo 
 
 El código de salida de `upgrade.sh` refleja el `RESULTADO`:
 
-| `RESULTADO:`                                                                        | Código | Qué significa                                                                                                                                                                       | Qué haces                                                                                                              |
-| ----------------------------------------------------------------------------------- | -----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `actualizado a X.Y.Z en N min`                                                      |      0 | La ventana terminó bien; se borró `MAINTENANCE` y se avisó `ACTUALIZADO`.                                                                                                           | Comprobar `versiones.sh`; no hay nada más.                                                                             |
-| `sin cambios (…)`                                                                   |      3 | No se tocó nada. El paréntesis dice por qué: no responde, la versión no es mayor, poco disco, no se pudo descargar la imagen, falló el respaldo de la ventana o hay otra operación. | Corregir la causa y repetir. No hay alerta: la instalación sigue como estaba.                                          |
-| `falló en <paso>, de vuelta en <versión anterior>`                                  |      4 | Falló antes de reabrir; la vuelta atrás automática dejó la versión y los datos anteriores, sin `MAINTENANCE`, y avisó `FALLA`.                                                      | Leer la bitácora. La instalación está abierta en la versión anterior; no hay que restaurar nada.                       |
-| `falló después de reabrir; no se restauró` (o `no se pudo cerrar el mantenimiento`) |      5 | La instalación abrió, pero la comprobación posterior falló. No se restauró porque ya hubo escrituras. Avisó `URGENTE`.                                                              | Seguir la [conciliación](#conciliación-tras-una-falla-después-de-reabrir).                                             |
-| `falló en <paso> y no se pudo volver; sigue en mantenimiento`                       |      6 | La vuelta atrás también falló. `MAINTENANCE` se queda puesto para que nadie escriba sobre algo a medias. Avisó `URGENTE`.                                                           | Atender de inmediato: la instalación no debe recibir escrituras hasta repararla. Revisar la bitácora y `versiones.sh`. |
-| (ninguna línea `RESULTADO:`)                                                        |      1 | No se pudo leer el resultado.                                                                                                                                                       | Revisar la bitácora y el estado de la instalación a mano.                                                              |
+| `RESULTADO:`                                                                        | Código | Qué significa                                                                                                                                                                                                                                                                                                        | Qué haces                                                                                                              |
+| ----------------------------------------------------------------------------------- | -----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `actualizado a X.Y.Z en N min`                                                      |      0 | La ventana terminó bien; se borró `MAINTENANCE` y se avisó `ACTUALIZADO`.                                                                                                                                                                                                                                            | Comprobar `versiones.sh`; no hay nada más.                                                                             |
+| `sin cambios (…)`                                                                   |      3 | No se tocó nada. El paréntesis dice por qué: no existe el directorio, no responde, la versión no es mayor, poco disco, no se pudo descargar la imagen, no se pudo activar el mantenimiento o pausar el worker, falló el respaldo de la ventana, no se pudo guardar el `.env` anterior o hay otra operación en curso. | Corregir la causa y repetir. No hay alerta: la instalación sigue como estaba.                                          |
+| `falló en <paso>, de vuelta en <versión anterior>`                                  |      4 | Falló antes de reabrir; la vuelta atrás automática dejó la versión y los datos anteriores, sin `MAINTENANCE`, y avisó `FALLA`.                                                                                                                                                                                       | Leer la bitácora. La instalación está abierta en la versión anterior; no hay que restaurar nada.                       |
+| `falló después de reabrir; no se restauró` (o `no se pudo cerrar el mantenimiento`) |      5 | La ventana terminó con la versión nueva, pero la comprobación posterior falló (o no se pudo quitar `MAINTENANCE`). No se restauró porque ya hubo escrituras. Si el mensaje es «no se pudo cerrar el mantenimiento», `MAINTENANCE` sigue puesto; si no, ya se quitó. Avisó `URGENTE`.                                 | Seguir la [conciliación](#conciliación-tras-una-falla-después-de-reabrir).                                             |
+| `falló en <paso> y no se pudo volver; sigue en mantenimiento`                       |      6 | La vuelta atrás también falló. `MAINTENANCE` se queda puesto para que nadie escriba sobre algo a medias. Avisó `URGENTE`.                                                                                                                                                                                            | Atender de inmediato: la instalación no debe recibir escrituras hasta repararla. Revisar la bitácora y `versiones.sh`. |
+| (ninguna línea `RESULTADO:`)                                                        |      1 | No se pudo leer el resultado.                                                                                                                                                                                                                                                                                        | Revisar la bitácora y el estado de la instalación a mano.                                                              |
 
 La ventana, en orden: comprueba `/api/health`, que la versión sea mayor (salvo `--forzar`), que haya disco para el doble de la base y que la imagen se pueda descargar; crea `MAINTENANCE`; para el worker hasta 60 s; respalda la base en `backups/pre-<UTC>-<versión>/` y la verifica; guarda `.env.<versión anterior>.bak`; corre `prisma migrate deploy` con la imagen nueva; fija `CITAAGIL_IMAGE` y `APP_VERSION`; levanta `web` y `worker`; prueba salud (versión nueva, migración esperada, base y latido de menos de 60 s), `GET /login` y `cli smoke`; borra `MAINTENANCE`; repite la comprobación. Si falla entre las migraciones y la reapertura, restaura el `pre-*`, regresa el `.env`, levanta la versión anterior y la prueba. Si falla después de reabrir, no restaura.
 
@@ -155,7 +155,7 @@ La ventana se ve en la aplicación: arriba aparece «Estamos actualizando Cita �
 
 ### Conciliación tras una falla después de reabrir
 
-Después de reabrir ya hubo escrituras, así que no hay vuelta atrás automática. `MAINTENANCE` normalmente ya no está; si el `RESULTADO` fue el código 6, sigue puesto y hay que resolverlo antes de nada. Lee la bitácora y decide entre estas dos salidas.
+Después de reabrir ya hubo escrituras, así que no hay vuelta atrás automática. `MAINTENANCE` normalmente ya no está; si el `RESULTADO` fue el código 6, o el 5 que dice «no se pudo cerrar el mantenimiento», sigue puesto y hay que resolverlo antes de nada. Lee la bitácora y decide entre estas dos salidas.
 
 **Regresar la imagen sin bajar la base.** Solo vale si la migración nueva es compatible (la versión anterior funciona sobre el esquema nuevo).
 
@@ -200,18 +200,18 @@ Una migración **solo agrega** (expand): columnas nuevas opcionales o con valor 
 
 Borrar o renombrar (contract) va en una versión **MENOR posterior**, cuando lo agregado ya salió en una versión anterior y esa versión ya lee y escribe la forma nueva. No se editan migraciones aplicadas y una migración ya publicada no se reescribe.
 
-Ejemplo: renombrar `Event.note` a `Event.observations` en dos versiones.
+Ejemplo: renombrar `Event.notes` a `Event.observations` en dos versiones.
 
-| Versión | Migración                                                                            | Código                                                                                                             |
-| ------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `1.1.0` | Agrega `observations` (texto, nulo) y copia ahí el valor de `note`. No borra `note`. | Lee y escribe `observations`; `note` se queda para que la `1.0.0` siga funcionando sobre el esquema nuevo.         |
-| `1.2.0` | Borra `note`, después de que `1.1.0` haya salido y se haya desplegado.               | Lee y escribe `observations`. La `1.1.0` sigue funcionando sobre el esquema nuevo, así que se puede volver a ella. |
+| Versión | Migración                                                                              | Código                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `1.1.0` | Agrega `observations` (texto, nulo) y copia ahí el valor de `notes`. No borra `notes`. | Lee y escribe `observations`; `notes` se queda para que la `1.0.0` siga funcionando sobre el esquema nuevo.        |
+| `1.2.0` | Borra `notes`, después de que `1.1.0` haya salido y se haya desplegado.                | Lee y escribe `observations`. La `1.1.0` sigue funcionando sobre el esquema nuevo, así que se puede volver a ella. |
 
-En la `1.2.0`, si la actualización falla después de reabrir, no se puede volver a la `1.0.0` (escribiría `note`, que ya no existe): toca restaurar el `pre-*` y asumir la pérdida de escrituras. Por eso el contrato se deja para una versión posterior y no se mezcla con el expand. La plantilla de PR pregunta esto en cada cambio.
+En la `1.2.0`, si la actualización falla después de reabrir, no se puede volver a la `1.0.0` (escribiría `notes`, que ya no existe): toca restaurar el `pre-*` y asumir la pérdida de escrituras. Por eso el contrato se deja para una versión posterior y no se mezcla con el expand. La plantilla de PR pregunta esto en cada cambio.
 
 ## Preparar el VPS (una vez)
 
-1. El VPS tiene Docker, el proxy del host (CloudPanel o equivalente) y `rclone` instalado desde el paquete de la distribución. Comprueba `docker --version` y `rclone version`.
+1. El VPS tiene Docker y el proxy del host (CloudPanel o equivalente). Instala `rclone` desde el paquete de la distribución y comprueba `docker --version` y `rclone version`.
 2. Inicia sesión en el registro con un token de **solo lectura** (`read:packages`), como root, para que el cron y los despliegues puedan descargar:
 
    ```bash
@@ -290,7 +290,7 @@ El hosting es del operador y no necesita root: solo una carpeta web, PHP y una c
 
    ```bash
    cd /srv/citaagil/<cliente>
-   OPERATOR=<tu-nombre> docker compose --profile prod run --rm --no-deps web \
+   docker compose --profile prod run --rm --no-deps -e OPERATOR=<tu-nombre> web \
      pnpm cli create-owner --email <correo> --name '<nombre>' --password '<contraseña>'
    ```
 
@@ -329,7 +329,7 @@ El último dump del hosting se puede bajar y revisar; el ensayo mensual lo hace 
 
 Si el VPS o la instalación se perdieron y no se pueden levantar:
 
-1. Prepara un VPS nuevo (o una carpeta nueva) y el hosting si también se perdió. Recupera `PLAN`, `MAX_VENUES` y `MAX_USERS` de tus registros.
+1. Prepara un VPS nuevo (o una carpeta nueva) siguiendo [Preparar el VPS (una vez)](#preparar-el-vps-una-vez) y el hosting si también se perdió. Recupera `PLAN`, `MAX_VENUES` y `MAX_USERS` de tus registros.
 2. Elige el dump más reciente del hosting y bájalo con su espejo de archivos a una carpeta temporal del VPS:
 
    ```bash
@@ -458,7 +458,7 @@ Se validan con Zod al arrancar (`src/lib/config.ts`); si falta una obligatoria o
 | `APP_VERSION`                                                 | No (`dev`)                      | Versión que reporta `/api/health` y que lleva cada línea de registro. La fija la imagen.                                                                                              |
 | `NODE_ENV`                                                    | No                              | La define Next y el contenedor. En producción activa cookies seguras y el límite de peticiones de la autenticación.                                                                   |
 
-Las alertas **no** son variables de la aplicación: `GREEN_API_*`, `ALERTA_CHAT_ID`, `VIGIA_URL` y `VIGIA_TOKEN` viven en `/etc/citaagil/alertas.env`, y las usan `alerta.sh`, `healthcheck.sh` y `vigia.php`. La aplicación no manda alertas y no tiene webhook.
+Las alertas **no** son variables de la aplicación: `GREEN_API_*`, `ALERTA_CHAT_ID`, `VIGIA_URL` y `VIGIA_TOKEN` viven en `/etc/citaagil/alertas.env`, y las usan `alerta.sh` y `healthcheck.sh`; `vigia.php` lee su propio `vigia.ini` en el hosting. La aplicación no manda alertas y no tiene webhook.
 
 Variables de la instalación con Compose (las lee `docker-compose.yml`, no la aplicación): `CITAAGIL_IMAGE` (imagen y versión), `WEB_PORT` (puerto local de `web`), `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB` (la base del perfil `prod`) y `COMPOSE_PROJECT_NAME` (la agrega `install.sh`). Variables de desarrollo y pruebas: `TEST_DATABASE_URL` (base de las pruebas con PostgreSQL) y `OPERATOR` (nombre del operador para el CLI).
 
@@ -477,6 +477,7 @@ El ejemplo local y `.env.example` traen Max 5/20. Siete salones son `PLAN=max`, 
 
 ## Migraciones y datos
 
+- La entrega V9 trae una sola migración: `20261103193000_restore_cancel_reason`, que amplía el CHECK de `cancel_reason` con `RESTORED` para que `post-restore` pueda cancelar los avisos así.
 - Se aplican con `pnpm db:deploy` (`prisma migrate deploy`). `install.sh`, `restore.sh` y `upgrade-remote.sh` lo hacen por ti. En desarrollo: `pnpm db:migrate` crea una migración y `pnpm db:reset` reinicia la base.
 - Una migración por tarea, solo hacia adelante, y compatible con la versión anterior durante la ventana. Ver [regla de migraciones](#regla-de-migraciones) y [datos](datos.md).
 - No se editan migraciones ya aplicadas.
