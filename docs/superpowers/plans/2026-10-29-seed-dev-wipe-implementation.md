@@ -12,6 +12,8 @@
 
 > **Revisión del 2026-11-02 (coordinador).** El plan se escribió antes de que V8 entrara en `main`. Cambios: el código pasa de `scripts/dev/seed/` a `src/seed/`; `scripts/dev/seed-local.ts` se **crea** (nunca existió, aunque `package.json` ya declara `seed:local`); el vaciado deja la instalación como recién creada (borra las marcas del asistente y el bloqueo de zona, políticas a los valores de fábrica del schema, plantillas de WhatsApp a sus textos); la base marca el asistente como hecho; la lista de tablas a vaciar se deduce de la base como en `tests/helpers/db.ts`. Ninguna casilla estaba marcada: se ejecuta desde la Task 1.
 
+> **Cierre del 2026-11-03 (coordinador).** DeepSeek ejecutó las Tasks 1–8 desde una rama cortada de un `main` anterior, con la versión previa de este plan (código en `scripts/dev/seed/`, vaciado con valores escritos a mano, sin marcas del asistente). El coordinador lo alineó con esta revisión en la rama `cursor/semilla`: movió el código a `src/seed/`, reescribió el vaciado (tablas deducidas, marcas y bloqueo de zona borrados, políticas del schema, plantillas a sus textos), la base pone las marcas, el historial bloquea la zona, la comprobación final revisa las marcas y `full` tiene prueba propia. Registro en `docs/status.md`.
+
 ## Global Constraints
 
 - Solo herramientas de entorno. No cambia reglas de negocio ni CA. Respeta V8: solo escribe o borra `Company.onboardingConfirmedAt` y `Settings.policiesConfirmedAt`, y la base las escribe por `settingsService` con `{ confirmOnboarding: true }`.
@@ -69,7 +71,7 @@
   - `export function assertSeedAllowed(env: ReturnType<typeof detectSeedEnv>, stagingOk: boolean): void`
   - `export function createRng(seed: number): { next(): number; int(min: number, max: number): number; pick<T>(xs: readonly T[]): T }`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // tests/unit/seed-cli.test.ts
@@ -156,13 +158,13 @@ describe('assertSeedAllowed', () => {
 })
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pnpm test -- tests/unit/seed-cli.test.ts tests/unit/seed-guard.test.ts`
 
 Expected: FAIL (módulos ausentes).
 
-- [ ] **Step 3: Implement cli, guard, rng**
+- [x] **Step 3: Implement cli, guard, rng**
 
 `parseSeedArgs`: recorrer `argv`; ignorar un `--` suelto (pnpm lo reenvía en `pnpm seed:local -- --profile …`); valores desconocidos → `Error` con el flag. `months` entero ≥ 1. `seed` entero. Agregar a la prueba un caso con `['--', '--profile', 'smoke']`.
 
@@ -170,13 +172,13 @@ Expected: FAIL (módulos ausentes).
 
 `createRng`: mulberry32 o xorshift32 a partir de `seed`; `int` inclusivo; `pick` falla si array vacío.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pnpm test -- tests/unit/seed-cli.test.ts tests/unit/seed-guard.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/cli.ts src/seed/guard.ts src/seed/rng.ts \
@@ -208,7 +210,7 @@ git commit -m "feat(seed): CLI, guardias de entorno y RNG"
 
 Nombres: ≥ 40 pilas y ≥ 40 apellidos inspirados en etiquetas tipo «Omar», «Violeta», «Coronado», «Ibarra», «García» (mezclables). Conceptos ≥ 20: limpieza, químicos, internet, decoración, cloro, etc. **Sin** teléfonos ni correos del dump real.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // tests/unit/seed-calendar.test.ts
@@ -289,13 +291,13 @@ it('personName mezcla pila y apellido', () => {
 })
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pnpm test -- tests/unit/seed-calendar.test.ts tests/unit/seed-names.test.ts`
 
 Expected: FAIL.
 
-- [ ] **Step 3: Implement calendar + names**
+- [x] **Step 3: Implement calendar + names**
 
 Curva sugerida (fija en código):  
 `high`: 5,6,7,8,11,12 · `mid`: 3,4,9,10 · `low`: 1,2.  
@@ -303,13 +305,13 @@ Ajusta solo si un test de banda lo exige.
 
 `mxPhone`: prefijos mexicanos plausibles `55`/`33`/`664`/`686` + dígitos del RNG; reintentar si está en `used`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `pnpm test -- tests/unit/seed-calendar.test.ts tests/unit/seed-names.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/calendar.ts src/seed/names.ts \
@@ -344,7 +346,7 @@ Pasos de `wipeHard`, en una sola conexión:
 
 `findKeptOwner(email?)`: con `email`, el OWNER con ese correo; sin él, el único OWNER cuyo correo no termina en `@citaagil.local`. Cero o más de uno → `Error` que pide `SEED_OWNER_EMAIL`.
 
-- [ ] **Step 1: Write the failing db test**
+- [x] **Step 1: Write the failing db test**
 
 ```ts
 // tests/db/seed-wipe.test.ts
@@ -380,23 +382,23 @@ describe('wipeHard', () => {
 
 El arrange usa los helpers que ya existen: `resetScheduling`, `seedVenue`, `seedEvent`, `owner` de `tests/helpers/scheduling-seed`, y `settingsService.updateCompany` / `updateSettings` con `{ confirmOnboarding: true }` como `tests/db/onboarding-progress.test.ts`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm test:db -- tests/db/seed-wipe.test.ts`
 
 Expected: FAIL (módulo ausente o wipe no borra packages/venues).
 
-- [ ] **Step 3: Implement wipe + password**
+- [x] **Step 3: Implement wipe + password**
 
 Partir de `truncateAll` en `tests/helpers/db.ts` (misma consulta a `pg_tables`), con la lista de excepciones de arriba. No importar `tests/` desde `src/`: copiar la consulta.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm test:db -- tests/db/seed-wipe.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/wipe.ts src/seed/password.ts tests/db/seed-wipe.test.ts
@@ -424,27 +426,27 @@ Comportamiento:
 4. Resetear password del owner y de los nuevos con `SEED_PASSWORD`.
 5. Asistente hecho: `settingsService.updateCompany(owner, { name: <el que ya tiene> }, { confirmOnboarding: true })` y `settingsService.updateSettings(owner, { holdHours: <el que ya tiene> }, { confirmOnboarding: true })`. Las políticas quedan en los valores de fábrica que dejó el vaciado; la base no los cambia. Si la empresa sigue llamándose «Mi empresa», ponerle un nombre creíble (p. ej. «Eventos del Valle»).
 
-- [ ] **Step 1: Write the failing db test**
+- [x] **Step 1: Write the failing db test**
 
 Assert: tras `seedBase`, `venue.count() === 2`, `package.count() >= 2`, `user.count() === 4` (owner+admin+2 sellers), assignments &gt; 0, `company.onboardingConfirmedAt` y `settings.policiesConfirmedAt` no nulos, y `needsOnboarding(owner) === false`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `pnpm test:db -- tests/db/seed-base.test.ts`
 
 Expected: FAIL.
 
-- [ ] **Step 3: Implement seedBase**
+- [x] **Step 3: Implement seedBase**
 
 Usar los servicios listados arriba; la comisión del vendedor se fija con `updateUserCommission`. No abrir eventos todavía.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `pnpm test:db -- tests/db/seed-base.test.ts`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/base.ts tests/db/seed-base.test.ts
@@ -480,26 +482,26 @@ Reglas de inserción (historial):
 
 Escala en test db: `monthsBack: 1`, `scale: 0.15` para no hinchar CI.
 
-- [ ] **Step 1: Write failing unit + db tests**
+- [x] **Step 1: Write failing unit + db tests**
 
 Unit: con `seed=42`, `monthsBack=7`, `today=2026-10-29`, la suma de `eventsPerMonth` planificada está entre 80 y 200 (sin insertar).  
 Db: `seedHistory` con 1 mes scale bajo → `payment.count() >= events liquidados`, `expense.count() >= 3`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `pnpm test -- tests/unit/seed-history-plan.test.ts` y `pnpm test:db -- tests/db/seed-history.test.ts`
 
 Expected: FAIL.
 
-- [ ] **Step 3: Implement history.ts**
+- [x] **Step 3: Implement history.ts**
 
 Cuidado: exclusiones GiST de ocupaciones — no solapar dos COMPLETED el mismo día en el mismo salón FULL_DAY; el RNG debe reintentar fecha o cambiar de salón (máx N intentos, si no, saltar ese evento y contar warning en consola).
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/history.ts tests/unit/seed-history-plan.test.ts tests/db/seed-history.test.ts
@@ -527,13 +529,13 @@ git commit -m "feat(seed): historial sintético relativo con abonos y gastos"
 
 Fechas vivas: días hacia adelante relativos a hoy (`addLocalDays`), nunca pasado.
 
-- [ ] **Step 1: Write failing db test**
+- [x] **Step 1: Write failing db test**
 
 Tras `seedLive` smoke: `event.count({ where: { status: { in: ['HOLD','CONFIRMED'] }, eventDate: { gte: today } } }) >= 1`.
 
-- [ ] **Step 2: Run to verify fail → Step 3 implement → Step 4 pass**
+- [x] **Step 2: Run to verify fail → Step 3 implement → Step 4 pass**
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/seed/live.ts tests/db/seed-live.test.ts
@@ -572,7 +574,7 @@ Asserts mínimos:
 
 Si `scale` o máquina pequeña hace flaky el ≥40, parametrizar assert con el mismo `scale` usado.
 
-- [ ] **Step 1: Manual/script smoke (documentado en el paso)**
+- [x] **Step 1: Manual/script smoke (documentado en el paso)**
 
 Con BD local:
 
@@ -584,11 +586,11 @@ SEED_PASSWORD='una frase de prueba larga' pnpm seed:local -- --profile empty
 
 Expected: sin throw; segunda corrida deja datos y el Propietario entra a Inicio; tercera vacía y el Propietario cae en `/empezar`.
 
-- [ ] **Step 2: Implement index + wrappers + package.json**
+- [x] **Step 2: Implement index + wrappers + package.json**
 
-- [ ] **Step 3: Unit test de assert puro (conteos)**
+- [x] **Step 3: Unit test de assert puro (conteos)**
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/seed/ package.json scripts/dev/seed-local.ts scripts/dev/wipe-local.ts \
@@ -615,9 +617,9 @@ Contenido mínimo:
 - Tras `wipe:local` el Propietario vuelve al asistente; tras un perfil con datos entra a Inicio
 - Fechas relativas; V9 reutilizará `runSeed` para `seed-demo`
 
-- [ ] **Step 1: Escribir docs**
-- [ ] **Step 2: `pnpm docs:check`** Expected: OK
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Escribir docs**
+- [x] **Step 2: `pnpm docs:check`** Expected: OK
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/tecnica/ docs/qa/preparacion.md
