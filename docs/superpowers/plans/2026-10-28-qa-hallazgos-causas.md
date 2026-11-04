@@ -56,6 +56,8 @@ Quedaron ahí a propósito cuando se creó la pestaña Acciones. No es un resto 
 
 **Cambio medio.** Mover los formularios de reserva a la pestaña Acciones. Apartar también lo ve el vendedor, así que hay que decidir si ese se queda. Las pruebas de extremo a extremo y los manuales dicen que esas acciones siguen en Datos.
 
+**Resuelto (2026-11-03).** El plan `2026-11-03-pulido-movil-implementation.md` sacó Apartar, Re-apartar, Confirmar sin anticipo y Extender apartado a la pestaña Pagos (detrás de «Registrar abono») y Reprogramar y Marcar realizado a Acciones; Datos quedó solo con los datos del evento. Rama `cursor/pulido-movil`, commits `b143a89`…`9229eb2`, E2E 71/71.
+
 ## 5. La tarjeta de gastos no muestra la nota
 
 La nota se guarda al registrar. Ninguna tarjeta la vuelve a leer.
