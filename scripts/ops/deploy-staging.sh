@@ -7,7 +7,8 @@
 #   ref            Commit/rama/tag a desplegar (por defecto: HEAD). Se despliega el commit, no el árbol de trabajo.
 #   --dry-run      Muestra qué haría y revisa el VPS en solo lectura; no cambia nada.
 #   --yes          No pide confirmación.
-#   --rollback     Vuelve a la versión anterior (el sufijo del .env.*.bak más reciente del VPS). No revierte migraciones.
+#   --rollback     Vuelve a la imagen anterior (el sufijo del .env.*.bak más reciente del VPS).
+#                  No pasa por la ventana y no aplica migraciones.
 #
 # Variables (con su valor por defecto):
 #   DEPLOY_HOST=lebytek-vps               alias de ssh
@@ -16,11 +17,13 @@
 # Qué hace:
 #   1. Verifica el VPS (directorio, proyecto Compose, APP_VERSION actual). Con --dry-run muestra también
 #      si al .env remoto le faltan PLAN, MAX_VENUES o MAX_USERS (sin PLAN la web no arranca) y no cambia nada.
-#   2. Llama scripts/ops/upgrade.sh --forzar: la misma ventana que un cliente (respaldo, migraciones,
-#      cambio de imagen, prueba de humo y vuelta atrás automática). La imagen main-<sha7> la publica
-#      imagen.yml cuando la CI de ese commit pasa; si todavía no existe, upgrade-remote.sh termina con
-#      «sin cambios (no se pudo descargar …)».
-#   3. Después comprueba sharp y la escritura en /app/files/proofs.
+#   2. Sin --rollback, llama scripts/ops/upgrade.sh --forzar: la misma ventana que un cliente (respaldo,
+#      migraciones, cambio de imagen, prueba de humo y vuelta atrás automática). La imagen main-<sha7> la
+#      publica imagen.yml cuando la CI de ese commit pasa; si todavía no existe, upgrade-remote.sh termina
+#      con «sin cambios (no se pudo descargar …)».
+#   3. Con --rollback, restaura el .env.<versión>.bak y levanta web y worker: sin ventana y sin migraciones
+#      (la base se queda como está).
+#   4. Después comprueba sharp y la escritura en /app/files/proofs.
 set -euo pipefail
 
 HOST="${DEPLOY_HOST:-lebytek-vps}"
@@ -32,7 +35,7 @@ for a in "$@"; do
     --dry-run) DRY=1 ;;
     --yes) YES=1 ;;
     --rollback) ROLLBACK=1 ;;
-    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     --force|--forzar) echo "--force ya no existe aquí: se fuerza la ventana de upgrade.sh, no el deploy." >&2; exit 2 ;;
     -*) echo "opción desconocida: $a" >&2; exit 2 ;;
     *) REF="$a" ;;
@@ -94,24 +97,24 @@ if [ "$ROLLBACK" = 1 ]; then
   [ -n "$PREV" ] || die "no hay un .env.<versión>.bak con otra imagen en el VPS"
   TARGET="${PREV#.env.}"; TARGET="${TARGET%.bak}"
   PREV_IMG="$(remote "cd '$DIR' && grep -E '^CITAAGIL_IMAGE=' '$PREV' | cut -d= -f2")"
+  [ -n "$PREV_IMG" ] || die "el respaldo $PREV no trae CITAAGIL_IMAGE"
 else
   git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || die "ref desconocida: $REF"
   SHA7="$(git rev-parse --short=7 "$REF^{commit}")"
   TARGET="main-$SHA7"
-  PREV_IMG=""
+  IMAGE="$REG:$TARGET"
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "AVISO: hay cambios sin commit en archivos versionados; se despliega el commit $SHA7, no el árbol de trabajo."
   fi
 fi
-IMAGE="$REG:$TARGET"
 
 say "Plan"
 echo "destino=$HOST:$DIR"
-echo "versión actual=${CUR_VERSION:-?}  versión destino=$TARGET  imagen=$IMAGE"
+echo "versión actual=${CUR_VERSION:-?}  versión destino=$TARGET"
 if [ "$ROLLBACK" = 1 ]; then
-  echo "respaldo de .env: $PREV  (imagen $PREV_IMG). Las migraciones NO se revierten."
-  [ "$PREV_IMG" = "$IMAGE" ] ||
-    echo "AVISO: esa imagen no es $IMAGE; la ventana solo descarga de $REG. Si no está allí, terminará con «sin cambios»."
+  echo "respaldo de .env: $PREV  (imagen $PREV_IMG). Sin ventana y sin migraciones."
+else
+  echo "imagen=$IMAGE"
 fi
 if [ -n "$PLAN_GAPS" ]; then
   echo "AVISO: al .env de $HOST:$DIR le falta: $PLAN_GAPS. Sin PLAN, MAX_VENUES y MAX_USERS la web no arranca."
@@ -125,18 +128,43 @@ if [ "$YES" = 0 ]; then
   [ "$r" = s ] || die "cancelado"
 fi
 
-# ---------------------------------------------------------------- 3. ventana de mantenimiento
-say "Actualizando staging a $TARGET (misma ventana que un cliente)"
-RC=0
-"$(dirname "$0")/upgrade.sh" --host "$HOST" --dir "$DIR" --forzar staging "$TARGET" || RC=$?
-case "$RC" in
-  0) ;;
-  3) die "sin cambios: $TARGET no se aplicó (¿la imagen todavía no está publicada? ¿la instalación no responde?). Staging sigue como estaba." ;;
-  4) die "la actualización falló y volvió a la versión anterior. Las migraciones NO se revierten. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
-  5) die "la actualización falló después de reabrir y NO se restauró. Sigue el procedimiento de conciliación (docs/tecnica/operacion.md)." ;;
-  6) die "la actualización falló y NO se pudo volver: staging sigue en mantenimiento. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
-  *) die "la actualización terminó con código $RC. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
-esac
+# ---------------------------------------------------------------- 3. aplicar
+if [ "$ROLLBACK" = 1 ]; then
+  # Camino directo, sin ventana y sin migraciones: el smoke de upgrade-remote.sh exige que la última
+  # migración de la base sea la de la imagen, y al volver a una imagen anterior la base queda adelante.
+  # Aquí solo se repone el .env anterior (con su CITAAGIL_IMAGE/APP_VERSION) y se levantan web y worker.
+  say "Volviendo a $TARGET (sin ventana; no se aplican migraciones)"
+  BACKUP_ACTUAL=".env.rollback-from-${CUR_VERSION:-desconocida}.bak"
+  remote_sh <<EOF
+set -e
+cp -p .env "$BACKUP_ACTUAL"
+cp -p "$PREV" .env
+docker compose --profile prod up -d web worker </dev/null
+EOF
+  OK=0
+  for _ in $(seq 1 40); do
+    H="$(remote "curl -fsS 'http://127.0.0.1:$PORT/api/health'" 2>/dev/null || true)"
+    case "$H" in *"\"version\":\"$TARGET\""*) OK=1; echo "$H"; break ;; esac
+    sleep 3
+  done
+  if [ "$OK" != 1 ]; then
+    remote "cd '$DIR' && docker compose --profile prod logs --tail=40 web" || true
+    die "health no respondió con $TARGET tras el rollback. El .env anterior a este cambio quedó en $HOST:$DIR/$BACKUP_ACTUAL."
+  fi
+else
+  # ---------------------------------------------------------------- 3. ventana de mantenimiento
+  say "Actualizando staging a $TARGET (misma ventana que un cliente)"
+  RC=0
+  "$(dirname "$0")/upgrade.sh" --host "$HOST" --dir "$DIR" --forzar staging "$TARGET" || RC=$?
+  case "$RC" in
+    0) ;;
+    3) die "sin cambios: $TARGET no se aplicó (¿la imagen todavía no está publicada? ¿la instalación no responde?). Staging sigue como estaba." ;;
+    4) die "la actualización falló y volvió a la versión anterior. Las migraciones NO se revierten. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
+    5) die "la actualización falló después de reabrir y NO se restauró. Sigue el procedimiento de conciliación (docs/tecnica/operacion.md)." ;;
+    6) die "la actualización falló y NO se pudo volver: staging sigue en mantenimiento. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
+    *) die "la actualización terminó con código $RC. Revisa la bitácora en $HOST:$DIR/upgrades." ;;
+  esac
+fi
 
 # ---------------------------------------------------------------- 4. comprobaciones
 say "Comprobaciones"
@@ -151,6 +179,6 @@ EOF
 CODE="$(remote "curl -s -o /dev/null -w '%{http_code}' -X POST '$URL/api/payment-proofs'")"
 [ "$CODE" = 401 ] && echo "POST /api/payment-proofs sin sesión -> 401 (esperado)" || echo "AVISO: POST /api/payment-proofs sin sesión -> $CODE (se esperaba 401)"
 
-say "Listo: $URL corre $TARGET"
+if [ "$ROLLBACK" = 1 ]; then say "Listo: $URL vuelve a $TARGET"; else say "Listo: $URL corre $TARGET"; fi
 echo "Rollback de imagen:  scripts/ops/deploy-staging.sh --rollback   (las migraciones no se revierten)"
 echo "Pendiente a mano: una subida real de comprobante por $URL (nginx permite 64M; ver docs/tecnica/operacion.md)."
