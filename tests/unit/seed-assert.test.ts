@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertSeed, type SeedCounts } from '../../scripts/dev/seed/assert'
+import { assertSeed, type SeedCounts } from '@/seed/assert'
 
 const empty: SeedCounts = {
   events: 0,

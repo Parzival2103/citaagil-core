@@ -54,8 +54,7 @@ src/generated/
 /files
 /backups
 .superpowers/
-# scripts locales de desarrollo: el paquete de semilla y sus dos entrypoints sí se versionan
+# scripts locales de desarrollo: solo las dos entradas de la semilla (src/seed/) se versionan
 /scripts/dev/*
-!/scripts/dev/seed/
 !/scripts/dev/seed-local.ts
 !/scripts/dev/wipe-local.ts

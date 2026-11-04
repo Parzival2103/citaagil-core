@@ -1,5 +1,5 @@
 /**
- * Semilla local de desarrollo. El trabajo vive en `scripts/dev/seed/`; este archivo solo engancha
+ * Semilla local de desarrollo. El trabajo vive en `src/seed/`; este archivo solo engancha
  * `seed:local` con la limpieza de procesos (pg-boss y Prisma).
  *
  *   SEED_PASSWORD='una frase de 10 o más' pnpm seed:local -- --profile smoke
@@ -10,7 +10,7 @@
 import 'dotenv/config'
 import { prisma } from '@/lib/db'
 import { stopBoss } from '@/jobs/boss'
-import { main } from './seed/index'
+import { main } from '@/seed/index'
 
 main(process.argv.slice(2))
   .then(async () => {

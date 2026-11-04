@@ -5,8 +5,8 @@ import {
   eventsPerMonth,
   paymentSchedule,
   pickEventDateInMonth,
-} from '../../scripts/dev/seed/calendar'
-import { createRng } from '../../scripts/dev/seed/rng'
+} from '@/seed/calendar'
+import { createRng } from '@/seed/rng'
 
 it('junio y diciembre son high; febrero mid o low', () => {
   expect(densityForMonth(6)).toBe('high')

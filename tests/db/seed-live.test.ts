@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { instantToLocal } from '@/lib/time'
-import { seedBase, type SeedBase } from '../../scripts/dev/seed/base'
-import { seedLive } from '../../scripts/dev/seed/live'
+import { seedBase, type SeedBase } from '@/seed/base'
+import { seedLive } from '@/seed/live'
 import { truncateAll } from '../helpers/db'
 
 const PASSWORD = 'una frase de prueba larga'

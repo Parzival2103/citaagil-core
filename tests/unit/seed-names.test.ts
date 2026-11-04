@@ -5,8 +5,8 @@ import {
   GIVEN_NAMES,
   mxPhone,
   personName,
-} from '../../scripts/dev/seed/names'
-import { createRng } from '../../scripts/dev/seed/rng'
+} from '@/seed/names'
+import { createRng } from '@/seed/rng'
 
 it('tiene espectro amplio', () => {
   expect(GIVEN_NAMES.length).toBeGreaterThanOrEqual(40)

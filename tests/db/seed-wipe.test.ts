@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { settingsService } from '@/modules/settings/service'
-import { requireSeedPassword } from '../../scripts/dev/seed/password'
-import { findKeptOwner, wipeHard } from '../../scripts/dev/seed/wipe'
+import { requireSeedPassword } from '@/seed/password'
+import { findKeptOwner, wipeHard } from '@/seed/wipe'
 import { truncateAll } from '../helpers/db'
 
 const TZ = 'America/Tijuana'

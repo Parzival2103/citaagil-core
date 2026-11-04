@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSeedArgs } from '../../scripts/dev/seed/cli'
+import { parseSeedArgs } from '@/seed/cli'
 
 describe('parseSeedArgs', () => {
   it('exige --profile', () => {

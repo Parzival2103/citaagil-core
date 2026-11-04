@@ -6,8 +6,8 @@
 import 'dotenv/config'
 import { prisma } from '@/lib/db'
 import { stopBoss } from '@/jobs/boss'
-import type { SeedArgs } from './seed/cli'
-import { runSeed } from './seed/index'
+import type { SeedArgs } from '@/seed/cli'
+import { runSeed } from '@/seed/index'
 
 const STAGING_FLAG = '--i-know-this-is-staging'
 

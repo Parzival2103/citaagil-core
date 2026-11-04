@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
-import { seedBase, type SeedBase } from '../../scripts/dev/seed/base'
-import { seedHistory } from '../../scripts/dev/seed/history'
+import { seedBase, type SeedBase } from '@/seed/base'
+import { seedHistory } from '@/seed/history'
 import { truncateAll } from '../helpers/db'
 
 const PASSWORD = 'una frase de prueba larga'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertSeedAllowed, detectSeedEnv } from '../../scripts/dev/seed/guard'
+import { assertSeedAllowed, detectSeedEnv } from '@/seed/guard'
 
 describe('detectSeedEnv', () => {
   it('acepta dev + citaagil_dev', () => {

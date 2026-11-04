@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildHistoryMonths, eventsPerMonth } from '../../scripts/dev/seed/calendar'
-import { createRng } from '../../scripts/dev/seed/rng'
+import { buildHistoryMonths, eventsPerMonth } from '@/seed/calendar'
+import { createRng } from '@/seed/rng'
 
 /**
  * Plan puro del historial: misma semilla y mismo `today` reproducen el mismo número de eventos.
