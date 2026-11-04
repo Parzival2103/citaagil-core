@@ -32,7 +32,7 @@ ensayo() { # cliente [fecha]
   [[ -n "$dump" ]] || { "$OPS/alerta.sh" "ENSAYO FALLA $c: no hay respaldo en el hosting"; return 1; }
   ts="${dump#db-}"; ts="${ts%.dump}"
   tmp="$(mktemp -d)"
-  { rclone copy "cifrado:$c/diarios/$dump" "$tmp/" && rclone copy "cifrado:$c/archivos" "$tmp/archivos"; } || rc=1
+  { mkdir -p "$tmp/archivos" && rclone copy "cifrado:$c/diarios/$dump" "$tmp/" && rclone copy "cifrado:$c/archivos" "$tmp/archivos"; } || rc=1
   port=$(( 3900 + RANDOM % 90 ))
   if (( rc == 0 )); then
     # Solo PLAN/MAX_*: exportar todo el .env del cliente pisaría las credenciales que install.sh

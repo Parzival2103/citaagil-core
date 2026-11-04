@@ -22,11 +22,13 @@ REG="${CITAAGIL_REGISTRO:-ghcr.io/parzival2103/citaagil}"
 O=/opt/citaagil/ops/scripts/ops
 
 # El código de salida refleja el RESULTADO de upgrade-remote.sh (0 actualizado · 3 sin cambios ·
-# 4 falló y volvió · 5 falló tras reabrir · 6 no pudo volver); 1 si no hubo RESULTADO que leer.
+# 4 falló y volvió · 5 falló tras reabrir · 6 no pudo volver o no pudo cerrar el mantenimiento);
+# 1 si no hubo RESULTADO que leer.
 resultado() { # texto de la última línea RESULTADO
   case "$1" in
     'RESULTADO: actualizado'*) return 0 ;;
     'RESULTADO: sin cambios'*) return 3 ;;
+    'RESULTADO: no se pudo quitar MAINTENANCE'*) return 6 ;;
     'RESULTADO: falló'*'no se pudo volver'*) return 6 ;;
     'RESULTADO: falló después de reabrir'*) return 5 ;;
     'RESULTADO: falló'*'de vuelta en'*) return 4 ;;

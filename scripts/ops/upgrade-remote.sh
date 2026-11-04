@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Actualización con ventana de mantenimiento (§10 P-20, diseño V9 §2). Corre EN EL SERVIDOR.
 # Uso: upgrade-remote.sh <dir_instalación> <imagen> <versión> [--forzar]
-# Última línea: RESULTADO: …   Salida: 0 actualizado · 3 sin cambios · 4 falló y volvió · 5 falló tras reabrir · 6 no pudo volver
+# Última línea: RESULTADO: …   Salida: 0 actualizado · 3 sin cambios · 4 falló y volvió · 5 falló tras reabrir · 6 no pudo volver o no pudo cerrar el mantenimiento
 set -uo pipefail
 DIR="$1"; IMAGE="$2"; VERSION="$3"; FORCE="${4:-}"
 OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
