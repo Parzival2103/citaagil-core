@@ -2,7 +2,7 @@
 
 Lo que corre fuera de una petición web: el `worker` (colas y tareas programadas de pg-boss) y el CLI de operación. Los dos usan la misma imagen que `web`, se conectan a la misma base y llaman a los casos de uso con un actor de sistema (`systemCtx` en `src/lib/authz.ts`), nunca con una persona. Contrato: [spec §8.3](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#83-trabajos-pg-boss-12371) y [§10](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#10-despliegue-configuración-migraciones-respaldos-y-recuperación).
 
-Revisado: 2026-10-23 contra `d02af66` (V6a).
+Revisado: 2026-11-03 contra `bb93648` (V9).
 
 ## Cómo funciona el worker
 
@@ -34,7 +34,6 @@ Notas:
 - **Programación con `missed: 'once'`.** Si el worker estuvo caído, una tarea con cron que se perdió corre una vez al volver, no una por cada ejecución perdida.
 - **`documents.render` y el reintento manual.** Los intentos 1 a 3 que fallan suben el error a pg-boss, que reintenta. Al cuarto fallo el documento queda `FAILED` con el último error y la pantalla ofrece «Reintentar» (`retryRender` en `src/usecases/document-access.ts`). Si el PDF falta o su hash no coincide al descargar, el documento pasa a `MISSING` y se regenera desde la misma foto de datos.
 - **Avisos y plan.** Si el plan no es Max, las colas `reminders.*` siguen programadas y no envían. `sendReminder` deja el aviso `CANCELLED` con motivo `PLAN` y la etiqueta «Tu plan no incluye avisos de WhatsApp», sin llamar al proveedor.
-- **Acción sin uso.** `system.postRestore` existe en la matriz de `src/lib/authz.ts`, pero ningún código la usa todavía (restauración).
 
 ## Colas planeadas
 
@@ -44,24 +43,24 @@ Ninguna cola del [spec §8.3](../superpowers/specs/2026-10-12-cita-agil-single-t
 
 Se ejecutan con `pnpm cli <comando>` (`src/cli/index.ts`). En una instalación en contenedor: `docker compose --profile prod run --rm --no-deps web pnpm cli <comando>` desde el directorio de la instalación. El operador se identifica con `--operator <nombre>` o con la variable de entorno `OPERATOR`; si falta, se registra como «desconocido». Cada comando usa `systemCtx('cli:<comando>', operador)` y deja la auditoría con ese nombre.
 
-| Comando          | Uso                                                                                                                         | Qué hace                                                                                                                                                                                                                                                                           |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create-owner`   | `pnpm cli create-owner --email <correo> --name <nombre> --password <contraseña> [--operator <nombre>] [--allow-additional]` | Crea el primer propietario (y las filas únicas de empresa y configuración si faltan). Si ya hay un propietario activo falla con `OWNER_EXISTS`, salvo con `--allow-additional`. Audita `owner.create`. No hay otra forma de crear cuentas: el registro público está deshabilitado. |
-| `reset-access`   | `pnpm cli reset-access --email <correo> [--operator <nombre>]`                                                              | Genera un enlace de un solo uso de 30 minutos para restablecer la contraseña de un usuario activo, lo imprime y audita `access.reset-link`. Al usarlo se cierran las sesiones del usuario.                                                                                         |
-| `verify-restore` | `pnpm cli verify-restore`                                                                                                   | Comprueba una base restaurada: última migración terminada, que no haya migraciones sin terminar, conteos de tablas clave, que existan las filas de empresa y configuración y que haya al menos un usuario. Imprime JSON y sale con código 2 si hay problemas.                      |
-| `render-pending` | `pnpm cli render-pending [--operator <nombre>]`                                                                             | Genera los PDF de los documentos pendientes o faltantes (por ejemplo, tras un worker caído). Imprime cuántos quedaron listos y cuántos fallaron; sale con código 2 si alguno falló.                                                                                                |
+| Comando          | Uso                                                                                                                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create-owner`   | `pnpm cli create-owner --email <correo> --name <nombre> --password <contraseña> [--operator <nombre>] [--allow-additional]` | Crea el primer propietario (y las filas únicas de empresa y configuración si faltan). Si ya hay un propietario activo falla con `OWNER_EXISTS`, salvo con `--allow-additional`. Audita `owner.create`. No hay otra forma de crear cuentas: el registro público está deshabilitado.                                                                                                |
+| `reset-access`   | `pnpm cli reset-access --email <correo> [--operator <nombre>]`                                                              | Genera un enlace de un solo uso de 30 minutos para restablecer la contraseña de un usuario activo, lo imprime y audita `access.reset-link`. Al usarlo se cierran las sesiones del usuario.                                                                                                                                                                                        |
+| `verify-restore` | `pnpm cli verify-restore [--expect-migration <nombre>]`                                                                     | Comprueba una base restaurada: última migración terminada, que no haya migraciones sin terminar, que la migración esperada coincida, el `contentHash` de cada documento `READY`, que exista un Propietario activo con contraseña, conteos de tablas clave, las filas de empresa y configuración y que se pueda leer un evento. Imprime JSON y sale con código 2 si hay problemas. |
+| `post-restore`   | `pnpm cli post-restore --backup-at <ISO> [--operator <nombre>]`                                                             | Tras restaurar en producción: cancela los `OutboundMessage PENDING` cuya `scheduledFor` ya pasó (`cancelReason=RESTORED`), borra los trabajos `reminders.send` ya vencidos y lista los avisos que debían salir entre el respaldo y la restauración para revisarlos a mano. Imprime JSON con `cancelled`, `purgedJobs` y `toReview`.                                               |
+| `render-pending` | `pnpm cli render-pending [--operator <nombre>]`                                                                             | Genera los PDF de los documentos pendientes o faltantes (por ejemplo, tras un worker caído). Imprime cuántos quedaron listos y cuántos fallaron; sale con código 2 si alguno falló.                                                                                                                                                                                               |
 
 Notas:
 
-- Los comandos usan un actor de sistema, pero ninguno llama a `authorize` con `system.createOwner`, `system.resetAccess` o `system.verifyRestore`, aunque esas acciones están en la matriz ([H-11 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md)).
+- Los comandos usan un actor de sistema, pero ninguno llama a `authorize` con `system.createOwner`, `system.resetAccess`, `system.verifyRestore` ni `system.postRestore`, aunque esas acciones están en la matriz ([H-11 en los hallazgos](../superpowers/plans/2026-10-21-documentacion-hallazgos.md)).
 - La contraseña en `--password` queda en el historial del shell: es una limitación del comando actual.
-- El spec también describe `post-restore`, `change-timezone`, `seed-demo` y `reset-demo`. Ninguno existe todavía (ver abajo).
+- El spec también describe `change-timezone`, `seed-demo` y `reset-demo`. Ninguno existe todavía (ver abajo).
 
 ## Comandos planeados
 
-| Comando           | Etiqueta                       | Qué hará                                                                                                      |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `post-restore`    | Planeado (con la restauración) | Tras restaurar en producción, cancelar mensajes pendientes vencidos y purgar trabajos anteriores al respaldo. |
-| `seed-demo`       | Planeado (V9)                  | Cargar clientes, eventos, pagos y citas ficticios en la instalación demo.                                     |
-| `reset-demo`      | Planeado (V9)                  | Reiniciar la instalación demo.                                                                                |
-| `change-timezone` | Planeado (v1.1)                | Cambiar la zona horaria de una instalación con recálculo asistido de ocupaciones futuras.                     |
+| Comando           | Etiqueta                                     | Qué hará                                                                                  |
+| ----------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `seed-demo`       | Planeado (sin entrega asignada; fuera de V9) | Cargar clientes, eventos, pagos y citas ficticios en la instalación demo.                 |
+| `reset-demo`      | Planeado (sin entrega asignada; fuera de V9) | Reiniciar la instalación demo.                                                            |
+| `change-timezone` | Planeado (v1.1)                              | Cambiar la zona horaria de una instalación con recálculo asistido de ocupaciones futuras. |
