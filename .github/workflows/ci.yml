@@ -71,6 +71,7 @@ jobs:
     needs: [quality, db]
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/ops/ci-smoke.sh
+      # ci-smoke usa rclone (remoto cifrado local) y sudo (volumen de Docker).
       - run: sudo apt-get install -y rclone
+      - run: bash scripts/ops/ci-smoke.sh
       - run: bash scripts/ops/ci-upgrade.sh

@@ -4,10 +4,18 @@ import { createOwner } from './commands/create-owner'
 import { postRestore } from './commands/post-restore'
 import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
+import { seedCommand } from './commands/seed'
 import { smoke } from './commands/smoke'
 import { verifyRestore } from './commands/verify-restore'
 
 async function main() {
+  // `seed` tiene sus propias opciones (`--profile`, `--months`, …): se resuelve antes del
+  // parseArgs general, que rechaza cualquier opción que no esté en su lista cerrada.
+  if (process.argv[2] === 'seed') {
+    await seedCommand(process.argv.slice(3))
+    console.log('Semilla aplicada')
+    return
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -81,7 +89,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|seed> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }
