@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { getBoss, QUEUES } from '@/jobs/boss'
 import { prisma } from '@/lib/db'
 import { postRestore } from '@/cli/commands/post-restore'
+import { withPgClient } from '../helpers/db'
 import { resetScheduling, seedVenue } from '../helpers/scheduling-seed'
 
 async function seedMessages(at: Date[]) {
@@ -34,6 +36,28 @@ async function seedMessages(at: Date[]) {
   }
 }
 
+/** Asegura el esquema de pg-boss y siembra dos trabajos reales: uno vencido y uno futuro. */
+async function seedReminderJobs(
+  past: Date,
+  future: Date,
+): Promise<{ due: string; future: string }> {
+  await getBoss()
+  return withPgClient(async (c) => {
+    await c.query('DELETE FROM pgboss.job WHERE name = $1', [QUEUES.remindersSend])
+    const insert = async (startAfter: Date) => {
+      const r = await c.query<{ id: string }>(
+        `INSERT INTO pgboss.job (name, data, start_after, state)
+         VALUES ($1, '{}'::jsonb, $2, 'created') RETURNING id`,
+        [QUEUES.remindersSend, startAfter],
+      )
+      return r.rows[0]!.id
+    }
+    const due = await insert(past)
+    const next = await insert(future)
+    return { due, future: next }
+  })
+}
+
 describe('post-restore', () => {
   beforeEach(resetScheduling)
   it('cancela los PENDING que debieron salir y los deja para revisión', async () => {
@@ -44,9 +68,22 @@ describe('post-restore', () => {
       new Date('2026-11-01T04:00:00Z'), // b) en el intervalo perdido
       new Date('2026-11-02T09:00:00Z'), // c) todavía no toca
     ])
+    const jobs = await seedReminderJobs(
+      new Date('2026-11-01T04:00:00Z'), // vencido al momento de restaurar
+      new Date('2026-11-02T09:00:00Z'), // todavía futuro
+    )
     const r = await postRestore({ backupAt, now, operator: 't' })
     expect(r.cancelled).toBe(2) // a y b ya pasaron
     expect(r.toReview.map((m) => m.scheduledFor)).toEqual(['2026-11-01T04:00:00.000Z']) // solo b
+    expect(r.purgedJobs).toBe(1) // solo el trabajo vencido
+    const remaining = await withPgClient(async (c) => {
+      const res = await c.query<{ id: string }>('SELECT id FROM pgboss.job WHERE name = $1', [
+        QUEUES.remindersSend,
+      ])
+      return res.rows.map((row) => row.id)
+    })
+    expect(remaining).toEqual([jobs.future])
+    expect(remaining).not.toContain(jobs.due)
     const c = await prisma.outboundMessage.findFirstOrThrow({ where: { status: 'PENDING' } })
     expect(c.scheduledFor > now).toBe(true)
     const cancelled = await prisma.outboundMessage.findMany({ where: { status: 'CANCELLED' } })

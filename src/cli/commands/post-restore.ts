@@ -17,10 +17,16 @@ export async function postRestore(opts: { backupAt: Date; now?: Date; operator: 
       where: { id: { in: due.map((m) => m.id) } },
       data: { status: 'CANCELLED', cancelReason: 'RESTORED' },
     })
-    const purged = await tx.$executeRaw`
-      DELETE FROM pgboss.job
-      WHERE name = 'reminders.send' AND state IN ('created', 'retry') AND created_on < ${opts.backupAt}
+    const [jobsTable] = await tx.$queryRaw<{ ok: string | null }[]>`
+      SELECT to_regclass('pgboss.job')::text AS ok
     `
+    let purged = 0
+    if (jobsTable?.ok) {
+      purged = await tx.$executeRaw`
+        DELETE FROM pgboss.job
+        WHERE name = 'reminders.send' AND state IN ('created', 'retry') AND start_after < ${now}
+      `
+    }
     await audit.record(tx, {
       actorId: null,
       actorLabel: `cli:post-restore (${opts.operator})`,
