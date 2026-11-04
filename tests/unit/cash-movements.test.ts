@@ -19,20 +19,24 @@ describe('caja', () => {
   })
 
   it('etiqueta en español, con signo que no depende del color', () => {
-    expect(movementLabel({ source: 'PAYMENT', category: null, beneficiaryName: null })).toBe('Abono')
-    expect(movementLabel({ source: 'PAYMENT_REVERSAL', category: null, beneficiaryName: null })).toBe(
-      'Anulación de abono',
+    expect(movementLabel({ source: 'PAYMENT', category: null, beneficiaryName: null })).toBe(
+      'Abono',
     )
-    expect(movementLabel({ source: 'REFUND', category: null, beneficiaryName: null })).toBe('Devolución')
+    expect(
+      movementLabel({ source: 'PAYMENT_REVERSAL', category: null, beneficiaryName: null }),
+    ).toBe('Anulación de abono')
+    expect(movementLabel({ source: 'REFUND', category: null, beneficiaryName: null })).toBe(
+      'Devolución',
+    )
     expect(movementLabel({ source: 'REFUND_VOID', category: null, beneficiaryName: null })).toBe(
       'Anulación de devolución',
     )
-    expect(movementLabel({ source: 'EXPENSE', category: 'MAINTENANCE', beneficiaryName: null })).toBe(
-      'Gasto · Mantenimiento',
-    )
-    expect(movementLabel({ source: 'EXPENSE_VOID', category: 'MAINTENANCE', beneficiaryName: null })).toBe(
-      'Anulación de gasto',
-    )
+    expect(
+      movementLabel({ source: 'EXPENSE', category: 'MAINTENANCE', beneficiaryName: null }),
+    ).toBe('Gasto · Mantenimiento')
+    expect(
+      movementLabel({ source: 'EXPENSE_VOID', category: 'MAINTENANCE', beneficiaryName: null }),
+    ).toBe('Anulación de gasto')
     expect(
       movementLabel({ source: 'COMMISSION_PAYMENT', category: null, beneficiaryName: 'Ana' }),
     ).toBe('Pago de comisión · Ana')

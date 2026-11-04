@@ -17,7 +17,10 @@ export function OnboardingChecklist({ rows }: { rows: ChecklistRow[] }) {
               <Check className="size-4" />
             </span>
           ) : (
-            <span aria-hidden="true" className="size-7 shrink-0 rounded-full border-2 border-border" />
+            <span
+              aria-hidden="true"
+              className="size-7 shrink-0 rounded-full border-2 border-border"
+            />
           )}
           <span className="min-w-0 flex-1">
             <span className={cn('block text-sm font-medium', row.done && 'text-muted-foreground')}>
@@ -30,7 +33,10 @@ export function OnboardingChecklist({ rows }: { rows: ChecklistRow[] }) {
           {!row.done && row.href ? (
             <Link
               href={row.href}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-32 justify-center')}
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'sm' }),
+                'w-32 justify-center',
+              )}
             >
               {row.cta}
             </Link>

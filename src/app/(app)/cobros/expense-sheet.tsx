@@ -9,10 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormAlert } from '@/components/ui/form-alert'
 import { Sheet } from '@/components/ui/sheet'
-import {
-  EXPENSE_CATEGORY_LABEL,
-  type ExpenseCategory,
-} from '@/modules/reports/domain/cash'
+import { EXPENSE_CATEGORY_LABEL, type ExpenseCategory } from '@/modules/reports/domain/cash'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 
 const CATEGORIES = Object.keys(EXPENSE_CATEGORY_LABEL) as ExpenseCategory[]
@@ -99,15 +96,19 @@ export function ExpenseSheet({
             <label className="grid gap-1">
               <span>Fecha</span>
               <input name="spentOn" type="date" max={today} className={controlClass} />
-              <span className="text-sm text-muted-foreground">
-                Si la dejas vacía, cuenta hoy.
-              </span>
+              <span className="text-sm text-muted-foreground">Si la dejas vacía, cuenta hoy.</span>
             </label>
           ) : (
             <p className="text-sm text-muted-foreground">Fecha efectiva: hoy.</p>
           )}
           <Field label="Concepto" htmlFor="exp-concept">
-            <input id="exp-concept" name="concept" required maxLength={160} className={controlClass} />
+            <input
+              id="exp-concept"
+              name="concept"
+              required
+              maxLength={160}
+              className={controlClass}
+            />
           </Field>
           <Field label="Proveedor" htmlFor="exp-supplier">
             <input id="exp-supplier" name="supplierName" maxLength={120} className={controlClass} />
@@ -122,9 +123,7 @@ export function ExpenseSheet({
                 name="venueId"
                 required={!allowGeneral}
                 className={controlClass}
-                defaultValue={
-                  allowGeneral ? '' : venues.length > 0 ? venues[0]!.id : ''
-                }
+                defaultValue={allowGeneral ? '' : venues.length > 0 ? venues[0]!.id : ''}
               >
                 {allowGeneral ? <option value="">General</option> : null}
                 {venues.map((v) => (

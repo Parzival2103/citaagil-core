@@ -62,7 +62,9 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
     const msgs = await messagesOf(appointmentId)
     const v1 = msgs.filter((m) => m.scheduleVersion === 1)
     const v2 = msgs.filter((m) => m.scheduleVersion === 2)
-    expect(v1.map((m) => [m.status, m.cancelReason])).toEqual(Array(4).fill(['CANCELLED', 'RESCHEDULED']))
+    expect(v1.map((m) => [m.status, m.cancelReason])).toEqual(
+      Array(4).fill(['CANCELLED', 'RESCHEDULED']),
+    )
     expect(v2.map((m) => m.templateKey).sort()).toEqual([
       'appointment.h1',
       'appointment.m30',
@@ -102,19 +104,33 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
     expect(appt).toMatchObject({ status: 'CANCELLED', cancelReason: 'El cliente ya no vendrá' })
     await expect(
-      rescheduleAppointment(sellerOf(venue.id), appointmentId, { idempotencyKey: key(), ...localIn(400) }),
+      rescheduleAppointment(sellerOf(venue.id), appointmentId, {
+        idempotencyKey: key(),
+        ...localIn(400),
+      }),
     ).rejects.toMatchObject({ code: 'APPOINTMENT_NOT_SCHEDULED' })
   })
 
   it('reprogramar revisa solapamiento sin chocar consigo misma; misma clave → mismo resultado', async () => {
     const { venue, customer } = await setup()
-    const a = await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 600, venueId: venue.id })
-    const b = await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 800, venueId: venue.id })
+    const a = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 600,
+      venueId: venue.id,
+    })
+    const b = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 800,
+      venueId: venue.id,
+    })
     const input = { idempotencyKey: key(), ...localIn(610) }
     const moved = await rescheduleAppointment(sellerOf(venue.id), a.appointmentId, input)
     expect(await rescheduleAppointment(sellerOf(venue.id), a.appointmentId, input)).toEqual(moved)
     await expect(
-      rescheduleAppointment(sellerOf(venue.id), b.appointmentId, { idempotencyKey: key(), ...localIn(620) }),
+      rescheduleAppointment(sellerOf(venue.id), b.appointmentId, {
+        idempotencyKey: key(),
+        ...localIn(620),
+      }),
     ).rejects.toMatchObject({ code: 'APPOINTMENT_OVERLAP' })
   })
 
@@ -125,15 +141,25 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
       minutes: 180,
       venueId: venue.id,
     })
-    const input = { idempotencyKey: key(), sellerId: 'u-admin', reason: 'Vacaciones de la vendedora' }
-    await expect(changeAppointmentSeller(sellerOf(venue.id), appointmentId, input)).rejects.toMatchObject({
+    const input = {
+      idempotencyKey: key(),
+      sellerId: 'u-admin',
+      reason: 'Vacaciones de la vendedora',
+    }
+    await expect(
+      changeAppointmentSeller(sellerOf(venue.id), appointmentId, input),
+    ).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
     await changeAppointmentSeller(adminOf(venue.id), appointmentId, input)
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
     expect(appt.sellerId).toBe('u-admin')
     expect(await messagesOf(appointmentId)).toHaveLength(4)
-    const busy = await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 185, venueId: venue.id })
+    const busy = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 185,
+      venueId: venue.id,
+    })
     await expect(
       changeAppointmentSeller(adminOf(venue.id), busy.appointmentId, {
         idempotencyKey: key(),
@@ -150,32 +176,58 @@ describe('ciclo de la cita y sus avisos (CA-7)', () => {
       minutes: 180,
       venueId: venue.id,
     })
-    const input = { idempotencyKey: key(), kind: 'CALL' as const, venueId: null, interestDate: '2030-05-01', notes: 'Llamar antes' }
-    await expect(updateAppointment(sellerOf(venue.id), appointmentId, input)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
+    const input = {
+      idempotencyKey: key(),
+      kind: 'CALL' as const,
+      venueId: null,
+      interestDate: '2030-05-01',
+      notes: 'Llamar antes',
+    }
+    await expect(updateAppointment(sellerOf(venue.id), appointmentId, input)).rejects.toMatchObject(
+      {
+        code: 'FORBIDDEN',
+      },
+    )
     await updateAppointment(adminOf(venue.id), appointmentId, input)
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: appointmentId } })
-    expect(appt).toMatchObject({ kind: 'CALL', venueId: null, interestDate: '2030-05-01', notes: 'Llamar antes', scheduleVersion: 1 })
+    expect(appt).toMatchObject({
+      kind: 'CALL',
+      venueId: null,
+      interestDate: '2030-05-01',
+      notes: 'Llamar antes',
+      scheduleVersion: 1,
+    })
     expect((await messagesOf(appointmentId)).every((m) => m.status === 'PENDING')).toBe(true)
   })
 
   it('cerrar solo desde la hora de inicio; los PENDING restantes → CANCELLED(APPOINTMENT_CLOSED)', async () => {
     const { venue, customer } = await setup()
-    const future = await scheduleIn(sellerOf(venue.id), { customerId: customer.id, minutes: 180, venueId: venue.id })
+    const future = await scheduleIn(sellerOf(venue.id), {
+      customerId: customer.id,
+      minutes: 180,
+      venueId: venue.id,
+    })
     await expect(
-      closeAppointment(sellerOf(venue.id), future.appointmentId, { idempotencyKey: key(), outcome: 'DONE' }),
+      closeAppointment(sellerOf(venue.id), future.appointmentId, {
+        idempotencyKey: key(),
+        outcome: 'DONE',
+      }),
     ).rejects.toMatchObject({ code: 'APPOINTMENT_NOT_STARTED' })
     await prisma.appointment.update({
       where: { id: future.appointmentId },
       data: { startsAt: new Date(Date.now() - 5 * 60_000) },
     })
-    await closeAppointment(owner, future.appointmentId, { idempotencyKey: key(), outcome: 'NO_SHOW' })
+    await closeAppointment(owner, future.appointmentId, {
+      idempotencyKey: key(),
+      outcome: 'NO_SHOW',
+    })
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: future.appointmentId } })
     expect(appt.status).toBe('NO_SHOW')
     expect(appt.closedAt).not.toBeNull()
     const msgs = await messagesOf(future.appointmentId)
-    expect(msgs.every((m) => m.status === 'CANCELLED' && m.cancelReason === 'APPOINTMENT_CLOSED')).toBe(true)
+    expect(
+      msgs.every((m) => m.status === 'CANCELLED' && m.cancelReason === 'APPOINTMENT_CLOSED'),
+    ).toBe(true)
   })
 
   it('reprogramar a un día pasado se rechaza; las demás ediciones de la cita siguen igual (Hallazgo 22)', async () => {

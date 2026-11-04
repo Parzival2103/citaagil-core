@@ -29,7 +29,8 @@ export function accrualFor(p: {
   beneficiaryUserId: string
 }): EntryDraft {
   const available = p.contracted - p.consumedBase
-  const baseAmount = available <= 0n ? 0n : p.paymentAmount < available ? p.paymentAmount : available
+  const baseAmount =
+    available <= 0n ? 0n : p.paymentAmount < available ? p.paymentAmount : available
   return {
     kind: 'ACCRUAL',
     beneficiaryUserId: p.beneficiaryUserId,
@@ -71,8 +72,7 @@ export function refundAdjFor(p: {
   priorRefundAdjBase: Cents
 }): EntryDraft | null {
   const remaining = p.accrual.baseAmount + p.priorRefundAdjBase
-  const released =
-    remaining <= 0n ? 0n : p.refundAmount < remaining ? p.refundAmount : remaining
+  const released = remaining <= 0n ? 0n : p.refundAmount < remaining ? p.refundAmount : remaining
   if (released === 0n) return null
   return {
     kind: 'REFUND_ADJ',

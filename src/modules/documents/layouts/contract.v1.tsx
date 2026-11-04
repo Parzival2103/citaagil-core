@@ -40,7 +40,12 @@ const s = StyleSheet.create({
   label: { color: PDF_MUTED, fontSize: 8 },
   para: { marginTop: 8, lineHeight: 1.45, textAlign: 'justify' },
   table: { marginTop: 12, borderTopWidth: 1, borderTopColor: PDF_RULE },
-  row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: PDF_RULE, paddingVertical: 4 },
+  row: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: PDF_RULE,
+    paddingVertical: 4,
+  },
   head: { fontFamily: 'Helvetica-Bold' },
   colDesc: { width: '52%', paddingRight: 6 },
   colQty: { width: '10%', textAlign: 'right' },
@@ -86,7 +91,13 @@ function Total({ label, value, bold = false }: { label: string; value: string; b
   )
 }
 
-export function ContractV1({ snapshot, folio, body, issuedAt, logoPath }: LayoutProps<ContractSnapshot>) {
+export function ContractV1({
+  snapshot,
+  folio,
+  body,
+  issuedAt,
+  logoPath,
+}: LayoutProps<ContractSnapshot>) {
   const { company, customer, event, balance } = snapshot
   return (
     <Document {...pdfMeta(issuedAt, `Contrato ${folio}`)}>
@@ -121,7 +132,10 @@ export function ContractV1({ snapshot, folio, body, issuedAt, logoPath }: Layout
           <Cell label="Fecha del evento" value={event.dateLong} />
           <Cell label="Horario" value={event.timeLabel} />
           <Cell label="Salón" value={event.venueName} />
-          <Cell label="Asistentes" value={event.attendees === null ? '—' : String(event.attendees)} />
+          <Cell
+            label="Asistentes"
+            value={event.attendees === null ? '—' : String(event.attendees)}
+          />
           <Cell label="Tipo de evento" value={event.typeLabel ?? '—'} />
           <Cell label="Atiende" value={event.sellerName} />
         </View>
@@ -152,17 +166,27 @@ export function ContractV1({ snapshot, folio, body, issuedAt, logoPath }: Layout
           <Total label="Total contratado" value={money(balance.contracted)} bold />
           <Total label="Pagado a la fecha" value={money(balance.collected)} />
           <Total label="Pendiente" value={money(balance.pending)} />
-          {balance.minDeposit ? <Total label="Anticipo mínimo" value={money(balance.minDeposit)} /> : null}
+          {balance.minDeposit ? (
+            <Total label="Anticipo mínimo" value={money(balance.minDeposit)} />
+          ) : null}
           <Total label="Liquidar antes del" value={balance.settleByLong} />
         </View>
         <View style={s.signatures} wrap={false}>
-          <Text style={s.signature}>El Salón{'\n'}{company.legalName}</Text>
-          <Text style={s.signature}>El Cliente{'\n'}{customer.name}</Text>
+          <Text style={s.signature}>
+            El Salón{'\n'}
+            {company.legalName}
+          </Text>
+          <Text style={s.signature}>
+            El Cliente{'\n'}
+            {customer.name}
+          </Text>
         </View>
         <Text
           style={s.footer}
           fixed
-          render={({ pageNumber, totalPages }) => `${folio} · Página ${pageNumber} de ${totalPages}`}
+          render={({ pageNumber, totalPages }) =>
+            `${folio} · Página ${pageNumber} de ${totalPages}`
+          }
         />
       </Page>
     </Document>

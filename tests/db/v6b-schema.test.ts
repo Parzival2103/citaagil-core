@@ -76,9 +76,9 @@ describe('esquema V6b caja (gastos, pagos de comisión, I-03, I-10)', () => {
     await expect(
       prisma.$executeRaw`DELETE FROM commission_payment_voids WHERE commission_payment_id = ${payment.id}`,
     ).rejects.toThrow(/I-10/)
-    expect(await prisma.commissionPaymentVoid.count({ where: { commissionPaymentId: payment.id } })).toBe(
-      1,
-    )
+    expect(
+      await prisma.commissionPaymentVoid.count({ where: { commissionPaymentId: payment.id } }),
+    ).toBe(1)
   })
 
   it('permite un PAYOUT de comisión sin evento', async () => {

@@ -24,7 +24,10 @@ import { notificationsOn } from './notifications-module'
 async function resolveCustomer(
   tx: Tx,
   ctx: Ctx,
-  input: { customerId?: string | undefined; newCustomer?: { name: string; phone: string } | undefined },
+  input: {
+    customerId?: string | undefined
+    newCustomer?: { name: string; phone: string } | undefined
+  },
 ): Promise<string> {
   if (input.customerId) {
     const found = await tx.customer.findUnique({ where: { id: input.customerId } })
@@ -32,7 +35,10 @@ async function resolveCustomer(
     return found.id
   }
   const { name, phone } = input.newCustomer!
-  const taken = await tx.customer.findFirst({ where: { phone, archivedAt: null }, select: { id: true } })
+  const taken = await tx.customer.findFirst({
+    where: { phone, archivedAt: null },
+    select: { id: true },
+  })
   if (taken) {
     throw new ConflictError(
       'CUSTOMER_PHONE_EXISTS',
@@ -75,7 +81,8 @@ export async function scheduleAppointment(
         // Dentro de la idempotencia: un reintento con la misma llave pasada la medianoche recibe
         // el resultado original, no un VALIDATION.
         assertNotPastDate(input.date, timeZone, new Date())
-        if (sellerId !== actor.id) await assertEligibleSeller(tx, ctx, sellerId, input.venueId ?? null)
+        if (sellerId !== actor.id)
+          await assertEligibleSeller(tx, ctx, sellerId, input.venueId ?? null)
         const customerId = await resolveCustomer(tx, ctx, input)
         const hit = await overlapFor(tx, { sellerId, startsAt, durationMin })
         if (hit && !input.overlapOverrideReason) throw overlapError(hit)

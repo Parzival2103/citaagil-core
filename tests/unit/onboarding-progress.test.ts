@@ -22,7 +22,12 @@ const EMPTY: OnboardingFacts = {
   payments: 0,
 }
 const facts = (over: Partial<OnboardingFacts>): OnboardingFacts => ({ ...EMPTY, ...over })
-const REQUIRED_DONE = { companyConfirmed: true, policiesConfirmed: true, activeVenues: 1, everHadVenue: true }
+const REQUIRED_DONE = {
+  companyConfirmed: true,
+  policiesConfirmed: true,
+  activeVenues: 1,
+  everHadVenue: true,
+}
 
 describe('wizardSteps', () => {
   it('Starter tiene tres pasos antes de Listo; Plus y Max cinco', () => {
@@ -48,10 +53,15 @@ describe('buildProgress', () => {
   })
 
   it('a medias: Empresa y Salón hechos, Políticas no', () => {
-    const p = buildProgress('plus', facts({ companyConfirmed: true, activeVenues: 1, everHadVenue: true }))
+    const p = buildProgress(
+      'plus',
+      facts({ companyConfirmed: true, activeVenues: 1, everHadVenue: true }),
+    )
     expect(p.requiredDone).toBe(false)
     expect(p.next).toBe('politicas')
-    expect(firstRequiredPending(facts({ companyConfirmed: true, activeVenues: 1, everHadVenue: true }))).toBe('politicas')
+    expect(
+      firstRequiredPending(facts({ companyConfirmed: true, activeVenues: 1, everHadVenue: true })),
+    ).toBe('politicas')
   })
 
   it('lo obligatorio hecho: ya no desvía y el siguiente es Catálogo en Plus', () => {
@@ -82,7 +92,14 @@ describe('buildProgress', () => {
   it('todo hecho en Max', () => {
     const p = buildProgress(
       'max',
-      facts({ ...REQUIRED_DONE, catalogItems: 2, teamMembers: 1, customers: 1, bookings: 1, payments: 1 }),
+      facts({
+        ...REQUIRED_DONE,
+        catalogItems: 2,
+        teamMembers: 1,
+        customers: 1,
+        bookings: 1,
+        payments: 1,
+      }),
     )
     expect(p).toMatchObject({ allDone: true, doneCount: 8, total: 8, next: null })
   })
@@ -96,12 +113,18 @@ describe('buildProgress', () => {
 describe('rutas del asistente', () => {
   it('Starter: Empresa no tiene Atrás; Políticas sigue a Listo; Listo va a Inicio', () => {
     expect(neighbours('starter', 'empresa')).toEqual({ prev: null, next: '/empezar/salon' })
-    expect(neighbours('starter', 'politicas')).toEqual({ prev: '/empezar/salon', next: '/empezar/listo' })
+    expect(neighbours('starter', 'politicas')).toEqual({
+      prev: '/empezar/salon',
+      next: '/empezar/listo',
+    })
     expect(neighbours('starter', 'listo')).toEqual({ prev: '/empezar/politicas', next: '/inicio' })
   })
   it('Max: Políticas sigue a Catálogo y Equipo a Listo', () => {
     expect(neighbours('max', 'politicas').next).toBe('/empezar/catalogo')
-    expect(neighbours('max', 'equipo')).toEqual({ prev: '/empezar/catalogo', next: '/empezar/listo' })
+    expect(neighbours('max', 'equipo')).toEqual({
+      prev: '/empezar/catalogo',
+      next: '/empezar/listo',
+    })
     expect(stepHref('salon')).toBe('/empezar/salon')
   })
 })
@@ -119,7 +142,10 @@ describe('checklistRows', () => {
   it('Abono sin apartado dice «Tras apartar» y no tiene enlace; con apartado abre el evento', () => {
     const none = checklistRows(buildProgress('starter', facts(REQUIRED_DONE)), null)
     expect(none.find((r) => r.id === 'abono')).toMatchObject({ href: null, hint: 'Tras apartar' })
-    const some = checklistRows(buildProgress('starter', facts({ ...REQUIRED_DONE, bookings: 1 })), 'ev-1')
+    const some = checklistRows(
+      buildProgress('starter', facts({ ...REQUIRED_DONE, bookings: 1 })),
+      'ev-1',
+    )
     expect(some.find((r) => r.id === 'abono')?.href).toBe('/eventos/ev-1?tab=pagos')
   })
   it('Catálogo y Equipo abren su paso y regresan a Inicio; cliente y apartado van a su alta', () => {

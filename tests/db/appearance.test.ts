@@ -92,7 +92,11 @@ describe('appearance', () => {
   it('quien no es propietario no escribe el logo', async () => {
     await rm(incomingLogo, { force: true })
     await expect(
-      appearanceService.save(admin, { name: 'X' }, { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) }),
+      appearanceService.save(
+        admin,
+        { name: 'X' },
+        { type: 'image/png', size: 3, bytes: new Uint8Array([1, 2, 3]) },
+      ),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     const row = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
     expect(row.name).toBe('Mi empresa')

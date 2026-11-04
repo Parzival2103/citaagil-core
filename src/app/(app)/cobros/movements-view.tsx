@@ -259,7 +259,9 @@ function MovementCard({
           {detail ? (
             <span className="block truncate text-sm text-muted-foreground">{detail}</span>
           ) : null}
-          <span className="block text-sm text-muted-foreground">{PAYMENT_METHOD_LABEL[row.method]}</span>
+          <span className="block text-sm text-muted-foreground">
+            {PAYMENT_METHOD_LABEL[row.method]}
+          </span>
           {recordedDay !== effectiveDay ? (
             <span className="block text-xs text-muted-foreground">
               Capturado el {formatLongDate(recordedDay as LocalDate)}

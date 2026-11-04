@@ -33,7 +33,8 @@ export function describeHomePendings(input: {
   anticiposCortos: readonly HomePendingEvent[]
   documentosFallidos: readonly HomePendingDocument[]
 }): HomePending[] {
-  const person = (row: HomePendingEvent) => `${row.customerName} · ${formatShortDate(row.eventDate)}`
+  const person = (row: HomePendingEvent) =>
+    `${row.customerName} · ${formatShortDate(row.eventDate)}`
   const personFields = (row: HomePendingEvent) => ({
     person: row.customerName,
     when: formatShortDate(row.eventDate),

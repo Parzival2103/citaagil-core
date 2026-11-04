@@ -3,12 +3,21 @@ import { expect, request as playwrightRequest, type Page } from '@playwright/tes
 import sharp from 'sharp'
 import { withPgClient } from '../helpers/db'
 import { e2eDate } from './dates'
-import { addFreeLine, createDraftAndOpen, eventStatus, login, openPaymentEntry, test } from './helpers'
+import {
+  addFreeLine,
+  createDraftAndOpen,
+  eventStatus,
+  login,
+  openPaymentEntry,
+  test,
+} from './helpers'
 
 const REJECT_REASON = 'El monto no coincide con el comprobante'
 
 const proofImage = () =>
-  sharp({ create: { width: 40, height: 30, channels: 3, background: '#2255aa' } }).png().toBuffer()
+  sharp({ create: { width: 40, height: 30, channels: 3, background: '#2255aa' } })
+    .png()
+    .toBuffer()
 
 /** Borrador con 15 000.00 contratados y apartado; deja la pestaña Pagos abierta. */
 async function heldEventOnPayments(page: Page, p: { name: string; phone: string; date: string }) {
@@ -93,7 +102,11 @@ async function registerTransfer(page: Page, amount: string, phone: string, attac
 test('V6a: transferencia con comprobante → «En revisión» → se acepta en Cobros → el evento queda confirmado', async ({
   page,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Revisión', phone: '6645550851', date: e2eDate('v6aRevision') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Revisión',
+    phone: '6645550851',
+    date: e2eDate('v6aRevision'),
+  })
   const eventUrl = page.url()
   await registerTransfer(page, '4500.00', '6645550851')
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
@@ -126,7 +139,9 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
   await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cobros' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cliente Revisión' })).toBeVisible()
-  await expect(page.getByRole('img', { name: /Comprobante del abono de Cliente Revisión/ })).toBeVisible()
+  await expect(
+    page.getByRole('img', { name: /Comprobante del abono de Cliente Revisión/ }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Aceptar', exact: true }).click()
   // El efecto se lee en el panel de confirmación, antes de aceptar.
   await expect(page.getByText('Con este abono el apartado se confirma')).toBeVisible()
@@ -159,7 +174,11 @@ test('V6a: transferencia con comprobante → «En revisión» → se acepta en C
 test('V6a: rechazar con motivo deja el abono rechazado, sin comisión, y el apartado sigue', async ({
   page,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Rechazo', phone: '6645550852', date: e2eDate('v6aRechazo') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Rechazo',
+    phone: '6645550852',
+    date: e2eDate('v6aRechazo'),
+  })
   const eventUrl = page.url()
   await registerTransfer(page, '1000.00', '6645550852')
 
@@ -199,7 +218,11 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
   page,
   browser,
 }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Doble Revisión', phone: '6645550854', date: e2eDate('v6aDobleRevision') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Doble Revisión',
+    phone: '6645550854',
+    date: e2eDate('v6aDobleRevision'),
+  })
   await registerTransfer(page, '800.00', '6645550854')
 
   // Dos revisores abren la misma tarjeta (es el único abono de la cola).
@@ -233,7 +256,11 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
 test('V6a: el comprobante en PDF se puede abrir o descargar', async ({ page }) => {
   // «Abrir» es un botón que muestra el PDF en un diálogo; «Descargar» es un enlace a la misma
   // ruta autenticada con el atributo `download`, y también está dentro del diálogo.
-  await heldEventOnPayments(page, { name: 'Cliente Comprobante Pdf', phone: '6645550855', date: e2eDate('v6aPdf') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Comprobante Pdf',
+    phone: '6645550855',
+    date: e2eDate('v6aPdf'),
+  })
   await registerTransfer(page, '600.00', '6645550855', attachPdfProof)
   await page.goto('/cobros?tab=revisar')
   await expect(page.getByRole('heading', { name: 'Cliente Comprobante Pdf' })).toBeVisible()
@@ -268,7 +295,11 @@ test('V6a: el comprobante en PDF se puede abrir o descargar', async ({ page }) =
 
 test('V6a: la imagen del comprobante que no carga lo dice con palabras', async ({ page }) => {
   // La descarga falla (se aborta la petición de la imagen) → mensaje claro y enlace.
-  await heldEventOnPayments(page, { name: 'Cliente Imagen Rota', phone: '6645550856', date: e2eDate('v6aImagenRota') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Imagen Rota',
+    phone: '6645550856',
+    date: e2eDate('v6aImagenRota'),
+  })
   await registerTransfer(page, '700.00', '6645550856')
   await page.route(/\/api\/payment-proofs\/[0-9a-f-]{36}$/, (route) => route.abort())
   await page.goto('/cobros?tab=revisar')
@@ -285,7 +316,9 @@ test('V6a: la imagen del comprobante que no carga lo dice con palabras', async (
   // Con la red de vuelta, la imagen carga y no hay mensaje; se deja la cola limpia.
   await page.unroute(/\/api\/payment-proofs\/[0-9a-f-]{36}$/)
   await page.goto('/cobros?tab=revisar')
-  await expect(page.getByRole('img', { name: /Comprobante del abono de Cliente Imagen Rota/ })).toBeVisible()
+  await expect(
+    page.getByRole('img', { name: /Comprobante del abono de Cliente Imagen Rota/ }),
+  ).toBeVisible()
   await expect(page.getByText(/No se pudo cargar el comprobante/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Rechazar', exact: true }).click()
   await page.getByLabel(/Motivo del rechazo/).fill(REJECT_REASON)
@@ -294,7 +327,11 @@ test('V6a: la imagen del comprobante que no carga lo dice con palabras', async (
 })
 
 test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', async ({ page }) => {
-  await heldEventOnPayments(page, { name: 'Cliente Reintento', phone: '6645550853', date: e2eDate('v6aReintento') })
+  await heldEventOnPayments(page, {
+    name: 'Cliente Reintento',
+    phone: '6645550853',
+    date: e2eDate('v6aReintento'),
+  })
   await page.getByLabel('Importe').fill('500.00')
   await page.getByLabel('Método').selectOption('TRANSFER')
   // La primera subida falla en el servidor; la siguiente pasa tal cual.
@@ -327,7 +364,10 @@ test('V6a: tras un fallo de subida se puede elegir el mismo archivo otra vez', a
   await expect(page.getByText('En revisión · todavía no cuenta como cobrado')).toBeVisible()
 })
 
-test('V6a: las rutas del comprobante exigen sesión y no filtran nada de otros', async ({ page, baseURL }) => {
+test('V6a: las rutas del comprobante exigen sesión y no filtran nada de otros', async ({
+  page,
+  baseURL,
+}) => {
   await login(page)
   // Sin sesión: 401 en la subida y en la descarga.
   const anon = await playwrightRequest.newContext({

@@ -84,10 +84,10 @@ export function AppShell({
           <div className="grid gap-2.5 px-4 py-3 md:hidden">
             <div className="flex min-w-0 items-center gap-3">
               <ShellMark
-            initials={identity.initials}
-            venues={identity.mark === 'venues'}
-            logoSrc={logoSrc}
-          />
+                initials={identity.initials}
+                venues={identity.mark === 'venues'}
+                logoSrc={logoSrc}
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold leading-tight">{identity.title}</p>
                 <p className="truncate text-sm text-muted-foreground">{identity.subtitle}</p>

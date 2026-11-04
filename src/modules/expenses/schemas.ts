@@ -20,7 +20,11 @@ export const registerExpenseSchema = z.object({
   category: expenseCategorySchema,
   method: z.enum(['CASH', 'TRANSFER', 'OTHER'], { message: 'Elige un método' }),
   spentOn: localDateSchema.optional(),
-  concept: z.string().trim().min(1, 'Escribe el concepto').max(160, 'El concepto no puede pasar de 160 caracteres'),
+  concept: z
+    .string()
+    .trim()
+    .min(1, 'Escribe el concepto')
+    .max(160, 'El concepto no puede pasar de 160 caracteres'),
   supplierName: z
     .string()
     .trim()

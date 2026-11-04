@@ -75,9 +75,7 @@ function SellerList({
 
 function canViewCommissions(ctx: Ctx): boolean {
   return (
-    can(ctx, 'commission.pay') ||
-    can(ctx, 'commission.manage') ||
-    can(ctx, 'commission.read.own')
+    can(ctx, 'commission.pay') || can(ctx, 'commission.manage') || can(ctx, 'commission.read.own')
   )
 }
 

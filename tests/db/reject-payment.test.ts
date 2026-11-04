@@ -26,7 +26,13 @@ async function pendingOnHeld() {
   const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
   await prisma.event.update({ where: { id: event.id }, data: { commissionRateBps: 1000 } })
   await prisma.eventLine.create({
-    data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+    data: {
+      eventId: event.id,
+      kind: 'BASE',
+      description: 'Renta',
+      unitAmount: 1_500_000n,
+      amount: 1_500_000n,
+    },
   })
   const proof = await stageTestProof(owner)
   const { paymentId } = await registerPayment(owner, event.id, {
@@ -76,21 +82,34 @@ describe('rechazar un abono pendiente (decisión 7 de V6a)', () => {
 
   it('si no queda otro dinero, el apartado vuelve a poder expirar', async () => {
     const { event, paymentId } = await pendingOnHeld()
-    await prisma.event.update({ where: { id: event.id }, data: { holdExpiresAt: new Date(Date.now() - 1_000) } })
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { holdExpiresAt: new Date(Date.now() - 1_000) },
+    })
     expect(await runHoldsExpire(new Date())).toEqual({ checked: 0, expired: 0 })
     await reject(paymentId)
     expect(await runHoldsExpire(new Date())).toEqual({ checked: 1, expired: 1 })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('EXPIRED')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'EXPIRED',
+    )
   })
 
   it('exige motivo, respeta el alcance y el actor de sistema no rechaza', async () => {
     const { venue, paymentId } = await pendingOnHeld()
     const other = await seedVenue({ name: 'Otro salón' })
     await expect(reject(paymentId, '  ')).rejects.toMatchObject({ code: 'VALIDATION' })
-    await expect(reject(paymentId, REASON, adminOf(other.id))).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(reject(paymentId, REASON, sellerOf(venue.id))).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(reject(paymentId, REASON, systemCtx('worker:prueba'))).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING_REVIEW')
+    await expect(reject(paymentId, REASON, adminOf(other.id))).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await expect(reject(paymentId, REASON, sellerOf(venue.id))).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await expect(reject(paymentId, REASON, systemCtx('worker:prueba'))).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
+      'PENDING_REVIEW',
+    )
   })
 
   it('CA-4: la misma clave devuelve lo mismo y no emite otro recibo', async () => {

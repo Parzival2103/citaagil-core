@@ -28,7 +28,9 @@ export async function assign(userId: string, venueId: string): Promise<void> {
 export async function setNotifications(on: boolean): Promise<void> {
   await prisma.settings.update({
     where: { id: 1 },
-    data: { enabledModules: { commissions: true, expenses: true, notifications: on, documents: true } },
+    data: {
+      enabledModules: { commissions: true, expenses: true, notifications: on, documents: true },
+    },
   })
 }
 
@@ -73,7 +75,9 @@ export function jobsOf(queue: string, singletonKey?: string): Promise<number> {
           'SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND singleton_key = $2',
           [queue, singletonKey],
         )
-      : await c.query<{ n: number }>('SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1', [queue])
+      : await c.query<{ n: number }>('SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1', [
+          queue,
+        ])
     return r.rows[0]?.n ?? 0
   })
 }

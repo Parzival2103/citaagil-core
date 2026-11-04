@@ -8,9 +8,7 @@ import { registerExpense } from '@/usecases/register-expense'
 import { voidExpense } from '@/usecases/void-expense'
 import { formError } from '../form-error'
 
-export async function registerExpenseAction(
-  fd: FormData,
-): Promise<Result<{ expenseId: string }>> {
+export async function registerExpenseAction(fd: FormData): Promise<Result<{ expenseId: string }>> {
   try {
     const ctx = await requireCtx()
     const eventRaw = String(fd.get('eventId') ?? '').trim()

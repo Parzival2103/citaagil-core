@@ -5,8 +5,7 @@ import { formatMoney, type Cents } from '@/lib/money'
 import { instantToLocal, localToInstant, type LocalDate } from '@/lib/time'
 
 export type PaymentAvailability =
-  | { allowed: true }
-  | { allowed: false; code: string; message: string; status: number }
+  { allowed: true } | { allowed: false; code: string; message: string; status: number }
 
 const ALLOWED: PaymentAvailability = { allowed: true }
 
@@ -23,7 +22,8 @@ export function paymentAvailability(p: {
         ? {
             allowed: false,
             code: 'HOLD_EXPIRED_ADMIN_REQUIRED',
-            message: 'El apartado venció. Pide a un administrador que lo extienda junto con el abono.',
+            message:
+              'El apartado venció. Pide a un administrador que lo extienda junto con el abono.',
             status: 409,
           }
         : {
@@ -103,7 +103,13 @@ export function resolveEffectiveDate(p: {
   return localToInstant(date, '12:00', p.timeZone)
 }
 
-const REFUNDABLE: readonly EventStatus[] = ['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED']
+const REFUNDABLE: readonly EventStatus[] = [
+  'HOLD',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+  'EXPIRED',
+]
 
 /** §3.4: se devuelve en los estados donde puede haber dinero recibido. */
 export function assertCanRefund(status: EventStatus): void {
@@ -131,7 +137,11 @@ export function lineChangePolicy(p: {
   collected: Cents
   action: 'add' | 'remove'
 }): LineChangePolicy {
-  if (p.status === 'DRAFT' || p.status === 'QUOTED' || (p.status === 'HOLD' && p.collected === 0n)) {
+  if (
+    p.status === 'DRAFT' ||
+    p.status === 'QUOTED' ||
+    (p.status === 'HOLD' && p.collected === 0n)
+  ) {
     return { allowed: true, reasonRequired: false, catalogOnly: false }
   }
   if (p.status === 'HOLD' || p.status === 'CONFIRMED') {

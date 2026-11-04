@@ -245,9 +245,9 @@ describe('puertas de plan', () => {
         code: 'FORBIDDEN',
         message: 'Tu plan no incluye gastos',
       })
-      expect(
-        (await prisma.expense.findUniqueOrThrow({ where: { id: expenseId } })).status,
-      ).toBe('POSTED')
+      expect((await prisma.expense.findUniqueOrThrow({ where: { id: expenseId } })).status).toBe(
+        'POSTED',
+      )
       expect(await prisma.expenseVoid.count({ where: { expenseId } })).toBe(0)
     },
   )
@@ -439,7 +439,10 @@ describe('compuertas que el plan original no cerraba', () => {
       params: Promise.resolve({ paymentId }),
     })
     expect(download.status).toBe(403)
-    expect(await download.json()).toEqual({ error: 'FORBIDDEN', message: 'Tu plan no incluye Cobros' })
+    expect(await download.json()).toEqual({
+      error: 'FORBIDDEN',
+      message: 'Tu plan no incluye Cobros',
+    })
     expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
       'PENDING_REVIEW',
     )

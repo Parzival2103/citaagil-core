@@ -179,7 +179,6 @@ function AppearanceFields({
               : 'Usa PNG o JPEG. Un logo WebP solo se ve en la app.'}
           </p>
         </div>
-
       </form>
 
       <div className="flex flex-wrap gap-2">

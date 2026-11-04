@@ -64,7 +64,13 @@ describe('loadOnboarding', () => {
       const venue = await seedVenue()
       const event = await seedHeldEvent(venue.id, { holdExpiresAt: hour() })
       await prisma.eventLine.create({
-        data: { eventId: event.id, kind: 'BASE', description: 'Renta', unitAmount: 1_500_000n, amount: 1_500_000n },
+        data: {
+          eventId: event.id,
+          kind: 'BASE',
+          description: 'Renta',
+          unitAmount: 1_500_000n,
+          amount: 1_500_000n,
+        },
       })
       let view = await loadOnboarding(owner)
       const done = (id: string) => view?.progress.items.find((i) => i.id === id)?.done
@@ -74,7 +80,11 @@ describe('loadOnboarding', () => {
       expect(done('abono')).toBe(false)
       expect(view?.latestBookingId).toBe(event.id)
 
-      await registerPayment(owner, event.id, { idempotencyKey: randomUUID(), amount: '1000.00', method: 'CASH' })
+      await registerPayment(owner, event.id, {
+        idempotencyKey: randomUUID(),
+        amount: '1000.00',
+        method: 'CASH',
+      })
       view = await loadOnboarding(owner)
       expect(done('abono')).toBe(true)
     })

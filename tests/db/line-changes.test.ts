@@ -60,7 +60,9 @@ describe('cambio de líneas según §4.3', () => {
     await expect(
       quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '10.00' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(removeEventLine(seller, event.id, base.id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(removeEventLine(seller, event.id, base.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
     await expect(
       quoteEventLine(adminOf(venue.id), event.id, {
         kind: 'PACKAGE',

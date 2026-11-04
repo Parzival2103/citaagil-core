@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  filterMovementsByMethod,
-  filterMovementsByType,
-} from '@/app/(app)/cobros/movements-filter'
+import { filterMovementsByMethod, filterMovementsByType } from '@/app/(app)/cobros/movements-filter'
 
 const rows = [
   { source: 'PAYMENT' as const, method: 'CASH' as const },

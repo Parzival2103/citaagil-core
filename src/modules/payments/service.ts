@@ -153,7 +153,12 @@ export const paymentsService = {
    */
   async review(
     tx: Tx,
-    p: { paymentId: string; decision: 'ACCEPTED' | 'REJECTED'; reason: string | null; byId: string },
+    p: {
+      paymentId: string
+      decision: 'ACCEPTED' | 'REJECTED'
+      reason: string | null
+      byId: string
+    },
   ): Promise<{ reviewId: string }> {
     const updated = await tx.payment.updateMany({
       where: { id: p.paymentId, status: 'PENDING_REVIEW' },

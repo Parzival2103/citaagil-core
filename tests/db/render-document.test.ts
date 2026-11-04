@@ -64,7 +64,11 @@ describe('render de documentos (§8.2 fase 2, CA-20)', () => {
       await expect(renderDocument(sys, doc.id, failing)).rejects.toThrow('falla de prueba')
       expect(
         await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.id } }),
-      ).toMatchObject({ renderStatus: 'PENDING', renderAttempts: i, lastRenderError: 'falla de prueba' })
+      ).toMatchObject({
+        renderStatus: 'PENDING',
+        renderAttempts: i,
+        lastRenderError: 'falla de prueba',
+      })
     }
     expect(await renderDocument(sys, doc.id, failing)).toBe('FAILED')
     expect(await prisma.issuedDocument.findUniqueOrThrow({ where: { id: doc.id } })).toMatchObject({
@@ -84,7 +88,9 @@ describe('render de documentos (§8.2 fase 2, CA-20)', () => {
       ),
     )
     expect(await renderDocument(sys, doc.id)).toBe('READY')
-    const audit = await prisma.auditLog.findMany({ where: { entity: 'IssuedDocument', entityId: doc.id } })
+    const audit = await prisma.auditLog.findMany({
+      where: { entity: 'IssuedDocument', entityId: doc.id },
+    })
     expect(audit.map((a) => a.action)).toEqual(['document.issue', 'document.rerender_hash_changed'])
     expect(audit[1]?.actorLabel).toBe(RENDER_ACTOR)
   })
@@ -99,7 +105,9 @@ describe('render de documentos (§8.2 fase 2, CA-20)', () => {
     const b = await seedPaidReceipt({ venueName: 'Salón B' })
     expect(await renderPending({ operator: 'prueba' })).toEqual({ ready: 2, failed: 0 })
     for (const id of [a.doc.id, b.doc.id]) {
-      expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id } })).renderStatus).toBe('READY')
+      expect((await prisma.issuedDocument.findUniqueOrThrow({ where: { id } })).renderStatus).toBe(
+        'READY',
+      )
     }
     expect(await renderPending({ operator: 'prueba' })).toEqual({ ready: 0, failed: 0 })
   })

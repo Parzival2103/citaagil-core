@@ -7,7 +7,14 @@ import { saveVenueStep } from '@/app/(onboarding)/empezar/salon/save-venue'
 import { truncateAll } from '../helpers/db'
 
 const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
-const input = { name: 'Jardín', capacity: 100, occupancyMode: 'FULL_DAY' as const, shifts: [], bufferBeforeMin: 0, bufferAfterMin: 0 }
+const input = {
+  name: 'Jardín',
+  capacity: 100,
+  occupancyMode: 'FULL_DAY' as const,
+  shifts: [],
+  bufferBeforeMin: 0,
+  bufferAfterMin: 0,
+}
 
 describe('saveVenueStep', () => {
   beforeEach(async () => {
@@ -21,11 +28,21 @@ describe('saveVenueStep', () => {
   })
 
   it('con un salón activo lo edita sin duplicar y conserva su anticipo propio', async () => {
-    const { id } = await venuesService.create(owner, { ...input, depositRuleType: 'FIXED', depositRuleValue: '500000' })
+    const { id } = await venuesService.create(owner, {
+      ...input,
+      depositRuleType: 'FIXED',
+      depositRuleValue: '500000',
+    })
     await saveVenueStep(owner, { ...input, name: 'Jardín Real', capacity: 200 })
     const rows = await prisma.venue.findMany({ where: { archivedAt: null } })
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ id, name: 'Jardín Real', capacity: 200, depositRuleType: 'FIXED', depositRuleValue: 500000n })
+    expect(rows[0]).toMatchObject({
+      id,
+      name: 'Jardín Real',
+      capacity: 200,
+      depositRuleType: 'FIXED',
+      depositRuleValue: 500000n,
+    })
   })
 
   it('un salón archivado no se reutiliza', async () => {

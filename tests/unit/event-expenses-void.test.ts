@@ -1,10 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import {
-  EventExpensesSection,
-  type EventExpensesView,
-} from '@/app/(app)/eventos/[id]/payments-tab'
+import { EventExpensesSection, type EventExpensesView } from '@/app/(app)/eventos/[id]/payments-tab'
 
 function markup(status: 'POSTED' | 'VOIDED'): string {
   const view: EventExpensesView = {

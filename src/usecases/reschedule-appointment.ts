@@ -60,7 +60,12 @@ export async function rescheduleAppointment(
         assertNotPastDate(input.date, appt.timeZone, new Date())
         const startsAt = localToInstant(input.date, input.time, appt.timeZone)
         const durationMin = input.durationMin ?? appt.durationMin
-        const hit = await overlapFor(tx, { id: appt.id, sellerId: appt.sellerId, startsAt, durationMin })
+        const hit = await overlapFor(tx, {
+          id: appt.id,
+          sellerId: appt.sellerId,
+          startsAt,
+          durationMin,
+        })
         if (hit && !input.overlapOverrideReason) throw overlapError(hit)
         const now = new Date()
         const scheduleVersion = appt.scheduleVersion + 1
@@ -72,7 +77,12 @@ export async function rescheduleAppointment(
         })
         await notificationsService.supersede(tx, appt.id, 'RESCHEDULED', now)
         if (await notificationsOn()) {
-          await queueMessagesInTx(tx, { id: appt.id, scheduleVersion, startsAt }, RESCHEDULE_KEYS, now)
+          await queueMessagesInTx(
+            tx,
+            { id: appt.id, scheduleVersion, startsAt },
+            RESCHEDULE_KEYS,
+            now,
+          )
         }
         await audit.record(tx, {
           actorId: ctx.actor.kind === 'user' ? ctx.actor.id : null,
@@ -80,7 +90,11 @@ export async function rescheduleAppointment(
           action: 'appointment.reschedule',
           entity: 'Appointment',
           entityId: appt.id,
-          before: { startsAt: appt.startsAt, durationMin: appt.durationMin, scheduleVersion: appt.scheduleVersion },
+          before: {
+            startsAt: appt.startsAt,
+            durationMin: appt.durationMin,
+            scheduleVersion: appt.scheduleVersion,
+          },
           after: { startsAt, durationMin, scheduleVersion },
           ...(hit && input.overlapOverrideReason ? { reason: input.overlapOverrideReason } : {}),
         })

@@ -5,7 +5,13 @@ import Link from 'next/link'
 import { ValidationError } from '@/lib/errors'
 import { applyBps, formatMoney, parseMoney } from '@/lib/money'
 import { balanceAfter, eventBalance } from '@/modules/prototypes/balance'
-import { EVENTS, PAYMENTS, TODAY, type ProtoEvent, type ProtoPayment } from '@/modules/prototypes/fixtures'
+import {
+  EVENTS,
+  PAYMENTS,
+  TODAY,
+  type ProtoEvent,
+  type ProtoPayment,
+} from '@/modules/prototypes/fixtures'
 import { STATUS_PAINT, statusBadgeClass } from '@/modules/prototypes/status'
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const

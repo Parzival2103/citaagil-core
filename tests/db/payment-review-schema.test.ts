@@ -94,9 +94,9 @@ describe('esquema de revisión de abonos (I-03, I-10)', () => {
       await expect(
         c.query(`UPDATE payment_reviews SET reason = 'otro' WHERE id = $1`, [review.id]),
       ).rejects.toThrow(/I-03/)
-      await expect(c.query('DELETE FROM payment_reviews WHERE id = $1', [review.id])).rejects.toThrow(
-        /I-03/,
-      )
+      await expect(
+        c.query('DELETE FROM payment_reviews WHERE id = $1', [review.id]),
+      ).rejects.toThrow(/I-03/)
     })
   })
 
@@ -150,7 +150,13 @@ describe('esquema de revisión de abonos (I-03, I-10)', () => {
     ).rejects.toThrow()
     await expect(
       prisma.paymentProof.create({
-        data: { kind: 'IMAGE', path: 'proofs/p4.jpg', contentHash: 'j', bytes: 0, uploadedById: 'u-seller' },
+        data: {
+          kind: 'IMAGE',
+          path: 'proofs/p4.jpg',
+          contentHash: 'j',
+          bytes: 0,
+          uploadedById: 'u-seller',
+        },
       }),
     ).rejects.toThrow()
   })

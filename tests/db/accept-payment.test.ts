@@ -109,7 +109,9 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
     expect(reviewStatusOf(reissued!)).toBe('ACCEPTED')
     expect(reissued!.supersedesId).toBe(original!.id)
     expect(reissued!.folio).not.toBe(original!.folio)
-    expect(await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'CONTRACT' } })).toBe(1)
+    expect(
+      await prisma.issuedDocument.count({ where: { eventId: event.id, kind: 'CONTRACT' } }),
+    ).toBe(1)
     expect((await auditOf(event.id)).map((a) => a.action).sort()).toEqual([
       'event.confirm',
       'payment.accept',
@@ -122,7 +124,9 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
     const paymentId = await pending(owner, event.id, '1000.00')
     expect(await accept(owner, paymentId)).toMatchObject({ confirmed: false })
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
-    expect(await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } })).toBe(1)
+    expect(
+      await prisma.commissionEntry.count({ where: { eventId: event.id, kind: 'ACCRUAL' } }),
+    ).toBe(1)
   })
 
   it('la comisión sigue el orden de aceptación, no el de registro (decisión 6)', async () => {
@@ -151,7 +155,9 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
       },
     })
     expect(await accept(owner, payment.id)).toMatchObject({ confirmed: true })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('CONFIRMED')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
   })
 
   it('T-2: si el abono se registró después del vencimiento rige §3.4 y sigue pendiente', async () => {
@@ -166,15 +172,22 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
         status: 'PENDING_REVIEW',
       },
     })
-    await expect(accept(owner, payment.id)).rejects.toMatchObject({ code: 'HOLD_EXPIRED_USE_EXTEND' })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe('PENDING_REVIEW')
+    await expect(accept(owner, payment.id)).rejects.toMatchObject({
+      code: 'HOLD_EXPIRED_USE_EXTEND',
+    })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe(
+      'PENDING_REVIEW',
+    )
     expect(await prisma.paymentReview.count()).toBe(0)
   })
 
   it('cancelado: no acepta por encima del cargo pendiente y el abono sigue pendiente; hasta el cargo, sí', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'CANCELLED' })
-    await prisma.event.update({ where: { id: event.id }, data: { cancellationChargeAmount: 200_000n } })
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { cancellationChargeAmount: 200_000n },
+    })
     const make = (amount: bigint) =>
       prisma.payment.create({
         data: {
@@ -187,11 +200,17 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
         },
       })
     const tooMuch = await make(300_000n)
-    await expect(accept(owner, tooMuch.id)).rejects.toMatchObject({ code: 'AMOUNT_EXCEEDS_PENDING' })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: tooMuch.id } })).status).toBe('PENDING_REVIEW')
+    await expect(accept(owner, tooMuch.id)).rejects.toMatchObject({
+      code: 'AMOUNT_EXCEEDS_PENDING',
+    })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: tooMuch.id } })).status).toBe(
+      'PENDING_REVIEW',
+    )
     const exact = await make(200_000n)
     expect(await accept(owner, exact.id)).toMatchObject({ confirmed: false })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('CANCELLED')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CANCELLED',
+    )
   })
 
   it('CA-1 y CA-23: otro salón, el Vendedor y el sistema reciben Forbidden y nada cambia', async () => {
@@ -200,8 +219,12 @@ describe('aceptar un abono pendiente (decisión 6 de V6a)', () => {
     const paymentId = await pending(owner, event.id, '4500.00')
     await expect(accept(adminOf(other.id), paymentId)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(accept(sellerOf(venue.id), paymentId)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(accept(systemCtx('worker:holds.expire'), paymentId)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('PENDING_REVIEW')
+    await expect(accept(systemCtx('worker:holds.expire'), paymentId)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
+      'PENDING_REVIEW',
+    )
     expect(await prisma.paymentReview.count()).toBe(0)
   })
 
@@ -280,11 +303,14 @@ describe('carreras de la revisión (CA-16)', () => {
     const { a, b } = await race(
       event.id,
       () => accept(owner, paymentId),
-      () => rejectPayment(owner, paymentId, { idempotencyKey: randomUUID(), reason: 'No coincide' }),
+      () =>
+        rejectPayment(owner, paymentId, { idempotencyKey: randomUUID(), reason: 'No coincide' }),
     )
     expect(a).toMatchObject({ confirmed: true })
     expect(b).toMatchObject({ code: 'PAYMENT_ALREADY_REVIEWED' })
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe('POSTED')
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
+      'POSTED',
+    )
     expect(await prisma.paymentReview.count()).toBe(1)
     expect(await prisma.commissionEntry.count({ where: { kind: 'ACCRUAL' } })).toBe(1)
   })
@@ -298,7 +324,10 @@ describe('carreras de la revisión (CA-16)', () => {
       () => accept(adminOf(event.venueId), paymentId),
     )
     expect(a).toMatchObject({ confirmed: true })
-    expect(b).toMatchObject({ code: 'PAYMENT_ALREADY_REVIEWED', message: 'Ya fue revisado por Dueña' })
+    expect(b).toMatchObject({
+      code: 'PAYMENT_ALREADY_REVIEWED',
+      message: 'Ya fue revisado por Dueña',
+    })
     expect(await prisma.commissionEntry.count({ where: { kind: 'ACCRUAL' } })).toBe(1)
     expect(await receiptsOf(paymentId)).toHaveLength(2)
   })
@@ -323,6 +352,8 @@ describe('carreras de la revisión (CA-16)', () => {
     )
     expect(a).toMatchObject({ confirmed: true })
     expect(b).toEqual({ expired: false })
-    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('CONFIRMED')
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+      'CONFIRMED',
+    )
   })
 })

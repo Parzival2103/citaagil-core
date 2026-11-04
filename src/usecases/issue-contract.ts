@@ -57,7 +57,10 @@ export async function issueContract(
             'Este evento ya tiene contrato. Para cambiarlo, emite una nueva versión.',
           )
         }
-        return { ...(await issueContractInTx(tx, ctx, { eventId, supersedes: null, reason: null })), eventId }
+        return {
+          ...(await issueContractInTx(tx, ctx, { eventId, supersedes: null, reason: null })),
+          eventId,
+        }
       },
     )
     return data
@@ -89,7 +92,10 @@ export async function reissueContract(
         }
         const current = await currentContract(tx, eventId)
         if (!current) {
-          throw new ConflictError('CONTRACT_NOT_ISSUED', 'Este evento aún no tiene contrato. Emítelo primero.')
+          throw new ConflictError(
+            'CONTRACT_NOT_ISSUED',
+            'Este evento aún no tiene contrato. Emítelo primero.',
+          )
         }
         const ref = await issueContractInTx(tx, ctx, {
           eventId,

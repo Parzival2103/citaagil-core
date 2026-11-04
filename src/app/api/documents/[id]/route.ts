@@ -32,7 +32,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     })
   } catch (error) {
     if (isAppError(error)) {
-      return NextResponse.json({ error: error.code, message: error.message }, { status: error.status })
+      return NextResponse.json(
+        { error: error.code, message: error.message },
+        { status: error.status },
+      )
     }
     throw error
   }

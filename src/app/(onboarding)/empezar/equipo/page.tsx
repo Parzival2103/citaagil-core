@@ -14,7 +14,11 @@ import { TeamStepForm } from './team-step-form'
 export const instant = false
 export const metadata = { title: 'Tu equipo' }
 
-const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Administrador', SELLER: 'Vendedor', OWNER: 'Propietario' }
+const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Administrador',
+  SELLER: 'Vendedor',
+  OWNER: 'Propietario',
+}
 
 export default async function TeamStepPage({
   searchParams,
@@ -71,7 +75,13 @@ export default async function TeamStepPage({
         <TeamStepForm venues={venues.map((v) => ({ id: v.id, name: v.name }))} disabled={full} />
       </div>
       <WizardFooter backHref={volver ? '/inicio' : prev}>
-        <Link href={forward} className={cn(buttonVariants({ variant: members.length ? 'default' : 'ghost' }), 'min-w-32 justify-center')}>
+        <Link
+          href={forward}
+          className={cn(
+            buttonVariants({ variant: members.length ? 'default' : 'ghost' }),
+            'min-w-32 justify-center',
+          )}
+        >
           {members.length ? 'Continuar' : 'Hacerlo después'}
         </Link>
       </WizardFooter>

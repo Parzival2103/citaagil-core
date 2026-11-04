@@ -29,7 +29,9 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   const [state, action, pending] = useActionState(saveVenueStepAction, null)
   const [mode, setMode] = useState(venue.occupancyMode)
   const [shifts, setShifts] = useState<Shift[]>(
-    venue.shifts.length ? venue.shifts : [{ name: '', start: '14:00', end: '22:00', endsNextDay: false }],
+    venue.shifts.length
+      ? venue.shifts
+      : [{ name: '', start: '14:00', end: '22:00', endsNextDay: false }],
   )
   const error = state && !state.ok ? state.error : null
   const { fieldError, onInput } = useFieldErrors(error)
@@ -56,11 +58,33 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
         />
       </summary>
       <div className="grid gap-3 px-3 pb-3 md:grid-cols-2">
-        <Field label="Montaje (min antes)" htmlFor="bufferBeforeMin" error={fieldError('bufferBeforeMin')}>
-          <input name="bufferBeforeMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferBeforeMin} className={controlClass} />
+        <Field
+          label="Montaje (min antes)"
+          htmlFor="bufferBeforeMin"
+          error={fieldError('bufferBeforeMin')}
+        >
+          <input
+            name="bufferBeforeMin"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            defaultValue={venue.bufferBeforeMin}
+            className={controlClass}
+          />
         </Field>
-        <Field label="Limpieza (min después)" htmlFor="bufferAfterMin" error={fieldError('bufferAfterMin')}>
-          <input name="bufferAfterMin" type="number" inputMode="numeric" min={0} defaultValue={venue.bufferAfterMin} className={controlClass} />
+        <Field
+          label="Limpieza (min después)"
+          htmlFor="bufferAfterMin"
+          error={fieldError('bufferAfterMin')}
+        >
+          <input
+            name="bufferAfterMin"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            defaultValue={venue.bufferAfterMin}
+            className={controlClass}
+          />
         </Field>
       </div>
     </details>
@@ -84,7 +108,14 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
           />
         </Field>
         <Field label="Capacidad (personas)" htmlFor="capacity" error={fieldError('capacity')}>
-          <input name="capacity" type="number" inputMode="numeric" min={0} defaultValue={venue.capacity} className={controlClass} />
+          <input
+            name="capacity"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            defaultValue={venue.capacity}
+            className={controlClass}
+          />
         </Field>
 
         {simple ? <input type="hidden" name="occupancyMode" value="FULL_DAY" /> : null}
@@ -93,7 +124,11 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
           montaje
         ) : (
           <>
-            <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
+            <Field
+              label="Cómo se renta"
+              htmlFor="occupancyMode"
+              error={fieldError('occupancyMode')}
+            >
               <select
                 name="occupancyMode"
                 value={mode}
@@ -122,14 +157,30 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
                   </Field>
                   <div className="grid grid-cols-2 gap-2">
                     <Field label="Inicio" htmlFor={`shiftStart-${i}`}>
-                      <input name="shiftStart" type="time" defaultValue={shift.start} className={controlClass} />
+                      <input
+                        name="shiftStart"
+                        type="time"
+                        defaultValue={shift.start}
+                        className={controlClass}
+                      />
                     </Field>
                     <Field label="Fin" htmlFor={`shiftEnd-${i}`}>
-                      <input name="shiftEnd" type="time" defaultValue={shift.end} className={controlClass} />
+                      <input
+                        name="shiftEnd"
+                        type="time"
+                        defaultValue={shift.end}
+                        className={controlClass}
+                      />
                     </Field>
                   </div>
                   <label className="flex min-h-11 items-center gap-3">
-                    <input type="checkbox" name="shiftNext" value={i} defaultChecked={shift.endsNextDay} className="size-5" />
+                    <input
+                      type="checkbox"
+                      name="shiftNext"
+                      value={i}
+                      defaultChecked={shift.endsNextDay}
+                      className="size-5"
+                    />
                     Termina al día siguiente
                   </label>
                 </div>
@@ -139,11 +190,18 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
               type="button"
               variant="outline"
               className="w-full border-dashed"
-              onClick={() => setShifts([...shifts, { name: '', start: '14:00', end: '22:00', endsNextDay: false }])}
+              onClick={() =>
+                setShifts([
+                  ...shifts,
+                  { name: '', start: '14:00', end: '22:00', endsNextDay: false },
+                ])
+              }
             >
               Agregar turno
             </Button>
-            {fieldError('shifts') ? <p className="text-sm text-destructive">{fieldError('shifts')}</p> : null}
+            {fieldError('shifts') ? (
+              <p className="text-sm text-destructive">{fieldError('shifts')}</p>
+            ) : null}
           </fieldset>
         ) : null}
       </div>

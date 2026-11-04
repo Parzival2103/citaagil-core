@@ -124,16 +124,16 @@ La migración `20261029202404_v8_onboarding_marks` agrega las dos columnas y las
 
 **Cuándo un paso cuenta como hecho** (`buildProgress` en `src/modules/onboarding/domain.ts`):
 
-| Paso o hito | Hecho cuando |
-|---|---|
-| Empresa | `Company.onboardingConfirmedAt` no es nula |
-| Salón | Hay al menos un salón activo (`archivedAt` nulo) |
-| Políticas | `Settings.policiesConfirmedAt` no es nula |
-| Catálogo (Plus y Max) | Hay al menos un paquete o servicio activo |
-| Equipo (Plus y Max) | Hay al menos un usuario activo que no es Propietario |
-| Primer cliente | Existe al menos un cliente |
-| Apartado | Existe un evento en `HOLD`, `CONFIRMED`, `COMPLETED` o `EXPIRED` |
-| Abono | Existe al menos un `Payment`, en cualquier estado |
+| Paso o hito           | Hecho cuando                                                     |
+| --------------------- | ---------------------------------------------------------------- |
+| Empresa               | `Company.onboardingConfirmedAt` no es nula                       |
+| Salón                 | Hay al menos un salón activo (`archivedAt` nulo)                 |
+| Políticas             | `Settings.policiesConfirmedAt` no es nula                        |
+| Catálogo (Plus y Max) | Hay al menos un paquete o servicio activo                        |
+| Equipo (Plus y Max)   | Hay al menos un usuario activo que no es Propietario             |
+| Primer cliente        | Existe al menos un cliente                                       |
+| Apartado              | Existe un evento en `HOLD`, `CONFIRMED`, `COMPLETED` o `EXPIRED` |
+| Abono                 | Existe al menos un `Payment`, en cualquier estado                |
 
 Para el desvío al asistente, lo obligatorio cuenta como hecho cuando están las dos marcas y existe o existió un salón (se cuenta también el archivado). El hito Abono queda bloqueado («Tras apartar») mientras no haya ningún apartado ni abono.
 

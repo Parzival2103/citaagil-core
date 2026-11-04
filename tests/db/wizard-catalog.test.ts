@@ -33,7 +33,9 @@ describe('saveCatalogRows', () => {
   })
 
   it('el Vendedor recibe Forbidden y no crea nada', async () => {
-    await expect(saveCatalogRows(seller, [{ kind: 'package', name: 'Boda', price: '1.00' }])).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      saveCatalogRows(seller, [{ kind: 'package', name: 'Boda', price: '1.00' }]),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(await prisma.package.count()).toBe(0)
   })
 })

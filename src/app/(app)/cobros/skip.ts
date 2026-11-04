@@ -17,7 +17,11 @@ function withVenue(params: URLSearchParams, venue: string): string {
 }
 
 /** Saltar vuelve a la pestaña «Por revisar» (`tab=revisar`); el salón va antes de la pestaña. */
-export function skipHref(p: { skipped: readonly string[]; currentId: string; venue: string }): string {
+export function skipHref(p: {
+  skipped: readonly string[]
+  currentId: string
+  venue: string
+}): string {
   const params = new URLSearchParams({ omitidos: [...p.skipped, p.currentId].join(',') })
   if (p.venue !== 'todos') params.set('salon', p.venue)
   params.set('tab', 'revisar')

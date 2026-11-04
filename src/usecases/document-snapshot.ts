@@ -11,7 +11,12 @@ import type {
   StatementSnapshot,
 } from '@/modules/documents/domain/snapshot'
 import { statementMovements } from '@/modules/documents/domain/statement'
-import { balanceOf, contracted, depositRuleFor, minDeposit } from '@/modules/payments/domain/balance'
+import {
+  balanceOf,
+  contracted,
+  depositRuleFor,
+  minDeposit,
+} from '@/modules/payments/domain/balance'
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import { paymentsService } from '@/modules/payments/service'
 
@@ -21,7 +26,11 @@ function logoRef(logoPath: string | null, sha256: string | null): LogoRef | null
   return ext === 'png' || ext === 'jpg' || ext === 'webp' ? { sha256, ext } : null
 }
 
-function timeLabel(e: { startLocal: string | null; endLocal: string | null; endsNextDay: boolean }): string {
+function timeLabel(e: {
+  startLocal: string | null
+  endLocal: string | null
+  endsNextDay: boolean
+}): string {
   if (!e.startLocal || !e.endLocal) return 'día completo'
   return `${e.startLocal} a ${e.endLocal}${e.endsNextDay ? ' (termina al día siguiente)' : ''}`
 }
@@ -30,7 +39,11 @@ function timeLabel(e: { startLocal: string | null; endLocal: string | null; ends
  * §8.2 fase 1: datos del PDF ya resueltos, leídos con la `tx` que tiene el candado del evento.
  * Fechas en la zona del evento; importes como cadena de centavos. El render no lee nada vivo.
  */
-export async function commonSnapshot(tx: Tx, eventId: string, issuedAt: Date): Promise<CommonSnapshot> {
+export async function commonSnapshot(
+  tx: Tx,
+  eventId: string,
+  issuedAt: Date,
+): Promise<CommonSnapshot> {
   const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
   const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
   const event = await tx.event.findUniqueOrThrow({
@@ -158,7 +171,10 @@ export async function buildStatementSnapshot(
   eventId: string,
   issuedAt: Date,
 ): Promise<StatementSnapshot> {
-  const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { timeZone: true } })
+  const event = await tx.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { timeZone: true },
+  })
   const payments = await tx.payment.findMany({
     // T-3: la suma de los renglones debe ser el cobrado; los abonos en revisión o rechazados no cuentan.
     where: { eventId, status: { in: ['POSTED', 'REVERSED'] } },

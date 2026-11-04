@@ -49,9 +49,7 @@ export function configItems(plan: PlanName): ConfigItem[] {
     APARIENCIA,
     {
       ...POLITICAS,
-      hint: catalog
-        ? 'Horas de apartado, anticipo, liquidación y descuento'
-        : 'Horas de apartado',
+      hint: catalog ? 'Horas de apartado, anticipo, liquidación y descuento' : 'Horas de apartado',
     },
     SALONES,
     ...(catalog ? [CATALOGO] : []),

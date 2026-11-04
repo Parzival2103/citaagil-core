@@ -21,7 +21,10 @@ export async function closeAppointment(
   authorize(ctx, 'appointment.write')
   assertArea(currentPlan().name, 'appointments')
   const input = parseInput(closeAppointmentSchema, raw)
-  const seen = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { sellerId: true } })
+  const seen = await prisma.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { sellerId: true },
+  })
   if (!seen) throw new NotFoundError('Cita')
   return withTx(async (tx) => {
     await lockSellers(tx, [seen.sellerId])
@@ -40,7 +43,10 @@ export async function closeAppointment(
         if (appt.status !== 'SCHEDULED') throw notScheduled()
         const now = new Date()
         if (now.getTime() < appt.startsAt.getTime()) {
-          throw new ConflictError('APPOINTMENT_NOT_STARTED', 'Podrás cerrarla cuando empiece la cita.')
+          throw new ConflictError(
+            'APPOINTMENT_NOT_STARTED',
+            'Podrás cerrarla cuando empiece la cita.',
+          )
         }
         await appointmentsService.update(tx, appt.id, { status: input.outcome, closedAt: now })
         await notificationsService.supersede(tx, appt.id, 'APPOINTMENT_CLOSED', now)

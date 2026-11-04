@@ -70,7 +70,11 @@ export function WizardFrame({
                   >
                     <span className="sr-only">
                       {segment.label}
-                      {segment.state === 'done' ? ' (hecho)' : segment.state === 'current' ? ' (actual)' : ''}
+                      {segment.state === 'done'
+                        ? ' (hecho)'
+                        : segment.state === 'current'
+                          ? ' (actual)'
+                          : ''}
                     </span>
                   </li>
                 ))}

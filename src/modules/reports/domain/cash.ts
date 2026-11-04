@@ -77,9 +77,7 @@ function emptyMethodTotals(): { inflows: Cents; outflows: Cents; net: Cents } {
   return { inflows: 0n, outflows: 0n, net: 0n }
 }
 
-export function monthTotals(
-  rows: readonly { signedAmount: Cents; method: PaymentMethod }[],
-): {
+export function monthTotals(rows: readonly { signedAmount: Cents; method: PaymentMethod }[]): {
   inflows: Cents
   outflows: Cents
   net: Cents

@@ -29,7 +29,9 @@ describe('esquema de V5', () => {
     expect(rows.map((r) => r.key).sort()).toEqual([...TEMPLATE_KEYS].sort())
     for (const r of rows) {
       expect(r).toMatchObject({ recipients: 'STAFF', enabled: true })
-      expect(r.body).toBe(MESSAGE_TEMPLATE_DEFAULTS[r.key as keyof typeof MESSAGE_TEMPLATE_DEFAULTS])
+      expect(r.body).toBe(
+        MESSAGE_TEMPLATE_DEFAULTS[r.key as keyof typeof MESSAGE_TEMPLATE_DEFAULTS],
+      )
     }
   })
 
@@ -84,9 +86,13 @@ describe('esquema de V5', () => {
       scheduledFor: new Date(),
       dedupeKey: `${appt.id}:appointment.h1:STAFF:1`,
     }
-    await prisma.outboundMessage.create({ data: { ...base, providerIdempotencyKey: crypto.randomUUID() } })
+    await prisma.outboundMessage.create({
+      data: { ...base, providerIdempotencyKey: crypto.randomUUID() },
+    })
     await expect(
-      prisma.outboundMessage.create({ data: { ...base, providerIdempotencyKey: crypto.randomUUID() } }),
+      prisma.outboundMessage.create({
+        data: { ...base, providerIdempotencyKey: crypto.randomUUID() },
+      }),
     ).rejects.toThrow()
     await expect(
       prisma.outboundMessage.create({

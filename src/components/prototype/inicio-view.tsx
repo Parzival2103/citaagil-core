@@ -24,8 +24,20 @@ const MONTHS = [
 const VENUE_NAME = { lago: 'Jardín del Lago', roble: 'Salón Roble' } as const
 
 const CITAS = [
-  { when: 'Hoy · 16:30', type: 'Degustación', who: 'Sofía Rentería', venue: 'roble', seller: 'Ana Ruiz' },
-  { when: 'Mañana · 11:00', type: 'Recorrido', who: 'Familia Mendoza', venue: 'lago', seller: 'Luis Ortega' },
+  {
+    when: 'Hoy · 16:30',
+    type: 'Degustación',
+    who: 'Sofía Rentería',
+    venue: 'roble',
+    seller: 'Ana Ruiz',
+  },
+  {
+    when: 'Mañana · 11:00',
+    type: 'Recorrido',
+    who: 'Familia Mendoza',
+    venue: 'lago',
+    seller: 'Luis Ortega',
+  },
   {
     when: 'Jueves 15 · 18:00',
     type: 'Cierre de contrato',
@@ -331,8 +343,7 @@ function Content({ venue }: { venue: ProtoVenue }) {
                   <span className="block font-semibold break-words">{event.title}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">
                     {longDate(event.date)} · {VENUE_NAME[event.venue]} ·{' '}
-                    {STATUS_PAINT[event.status].label}{' '}
-                    · pendiente {formatMoney(due(event))}
+                    {STATUS_PAINT[event.status].label} · pendiente {formatMoney(due(event))}
                   </span>
                 </Link>
               </li>

@@ -5,7 +5,14 @@ import { prisma } from '@/lib/db'
 import { assertArea, currentPlan } from '@/lib/plan'
 import { appointmentScopeWhere, assertAppointmentScope } from '@/modules/appointments/access'
 
-export const MESSAGE_TABS = ['pendientes', 'aceptados', 'enviados', 'fallidos', 'inciertos', 'cancelados'] as const
+export const MESSAGE_TABS = [
+  'pendientes',
+  'aceptados',
+  'enviados',
+  'fallidos',
+  'inciertos',
+  'cancelados',
+] as const
 export type MessageTab = (typeof MESSAGE_TABS)[number]
 
 const TAB_STATUSES: Record<MessageTab, MessageStatus[]> = {

@@ -90,7 +90,10 @@ export function MovementDetail({
         </div>
         <div>
           <dt className="text-muted-foreground">Importe</dt>
-          <dd className="font-semibold tabular-nums">{sign}{formatMoney(abs)}</dd>
+          <dd className="font-semibold tabular-nums">
+            {sign}
+            {formatMoney(abs)}
+          </dd>
         </div>
         {row.concept ? (
           <div>
@@ -108,10 +111,7 @@ export function MovementDetail({
 
       {row.eventId ? (
         <p className="mt-4">
-          <Link
-            href={`/eventos/${row.eventId}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+          <Link href={`/eventos/${row.eventId}`} className={buttonVariants({ variant: 'outline' })}>
             Ver evento
           </Link>
         </p>

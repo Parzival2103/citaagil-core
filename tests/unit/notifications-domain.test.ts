@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { localToInstant } from '@/lib/time'
 import { normalizeWhatsAppRecipient } from '@/modules/notifications/domain/phone'
-import { planMessages, REMINDER_KEYS, RESCHEDULE_KEYS } from '@/modules/notifications/domain/schedule'
+import {
+  planMessages,
+  REMINDER_KEYS,
+  RESCHEDULE_KEYS,
+} from '@/modules/notifications/domain/schedule'
 import {
   MESSAGE_TEMPLATE_DEFAULTS,
   renderTemplate,
@@ -21,7 +25,9 @@ describe('horas de los avisos (§8.1, CA-7)', () => {
   it('cita a 3 h: created ahora, h1 −60, m30 −30, start al inicio; ninguno tarde', () => {
     const startsAt = new Date('2030-01-10T18:00:00Z')
     const planned = planMessages({ keys: REMINDER_KEYS, templates: enabled(), startsAt, now })
-    expect(planned.map((p) => [p.templateKey, p.recipientRole, p.scheduledFor.toISOString(), p.tooLate])).toEqual([
+    expect(
+      planned.map((p) => [p.templateKey, p.recipientRole, p.scheduledFor.toISOString(), p.tooLate]),
+    ).toEqual([
       ['appointment.created', 'STAFF', '2030-01-10T15:00:00.000Z', false],
       ['appointment.h1', 'STAFF', '2030-01-10T17:00:00.000Z', false],
       ['appointment.m30', 'STAFF', '2030-01-10T17:30:00.000Z', false],
@@ -80,7 +86,8 @@ describe('destinatario de WhatsApp (decisión 4)', () => {
 
 describe('plantillas (decisión 13)', () => {
   it('los textos por defecto solo usan variables conocidas', () => {
-    for (const body of Object.values(MESSAGE_TEMPLATE_DEFAULTS)) expect(unknownVariables(body)).toEqual([])
+    for (const body of Object.values(MESSAGE_TEMPLATE_DEFAULTS))
+      expect(unknownVariables(body)).toEqual([])
   })
 
   it('detecta variables desconocidas', () => {

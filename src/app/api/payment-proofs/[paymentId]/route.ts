@@ -23,7 +23,10 @@ export async function GET(
     })
   } catch (error) {
     if (isAppError(error)) {
-      return NextResponse.json({ error: error.code, message: error.message }, { status: error.status })
+      return NextResponse.json(
+        { error: error.code, message: error.message },
+        { status: error.status },
+      )
     }
     throw error
   }

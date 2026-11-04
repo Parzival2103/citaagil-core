@@ -125,12 +125,12 @@ Toda mutación que cobra, devuelve o emite un documento lleva una clave generada
 
 Las variables son `PLAN` (`starter`, `plus` o `max`), `MAX_VENUES` y `MAX_USERS`. Web y worker leen el mismo archivo. Si faltan o no cuadran, el proceso no arranca.
 
-| Plan | Salones | Usuarios |
-| --- | ---: | ---: |
-| `starter` | 1 | 3 |
-| `plus` | 3 | 8 |
-| `max` | 5 | 20 |
-| `max` con n pasos, n ≥ 1 | 5 + n | 20 + 6n |
+| Plan                     | Salones | Usuarios |
+| ------------------------ | ------: | -------: |
+| `starter`                |       1 |        3 |
+| `plus`                   |       3 |        8 |
+| `max`                    |       5 |       20 |
+| `max` con n pasos, n ≥ 1 |   5 + n |  20 + 6n |
 
 Llegar al tope rechaza el alta con «Tu plan permite N salón/salones. Archiva uno para crear otro.» o el mismo texto con usuarios. Quien ya existía por encima del tope sigue operando. La columna `enabled_modules` sigue en `settings` y ya no autoriza.
 

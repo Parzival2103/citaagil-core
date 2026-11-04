@@ -27,7 +27,12 @@ export type StatusPaint = {
  * nombradas: son la única fuente de verdad.
  */
 export const STATUS_PAINT: Record<ProtoStatus, StatusPaint> = {
-  apartado: { label: 'Apartado', dot: 'bg-warning', border: 'border-warning', text: 'text-warning' },
+  apartado: {
+    label: 'Apartado',
+    dot: 'bg-warning',
+    border: 'border-warning',
+    text: 'text-warning',
+  },
   confirmado: { label: 'Confirmado', dot: 'bg-info', border: 'border-info', text: 'text-info' },
   realizado: {
     label: 'Realizado',

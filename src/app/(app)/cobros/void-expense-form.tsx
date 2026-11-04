@@ -8,13 +8,7 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 
 /** Anular un gasto vigente con motivo. Con `eventId`, la acción también refresca ese evento. */
-export function VoidExpenseForm({
-  expenseId,
-  eventId,
-}: {
-  expenseId: string
-  eventId?: string
-}) {
+export function VoidExpenseForm({ expenseId, eventId }: { expenseId: string; eventId?: string }) {
   const [open, setOpen] = useState(false)
   const reasonId = useId()
   const { onSubmit, pending, error } = useSubmit(

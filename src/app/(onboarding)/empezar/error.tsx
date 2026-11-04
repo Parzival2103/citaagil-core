@@ -22,7 +22,9 @@ export default function OnboardingError({
         {forbidden ? 'No tienes permiso para ver esto' : 'Ocurrió un error'}
       </h1>
       <p className="text-sm text-muted-foreground">
-        {forbidden ? 'Este paso solo lo hace el Propietario.' : 'Lo que ya guardaste sigue guardado.'}
+        {forbidden
+          ? 'Este paso solo lo hace el Propietario.'
+          : 'Lo que ya guardaste sigue guardado.'}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {forbidden ? null : (

@@ -3,9 +3,7 @@ import type { VenueInput } from '@/modules/venues/schemas'
 
 export function venueStepFromForm(fd: FormData): VenueInput {
   const occupancyMode = String(fd.get('occupancyMode') ?? 'FULL_DAY') as
-    | 'FULL_DAY'
-    | 'SHIFTS'
-    | 'TIME_RANGE'
+    'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE'
   return {
     name: String(fd.get('name') ?? ''),
     capacity: Number(fd.get('capacity') || 0),

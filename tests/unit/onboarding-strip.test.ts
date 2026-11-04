@@ -5,12 +5,24 @@ import { OnboardingStrip } from '@/app/(app)/(v0)/inicio/onboarding-strip'
 import type { ChecklistRow } from '@/modules/onboarding/links'
 
 const rows: ChecklistRow[] = [
-  { id: 'catalogo', label: 'Paquetes y servicios', done: false, cta: 'Agregar', href: '/empezar/catalogo?volver=inicio', hint: null },
+  {
+    id: 'catalogo',
+    label: 'Paquetes y servicios',
+    done: false,
+    cta: 'Agregar',
+    href: '/empezar/catalogo?volver=inicio',
+    hint: null,
+  },
 ]
 
 describe('OnboardingStrip', () => {
   const html = renderToStaticMarkup(
-    createElement(OnboardingStrip, { rows, doneCount: 5, total: 8, nextLabel: 'Paquetes y servicios' }),
+    createElement(OnboardingStrip, {
+      rows,
+      doneCount: 5,
+      total: 8,
+      nextLabel: 'Paquetes y servicios',
+    }),
   )
 
   it('arranca plegada con el avance y el siguiente pendiente', () => {

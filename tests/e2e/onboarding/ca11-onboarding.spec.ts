@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { e2eDate } from '../dates'
 import { E2E_EMAIL, E2E_PASSWORD } from '../global-setup'
-import { addFreeLine, createDraftAndOpen, eventStatus, openPaymentEntry, renderPendingDocuments } from '../helpers'
+import {
+  addFreeLine,
+  createDraftAndOpen,
+  eventStatus,
+  openPaymentEntry,
+  renderPendingDocuments,
+} from '../helpers'
 import { resetToFreshInstall } from './fresh-install'
 
 // El recorrido completo (seis pasos + cliente + captura + abono + PDF) pasa de 30 s.
@@ -9,7 +15,9 @@ test.setTimeout(120_000)
 
 test.beforeAll(resetToFreshInstall)
 
-test('CA-11: instalación nueva → asistente → cliente → captura rápida → apartar → abono → contrato READY', async ({ page }) => {
+test('CA-11: instalación nueva → asistente → cliente → captura rápida → apartar → abono → contrato READY', async ({
+  page,
+}) => {
   // Entrar: la instalación vacía manda al asistente.
   await page.goto('/inicio')
   await page.getByLabel('Correo').fill(E2E_EMAIL)

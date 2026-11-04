@@ -57,7 +57,11 @@ export function ReviewActions({
       {blockedMessage ? <Callout tone="warning">{blockedMessage}</Callout> : null}
       {mode === 'idle' ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button type="button" disabled={blockedMessage !== null} onClick={() => setMode('accept')}>
+          <Button
+            type="button"
+            disabled={blockedMessage !== null}
+            onClick={() => setMode('accept')}
+          >
             Aceptar
           </Button>
           <Button type="button" variant="destructive" onClick={() => setMode('reject')}>
@@ -96,7 +100,14 @@ export function ReviewActions({
             imprime en el recibo.
           </p>
           <Field label="Motivo del rechazo" htmlFor="review-reason" required>
-            <input name="reason" required minLength={3} maxLength={500} autoComplete="off" className={controlClass} />
+            <input
+              name="reason"
+              required
+              minLength={3}
+              maxLength={500}
+              autoComplete="off"
+              className={controlClass}
+            />
           </Field>
           <FormError message={reject.error} />
           <div className="flex flex-wrap gap-2">

@@ -37,7 +37,10 @@ export const documentsQueries = {
   /** Recibo por pago para la pestaña Pagos, con el alcance del salón del evento (CA-1). */
   async receiptsForEvent(ctx: Ctx, eventId: string): Promise<Map<string, ReceiptRow>> {
     authorize(ctx, 'venue.read')
-    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { venueId: true } })
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { venueId: true },
+    })
     if (!event) throw new NotFoundError('Evento')
     authorize(ctx, 'venue.read', event.venueId)
     const rows = await prisma.issuedDocument.findMany({
@@ -48,7 +51,8 @@ export const documentsQueries = {
     const out = new Map<string, ReceiptRow>()
     // Orden de emisión: si V6 emite una versión nueva del recibo, la última gana.
     for (const r of rows) {
-      if (r.paymentId) out.set(r.paymentId, { id: r.id, folio: r.folio, renderStatus: r.renderStatus })
+      if (r.paymentId)
+        out.set(r.paymentId, { id: r.id, folio: r.folio, renderStatus: r.renderStatus })
     }
     return out
   },
@@ -56,7 +60,10 @@ export const documentsQueries = {
   /** Pestaña Documentos: todo lo emitido del evento, en orden de emisión, con alcance (CA-1). */
   async forEvent(ctx: Ctx, eventId: string): Promise<DocumentRow[]> {
     authorize(ctx, 'venue.read')
-    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { venueId: true } })
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { venueId: true },
+    })
     if (!event) throw new NotFoundError('Evento')
     authorize(ctx, 'venue.read', event.venueId)
     const rows = await prisma.issuedDocument.findMany({
@@ -73,7 +80,10 @@ export const documentsQueries = {
         supersededBy: { select: { folio: true } },
       },
     })
-    return rows.map(({ supersededBy, ...r }) => ({ ...r, supersededByFolio: supersededBy?.folio ?? null }))
+    return rows.map(({ supersededBy, ...r }) => ({
+      ...r,
+      supersededByFolio: supersededBy?.folio ?? null,
+    }))
   },
 
   /** Interna (CLI `render-pending`): documentos que esperan render. */

@@ -17,7 +17,9 @@ function shortDate(date: LocalDate): string {
 }
 
 function amountClass(cents: bigint): string {
-  return cents < 0n ? 'font-semibold tabular-nums text-[var(--danger)]' : 'font-semibold tabular-nums'
+  return cents < 0n
+    ? 'font-semibold tabular-nums text-[var(--danger)]'
+    : 'font-semibold tabular-nums'
 }
 
 function groupEntries(entries: CommissionEntryRow[]) {
@@ -106,9 +108,14 @@ export function EntriesDetail({
                 className="overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10"
               >
                 <div className="flex items-center gap-2 bg-muted/50 px-3 py-2.5">
-                  <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <CalendarDays
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                    {[head?.eventLabel ?? 'Evento', head?.venueName, when].filter(Boolean).join(' · ')}
+                    {[head?.eventLabel ?? 'Evento', head?.venueName, when]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <ul className="divide-y divide-border">

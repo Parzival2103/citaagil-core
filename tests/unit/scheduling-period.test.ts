@@ -37,7 +37,13 @@ describe('periodFor (adaptador a computePeriod de V0)', () => {
   it('TIME_RANGE: usa hora de inicio, hora de fin y cruce de medianoche', () => {
     const p = periodFor(
       { occupancyMode: 'TIME_RANGE', bufferBeforeMin: 0, bufferAfterMin: 0 },
-      { date: '2026-11-14', startLocal: '20:00', endLocal: '02:00', endsNextDay: true, timeZone: TZ },
+      {
+        date: '2026-11-14',
+        startLocal: '20:00',
+        endLocal: '02:00',
+        endsNextDay: true,
+        timeZone: TZ,
+      },
     )
     expect(p.start.toISOString()).toBe('2026-11-15T04:00:00.000Z')
     expect(p.end.toISOString()).toBe('2026-11-15T10:00:00.000Z')
@@ -69,9 +75,9 @@ describe('periodFor (adaptador a computePeriod de V0)', () => {
 
 describe('slotTimesFor', () => {
   it('en FULL_DAY descarta las horas recibidas', () => {
-    expect(slotTimesFor('FULL_DAY', { startLocal: '10:00', endLocal: '12:00', endsNextDay: true })).toEqual(
-      noTimes,
-    )
+    expect(
+      slotTimesFor('FULL_DAY', { startLocal: '10:00', endLocal: '12:00', endsNextDay: true }),
+    ).toEqual(noTimes)
   })
   it('en TIME_RANGE conserva las horas', () => {
     expect(slotTimesFor('TIME_RANGE', { startLocal: '10:00', endLocal: '12:00' })).toEqual({

@@ -6,7 +6,10 @@ import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { assertAppointmentAccess } from '@/modules/appointments/access'
 import { appointmentChanged, lockAppointment, lockSellers } from '@/modules/appointments/lock'
-import { cancelAppointmentSchema, type CancelAppointmentInput } from '@/modules/appointments/schemas'
+import {
+  cancelAppointmentSchema,
+  type CancelAppointmentInput,
+} from '@/modules/appointments/schemas'
 import { appointmentsService } from '@/modules/appointments/service'
 import { notificationsService } from '@/modules/notifications/service'
 import { parseInput } from '@/modules/scheduling/schemas'
@@ -21,7 +24,10 @@ export async function cancelAppointment(
   authorize(ctx, 'appointment.write')
   assertArea(currentPlan().name, 'appointments')
   const input = parseInput(cancelAppointmentSchema, raw)
-  const seen = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { sellerId: true } })
+  const seen = await prisma.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { sellerId: true },
+  })
   if (!seen) throw new NotFoundError('Cita')
   return withTx(async (tx) => {
     await lockSellers(tx, [seen.sellerId])
@@ -38,7 +44,10 @@ export async function cancelAppointment(
       },
       async () => {
         if (appt.status !== 'SCHEDULED') throw notScheduled()
-        await appointmentsService.update(tx, appt.id, { status: 'CANCELLED', cancelReason: input.reason })
+        await appointmentsService.update(tx, appt.id, {
+          status: 'CANCELLED',
+          cancelReason: input.reason,
+        })
         await notificationsService.supersede(tx, appt.id, 'APPOINTMENT_CANCELLED', new Date())
         await audit.record(tx, {
           actorId: ctx.actor.kind === 'user' ? ctx.actor.id : null,
