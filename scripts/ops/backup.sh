@@ -49,26 +49,26 @@ subir() { # dir nombre ts
 }
 
 diario() { # dir
-  local dir="$1" nombre ts d
-  nombre="$(basename "$dir")"
+  local dir="$1" nombre et ts d
+  nombre="$(basename "$dir")"; et="$(etiqueta "$dir")" # carpeta del hosting · nombre en las alertas
   cd "$dir" || return 1
   set -a; # shellcheck source=/dev/null
   . ./.env; set +a
   exec 9>"$dir/.ops.lock"
-  flock -w 1800 9 || { "$OPS/alerta.sh" "FALLA $nombre: el respaldo no obtuvo el candado en 30 min"; return 1; }
+  flock -w 1800 9 || { "$OPS/alerta.sh" "FALLA $et: el respaldo no obtuvo el candado en 30 min"; return 1; }
   ts="$(date -u +%Y%m%dT%H%M%SZ)"; d="$dir/backups/diarios"; mkdir -p "$d"
   if ! dump_verificado "$d/db-$ts.dump" || ! dc exec -T web tar -czf - -C /app files > "$d/files-$ts.tgz"; then
-    "$OPS/alerta.sh" "FALLA $nombre: el respaldo local falló"; exec 9>&-; return 1
+    "$OPS/alerta.sh" "FALLA $et: el respaldo local falló"; exec 9>&-; return 1
   fi
   touch "$dir/backups/ULTIMO_LOCAL"
   find "$d" -maxdepth 1 -type f -name 'db-*.dump' | sobrantes 3 | xargs -r rm -f
   find "$d" -maxdepth 1 -type f -name 'files-*.tgz' | sobrantes 3 | xargs -r rm -f
   if [[ -r "$RCLONE_CONFIG" ]]; then
     if subir "$dir" "$nombre" "$ts"; then touch "$dir/backups/ULTIMA_SUBIDA"
-    else "$OPS/alerta.sh" "FALLA $nombre: la subida del respaldo al hosting falló"; fi
+    else "$OPS/alerta.sh" "FALLA $et: la subida del respaldo al hosting falló"; fi
   fi
   exec 9>&-
-  echo "respaldo $ts de $nombre listo"
+  echo "respaldo $ts de $et listo"
 }
 
 case "${1:-}" in
@@ -77,10 +77,8 @@ case "${1:-}" in
     . ./.env; set +a; mkdir -p "$dest"; dump_verificado "$dest/db.dump" ;;
   --todos)
     rc=0
-    for dir in "${CITAAGIL_ROOT:-/srv/citaagil}"/* "${CITAAGIL_EXTRA:-/docker/staging-citaagil}"; do
-      [[ -f "$dir/.env" && "$(basename "$dir")" != _ensayo-* ]] || continue
-      ( diario "$dir" ) || rc=1
-    done
+    mapfile -t dirs < <(instalaciones) # arreglo: `docker compose exec` lee stdin
+    for dir in "${dirs[@]}"; do ( diario "$dir" ) || rc=1; done
     exit "$rc" ;;
   ''|-*) echo "Uso: backup.sh <dir> | --ventana <destino> <dir> | --todos" >&2; exit 2 ;;
   *) diario "$1" ;;
