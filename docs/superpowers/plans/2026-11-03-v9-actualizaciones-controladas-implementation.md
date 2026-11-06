@@ -1974,8 +1974,8 @@ Coordinador, con el usuario. Spec §5, «A mano».
      - [x] una URL falsa avisa (app y respaldo; se quitó y se limpió su estado);
      - [x] llega el resumen de las 8:00 (confirmado por el usuario el 2026-11-06).
   6. [x] El primer respaldo llega cifrado al hosting (`db-20261106T012204Z.dump.bin`, 2.4 MB, empieza por `RCLONE`); ensayo de restauración de staging en 58 s con `verify-restore` ok y limpieza completa. Se corrió con `CITAAGIL_ROOT=/docker` porque `ensayo-remote.sh` no veía staging; arreglado en `cursor/v9-cierre-ops`.
-  7. [ ] La contraseña de `cifrado` está en el gestor de contraseñas. Confirmación del usuario pendiente.
-- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho». Avance registrado el 2026-11-06; «hecho» cuando cierren 1, 3 y 7.
+  7. [x] La contraseña de `cifrado` está en el gestor de contraseñas (confirmado por el usuario el 2026-11-06).
+- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho». Avance registrado el 2026-11-06; «hecho» cuando cierren 1 y 3.
 
 ## Self-review
 
