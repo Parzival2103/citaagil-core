@@ -1,0 +1,296 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { depsReales, fila, listarInstalaciones, recolectar } from './consola/metricas.mjs'
+
+const H = 3_600_000
+const ahora = Date.parse('2026-11-06T18:00:00Z') // 12:00 en America/Monterrey
+
+const bien = () => ({
+  dir: '/srv/citaagil/c1',
+  etiqueta: 'c1',
+  env: {
+    APP_URL: 'https://c1.com',
+    WEB_PORT: '3101',
+    PLAN: 'plus',
+    MAX_VENUES: '5',
+    MAX_USERS: '20',
+  },
+  health: {
+    http: 200,
+    status: 'ok',
+    version: '1.0.0',
+    maintenance: false,
+    db: 'ok',
+    migration: '20261103193000_restore_cancel_reason',
+    workerHeartbeatAgeSec: 12,
+  },
+  check: { ok: true, counts: { dlq: 0, uncertainOld: 0, documentsBad: 0 }, problems: [] },
+  stats: {
+    v: 1,
+    usuarios: { activos: 4, archivados: 1 },
+    salones: { activos: 2, archivados: 0 },
+    alta: '2026-10-20T18:04:11.000Z',
+    ultimoInicioSesion: '2026-11-06T15:30:00.000Z',
+    eventos: { proximos: 12, creados30d: 7 },
+    citas30d: 9,
+    mensajes30d: { enviados: 31, fallidos: 1 },
+    documentos30d: 14,
+  },
+  estados: [],
+  respaldo: { local: ahora - 3 * H, subida: ahora - 2 * H },
+  ensayo: { fecha: '2026-11-01T09:00:00Z', resultado: 'bien', min: 3 },
+  ramMb: 512,
+})
+
+test('fila con todo bien: sin problemas y columnas llenas', () => {
+  const f = fila(bien(), ahora)
+  assert.deepEqual(f.problemas, [])
+  assert.equal(f.usuarios, '4 / 20')
+  assert.equal(f.salones, '2 / 5')
+  assert.equal(f.version, '1.0.0')
+  assert.equal(f.estado, 'ok')
+  assert.equal(f.url, 'https://c1.com')
+  assert.equal(f.puerto, '3101')
+  assert.equal(f.plan, 'plus')
+  assert.equal(f.eventosProximos, '12')
+  assert.equal(f.alta, '2026-10-20')
+  assert.equal(f.ultimoInicioSesion, '2026-11-06 09:30')
+  assert.equal(f.respaldoLocal, '2026-11-06 09:00')
+  assert.equal(f.ram, '512 MiB')
+  assert.equal(f.ensayo, 'bien, 3 min (2026-11-01)')
+  assert.equal(f.fallas, '—')
+})
+
+test('fila sin cli stats: «—» en esas columnas, sin problema por eso', () => {
+  for (const stats of [{ error: 'sin dato' }, { v: 2, usuarios: { activos: 9 } }]) {
+    const f = fila({ ...bien(), stats }, ahora)
+    assert.deepEqual(f.problemas, [])
+    for (const c of [
+      'usuarios',
+      'salones',
+      'alta',
+      'ultimoInicioSesion',
+      'eventosProximos',
+      'eventosCreados30d',
+      'citas30d',
+      'mensajesEnviados30d',
+      'mensajesFallidos30d',
+      'documentos30d',
+    ]) {
+      assert.equal(f[c], '—', c)
+    }
+    assert.equal(f.version, '1.0.0')
+    assert.equal(f.url, 'https://c1.com')
+    assert.equal(f.avisosFallidos, '0')
+  }
+})
+
+test('fila con salud degradada, falla abierta, subida vieja y ensayo fallido', () => {
+  const f = fila(
+    {
+      ...bien(),
+      health: { http: 503, status: 'degraded', version: '1.0.0', workerHeartbeatAgeSec: 900 },
+      estados: [{ sufijo: 'resp', desde: Date.parse('2026-11-06T14:05:00Z') }],
+      respaldo: { local: ahora - H, subida: ahora - 27 * H },
+      ensayo: { fecha: '2026-11-01T09:00:00Z', resultado: 'FALLA', min: 130 },
+    },
+    ahora,
+  )
+  assert.deepEqual(f.problemas, [
+    'c1: degradada',
+    'c1: falla abierta resp desde 08:05',
+    'c1: subida atrasada',
+    'c1: el último ensayo falló (2026-11-01)',
+  ])
+  assert.equal(f.fallas, 'resp desde 08:05')
+})
+
+test('fila: caída, sin marcas de respaldo y problemas de cli check', () => {
+  const f = fila(
+    {
+      ...bien(),
+      health: { error: 'connect ECONNREFUSED' },
+      estados: [{ sufijo: 'app', desde: Date.parse('2026-11-05T14:05:00Z') }],
+      respaldo: { local: null, subida: null },
+      check: { ok: false, counts: { dlq: 2 }, problems: ['2 avisos en la cola de fallidos'] },
+    },
+    ahora,
+  )
+  assert.deepEqual(f.problemas, [
+    'c1: caída',
+    'c1: falla abierta app desde 2026-11-05 08:05',
+    'c1: respaldo local atrasado',
+    'c1: subida atrasada',
+    'c1: 2 avisos en la cola de fallidos',
+  ])
+  assert.equal(f.estado, 'sin dato: connect ECONNREFUSED')
+  assert.equal(f.version, '—')
+  assert.equal(f.respaldoLocal, 'sin marca')
+})
+
+test('fila: una fuente con error dice «sin dato» y el motivo, sin tumbar la fila', () => {
+  const f = fila({ ...bien(), check: { error: 'se colgó' }, ramMb: { error: 'sin docker' } }, ahora)
+  assert.equal(f.avisosFallidos, 'sin dato: se colgó')
+  assert.equal(f.ram, 'sin dato: sin docker')
+  assert.equal(f.usuarios, '4 / 20')
+  assert.deepEqual(f.problemas, [])
+})
+
+/** Dobles de E/S: nada toca Docker ni el disco real. */
+function dobles({ envTexto, falla = {} } = {}) {
+  const llamadas = []
+  const dir = '/srv/citaagil/c1'
+  const archivos = {
+    [`${dir}/.env`]:
+      envTexto ?? 'APP_URL=https://c1.com\nWEB_PORT=3101\nPLAN=plus\nMAX_USERS=20\nMAX_VENUES=5\n',
+    '/estado/c1.resp': 'falla 1762437900 1762441500\n',
+    '/estado/c1.app': 'ok 1762437900 1762441500\n',
+    '/estado/c10.app': 'falla 1762437900 1762441500\n',
+    '/logs/ensayos.log':
+      '2026-10-01T09:00:00Z c1 FALLA 130 min respaldo x\n' +
+      '2026-11-01T09:00:00Z c1 bien 3 min respaldo y\n' +
+      '2026-11-02T09:00:00Z c2 FALLA 1 min respaldo z\n',
+  }
+  const deps = {
+    cfg: { ops: '/ops', estado: '/estado', logs: '/logs' },
+    async ejecutar(cmd, args) {
+      llamadas.push([cmd, ...args])
+      if (cmd === 'docker')
+        return { code: 0, stdout: '100MiB / 1.9GiB\n1.5GiB / 1.9GiB\n512KiB / 1GiB\n', stderr: '' }
+      const sub = args.at(-1)
+      if (falla[sub]) throw new Error(falla[sub])
+      if (sub === 'check')
+        return {
+          code: 0,
+          stdout: 'aviso suelto\n{"ok":true,"counts":{"dlq":0},"problems":[]}\n',
+          stderr: '',
+        }
+      if (sub === 'stats')
+        return { code: 0, stdout: JSON.stringify(bien().stats) + '\n', stderr: '' }
+      return { code: 0, stdout: 'id1\nid2\nid3\n', stderr: '' } // dc ps -q
+    },
+    async leer(ruta) {
+      if (ruta in archivos) return archivos[ruta]
+      throw Object.assign(new Error(`ENOENT ${ruta}`), { code: 'ENOENT' })
+    },
+    async listar(d) {
+      return Object.keys(archivos)
+        .filter((r) => r.startsWith(d + '/'))
+        .map((r) => r.slice(d.length + 1))
+    },
+    async mtimeMs(ruta) {
+      if (ruta.endsWith('ULTIMO_LOCAL')) return ahora - H
+      throw Object.assign(new Error('no existe'), { code: 'ENOENT' })
+    },
+    async http(url) {
+      llamadas.push(['http', url])
+      return { status: 503, json: { status: 'degraded', version: '1.0.0' } }
+    },
+  }
+  return { deps, llamadas, inst: { dir, etiqueta: 'c1' } }
+}
+
+test('recolectar: una fuente que falla deja { error } y las demás se llenan', async () => {
+  const { deps, inst, llamadas } = dobles({ falla: { check: 'se colgó' } })
+  const d = await recolectar(inst, deps)
+  assert.deepEqual(d.check, { error: 'se colgó' })
+  assert.equal(d.stats.v, 1)
+  assert.deepEqual(d.health, { http: 503, status: 'degraded', version: '1.0.0' })
+  assert.ok(llamadas.some((l) => l[0] === 'http' && l[1] === 'http://127.0.0.1:3101/api/health'))
+  assert.deepEqual(d.estados, [{ sufijo: 'resp', desde: 1762437900000 }])
+  assert.deepEqual(d.respaldo, { local: ahora - H, subida: null })
+  assert.deepEqual(d.ensayo, { fecha: '2026-11-01T09:00:00Z', resultado: 'bien', min: 3 })
+  assert.equal(d.ramMb, 1637) // 100 + 1536 + 0.5 MiB, redondeado
+  // Argumentos como arreglo: la carpeta y el subcomando nunca entran en la cadena de shell.
+  const cli = llamadas.find((l) => l.at(-1) === 'stats')
+  assert.deepEqual(cli.slice(0, 2), ['bash', '-c'])
+  assert.deepEqual(cli.slice(3), ['_', '/ops', '/srv/citaagil/c1', 'stats'])
+  assert.deepEqual(
+    llamadas.find((l) => l[0] === 'docker'),
+    ['docker', 'stats', '--no-stream', '--format', '{{.MemUsage}}', 'id1', 'id2', 'id3'],
+  )
+})
+
+test('recolectar: el ensayo también se encuentra por el nombre de la carpeta', async () => {
+  const { deps } = dobles()
+  const d = await recolectar(
+    { dir: '/docker/staging-citaagil', etiqueta: 'staging' },
+    {
+      ...deps,
+      async leer(ruta) {
+        if (ruta === '/docker/staging-citaagil/.env') return 'WEB_PORT=3040\n'
+        if (ruta === '/logs/ensayos.log')
+          return '2026-10-01T09:00:00Z staging-citaagil FALLA 3 min respaldo x\n'
+        return deps.leer(ruta)
+      },
+    },
+  )
+  assert.deepEqual(d.ensayo, { fecha: '2026-10-01T09:00:00Z', resultado: 'FALLA', min: 3 })
+})
+
+test('recolectar: del .env no sale ningún secreto', async () => {
+  const { deps, inst } = dobles({
+    envTexto: 'WEB_PORT=3101\nPOSTGRES_PASSWORD=supersecreto-123\nBETTER_AUTH_SECRET=otro-456\n',
+  })
+  const texto = JSON.stringify(await recolectar(inst, deps))
+  assert.ok(!texto.includes('supersecreto-123'))
+  assert.ok(!texto.includes('otro-456'))
+})
+
+test('recolectar: sin cli stats (versión vieja) da «sin dato» y la fila no lo cuenta como problema', async () => {
+  const { deps, inst } = dobles()
+  const d = await recolectar(inst, {
+    ...deps,
+    async ejecutar(cmd, args) {
+      if (args.at(-1) === 'stats') return { code: 1, stdout: '', stderr: 'Uso: cli <…>' }
+      return deps.ejecutar(cmd, args)
+    },
+  })
+  assert.match(d.stats.error, /^sin dato/)
+  const f = fila(d, ahora)
+  assert.equal(f.usuarios, '—')
+  assert.ok(!f.problemas.some((p) => /stats|sin dato/.test(p)))
+})
+
+test('recolectar: sin .env legible, la salud no se consulta y queda { error }', async () => {
+  const { deps } = dobles()
+  const d = await recolectar({ dir: '/srv/citaagil/nadie', etiqueta: 'nadie' }, deps)
+  assert.ok(d.env.error)
+  assert.ok(d.health.error)
+})
+
+const bashMayor = Number(/version (\d+)/.exec(execFileSync('bash', ['--version']).toString())?.[1])
+
+test(
+  'listarInstalaciones usa la lista de lib/comun.sh: clientes y staging, sin ensayos',
+  { skip: bashMayor < 4 && 'necesita bash >= 4 (macOS trae 3.2); córrela en un contenedor' },
+  async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'consola-'))
+    try {
+      for (const d of ['srv/c1', 'srv/_ensayo-c1', 'srv/c2', 'staging'])
+        mkdirSync(join(tmp, d), { recursive: true })
+      for (const d of ['srv/c1', 'srv/_ensayo-c1', 'staging'])
+        writeFileSync(join(tmp, d, '.env'), 'WEB_PORT=1\n')
+      const ops = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '')
+      const deps = depsReales({
+        ops,
+        env: {
+          ...process.env,
+          CITAAGIL_ROOT: join(tmp, 'srv'),
+          CITAAGIL_EXTRA: join(tmp, 'staging'),
+        },
+      })
+      assert.deepEqual(await listarInstalaciones(deps), [
+        { dir: join(tmp, 'srv/c1'), etiqueta: 'c1' },
+        { dir: join(tmp, 'staging'), etiqueta: 'staging' },
+      ])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  },
+)
