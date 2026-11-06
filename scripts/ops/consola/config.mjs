@@ -1,0 +1,28 @@
+import { fileURLToPath } from 'node:url'
+
+const LOOPBACK = ['127.0.0.1', '::1', 'localhost']
+
+/** Rutas y puerto de la consola (diseño §1). Todo se puede cambiar por variable para las pruebas. */
+export function config(env = process.env) {
+  const direccion = env.CONSOLA_DIRECCION ?? '127.0.0.1'
+  if (!LOOPBACK.includes(direccion)) {
+    throw new Error(`la consola solo escucha en loopback, no en ${direccion}`)
+  }
+  const puerto = Number(env.CONSOLA_PUERTO ?? 3099)
+  if (!Number.isInteger(puerto) || puerto < 1024 || puerto > 65535) {
+    throw new Error(`CONSOLA_PUERTO inválido: ${env.CONSOLA_PUERTO}`)
+  }
+  return {
+    direccion,
+    puerto,
+    // scripts/ops/, sin la barra final.
+    ops: env.CITAAGIL_OPS ?? fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, ''),
+    estado: env.CITAAGIL_ESTADO ?? '/var/lib/citaagil/estado',
+    logs: env.CITAAGIL_LOGS ?? '/var/log/citaagil',
+    fichas: env.CONSOLA_FICHAS ?? '/etc/citaagil/consola/clientes.json',
+    trabajo: env.CONSOLA_TRABAJO ?? '/var/lib/citaagil/consola/trabajo.json',
+    registro: env.CITAAGIL_REGISTRO ?? 'ghcr.io/parzival2103/citaagil',
+    zona: 'America/Monterrey',
+    cadaMs: Number(env.CONSOLA_CADA_MS ?? 300_000),
+  }
+}
