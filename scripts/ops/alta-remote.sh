@@ -62,6 +62,7 @@ log "alta de $CLIENTE en $URL con $IMAGEN"
 log "1/8 revisiones previas"
 m="$(validar_cliente "$CLIENTE")" || alto "$m"
 for d in "$DOMINIO" "${ALIAS[@]}"; do m="$(validar_dominio "$d")" || alto "$m"; done
+for d in "${ALIAS[@]}"; do [[ "$d" != "$DOMINIO" ]] || alto "$d es el dominio canónico; no puede ser también su alias"; done
 lim="$(limites_de_plan "$PLAN" "$SALONES")" || alto "PLAN=$PLAN con ${SALONES:-sus} salones no cuadra (starter 1, plus 3, max 5 o más)"
 read -r MAX_VENUES MAX_USERS <<< "$lim"
 [[ "$CORREO" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || alto "correo inválido: $CORREO"

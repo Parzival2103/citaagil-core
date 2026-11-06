@@ -24,6 +24,9 @@ no llamo instalar; [[ ! -e "$CITAAGIL_ROOT/salonpedro" ]]
 DNS_MALO=salonpedro.com alta "${base[@]}"; [[ $rc == 3 ]]; no llamo instalar
 DNS_MALO=www.salonpedro.com alta --alias www.salonpedro.com "${base[@]}"; [[ $rc == 3 ]]; no llamo instalar
 
+# El canónico no puede ser su propio alias.
+alta --alias salonpedro.com "${base[@]}"; [[ $rc == 3 ]]; no llamo instalar
+
 # 3. RAM.
 RAM_MB=1000 alta "${base[@]}"; [[ $rc == 3 && "$(ultima)" == *RAM* ]]; no llamo instalar
 RAM_MB=1000 alta --dry-run --forzar-ram "${base[@]}"; [[ $rc == 0 ]]; grep -q 'AVISO: RAM' "$ALTA_LOG"
