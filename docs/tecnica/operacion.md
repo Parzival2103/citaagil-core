@@ -59,7 +59,7 @@ Los scripts de la tabla son bash, salvo `hosting/vigia.php` (PHP) y `.env.templa
 | `alerta.sh`              | VPS     | `alerta.sh "texto"`                                                                                                                       | Única vía de alerta: manda WhatsApp por Green API con el prefijo `[Cita Ágil]`; reintenta 3 veces y, si no sale, lo deja en `/var/log/citaagil/alertas.log`.                                                                                                                                                                                                                                                                                                                                                                                               |
 | `healthcheck.sh`         | VPS     | Cron cada 5 min; `--profundo` fuerza la revisión completa                                                                                 | Vigila cada instalación desde dentro: salud y latido del worker, mantenimiento, disco, pendientes de avisos y documentos, y antigüedad de los respaldos. Avisa al pasar a falla, recuerda cada 2 h y avisa al recuperarse.                                                                                                                                                                                                                                                                                                                                 |
 | `ensayo-restauracion.sh` | Mac     | `ensayo-restauracion.sh --host <alias> <cliente> [AAAAMMDD]`                                                                              | Sube los scripts y corre el ensayo en el servidor. Devuelve el código del ensayo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `ensayo-remote.sh`       | VPS     | `ensayo-remote.sh <cliente> [AAAAMMDD]` · `ensayo-remote.sh --todos`                                                                      | Baja del hosting el dump y el espejo de archivos, crea `_ensayo-<cliente>` con la misma imagen y modo `rehearsal`, restaura con `--expect-migration`, anota la duración en `/var/log/citaagil/ensayos.log`, avisa el resultado y borra la instalación temporal.                                                                                                                                                                                                                                                                                            |
+| `ensayo-remote.sh`       | VPS     | `ensayo-remote.sh <cliente\|staging> [AAAAMMDD]` · `ensayo-remote.sh --todos`                                                             | Baja del hosting el dump y el espejo de archivos, crea `/srv/citaagil/_ensayo-<carpeta>` con la misma imagen y modo `rehearsal`, restaura con `--expect-migration`, anota la duración en `/var/log/citaagil/ensayos.log`, avisa el resultado y borra la instalación temporal.                                                                                                                                                                                                                                                                              |
 | `ci-smoke.sh`            | CI      | `ci-smoke.sh`                                                                                                                             | Prueba de humo de operación: construye la imagen, instala, crea un propietario, verifica `/api/health`, respalda, instala una segunda instalación, restaura y verifica.                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ci-upgrade.sh`          | CI      | `ci-upgrade.sh`                                                                                                                           | Prueba la ventana: actualización buena, falla antes de reabrir (vuelve sola) y falla después de reabrir (no restaura y avisa).                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `hosting/vigia.php`      | Hosting | `php vigia.php` (cron) · `php vigia.php --prueba`                                                                                         | Vigilante externo: consulta cada instalación desde fuera, vigila el certificado, el latido del VPS y los respaldos en su propio disco, y manda un resumen diario.                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -246,8 +246,8 @@ En la `1.2.0`, si la actualización falla después de reabrir, no se puede volve
    ```
 
 4. Crea `/etc/citaagil/rclone.conf` (root, 600) con `rclone --config /etc/citaagil/rclone.conf config`:
-   - un remoto `hosting`, por SFTP o FTP, con la cuenta y la carpeta de respaldos del hosting;
-   - un remoto `cifrado`, de tipo `crypt`, que envuelve `hosting:<carpeta>`, con `filename_encryption = off`.
+   - un remoto `hosting`, por SFTP o FTP, con la cuenta y la carpeta de respaldos del hosting. Con FTP, usa `explicit_tls = true` para no mandar la contraseña en claro. Si el certificado del hosting no vale para `ftp.<dominio>` (rclone dice `certificate is valid for …`), pon en `host` el nombre que sí aparece en el certificado: es el mismo servidor;
+   - un remoto `cifrado`, de tipo `crypt`, que envuelve `hosting:<carpeta>`, con `filename_encryption = off` y `directory_name_encryption = false`. Los scripts lo buscan con ese nombre exacto. En el hosting los archivos quedan con la extensión `.bin`.
 
    > ⚠ **Guarda la contraseña de `cifrado` en el gestor de contraseñas del operador.** Sin ella, los respaldos del hosting no se pueden abrir. No está en el repositorio y el VPS puede perderse.
 
@@ -265,13 +265,24 @@ En la `1.2.0`, si la actualización falla después de reabrir, no se puede volve
 
 El hosting es del operador y no necesita root: solo una carpeta web, PHP y una cuenta SFTP o FTP.
 
-1. Sube `scripts/ops/hosting/vigia.php` y una copia de `scripts/ops/hosting/vigia.ini.example` como `vigia.ini`, en la misma carpeta servida por web.
+1. Sube `scripts/ops/hosting/vigia.php` y una copia de `scripts/ops/hosting/vigia.ini.example` como `vigia.ini`, en una carpeta servida por web (por ejemplo `https://<dominio>/vigia/`). Los nombres de `[instalaciones]` deben ser los de la carpeta de cada instalación (`staging-citaagil` para staging): con ellos busca sus respaldos en el hosting.
 2. Rellena `vigia.ini`:
    - `[vigia]`: `token_latido` (el mismo `VIGIA_TOKEN` del VPS), `resumen_hora` y `zona`;
    - `[green_api]`: los mismos datos que `/etc/citaagil/alertas.env`;
    - `[respaldos]`: la ruta del hosting donde caen los respaldos;
    - `[instalaciones]`: una línea por cliente, `nombre = https://<dominio>`.
-3. Protege la carpeta: `vigia.ini` no debe servirse nunca (permisos 600 y una regla del servidor web que lo niegue), y `vigia.php` solo debe responder a `?latido=<token>`. Sin ese token, el propio script devuelve 404.
+3. Protege la carpeta: `vigia.ini` no debe servirse nunca (permisos 600 y una regla del servidor web que lo niegue), y `vigia.php` solo debe responder a `?latido=<token>`. Sin ese token, el propio script devuelve 404. En Apache, un `.htaccess` en esa carpeta:
+
+   ```apache
+   Options -Indexes
+   Require all denied
+   <Files "vigia.php">
+     Require all granted
+   </Files>
+   ```
+
+   Comprueba desde fuera: la carpeta, `vigia.ini` y `vigia-estado.json` responden 403; `vigia.php` sin token, 404.
+
 4. Programa el cron cada 5 minutos:
 
    ```cron
@@ -280,7 +291,7 @@ El hosting es del operador y no necesita root: solo una carpeta web, PHP y una c
 
    Si el hosting usa un panel, la misma línea en su programador de tareas.
 
-5. Crea la cuenta SFTP o FTP de los respaldos. Su carpeta debe ser la misma que `[respaldos] ruta` y la que use el remoto `hosting` del VPS; el vigilante mira ahí los dumps de cada cliente. La cuenta solo necesita escritura en esa carpeta.
+5. Crea la cuenta SFTP o FTP de los respaldos. Su carpeta debe ser la misma que `[respaldos] ruta` y la que use el remoto `hosting` del VPS; el vigilante mira ahí los dumps de cada cliente. La cuenta solo necesita escritura en esa carpeta. Lo mejor es una carpeta fuera de la parte pública. Si la cuenta abre dentro de la carpeta web del dominio, pon en la carpeta de respaldos un `.htaccess` con `Require all denied` y `Options -Indexes`, y comprueba que un archivo de ahí responda 403. Van cifrados, pero no deben poder descargarse.
 6. Prueba sin mandar nada:
 
    ```bash
@@ -385,7 +396,7 @@ Si el VPS o la instalación se perdieron y no se pueden levantar:
 
 ## Ensayo de restauración
 
-Cada mes, el día 1 a las 04:30 (hora del servidor), el cron corre `ensayo-remote.sh --todos`: por cada cliente baja el último dump del hosting y su espejo de archivos, crea una instalación temporal `_ensayo-<cliente>` con la misma imagen y `APP_MODE=rehearsal`, restaura con `--expect-migration`, corre `verify-restore`, anota la duración y el resultado en `/var/log/citaagil/ensayos.log`, avisa por WhatsApp y borra la instalación temporal. La meta es 2 h; si tarda más o la verificación falla, avisa `FALLA`.
+Cada mes, el día 1 a las 04:30 (hora del servidor), el cron corre `ensayo-remote.sh --todos`: por cada cliente y por staging baja el último dump del hosting y su espejo de archivos, crea una instalación temporal `/srv/citaagil/_ensayo-<carpeta>` con la misma imagen y `APP_MODE=rehearsal`, restaura con `--expect-migration`, corre `verify-restore`, anota la duración y el resultado en `/var/log/citaagil/ensayos.log`, avisa por WhatsApp y borra la instalación temporal. La meta es 2 h; si tarda más o la verificación falla, avisa `FALLA`.
 
 Desde la Mac, para un cliente o una fecha:
 
@@ -408,14 +419,17 @@ El script sube los scripts al VPS y devuelve el código del ensayo. Los `_ensayo
 
 - `healthcheck.sh` cada 5 minutos; la revisión completa corre cada 15 (o con `--profundo`). Toma un `flock` en `/var/lib/citaagil/estado/.healthcheck.lock`: si la corrida anterior sigue, esta sale sin alertar. Cada `docker compose exec` va con `timeout 120`.
 - `backup.sh --todos` cada día a las 03:15: recorre `/srv/citaagil/*` y staging una tras otra, cada una con su candado.
-- `ensayo-remote.sh --todos` el día 1 de cada mes a las 04:30.
+- `ensayo-remote.sh --todos` el día 1 de cada mes a las 04:30, también para clientes y staging.
+- Los tres recorren la misma lista, `instalaciones` de `scripts/ops/lib/comun.sh`: cada `/srv/citaagil/<cliente>` con `.env` y staging en `/docker/staging-citaagil` (`CITAAGIL_ROOT` y `CITAAGIL_EXTRA` cambian esas rutas). Omiten `_ensayo-*`.
 - Las horas son las del servidor. El resumen diario del hosting usa la zona de `vigia.ini`.
 
 En el hosting:
 
 ```cron
-*/5 * * * * php /ruta/vigia.php
+*/5 * * * * /ruta/al/php /ruta/vigia.php >> /ruta/fuera-de-la-web/vigia.log 2>&1
 ```
+
+Usa la ruta completa del PHP que corre el sitio (en cPanel con CloudLinux, por ejemplo `/opt/alt/php81/usr/bin/php`): `php` a secas en el cron puede ser otra versión. La bitácora guarda los envíos fallidos a Green API; déjala fuera de la carpeta pública.
 
 El resumen diario a la hora configurada (8:00 en el ejemplo) no es otra línea de cron: `vigia.php` lo manda en la primera corrida de esa hora.
 
@@ -437,10 +451,10 @@ El healthcheck del contenedor `worker` (`src/jobs/healthcheck.mjs`) aplica el mi
 
 Las alertas del operador no salen de la aplicación: salen del host y de un vigilante externo. `ALERT_WEBHOOK_URL` se quitó de la configuración; ya no se valida ni existe en `.env.example` ni en `scripts/ops/.env.template`.
 
-- **`alerta.sh`** es la única vía. Lee `/etc/citaagil/alertas.env` (root, 600), manda un `POST` a Green API con `{chatId, message}`, reintenta a los 5, 30 y 120 s y, si no sale, deja la línea en `/var/log/citaagil/alertas.log`. El texto empieza por `[Cita Ágil]` y la instalación, con una etiqueta: `FALLA`, `OK`, `ACTUALIZADO`, `URGENTE` o `ENSAYO`. Los avisos de staging llevan `staging`. Es solo para el operador; los avisos de la app a vendedores y clientes usan su propio adaptador.
+- **`alerta.sh`** es la única vía. Lee `/etc/citaagil/alertas.env` (root, 600), manda un `POST` a Green API con `{chatId, message}`, reintenta a los 5, 30 y 120 s y, si no sale, deja la línea en `/var/log/citaagil/alertas.log`. El texto empieza por `[Cita Ágil]` y la instalación, con una etiqueta: `FALLA`, `OK`, `ACTUALIZADO`, `URGENTE` o `ENSAYO`. Los avisos de staging llevan `staging`; los de un cliente, el nombre de su carpeta. Es solo para el operador; los avisos de la app a vendedores y clientes usan su propio adaptador.
 - **`healthcheck.sh`** (VPS) revisa cada instalación, más staging:
   - cada 5 min: `/api/health` con `db` ok y latido del worker de menos de 5 min; más de 15 % de disco libre; mantenimiento por menos de 30 min (más significa que una actualización se colgó);
-  - cada 15 min: `cli check --json` (avisos en `reminders.dlq`, mensajes `UNCERTAIN` de más de 24 h, documentos `FAILED` o `MISSING`) y que el último respaldo local y la última subida tengan menos de 26 h. En staging no revisa respaldos.
+  - cada 15 min: `cli check --json` (avisos en `reminders.dlq`, mensajes `UNCERTAIN` de más de 24 h, documentos `FAILED` o `MISSING`) y que el último respaldo local y la última subida tengan menos de 26 h. Staging también: se respalda cada noche como un cliente.
   - sin ruido: guarda el estado de cada verificación en `/var/lib/citaagil/estado/<instalación>.<verificación>`; avisa al pasar a falla, recuerda cada 2 h mientras siga y avisa al recuperarse.
   - al terminar, hace `GET {VIGIA_URL}?latido=<VIGIA_TOKEN>`.
 - **`vigia.php`** (hosting) consulta cada instalación desde fuera:

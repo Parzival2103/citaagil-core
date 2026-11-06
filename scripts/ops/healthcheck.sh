@@ -15,7 +15,7 @@ edad() { echo $(( $(date +%s) - $(stat -c %Y "$1" 2>/dev/null || echo 0) )); }
 
 revisar() { # dir
   local dir="$1" n body age msj out
-  n="$(basename "$dir")"; [[ "$dir" == "${CITAAGIL_EXTRA:-}" ]] && n="staging"
+  n="$(etiqueta "$dir")"
   cd "$dir" || return
   # Sin -f: un 503 por worker atrasado conserva el cuerpo y se distingue de una app que no contesta.
   body="$(curl -sS --max-time 10 "http://127.0.0.1:$(envget WEB_PORT)/api/health" 2>/dev/null || true)"
@@ -39,18 +39,15 @@ revisar() { # dir
   # `pnpm` en la imagen es un shim sin shebang: con exec directo da ENOEXEC; sh -c lo interpreta.
   if out="$(dcx exec -T web sh -c 'pnpm -s cli check --json' 2>&1)"; then marcar "$n.check" ok "" "OK $n: sin pendientes de avisos ni documentos"
   else marcar "$n.check" falla "FALLA $n: $(sed -n 's/.*"problems":\[\(.*\)\].*/\1/p' <<< "$out" | tr -d '"')" "OK $n: sin pendientes de avisos ni documentos"; fi
-  if [[ "$n" != staging ]]; then
-    if (( $(edad backups/ULTIMO_LOCAL) > 93600 )); then marcar "$n.resp" falla "FALLA $n: el último respaldo local tiene más de 26 h" "OK $n: respaldo local al día"
-    else marcar "$n.resp" ok "" "OK $n: respaldo local al día"; fi
-    if (( $(edad backups/ULTIMA_SUBIDA) > 93600 )); then marcar "$n.subida" falla "FALLA $n: la última subida al hosting tiene más de 26 h" "OK $n: respaldo en el hosting al día"
-    else marcar "$n.subida" ok "" "OK $n: respaldo en el hosting al día"; fi
-  fi
+  if (( $(edad backups/ULTIMO_LOCAL) > 93600 )); then marcar "$n.resp" falla "FALLA $n: el último respaldo local tiene más de 26 h" "OK $n: respaldo local al día"
+  else marcar "$n.resp" ok "" "OK $n: respaldo local al día"; fi
+  if (( $(edad backups/ULTIMA_SUBIDA) > 93600 )); then marcar "$n.subida" falla "FALLA $n: la última subida al hosting tiene más de 26 h" "OK $n: respaldo en el hosting al día"
+  else marcar "$n.subida" ok "" "OK $n: respaldo en el hosting al día"; fi
 }
 
-for dir in "${CITAAGIL_ROOT:-/srv/citaagil}"/* "${CITAAGIL_EXTRA:-/docker/staging-citaagil}"; do
-  [[ -f "$dir/.env" && "$(basename "$dir")" != _ensayo-* ]] || continue
-  ( revisar "$dir" )
-done
+# A un arreglo antes de recorrer: `docker compose exec` lee stdin y se comería la lista de un `while read`.
+mapfile -t dirs < <(instalaciones)
+for dir in "${dirs[@]}"; do ( revisar "$dir" ); done
 CONF="${ALERTA_CONF:-/etc/citaagil/alertas.env}"
 if [[ -r "$CONF" ]]; then
   # shellcheck source=/dev/null
