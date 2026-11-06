@@ -61,6 +61,15 @@ cmp -s "$NGINX_SITIOS/tercero.com.conf" <(printf '%s\n' "$vh")
 if out="$(CURL_RESP='200 ' asegurar_redireccion viejo.com nuevo.com)"; then echo "debió fallar sin 301"; exit 1; fi
 [[ "$out" == *"no redirige"* ]]
 
+# Salud real (lib/alta.sh) con el curl doble: db ok y, si se pide, la versión.
+sano='{"status":"ok","db":"ok","version":"1.2.3"}'
+CURL_RESP="$sano" salud_dominio x.com 1.2.3
+CURL_RESP="$sano" salud_dominio x.com
+CURL_RESP="$sano" salud_local 3101 1.2.3
+if CURL_RESP="$sano" salud_dominio x.com 1.2.4; then echo "otra versión no está sana"; exit 1; fi
+if CURL_RESP='{"status":"down","db":"down","version":"1.2.3"}' salud_dominio x.com; then echo "db caída no está sana"; exit 1; fi
+if CURL_RESP='' salud_local 3101; then echo "sin respuesta no está sana"; exit 1; fi
+
 # 5. vigia.ini en un remoto rclone local.
 if command -v rclone > /dev/null; then
   printf '[hosting]\ntype = alias\nremote = %s/hosting\n' "$tmp" > "$RCLONE_CONFIG"

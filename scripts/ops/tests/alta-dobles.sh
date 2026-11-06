@@ -16,8 +16,9 @@ instalar() {
   anota instalar; mkdir -p "$DIR"
   printf 'APP_URL=%s\nBETTER_AUTH_URL=%s\nWEB_PORT=%s\nAPP_VERSION=%s\n' "$URL" "$URL" "$PUERTO" "$VERSION" > "$DIR/.env"
 }
-salud_local() { [[ -f "$DIR/.env" ]]; }
-salud_dominio() { [[ -z "${SALUD_MALA:-}" && -f "$DIR/.env" ]]; }
+# Las de salud anotan en $LLAMADAS.salud, aparte, para no mezclarse con el orden de los pasos.
+salud_local() { echo "salud_local $*" >> "$LLAMADAS.salud"; [[ -f "$DIR/.env" ]]; }
+salud_dominio() { echo "salud_dominio $*" >> "$LLAMADAS.salud"; [[ -z "${SALUD_MALA:-}" && -f "$DIR/.env" ]]; }
 crear_propietario() { anota crear_propietario; falla_si crear_propietario; }
 asegurar_sitio() { anota asegurar_sitio "$@"; falla_si asegurar_sitio; }
 asegurar_certificado() { anota asegurar_certificado "$@"; falla_si asegurar_certificado; }

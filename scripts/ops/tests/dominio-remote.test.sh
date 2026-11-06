@@ -9,11 +9,11 @@ export VPS_IPV4=2.24.197.198 VPS_IPV6=2a02:4780:75:43b2::1 ALTA_DOBLES="$OPS/tes
 D="$CITAAGIL_ROOT/salonpedro"
 fresca() {
   rm -rf "$D"; mkdir -p "$D" "$CITAAGIL_EXTRA"
-  printf 'APP_URL=https://salonpedro.citaagil.com\nBETTER_AUTH_URL=https://salonpedro.citaagil.com\nWEB_PORT=3101\n' > "$D/.env"
+  printf 'APP_URL=https://salonpedro.citaagil.com\nBETTER_AUTH_URL=https://salonpedro.citaagil.com\nWEB_PORT=3101\nAPP_VERSION=1.2.3\n' > "$D/.env"
   printf 'canonico salonpedro.citaagil.com\nalias viejo-alias.com\n' > "$D/dominios.txt"
   printf 'APP_URL=https://staging.citaagil.com\nWEB_PORT=3040\n' > "$CITAAGIL_EXTRA/.env"
 }
-dom() { : > "$LLAMADAS"; set +e; out="$(bash "$OPS/dominio-remote.sh" "$@" 2>&1)"; rc=$?; set -e; }
+dom() { : > "$LLAMADAS"; : > "$LLAMADAS.salud"; set +e; out="$(bash "$OPS/dominio-remote.sh" "$@" 2>&1)"; rc=$?; set -e; }
 no() { if "$@"; then echo "debió fallar: $*"; exit 1; fi; }
 llamo() { grep -qx "$1" "$LLAMADAS"; }
 recreaciones() { grep -c '^dc up -d --force-recreate web worker$' "$LLAMADAS" || true; }
@@ -30,6 +30,7 @@ llamo 'asegurar_sitio salonpedro.com 3101 salonpedro'
 llamo 'asegurar_redireccion salonpedro.citaagil.com salonpedro.com'
 llamo 'asegurar_redireccion viejo-alias.com salonpedro.com'
 llamo 'vigia_poner salonpedro https://salonpedro.com'
+grep -qx 'salud_dominio salonpedro.com 1.2.3' "$LLAMADAS.salud"
 [[ "$(cat "$D/dominios.txt")" == $'canonico salonpedro.com\nalias salonpedro.citaagil.com\nalias viejo-alias.com' ]]
 [[ "$(alertas 'DOMINIO salonpedro')" == 1 ]]
 

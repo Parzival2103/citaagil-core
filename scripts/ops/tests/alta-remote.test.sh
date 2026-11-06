@@ -8,7 +8,7 @@ export ALTA_LOG="$tmp/altas.log" ALERTA_ARCHIVO="$tmp/alertas" LLAMADAS="$tmp/ll
 export VPS_IPV4=2.24.197.198 VPS_IPV6=2a02:4780:75:43b2::1 ALTA_DOBLES="$OPS/tests/alta-dobles.sh"
 mkdir -p "$CITAAGIL_ROOT"
 IMG=ghcr.io/x/citaagil:1.2.3
-alta() { : > "$LLAMADAS"; set +e; out="$(bash "$OPS/alta-remote.sh" "$@" 2>&1)"; rc=$?; set -e; }
+alta() { : > "$LLAMADAS"; : > "$LLAMADAS.salud"; set +e; out="$(bash "$OPS/alta-remote.sh" "$@" 2>&1)"; rc=$?; set -e; }
 ultima() { tail -n 1 <<< "$out"; }
 llamo() { grep -qx "$1" "$LLAMADAS"; }
 no() { if "$@"; then echo "debió fallar: $*"; exit 1; fi; }
@@ -51,10 +51,12 @@ vigia_poner salonpedro https://salonpedro.com
 ESPERADO
 [[ "$(alertas 'ALTA salonpedro')" == 1 ]]
 [[ "$(cat "$CITAAGIL_ROOT/salonpedro/dominios.txt")" == $'canonico salonpedro.com\nalias www.salonpedro.com' ]]
+grep -qx 'salud_dominio salonpedro.com 1.2.3' "$LLAMADAS.salud"
 
 # 6. Volver a correr: no reinstala, no repite el aviso, no duplica alias; ninguna contraseña a la vista.
 alta --alias www.salonpedro.com "${base[@]}"
 [[ $rc == 0 ]]; no llamo instalar
+grep -qx 'salud_local 3101 1.2.3' "$LLAMADAS.salud"
 [[ "$(alertas 'ALTA salonpedro')" == 1 ]]
 [[ "$(cat "$CITAAGIL_ROOT/salonpedro/dominios.txt")" == $'canonico salonpedro.com\nalias www.salonpedro.com' ]]
 no grep -q 'CITAAGIL_PW=.' "$ALTA_LOG" "$ALERTA_ARCHIVO"

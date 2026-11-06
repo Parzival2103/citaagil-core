@@ -147,6 +147,17 @@ asegurar_certificado() { # dominio
   cert_valido "$1" || { echo "no se pudo emitir el certificado de $1 (Let's Encrypt; revisa el DNS)"; return 1; }
 }
 
+# Salud de una instalación: "db":"ok" y, si se da la versión, que sea esa. Sin -f: un 503 trae el cuerpo.
+salud_con() { # cuerpo [versión]
+  [[ "$1" == *'"db":"ok"'* && ( -z "${2:-}" || "$1" == *"\"version\":\"$2\""* ) ]]
+}
+salud_local() { # puerto [versión]: directo al contenedor, sin nginx
+  salud_con "$(curl -sS --max-time 5 "http://127.0.0.1:$1/api/health" 2>/dev/null)" "${2:-}"
+}
+salud_dominio() { # dominio [versión]: por nginx y el certificado de ese dominio
+  salud_con "$(curl -sS --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1/api/health" 2>/dev/null)" "${2:-}"
+}
+
 cuerpo_26mb_pasa() { # dominio: 26 MiB por nginx no reciben 413 (docs/tecnica/operacion.md, Proxy inverso)
   local code
   code="$(head -c 27262976 /dev/zero | curl -sS -o /dev/null -w '%{http_code}' --max-time 120 --resolve "$1:443:127.0.0.1" \

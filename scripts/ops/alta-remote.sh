@@ -30,9 +30,6 @@ DIR="$CITAAGIL_ROOT/$CLIENTE" URL="https://$DOMINIO" VERSION="${IMAGEN##*:}"
 # Pasos con efecto fuera de lib/alta.sh (los dobles de las pruebas los reemplazan).
 imagen_disponible() { docker image inspect "$IMAGEN" > /dev/null 2>&1 || docker pull -q "$IMAGEN" > /dev/null 2>&1; }
 instalar() { WEB_PORT="$PUERTO" PLAN="$PLAN" MAX_VENUES="$MAX_VENUES" MAX_USERS="$MAX_USERS" "$OPS/install.sh" "$DIR" "$IMAGEN" "$URL"; }
-salud_con() { [[ "$1" == *"\"version\":\"$VERSION\""* && "$1" == *'"db":"ok"'* ]]; }
-salud_local() { salud_con "$(curl -sS --max-time 5 "http://127.0.0.1:$PUERTO/api/health" 2>/dev/null)"; }
-salud_dominio() { salud_con "$(curl -sS --max-time 10 --resolve "$DOMINIO:443:127.0.0.1" "$URL/api/health" 2>/dev/null)"; }
 crear_propietario() {
   # La contraseña va por el entorno (`-e CITAAGIL_PW` sin valor la toma de aquí), no en la línea de
   # `docker compose`; nunca se imprime. El Propietario elige la suya con el enlace de reset-access.
@@ -91,7 +88,7 @@ log "cliente $CLIENTE · $URL · puerto $PUERTO · PLAN=$PLAN ($MAX_VENUES salon
 (( DRY )) && fin "simulación: nada cambió; puerto $PUERTO" 0
 
 log "2/8 instalación en $DIR"
-if (( NUEVA )) || ! salud_local; then instalar || falla "la instalación"; fi
+if (( NUEVA )) || ! salud_local "$PUERTO" "$VERSION"; then instalar || falla "la instalación"; fi
 # shellcheck disable=SC2046 # sin comillas a propósito: un dominio por palabra
 dominios_fijar "$DIR" "$DOMINIO" $(dominios_alias "$DIR") "${ALIAS[@]}"
 log "3/8 propietario"; crear_propietario || falla "crear al propietario"
@@ -106,7 +103,7 @@ for a in "${ALIAS[@]}"; do
   m="$(asegurar_redireccion "$a" "$DOMINIO")" || falla "$m"
 done
 log "7/8 vigía externo"; m="$(vigia_poner "$CLIENTE" "$URL")" || falla "$m"
-log "8/8 salud por $DOMINIO"; salud_dominio || falla "la salud por $URL"
+log "8/8 salud por $DOMINIO"; salud_dominio "$DOMINIO" "$VERSION" || falla "la salud por $URL"
 if [[ ! -f "$DIR/.alta-avisada" ]]; then
   "$OPS/alerta.sh" "ALTA $CLIENTE: $URL en $VERSION (puerto $PUERTO)" || true
   touch "$DIR/.alta-avisada"

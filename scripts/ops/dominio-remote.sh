@@ -42,7 +42,7 @@ DIR="$CITAAGIL_ROOT/$CLIENTE"
 [[ -f "$DIR/.env" ]] || alto "no existe la instalación $CLIENTE en $CITAAGIL_ROOT"
 m="$(validar_dominio "$DOMINIO")" || alto "$m"
 cd "$DIR" || alto "no se puede entrar a $DIR"
-PUERTO="$(envget WEB_PORT)" URL="https://$DOMINIO"
+PUERTO="$(envget WEB_PORT)" URL="https://$DOMINIO" VERSION="$(envget APP_VERSION)"
 ACTUAL="$(envget APP_URL)"; ACTUAL="${ACTUAL#https://}"; ACTUAL="${ACTUAL%/}"
 CANONICO="$(dominios_canonico "$DIR")"; CANONICO="${CANONICO:-$ACTUAL}"
 otra="$(grep -lxF "APP_URL=$URL" "$CITAAGIL_ROOT"/*/.env "$CITAAGIL_EXTRA/.env" 2>/dev/null | grep -vxF "$DIR/.env" | head -n 1)"
@@ -79,7 +79,7 @@ if [[ "$ACTUAL" != "$DOMINIO" ]]; then
   # shellcheck disable=SC2046 # sin comillas a propósito: un dominio por palabra
   dominios_fijar "$DIR" "$DOMINIO" "$CANONICO" $(dominios_alias "$DIR")
   envset APP_URL "$URL"; envset BETTER_AUTH_URL "$URL"
-  ok=0; dc up -d --force-recreate web worker && for _ in $(seq 1 45); do salud_dominio && { ok=1; break; }; sleep "${ALTA_ESPERA:-2}"; done
+  ok=0; dc up -d --force-recreate web worker && for _ in $(seq 1 45); do salud_dominio "$DOMINIO" "$VERSION" && { ok=1; break; }; sleep "${ALTA_ESPERA:-2}"; done
   if (( ! ok )); then
     cp "$BAK" .env
     if [[ -n "$PREVIO" ]]; then printf '%s\n' "$PREVIO" > dominios.txt; else rm -f dominios.txt; fi
