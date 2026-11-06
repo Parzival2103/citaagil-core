@@ -4,6 +4,8 @@ set -euo pipefail
 : "${PLAN:?Falta PLAN}"
 : "${MAX_VENUES:?Falta MAX_VENUES}"
 : "${MAX_USERS:?Falta MAX_USERS}"
+# Puerto: WEB_PORT del entorno manda; si no, el :puerto de APP_URL; si no, el 3000 de la plantilla.
+if [[ -n "${WEB_PORT:-}" && ! "$WEB_PORT" =~ ^[0-9]+$ ]]; then echo "WEB_PORT inválido: $WEB_PORT" >&2; exit 2; fi
 DIR="$1"; IMAGE="$2"; APP_URL="$3"; MODE="${4:-production}"
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$DIR"
@@ -13,9 +15,10 @@ if [[ ! -f "$DIR/.env" ]]; then
   sed -e "s|__VERSION__|${IMAGE##*:}|g" -e "s|__PG_PASSWORD__|$PG_PASSWORD|g" -e "s|__AUTH_SECRET__|$AUTH_SECRET|g" -e "s|__APP_URL__|$APP_URL|g" -e "s|__PLAN__|$PLAN|g" -e "s|__MAX_VENUES__|$MAX_VENUES|g" -e "s|__MAX_USERS__|$MAX_USERS|g" \
       "$REPO_DIR/scripts/ops/.env.template" > "$DIR/.env"
   sed -i.bak "s|^CITAAGIL_IMAGE=.*|CITAAGIL_IMAGE=$IMAGE|; s|^APP_MODE=.*|APP_MODE=$MODE|" "$DIR/.env" && rm -f "$DIR/.env.bak"
-  WEB_PORT_FROM_URL="${APP_URL##*:}"
-  if [[ "$WEB_PORT_FROM_URL" =~ ^[0-9]+$ ]]; then
-    sed -i.bak "s|^WEB_PORT=.*|WEB_PORT=$WEB_PORT_FROM_URL|" "$DIR/.env" && rm -f "$DIR/.env.bak"
+  PUERTO="${WEB_PORT:-}"
+  [[ -z "$PUERTO" && "${APP_URL##*:}" =~ ^[0-9]+$ ]] && PUERTO="${APP_URL##*:}"
+  if [[ -n "$PUERTO" ]]; then
+    sed -i.bak "s|^WEB_PORT=.*|WEB_PORT=$PUERTO|" "$DIR/.env" && rm -f "$DIR/.env.bak"
   fi
   # El compose del repo fija name: citaagil (Postgres de desarrollo). Cada instalación usa su directorio.
   echo "COMPOSE_PROJECT_NAME=$(basename "$DIR")" >> "$DIR/.env"
