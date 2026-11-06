@@ -94,3 +94,100 @@ dominios_fijar() { # dir canónico [alias…]: reescribe dominios.txt sin repeti
   local dir="$1" c="$2" a; shift 2
   { echo "canonico $c"; for a in "$@"; do if [[ "$a" != "$c" ]]; then echo "alias $a"; fi; done; } | awk '!visto[$0]++' > "$dir/dominios.txt"
 }
+
+# --- Con efecto: CloudPanel, certificado, límite de cuerpo y vigía (las pruebas las reemplazan con dobles) ---
+CLP_DB="${CLP_DB:-/home/clp/htdocs/app/data/db.sq3}"
+NGINX_SITIOS="${NGINX_SITIOS:-/etc/nginx/sites-enabled}"
+ALTA_VHOSTS_BAK="${ALTA_VHOSTS_BAK:-/var/lib/citaagil/vhosts}"
+VIGIA_REMOTO="${VIGIA_REMOTO:-hosting:vigia/vigia.ini}"
+export RCLONE_CONFIG="${RCLONE_CONFIG:-/etc/citaagil/rclone.conf}"
+
+vps_ipv4() { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1; }
+vps_ipv6() { ip -6 route get 2606:4700:4700::1111 2>/dev/null | sed -n 's/.* src \([0-9a-f:]*\).*/\1/p' | head -n 1; }
+
+# El sqlite de CloudPanel se toca como `clp`: un diario creado por root le impediría escribir después.
+# Los dominios y usuarios que se interpolan ya pasaron por validar_dominio/validar_cliente.
+clp_sql() { sudo -u clp sqlite3 "$CLP_DB" "$@"; }
+sitio_existe() { [[ "$(clp_sql "select count(*) from site where domain_name = '$1'")" != 0 ]]; }
+sitio_proxy() { clp_sql "select reverse_proxy_url from site where domain_name = '$1'"; }
+usuario_libre() { # cliente
+  local u="ca-$1" n=2
+  while id -u "$u" > /dev/null 2>&1 || [[ "$(clp_sql "select count(*) from site where user = '$u'")" != 0 ]]; do u="ca-$1-$n"; n=$(( n + 1 )); done
+  echo "$u"
+}
+puertos_ocupados() {
+  local f
+  ss -ltnH 2>/dev/null | awk '{ print $4 }' | sed -n 's/.*:\([0-9][0-9]*\)$/\1/p'
+  for f in "$CITAAGIL_ROOT"/*/.env "$CITAAGIL_EXTRA/.env"; do [[ -f "$f" ]] && sed -n 's/^WEB_PORT=//p' "$f"; done
+  clp_sql "select reverse_proxy_url from site where reverse_proxy_url is not null" 2>/dev/null | sed -n 's|.*:\([0-9][0-9]*\)/\{0,1\}$|\1|p'
+  return 0
+}
+
+asegurar_sitio() { # dominio puerto cliente
+  local url="http://127.0.0.1:$2" actual pw
+  if sitio_existe "$1"; then
+    actual="$(sitio_proxy "$1")"
+    [[ "$actual" == "$url" ]] && return 0
+    echo "$1 ya es un sitio de CloudPanel (${actual:-sin proxy}), no de $url"; return 1
+  fi
+  # La contraseña del usuario de sitio no se usa: nadie entra por SSH/SFTP a estos sitios. No se guarda.
+  pw="$(openssl rand -base64 24 | tr -d '/+=\n')-Aa1"
+  clpctl site:add:reverse-proxy --domainName="$1" --reverseProxyUrl="$url" --siteUser="$(usuario_libre "$3")" --siteUserPassword="$pw" > /dev/null 2>&1
+  [[ "$(sitio_proxy "$1")" == "$url" ]] || { echo "clpctl no creó el proxy de $1"; return 1; }
+}
+
+cert_valido() { # dominio
+  # Sin -f: cualquier código HTTP sirve; lo que importa es que curl confíe en el certificado para ese nombre.
+  curl -sS -o /dev/null --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1/.well-known/citaagil" 2>/dev/null || return 1
+  echo | openssl s_client -connect 127.0.0.1:443 -servername "$1" 2>/dev/null | openssl x509 -noout -checkend 604800 > /dev/null 2>&1
+}
+asegurar_certificado() { # dominio
+  cert_valido "$1" && return 0
+  clpctl lets-encrypt:install:certificate --domainName="$1" > /dev/null 2>&1
+  cert_valido "$1" || { echo "no se pudo emitir el certificado de $1 (Let's Encrypt; revisa el DNS)"; return 1; }
+}
+
+cuerpo_26mb_pasa() { # dominio: 26 MiB por nginx no reciben 413 (docs/tecnica/operacion.md, Proxy inverso)
+  local code
+  code="$(head -c 27262976 /dev/zero | curl -sS -o /dev/null -w '%{http_code}' --max-time 120 --resolve "$1:443:127.0.0.1" \
+    -H 'Content-Type: application/octet-stream' --data-binary @- "https://$1/api/payment-proofs" 2>/dev/null)"
+  [[ -n "$code" && "$code" != 000 && "$code" != 413 ]] || { echo "$1: un cuerpo de 26 MB en /api/payment-proofs recibe ${code:-nada}; el proxy debe permitir al menos 26 MB"; return 1; }
+}
+
+asegurar_redireccion() { # alias canónico
+  local f="$NGINX_SITIOS/$1.conf" linea="return 301 https://$2\$request_uri;" tmp bak
+  [[ -f "$f" ]] || { echo "no existe $f"; return 1; }
+  if ! grep -qF "$linea" "$f"; then
+    tmp="$(mktemp -d)"; mkdir -p "$ALTA_VHOSTS_BAK"; bak="$ALTA_VHOSTS_BAK/$1.conf.$(date -u +%Y%m%dT%H%M%SZ)"
+    cp "$f" "$bak"
+    clp_sql "select vhost_template from site where domain_name = '$1'" > "$tmp/plantilla" && cp "$tmp/plantilla" "$bak.plantilla"
+    if ! vhost_redireccion "$2" < "$f" > "$tmp/conf" || ! vhost_redireccion "$2" < "$tmp/plantilla" > "$tmp/plantilla.n"; then
+      rm -rf "$tmp"; echo "el vhost de $1 no tiene el bloque «location /» esperado; no se tocó"; return 1
+    fi
+    cp "$tmp/conf" "$f"
+    if ! nginx -t > /dev/null 2>&1; then cp "$bak" "$f"; rm -rf "$tmp"; echo "nginx -t rechazó el vhost de $1; quedó como estaba"; return 1; fi
+    if ! printf "update site set vhost_template = '%s' where domain_name = '%s';\n" "$(sed "s/'/''/g" "$tmp/plantilla.n")" "$1" | clp_sql; then
+      cp "$bak" "$f"; rm -rf "$tmp"; echo "no se pudo guardar la plantilla de $1 en CloudPanel; quedó como estaba"; return 1
+    fi
+    rm -rf "$tmp"
+    systemctl reload nginx || { echo "nginx no recargó"; return 1; }
+  fi
+  [[ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1/prueba?x=1" 2>/dev/null)" == "301 https://$2/prueba?x=1" ]] ||
+    { echo "$1 no redirige a $2"; return 1; }
+}
+
+vigia_poner() { # nombre url
+  local tmp rc=0 dir="${VIGIA_REMOTO%/*}"
+  tmp="$(mktemp -d)"
+  if ! rclone cat "$VIGIA_REMOTO" > "$tmp/ini" 2>/dev/null || [[ ! -s "$tmp/ini" ]]; then rm -rf "$tmp"; echo "no se pudo leer $VIGIA_REMOTO"; return 1; fi
+  if [[ "$(ini_valor instalaciones "$1" < "$tmp/ini")" != "$2" ]]; then
+    { ini_poner instalaciones "$1" "$2" < "$tmp/ini" > "$tmp/nuevo" &&
+      rclone copyto "$tmp/ini" "$VIGIA_REMOTO.bak-$(date -u +%Y%m%dT%H%M%SZ)" &&
+      rclone copyto "$tmp/nuevo" "$VIGIA_REMOTO"; } || rc=1
+    rclone lsf "$dir" --include 'vigia.ini.bak-*' 2>/dev/null | sobrantes 3 | while read -r b; do rclone deletefile "$dir/$b" || true; done
+  fi
+  [[ $rc == 0 && "$(rclone cat "$VIGIA_REMOTO" 2>/dev/null | ini_valor instalaciones "$1")" == "$2" ]] || rc=1
+  rm -rf "$tmp"
+  (( rc == 0 )) || echo "vigia.ini no quedó con $1 = $2"
+  return "$rc"
+}
