@@ -102,5 +102,5 @@ Aparte de la salud, una instalación puede estar **en mantenimiento**: mientras 
   - OPE-RN-17: `scripts/ops/ci-upgrade.sh`; pruebas del aviso de mantenimiento y de `proxy`.
   - OPE-RN-18: `scripts/ops/tests/` (marcas y retención) y `scripts/ops/hosting/vigia.test.sh`.
   - OPE-RN-21: `tests/db/cli-post-restore.test.ts`.
-  - OPE-RN-22 y OPE-RN-23: `scripts/ops/tests/alta-lib.test.sh`, `alta-vhost.test.sh`, `alta-remote.test.sh`, `dominio-remote.test.sh` e `install-puerto.test.sh` (con dobles; sin la prueba real en el VPS).
+  - OPE-RN-22 y OPE-RN-23: `scripts/ops/tests/alta-lib.test.sh`, `alta-vhost.test.sh`, `alta-remote.test.sh`, `dominio-remote.test.sh`, `install-puerto.test.sh`, `funciones-definidas.test.sh` (que cada función que llaman los scripts del VPS exista sin dobles) y `mac-subida.test.sh` (la simulación no sube nada y la subida solo sale de `main` al día). Todas con dobles; sin la prueba real en el VPS.
   - OPE-RN-01, OPE-RN-03, OPE-RN-04, OPE-RN-05, OPE-RN-08, OPE-RN-16 y OPE-RN-19: sin prueba automática propia; QA las cubrirá.
