@@ -2,7 +2,7 @@
 
 Índice para agentes. El contrato completo (invariantes, fórmulas, matrices) vive en el spec. Si este archivo y el spec discrepan, gana el spec y se corrige aquí.
 
-Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4).
+Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r13).
 
 ## Cómo usar este archivo
 
@@ -17,6 +17,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r4)
 | D-01 | Single tenant. Una instalación = una empresa. Mismo repo e imagen. | Evita `tenant_id`, selector de empresas y membresías. Operar N clientes es repetir Compose, no compartir base. | §1.3, §6.5 |
 | D-22 | Demo en instalación separada (`APP_MODE=rehearsal`, seed propio). Sin `isDemo`. | Los datos de ejemplo no pueden mezclarse con una instalación real ni exigir un fork. | §7, §10 |
 | D-24 | El plan y los topes están en el `.env`. El Propietario no enciende áreas. No hay cobro dentro de la app. | La misma imagen sirve a Starter, Plus y Max; quien opera el servidor fija el plan. | §1.3, §2.3 |
+| D-29 | Consola del operador en el VPS, solo en `127.0.0.1` y por túnel ssh: ve las instalaciones, lanza alta, actualización, enlace del Propietario y cambio de dominio con los scripts de `scripts/ops/`, y guarda la ficha comercial fuera de la app. Solo conteos y configuración no secreta; nunca datos de los clientes del salón. | Agilizar las altas sin abrir a internet un panel con poder de root. | §1.3, §2.3, §10 |
 | D-02 | El salón es dimensión real; clientes y catálogos son compartidos. | La disponibilidad y los permisos son por espacio; el cliente no se duplica por salón. | §1.3 |
 
 ## Dominio y estados
