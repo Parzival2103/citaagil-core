@@ -1956,26 +1956,26 @@ EOF
 
 Coordinador, con el usuario. Spec §5, «A mano».
 
-- [ ] **Puerta en la rama:** `pnpm check:versions`, `typecheck`, `lint`, `test`, `test:db`, `test:ops`, `build`, `test:e2e` y `docs:check`. Además, `bash scripts/ops/ci-smoke.sh` y `bash scripts/ops/ci-upgrade.sh` en Linux con Docker, o el job `ops-smoke` de la CI con la etiqueta `ops` en el PR. Anotar los conteos.
+- [x] **Puerta en la rama:** `pnpm check:versions`, `typecheck`, `lint`, `test`, `test:db`, `test:ops`, `build`, `test:e2e` y `docs:check`. Además, `bash scripts/ops/ci-smoke.sh` y `bash scripts/ops/ci-upgrade.sh` en Linux con Docker, o el job `ops-smoke` de la CI con la etiqueta `ops` en el PR. Anotar los conteos. Hecha: DeepSeek en la rama (`test` 633, `test:db` 557, `test:e2e` 71/71, `ci-smoke` y `ci-upgrade` OK); coordinador tras el arreglo de formularios (`test` 637, `test:e2e` 71/71); CI del PR #23 en verde con `ops-smoke` a la cuarta corrida.
 - [x] **Revisión renderizada** del aviso de mantenimiento a 390×844 y 1280×800 (D-25). Hecha por el coordinador el 2026-11-04 en Inicio, Clientes, Detalle, abono, nuevo cliente y Políticas; falta mirar `/empezar` y su página de error. Se crea `MAINTENANCE` en una instalación local y se revisa:
   - el aviso en Inicio, Detalle y `/empezar`;
   - guardar un abono dice «Estamos actualizando…»;
   - la página de error del asistente.
 - [x] **Aprobación del usuario** del parche al spec (§10 y O-05). El coordinador lo aplica y sube la revisión del spec. Aprobado el 2026-11-04; spec r12.
-- [ ] **Fusionar en `main`** con `publicar.sh`. Esperar el workflow `imagen` y comprobar que existe `main-<sha7>` en `ghcr.io`.
-- [ ] **Con el usuario,** las siete comprobaciones del spec §5:
-  1. `release.sh 1.0.0`, y la imagen aparece en `ghcr.io`.
-  2. Preparar el VPS: token, `rclone`, `alertas.env`, `rclone.conf` y `subir-ops.sh`.
-  3. `deploy-staging.sh --yes HEAD` por el camino nuevo. En el teléfono, durante la ventana, el aviso y el mensaje al guardar.
-  4. Detener el `web` de staging: llegan por WhatsApp `FALLA` y luego `OK`.
-  5. `vigia.php` en el hosting:
-     - el latido llega;
-     - quitar el cron del VPS dispara el aviso;
-     - una URL falsa avisa;
-     - llega el resumen de las 8:00.
-  6. El primer respaldo llega cifrado al hosting; `ensayo-restauracion.sh` de un cliente de prueba, con su duración anotada.
-  7. La contraseña de `crypt` está en el gestor de contraseñas.
-- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho».
+- [x] **Fusionar en `main`** con `publicar.sh`. Esperar el workflow `imagen` y comprobar que existe `main-<sha7>` en `ghcr.io`. PR #23 → `main` `d0ead10` el 2026-11-04; `main-d0ead10` publicada y desplegada en staging.
+- [ ] **Con el usuario,** las siete comprobaciones del spec §5 (2026-11-05/06, coordinador con el usuario en `lebytek-vps`):
+  1. [ ] `release.sh 1.0.0`, y la imagen aparece en `ghcr.io`. Espera a que QA termine.
+  2. [x] Preparar el VPS: token, `rclone`, `alertas.env`, `rclone.conf` y `subir-ops.sh`. `rclone.conf`: FTP con `explicit_tls` y el host del certificado; `cifrado` sobre `hosting:citaagil-respaldos`, protegida con `.htaccess` (403 comprobado).
+  3. [ ] `deploy-staging.sh --yes HEAD` por el camino nuevo: [x] `main-d0ead10` en 2 min, salida 0; [ ] en el teléfono, durante la ventana, el aviso y el mensaje al guardar (próximo despliegue).
+  4. [x] Detener el `web` de staging: llegan por WhatsApp `FALLA` y luego `OK`.
+  5. [ ] `vigia.php` en el hosting (`https://ingbrandonmartinez.com/vigia/`, cron de cPanel cada 5 min):
+     - [x] el latido llega (204);
+     - [x] cortar el latido del VPS dispara el aviso (se vació `VIGIA_URL`; aviso a los 20 min y `OK` al volver);
+     - [x] una URL falsa avisa (app y respaldo; se quitó y se limpió su estado);
+     - [ ] llega el resumen de las 8:00.
+  6. [x] El primer respaldo llega cifrado al hosting (`db-20261106T012204Z.dump.bin`, 2.4 MB, empieza por `RCLONE`); ensayo de restauración de staging en 58 s con `verify-restore` ok y limpieza completa. Se corrió con `CITAAGIL_ROOT=/docker` porque `ensayo-remote.sh` no veía staging; arreglado en `cursor/v9-cierre-ops`.
+  7. [ ] La contraseña de `cifrado` está en el gestor de contraseñas. Confirmación del usuario pendiente.
+- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho». Avance registrado el 2026-11-06; «hecho» cuando cierren 1, 3, 5 y 7.
 
 ## Self-review
 
