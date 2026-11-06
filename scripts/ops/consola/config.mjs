@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
-const LOOPBACK = ['127.0.0.1', '::1', 'localhost']
+// Sin `::1`: `hostPermitido` solo acepta `localhost` y `127.0.0.1`, y la página no abriría.
+const LOOPBACK = ['127.0.0.1', 'localhost']
 
 /** Rutas y puerto de la consola (diseño §1). Todo se puede cambiar por variable para las pruebas. */
 export function config(env = process.env) {
@@ -11,6 +12,11 @@ export function config(env = process.env) {
   const puerto = Number(env.CONSOLA_PUERTO ?? 3099)
   if (!Number.isInteger(puerto) || puerto < 1024 || puerto > 65535) {
     throw new Error(`CONSOLA_PUERTO inválido: ${env.CONSOLA_PUERTO}`)
+  }
+  // Un valor malo daría NaN, y `setInterval` con NaN corre cada ~1 ms.
+  const cadaMs = Number(env.CONSOLA_CADA_MS ?? 300_000)
+  if (!Number.isInteger(cadaMs) || cadaMs < 10_000) {
+    throw new Error(`CONSOLA_CADA_MS inválido: ${env.CONSOLA_CADA_MS}`)
   }
   return {
     direccion,
@@ -23,6 +29,6 @@ export function config(env = process.env) {
     trabajo: env.CONSOLA_TRABAJO ?? '/var/lib/citaagil/consola/trabajo.json',
     registro: env.CITAAGIL_REGISTRO ?? 'ghcr.io/parzival2103/citaagil',
     zona: 'America/Monterrey',
-    cadaMs: Number(env.CONSOLA_CADA_MS ?? 300_000),
+    cadaMs,
   }
 }
