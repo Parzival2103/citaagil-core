@@ -77,4 +77,17 @@ if [[ ! "$na" =~ ^[1-9][0-9]*$ || "$na" != "$nr" ]]; then
   echo "FALLA: la restauración local trajo $nr archivos y a tiene $na" >&2; exit 1
 fi
 ( cd "$WORK/r" && docker compose --profile prod down -v >/dev/null 2>&1 ) || true
+# §10 P-20: `docker stop` debe llegar a Node. Si la señal se pierde (p. ej. por la envoltura de
+# pnpm), Docker espera el tope (60 s, como upgrade-remote.sh) y mata sin apagado ordenado.
+detener_rapido() { # servicio
+  local t0 s
+  t0="$(date +%s)"
+  ( cd "$WORK/a" && docker compose --profile prod stop -t 60 "$1" )
+  s=$(( $(date +%s) - t0 ))
+  (( s < 15 )) || { echo "FALLA: $1 tardó ${s} s en detenerse; no recibió SIGTERM" >&2; exit 1; }
+}
+detener_rapido worker
+( cd "$WORK/a" && docker compose --profile prod logs --no-log-prefix worker ) | grep -q '"sig":"SIGTERM".*apagando worker' ||
+  { echo "FALLA: el worker se detuvo sin su apagado ordenado" >&2; exit 1; }
+detener_rapido web
 echo "ci-smoke OK"

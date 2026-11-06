@@ -20,6 +20,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Cabeceras de seguridad: HSTS, una CSP base y `Permissions-Policy`; sin `X-Powered-By`.
 - Inicio de sesión: el límite por IP usa la IP real que pone nginx, y un correo se bloquea 15 minutos tras 10 intentos fallidos. La pantalla dice cuándo volver a intentar.
 - Comprobantes: imágenes de hasta 50 megapíxeles, como mucho dos compactándose a la vez y 20 subidas cada 10 minutos por persona.
+- `docker stop` llega a Node: la imagen arranca con `tini` y `scripts/docker/entrypoint.sh` ejecuta `pnpm start` y `pnpm worker` sin la envoltura de pnpm, que no reenviaba SIGTERM. El worker se apaga ordenado (§10 P-20) y el paso «worker en pausa» de la ventana tarda segundos, no 60. El arreglo vive en la imagen: no cambia `docker-compose.yml` ni pide paso manual. La primera actualización hacia esta versión todavía espera los 60 s, porque el worker que se detiene es el de la imagen anterior.
 
 ### Migraciones
 
