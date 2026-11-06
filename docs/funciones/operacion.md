@@ -1,12 +1,12 @@
 # Operación
 
-> Estado: Disponible (V0 y V9) · Revisado: 2026-11-03 contra `bb93648` · Fuente: spec §2.1 (fila Operación), §8.3, §10, D-22, D-24, CA-10, CA-21, CA-24; [diseño V9](../superpowers/specs/2026-11-03-v9-actualizaciones-controladas-design.md) §1–§4
+> Estado: Disponible (V0 y V9) · Revisado: 2026-11-03 contra `bb93648` · Fuente: spec §2.1 (fila Operación), §8.3, §10, D-22, D-24, D-28, CA-10, CA-21, CA-24; [diseño V9](../superpowers/specs/2026-11-03-v9-actualizaciones-controladas-design.md) §1–§4 y §6
 
 ## Qué resuelve
 
 Cada empresa usa su propia copia de Cita Ágil, que alguien con acceso al servidor (el operador) instala, respalda, restaura, actualiza y vigila. Esta página explica, sin entrar en los pasos técnicos, qué se puede esperar de esa operación: cómo se instala una empresa nueva, qué ve la gente cuando hay una actualización, cómo se respalda y se recupera, cómo saber si el sistema está sano y cómo llegan los avisos. Los pasos y los comandos exactos están en [Operación técnica](../tecnica/operacion.md) y [Trabajos y comandos](../tecnica/trabajos.md).
 
-Hoy el operador puede instalar, crear al primer Propietario, respaldar, restaurar, actualizar con ventana de mantenimiento, recibir avisos por WhatsApp si algo falla y ensayar la restauración cada mes. Las copias salen del servidor cifradas cada noche. La instalación de demostración, `seed-demo` y `reset-demo` quedaron fuera de esta entrega: no existen.
+Hoy el operador puede dar de alta una empresa con su dominio en un solo comando, cambiarle el dominio, instalar a mano, crear al primer Propietario, respaldar, restaurar, actualizar con ventana de mantenimiento, recibir avisos por WhatsApp si algo falla y ensayar la restauración cada mes. Las copias salen del servidor cifradas cada noche. La instalación de demostración, `seed-demo` y `reset-demo` quedaron fuera de esta entrega: no existen.
 
 ## Quién puede hacerlo
 
@@ -16,6 +16,7 @@ Ninguna de estas acciones tiene pantalla: las hace el operador desde una termina
 | ------------------------------------------------------- | ----------------------------------------------------------------------- | ----------- | ------------- | -------- |
 | Instalar una empresa nueva                              | Sí                                                                      | No          | No            | No       |
 | Crear al primer Propietario                             | Sí                                                                      | No          | No            | No       |
+| Cambiar el dominio de una instalación o agregarle alias | Sí                                                                      | No          | No            | No       |
 | Respaldar                                               | Sí                                                                      | No          | No            | No       |
 | Restaurar un respaldo en una instalación vacía          | Sí                                                                      | No          | No            | No       |
 | Consultar la salud del sistema                          | Sí; también cualquiera con la dirección, sin iniciar sesión (OPE-RN-12) | No          | No            | No       |
@@ -60,6 +61,8 @@ Aparte de la salud, una instalación puede estar **en mantenimiento**: mientras 
 - **OPE-RN-18** Disponible (V9). El servidor revisa cada 5 minutos la salud de cada instalación, el disco y el tiempo que lleva en mantenimiento; cada 15 minutos revisa lo que no se ve desde fuera (cola de avisos fallidos, avisos inciertos de más de 24 horas, documentos fallidos o faltantes) y la antigüedad del respaldo local y de la subida (menos de 26 horas). Avisa por WhatsApp al operador al pasar a falla, recuerda cada 2 horas y avisa al recuperarse. Un vigilante externo, en el hosting del operador, consulta cada instalación desde fuera, avisa tras dos fallas seguidas (y una sola vez si el VPS entero no responde), vigila el certificado y el respaldo en su propio disco, y manda un resumen diario. Ya no hay webhook en la aplicación. Fuente: spec §10, CA-10; diseño V9 §3.
 - **OPE-RN-19** Planeado (sin entrega asignada; fuera de V9). La instalación de demostración será una más, con la misma imagen y el mismo código que producción, en el modo `rehearsal`, con un comando para cargar datos ficticios y otro para reiniciarla. Los datos de ejemplo nunca se mezclan con una empresa real. La decisión 1 del diseño de V9 la dejó fuera de esta entrega; hoy no existen el perfil ni los comandos, solo el modo `rehearsal`. Fuente: spec §10, D-22, D-24; diseño V9, decisión 1.
 - **OPE-RN-20** Disponible (V9). Cada mes, el día 1, el servidor restaura el último respaldo de cada cliente desde el hosting en una instalación temporal `rehearsal`, corre la verificación completa y anota cuánto tardó y qué resultado dio, frente a los objetivos de pérdida máxima de 24 horas y recuperación en 2 horas. Si falla o tarda más de 2 horas, avisa. La prueba de humo de operación sigue corriendo en cada integración a `main` o cuando el cambio lleva la etiqueta `ops`. Fuente: spec §10, CA-10; diseño V9 §4.
+- **OPE-RN-22** Disponible (V9 §6; falta la prueba real en el VPS). El alta de una empresa es un solo comando desde la Mac del operador. Primero revisa sin cambiar nada: nombre de la carpeta, dominio, plan, puerto, memoria, disco, DNS e imagen; con la simulación (`--dry-run`) solo dice el puerto, la dirección y por qué se detendría. Se detiene antes de crear nada si el dominio no apunta solo al servidor (en dos resolvedores públicos), si tiene una dirección IPv6 ajena, si el plan no cuadra con sus salones o si, con otra instalación, quedaría menos de 1 GB de memoria libre. Después instala, crea al Propietario con una contraseña que nadie conoce, publica el dominio con su certificado, comprueba que una foto de 26 MB pasa, agrega la dirección al vigilante externo, comprueba la salud y avisa «ALTA» por WhatsApp una sola vez. Al final da al operador un enlace de un solo uso (30 minutos) para que el Propietario elija su contraseña; el enlace no queda en bitácoras ni alertas. Si algo falla a medias, se vuelve a correr el mismo comando y sigue donde quedó, sin duplicar nada. Fuente: diseño V9 §6, D-28; spec §10, CA-10.
+- **OPE-RN-23** Disponible (V9 §6; falta la prueba real en el VPS). Cada instalación se sirve en un solo dominio, el canónico. Los demás dominios de la empresa (por ejemplo, el `www` o el subdominio anterior) redirigen al canónico con la misma ruta. Cambiar el canónico deja a la aplicación unos segundos sin servicio, obliga a todos a iniciar sesión otra vez y, en el teléfono, a reinstalar la aplicación desde el dominio nuevo; los enlaces viejos siguen funcionando por la redirección. Si la aplicación no responde en el dominio nuevo, vuelve sola al anterior y avisa. Fuente: diseño V9 §6, D-28.
 - **OPE-RN-21** Disponible (V9). Tras una restauración real, `post-restore --backup-at <fecha>` cancela los avisos pendientes cuya hora ya pasó (motivo «restaurado»), borra los trabajos de aviso ya vencidos y lista los avisos que debían salir entre el respaldo y la restauración para que el operador decida si los reenvía. No toca los posteriores. Fuente: spec §10; diseño V9 §4.
 
 ## Límites actuales
@@ -67,13 +70,14 @@ Aparte de la salud, una instalación puede estar **en mantenimiento**: mientras 
 - **Restaurar no comprueba que la instalación esté vacía** ni obliga al modo `rehearsal` (H-38).
 - **El regreso a la versión anterior después de una falla que ya reabrió es manual**: no hay un botón ni un comando que lo haga solo.
 - **La contraseña de cifrado es imprescindible**: si se pierde, los respaldos del hosting no se pueden abrir.
-- **La contraseña que se pasa a `create-owner` queda en el historial del shell**; es una limitación conocida del comando.
+- **La contraseña que se pasa a `create-owner` a mano queda en el historial del shell**. El alta en un paso no la expone: usa una aleatoria y un enlace de un solo uso, aunque esa contraseña aleatoria se ve unos segundos en la lista de procesos del servidor.
+- **La baja de una empresa es manual** (pasos en [Operación técnica](../tecnica/operacion.md#baja-de-un-cliente-a-mano)), y un dominio que hoy es alias no se puede volver canónico con el comando.
 - **Sin instalación de demostración** ni comandos `seed-demo` y `reset-demo`: quedaron fuera de V9.
 - **No hay pantalla de operación**: lo que ve el usuario es el aviso de mantenimiento, los mensajes al guardar y `/api/health`; lo demás ocurre en la terminal del servidor y en el WhatsApp del operador.
 
 ## Dónde se ve
 
-- En la Mac del operador: `release.sh` para publicar, `upgrade.sh` y `--seguir` para actualizar, `versiones.sh` para ver la flota, `ensayo-restauracion.sh` para el ensayo y `deploy-staging.sh` para staging. Pasos y argumentos: [Operación técnica](../tecnica/operacion.md#scripts-de-scriptsops).
+- En la Mac del operador: `alta-cliente.sh` para dar de alta una empresa y pedir otro enlace del Propietario, `dominio-cliente.sh` para cambiar el dominio, `release.sh` para publicar, `upgrade.sh` y `--seguir` para actualizar, `versiones.sh` para ver la flota, `ensayo-restauracion.sh` para el ensayo y `deploy-staging.sh` para staging. Pasos y argumentos: [Operación técnica](../tecnica/operacion.md#scripts-de-scriptsops).
 - En la terminal del servidor: `install.sh`, `backup.sh`, `restore.sh` y el CLI (`create-owner`, `reset-access`, `verify-restore`, `post-restore`). Detalle: [Trabajos y comandos](../tecnica/trabajos.md#comandos-del-cli).
 - En el navegador o con `curl`: `/api/health`.
 - En la aplicación, durante una actualización: el aviso de la parte superior y el mensaje al intentar guardar.
@@ -83,7 +87,7 @@ Aparte de la salud, una instalación puede estar **en mantenimiento**: mientras 
 
 ## Referencias
 
-- Spec del producto §2.1, §5.2, §8.3, §10; decisiones D-22, D-24 (en [docs/decisions.md](../decisions.md)); criterios CA-10, CA-21, CA-22, CA-24.
+- Spec del producto §2.1, §5.2, §8.3, §10; decisiones D-22, D-24, D-28 (en [docs/decisions.md](../decisions.md)); criterios CA-10, CA-21, CA-22, CA-24.
 - [Diseño de V9](../superpowers/specs/2026-11-03-v9-actualizaciones-controladas-design.md): publicación, ventana, alertas y respaldos fuera del VPS.
 - Plan maestro: [V0 (operación básica) y V9 (operación completa)](../superpowers/plans/2026-10-12-cita-agil-master-plan.md); tareas de V9 en el [plan de la entrega](../superpowers/plans/2026-11-03-v9-actualizaciones-controladas-implementation.md).
 - Páginas relacionadas: [Operación técnica](../tecnica/operacion.md), [Trabajos y comandos](../tecnica/trabajos.md), [Acceso y equipo](acceso-y-equipo.md), [Configuración](configuracion.md).
@@ -98,4 +102,5 @@ Aparte de la salud, una instalación puede estar **en mantenimiento**: mientras 
   - OPE-RN-17: `scripts/ops/ci-upgrade.sh`; pruebas del aviso de mantenimiento y de `proxy`.
   - OPE-RN-18: `scripts/ops/tests/` (marcas y retención) y `scripts/ops/hosting/vigia.test.sh`.
   - OPE-RN-21: `tests/db/cli-post-restore.test.ts`.
+  - OPE-RN-22 y OPE-RN-23: `scripts/ops/tests/alta-lib.test.sh`, `alta-vhost.test.sh`, `alta-remote.test.sh`, `dominio-remote.test.sh` e `install-puerto.test.sh` (con dobles; sin la prueba real en el VPS).
   - OPE-RN-01, OPE-RN-03, OPE-RN-04, OPE-RN-05, OPE-RN-08, OPE-RN-16 y OPE-RN-19: sin prueba automática propia; QA las cubrirá.
