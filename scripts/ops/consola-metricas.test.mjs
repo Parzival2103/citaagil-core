@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -294,3 +294,44 @@ test(
     }
   },
 )
+
+test('depsReales.ejecutar: da código y salida', async () => {
+  const { ejecutar } = depsReales({ ops: '/nada' })
+  assert.deepEqual(await ejecutar('bash', ['-c', 'echo hola; echo mal >&2; exit 2']), {
+    code: 2,
+    stdout: 'hola\n',
+    stderr: 'mal\n',
+  })
+})
+
+test('depsReales.ejecutar: al vencer el tope mata el grupo entero, no solo el bash', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'consola-'))
+  try {
+    const archivo = join(tmp, 'hijo.pid')
+    const { ejecutar } = depsReales({ ops: '/nada' })
+    const inicio = Date.now()
+    await assert.rejects(
+      ejecutar('bash', ['-c', 'sleep 30 & echo $! > "$1"; wait', '_', archivo], {
+        timeoutMs: 200,
+      }),
+      /sin respuesta en/,
+    )
+    assert.ok(Date.now() - inicio < 2000)
+    const hijo = Number(readFileSync(archivo, 'utf8'))
+    assert.ok(hijo > 0)
+    // El huérfano lo recoge init: se espera hasta 2 s a que deje de existir.
+    const vivo = () => {
+      try {
+        process.kill(hijo, 0)
+        return true
+      } catch (e) {
+        assert.equal(e.code, 'ESRCH')
+        return false
+      }
+    }
+    for (let i = 0; i < 40 && vivo(); i++) await new Promise((r) => setTimeout(r, 50))
+    assert.throws(() => process.kill(hijo, 0), { code: 'ESRCH' })
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

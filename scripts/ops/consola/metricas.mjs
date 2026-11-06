@@ -24,19 +24,38 @@ export function depsReales(cfg) {
     cfg,
     ejecutar(cmd, args, { timeoutMs = 20_000, env: envExtra } = {}) {
       return new Promise((resolve, reject) => {
+        // Grupo propio: al vencer el tope muere todo lo que lanzó el bash (por ejemplo, un
+        // `docker compose exec` contra un contenedor colgado), no solo el bash. El `timeout` de
+        // `spawn` solo mataría al bash y dejaría huérfanos en cada vuelta.
         const p = spawn(cmd, args, {
           env: envExtra ?? env,
           stdio: ['ignore', 'pipe', 'pipe'],
-          timeout: timeoutMs,
-          killSignal: 'SIGKILL',
+          detached: true,
         })
         let stdout = ''
         let stderr = ''
+        let listo = false
+        const tope = setTimeout(() => {
+          listo = true
+          try {
+            process.kill(-p.pid, 'SIGKILL')
+          } catch {
+            // El grupo ya no existe.
+          }
+          reject(new Error(`sin respuesta en ${Math.round(timeoutMs / 1000)} s`))
+        }, timeoutMs)
         p.stdout.on('data', (b) => (stdout += b))
         p.stderr.on('data', (b) => (stderr += b))
-        p.on('error', reject)
+        p.on('error', (e) => {
+          clearTimeout(tope)
+          if (!listo) reject(e)
+          listo = true
+        })
         p.on('close', (code, signal) => {
-          if (signal) reject(new Error(`sin respuesta en ${Math.round(timeoutMs / 1000)} s`))
+          clearTimeout(tope)
+          if (listo) return
+          listo = true
+          if (signal) reject(new Error(`terminó por la señal ${signal}`))
           else resolve({ code, stdout, stderr })
         })
       })
