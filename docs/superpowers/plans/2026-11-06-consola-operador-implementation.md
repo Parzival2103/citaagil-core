@@ -19,9 +19,10 @@
 
 ## Global Constraints
 
-- **Predecesores:**
-  - **Task 2** (`cli stats`) solo necesita `main`. Puede empezar ya, en su propia rama.
-  - **Tasks 3 a 10** necesitan dos cosas en `main`: el PR #24 (lista compartida `instalaciones`, etiqueta `staging`) y el plan de alta ejecutado (`docs/superpowers/plans/2026-11-06-alta-cliente-implementation.md`: `alta-remote.sh`, `dominio-remote.sh`, `enlace-propietario.sh`, `lib/alta.sh`). Las pruebas usan dobles, pero los argumentos deben coincidir con los scripts reales.
+- **Predecesores** (PR #24 ya está en `main`, `501fc40`):
+  - **Tasks 2 a 5** solo necesitan `main`. Pueden ir a la par del plan de alta (`docs/superpowers/plans/2026-11-06-alta-cliente-implementation.md`).
+  - **Tasks 6 a 10** necesitan el plan de alta **fusionado en `main`**: `alta-remote.sh`, `dominio-remote.sh`, `enlace-propietario.sh` y `lib/alta.sh`. La Task 6 copia sus validadores y sus códigos de salida, y la Task 10 los corre de verdad. Antes de la Task 6 se integra `main` en la rama de la consola.
+  - **Cruces con el plan de alta:** los dos tocan `docs/tecnica/operacion.md`, en secciones distintas. La Task 2 solo agrega una fila a la tabla de `pnpm cli`, y la Task 9 se escribe después de integrar el alta. `docs/decisions.md` ya tiene D-29; el alta agrega D-28 **antes** de esa fila.
 - **Ramas** desde `main` actualizado:
   - `cursor/cli-stats` para la Task 2;
   - `cursor/consola` para las Tasks 3 a 10.
@@ -48,7 +49,7 @@
 
   Todas se cambian con variables (`CITAAGIL_*`, `CONSOLA_*`) para las pruebas.
 - **No tocar** `../crmsalones`, `../villanovenasur`, ni los sitios de otros clientes del VPS.
-- **Commits:** uno por tarea, `feat|fix|test|docs(ops|cli): …`, terminados en `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Solo cuando el usuario lo pida en la sesión del ejecutor.
+- **Commits:** uno por tarea, locales, `feat|fix|test|docs(ops|cli): …`, terminados en `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **Push, PR y cualquier paso que cambie el VPS** (`subir-ops.sh`, la Task 10) solo cuando el usuario lo pida en la sesión del ejecutor.
 - **Dueños de documentos:** el coordinador edita el spec, `docs/decisions.md`, `docs/status.md` y el plan maestro. El ejecutor marca casillas de este plan y edita `docs/tecnica/operacion.md`.
 
 ## File Map
