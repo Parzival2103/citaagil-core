@@ -28,7 +28,9 @@ if [[ ! -f "$DIR/.env" ]]; then
   chmod 600 "$DIR/.env"
 fi
 cd "$DIR"
-docker compose --profile prod up -d db
+# --wait: hasta que el healthcheck diga sana. En un volumen nuevo, Postgres se inicializa y se
+# reinicia; migrar antes falla con P1001. Si no sana (30 intentos de 5 s), sale con error.
+docker compose --profile prod up -d --wait db
 db_name="$(docker compose --profile prod ps -a --format '{{.Name}}' db)"
 if [[ "$db_name" == citaagil-* ]]; then
   echo "BLOCKED: el proyecto Compose es citaagil; no se toca el Postgres de desarrollo" >&2
