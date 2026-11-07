@@ -77,7 +77,7 @@ function validarAlta(campos) {
   const alias = [
     ...new Set(
       String(campos?.alias ?? '')
-        .split(/\r?\n/)
+        .split(/[\s,]+/)
         .map((s) => s.trim())
         .filter(Boolean),
     ),

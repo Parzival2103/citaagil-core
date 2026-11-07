@@ -562,7 +562,7 @@ Antes de cualquier ruta:
 - La tabla usa `<table>`, `<th>` y `<td>`; la ficha y las acciones, `<details>` y `<summary>`.
 - `<html lang="es">`, `<meta charset="utf-8">` y `<title>Consola Cita Ágil</title>`.
 
-- [ ] **Step 1: prueba que falla** (`scripts/ops/consola-servidor.test.mjs`). Levanta `crearServidor` en el puerto 0 con métricas fijas, fichas en un temporal y los `Trabajos` de la Task 6 con scripts dobles. Hace peticiones con `fetch` y fija los encabezados `Host` y `Origin` con un `http.request` propio, porque `fetch` no deja cambiar `Host`. Casos:
+- [x] **Step 1: prueba que falla** (`scripts/ops/consola-servidor.test.mjs`). Levanta `crearServidor` en el puerto 0 con métricas fijas, fichas en un temporal y los `Trabajos` de la Task 6 con scripts dobles. Hace peticiones con `fetch` y fija los encabezados `Host` y `Origin` con un `http.request` propio, porque `fetch` no deja cambiar `Host`. Casos:
   - `GET /` con `Host: localhost:<p>` → 200, contiene la etiqueta de cada fila y la hora de la toma, trae los cuatro encabezados de seguridad y **no** contiene `<style`, `<script` ni `style=`.
   - `GET /` con `Host: evil.com` → 403.
   - `POST /ejecutar` sin token, con un token malo, sin `Origin` o con `Origin: https://evil.com` → 403, y el doble no se llamó.
@@ -573,16 +573,16 @@ Antes de cualquier ruta:
   - `POST /ficha/__proto__`, `POST /ficha/nadie` y `POST /ficha/C1` → 404, y el archivo de fichas queda igual byte por byte.
   - Un valor con `<script>` en la ficha se pinta escapado.
   - Un cuerpo de 70 KB → 413.
-- [ ] **Step 2:** implementar `servidor.mjs`, `paginas.mjs` y `consola.mjs`.
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4: revisión a mano en local.** Levantar la consola con todo apuntando a temporales y scripts dobles:
+- [x] **Step 2:** implementar `servidor.mjs`, `paginas.mjs` y `consola.mjs`.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4: revisión a mano en local.** Levantar la consola con todo apuntando a temporales y scripts dobles:
 
   ```bash
   CITAAGIL_ROOT=<tmp>/srv CITAAGIL_EXTRA=<tmp>/staging CITAAGIL_ESTADO=<tmp>/estado CITAAGIL_LOGS=<tmp>/log CONSOLA_FICHAS=<tmp>/clientes.json CONSOLA_TRABAJO=<tmp>/trabajo.json node scripts/ops/consola.mjs
   ```
 
   Abrirla en el navegador integrado: la página se lee sin estilos, y el alta, la revisión, el trabajo y la ficha funcionan. Anotar en el reporte lo que se vio.
-- [ ] **Step 5:** commit `feat(ops): servidor y páginas de la consola`.
+- [x] **Step 5:** commit `feat(ops): servidor y páginas de la consola`.
 
 ---
 

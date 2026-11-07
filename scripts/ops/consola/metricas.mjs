@@ -350,3 +350,43 @@ export function fila(datos, ahora, zona = ZONA) {
     problemas,
   }
 }
+
+/**
+ * La toma de métricas en segundo plano (diseño §2): la página pinta la última y nunca espera.
+ * `actualizar()` junta todas las instalaciones de `lote` en `lote`; si ya hay una en curso, no
+ * empieza otra.
+ */
+export function crearToma(deps, { lote = 2, ahora = Date.now, zona = ZONA } = {}) {
+  let ultima = { hora: null, filas: [], instalaciones: [], error: null }
+  let corriendo = null
+  return {
+    ultima: () => ({ ...ultima, tomando: Boolean(corriendo) }),
+    actualizar() {
+      corriendo ??= (async () => {
+        try {
+          const instalaciones = await listarInstalaciones(deps)
+          const datos = []
+          for (let i = 0; i < instalaciones.length; i += lote) {
+            datos.push(
+              ...(await Promise.all(
+                instalaciones.slice(i, i + lote).map((x) => recolectar(x, deps)),
+              )),
+            )
+          }
+          const hora = ahora()
+          ultima = {
+            hora,
+            filas: datos.map((d) => fila(d, hora, zona)),
+            instalaciones,
+            error: null,
+          }
+        } catch (e) {
+          ultima = { ...ultima, error: motivo(e) }
+        } finally {
+          corriendo = null
+        }
+      })()
+      return corriendo
+    },
+  }
+}
