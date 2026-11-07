@@ -14,7 +14,7 @@ export ALERTA_ARCHIVO="$tmp/alertas" RCLONE_CONFIG="$tmp/rclone.conf" CONSOLA_FI
 touch "$RCLONE_CONFIG"
 todos() { : > "$LLAMADAS"; set +e; bash "$OPS/backup.sh" --todos > /dev/null 2>&1; rc=$?; set -e; }
 estado() { cut -d' ' -f1 "$CITAAGIL_ESTADO/_consola.ficha"; }
-alertas() { cat "$ALERTA_ARCHIVO" 2>/dev/null | grep -c "$1" || true; }
+alertas() { if [[ -f "$ALERTA_ARCHIVO" ]]; then grep -c "$1" "$ALERTA_ARCHIVO" || true; else echo 0; fi; }
 
 # 1. Sin ficha: no llama a rclone ni marca nada.
 todos
