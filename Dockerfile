@@ -1,7 +1,8 @@
 FROM node:24-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_HOME=/pnpm/corepack
 # Prisma no detecta libssl en bookworm-slim si falta el binario openssl.
-RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# tini es el PID 1 del runner: reenvía SIGTERM a Node (ver scripts/docker/entrypoint.sh).
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates tini && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p "$COREPACK_HOME" \
  && corepack enable \
  && corepack prepare pnpm@12.11.2 --activate \
@@ -40,8 +41,11 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/src ./src
+COPY --chmod=755 scripts/docker/entrypoint.sh /usr/local/bin/citaagil-entrypoint.sh
 RUN mkdir -p /app/files && chown node:node /app/files
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.status===200||r.status===503?0:1)).catch(()=>process.exit(1))"
+# El compose cambia el CMD del worker (`pnpm worker`), no la entrada: tini y el entrypoint valen para los dos.
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/citaagil-entrypoint.sh"]
 CMD ["pnpm", "start"]
