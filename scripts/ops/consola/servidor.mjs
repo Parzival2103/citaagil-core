@@ -1,0 +1,278 @@
+// Servidor de la consola (diseño §2, §3 y §6). Antes de cualquier ruta: `Host` en lista cerrada y,
+// en POST, `Origin` propio y el token. Las acciones se validan otra vez al ejecutar.
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { createServer } from 'node:http'
+import * as accionesReales from './acciones.mjs'
+import { avisosFicha, guardarFichas, hoyEn, leerFichas, validarFicha } from './fichas.mjs'
+import { hostPermitido, origenPermitido } from './html.mjs'
+import * as paginas from './paginas.mjs'
+
+const TOPE_CUERPO = 64 * 1024
+const ENCABEZADOS = {
+  'Cache-Control': 'no-store',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Type': 'text/html; charset=utf-8',
+}
+
+class Corte extends Error {
+  constructor(status, texto) {
+    super(texto)
+    this.status = status
+  }
+}
+
+function leerCuerpo(req) {
+  return new Promise((resolve, reject) => {
+    const tipo = String(req.headers['content-type'] ?? '')
+      .split(';')[0]
+      .trim()
+    if (tipo !== 'application/x-www-form-urlencoded') {
+      reject(new Corte(415, 'el formulario debe llegar como application/x-www-form-urlencoded'))
+      return
+    }
+    const partes = []
+    let largo = 0
+    req.on('data', (b) => {
+      largo += b.length
+      if (largo > TOPE_CUERPO) {
+        req.removeAllListeners('data')
+        req.resume()
+        reject(new Corte(413, 'el formulario pasa de 64 KB'))
+        return
+      }
+      partes.push(b)
+    })
+    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(partes).toString('utf8'))))
+    req.on('error', reject)
+  })
+}
+
+const igual = (a, b) => {
+  const x = Buffer.from(String(a ?? ''))
+  const y = Buffer.from(String(b ?? ''))
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
+/** Los campos del formulario como objeto plano, sin el token. Solo la primera vez de cada clave. */
+function plano(params) {
+  const out = Object.create(null)
+  for (const [k, v] of params) if (k !== 'token' && !(k in out)) out[k] = v
+  return out
+}
+
+export function crearServidor({
+  cfg,
+  metricas,
+  trabajos,
+  fichas,
+  acciones = accionesReales,
+  token = randomBytes(32).toString('hex'),
+  ahora = Date.now,
+}) {
+  const zona = cfg.zona ?? 'America/Monterrey'
+  const almacen = fichas ?? {
+    leer: () => leerFichas(cfg.fichas),
+    guardar: (t) => guardarFichas(cfg.fichas, t),
+  }
+  const ctx = () => ({
+    ops: cfg.ops,
+    registro: cfg.registro,
+    instalaciones: metricas.ultima().instalaciones ?? [],
+  })
+
+  async function principal(res, { status = 200, error = null, campos = null } = {}) {
+    const toma = metricas.ultima()
+    const enCurso = await trabajos.enCurso()
+    let todas = {}
+    const avisos = toma.filas.flatMap((f) => f.problemas ?? [])
+    try {
+      todas = await almacen.leer()
+    } catch (e) {
+      avisos.unshift(`La ficha de clientes no se pudo leer: ${e.message}`)
+    }
+    const hoy = hoyEn(zona, new Date(ahora()))
+    for (const c of Object.keys(todas).sort()) avisos.push(...avisosFicha(c, todas[c], hoy))
+    const html = paginas.principal({
+      token,
+      toma,
+      avisos,
+      enCurso,
+      historial: trabajos.historial(20),
+      fichas: todas,
+      zona,
+      error,
+      campos,
+    })
+    enviar(res, status, html)
+  }
+
+  function enviar(res, status, html, extra = {}) {
+    res.writeHead(status, { ...ENCABEZADOS, ...extra })
+    res.end(html)
+  }
+  const redirigir = (res, a) => enviar(res, 303, '', { Location: a })
+  const pagina = (res, status, titulo, texto, enlace) =>
+    enviar(res, status, paginas.mensaje({ titulo, texto, enlace }))
+  const ocupado = (res, t) =>
+    t
+      ? pagina(
+          res,
+          409,
+          'Hay un trabajo en curso',
+          `${t.accion} ${t.cliente} todavía corre; espera a que termine.`,
+          {
+            href: `/trabajo/${t.id}`,
+            texto: 'Ver el trabajo en curso',
+          },
+        )
+      : pagina(
+          res,
+          409,
+          'Hay un trabajo en curso',
+          'Acaba de terminar otro trabajo; vuelve a intentarlo.',
+        )
+
+  async function revisar(res, campos) {
+    const accion = String(campos.accion ?? '')
+    const r = acciones.armar(accion, campos, ctx())
+    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    let simulacion = null
+    if (accion === 'alta') {
+      const sim = acciones.armar('alta-simular', campos, ctx())
+      try {
+        const s = await trabajos.simular(sim.pasos[0])
+        // En la simulación, 0 no es «lista»: es que el alta pasaría las revisiones previas.
+        const que =
+          s.code === 0
+            ? 'pasaría las revisiones; nada cambió'
+            : acciones.significado(sim.pasos[0].script, s.code)
+        simulacion = { ...s, significado: que }
+      } catch (e) {
+        if (e.message !== 'ocupado') throw e
+        return ocupado(res, await trabajos.enCurso())
+      }
+    }
+    const actual =
+      accion === 'actualizar'
+        ? (metricas.ultima().filas.find((f) => f.etiqueta === r.cliente)?.version ?? '—')
+        : null
+    enviar(
+      res,
+      200,
+      paginas.revision({
+        token,
+        accion,
+        campos,
+        pasos: r.pasos,
+        comoTexto: acciones.comoTexto,
+        simulacion,
+        actual,
+      }),
+    )
+  }
+
+  async function ejecutar(res, campos) {
+    const accion = String(campos.accion ?? '')
+    // No confía en la revisión: vuelve a validar todo.
+    const r =
+      accion === 'alta-simular'
+        ? { ok: false, error: 'acción desconocida' }
+        : acciones.armar(accion, campos, ctx())
+    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    let t
+    try {
+      t = await trabajos.lanzar(accion, r.cliente, r.pasos)
+    } catch (e) {
+      if (e.message !== 'ocupado') throw e
+      return ocupado(res, await trabajos.enCurso())
+    }
+    if (accion === 'alta') {
+      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca.
+      try {
+        const todas = await almacen.leer()
+        if (!Object.hasOwn(todas, r.cliente)) {
+          const f = validarFicha({ nombre: campos.nombre, correo: campos.correo })
+          if (f.ok) await almacen.guardar({ ...todas, [r.cliente]: f.ficha })
+        }
+      } catch {
+        // Una ficha ilegible no detiene el alta; la página principal avisa.
+      }
+    }
+    redirigir(res, `/trabajo/${t.id}`)
+  }
+
+  async function verTrabajo(res, id) {
+    await trabajos.enCurso() // avanza al siguiente paso si el anterior ya terminó
+    const info = trabajos.leerTrabajo(id)
+    if (!info) return pagina(res, 404, 'No existe', 'No hay un trabajo con ese nombre.')
+    let secreto = null
+    if (!info.corriendo) {
+      secreto = trabajos.secreto(id)
+      trabajos.olvidarSecreto(id)
+    }
+    enviar(res, 200, paginas.trabajo({ info, secreto, zona }))
+  }
+
+  async function guardarFicha(res, cliente, campos) {
+    let todas
+    try {
+      todas = await almacen.leer()
+    } catch (e) {
+      return pagina(res, 500, 'La ficha no se guardó', e.message)
+    }
+    const conocido =
+      acciones.CLIENTE.test(cliente) &&
+      (ctx().instalaciones.some((i) => i.etiqueta === cliente) || Object.hasOwn(todas, cliente))
+    if (!conocido) return pagina(res, 404, 'No existe', `No hay una instalación «${cliente}».`)
+    const v = validarFicha(campos)
+    if (!v.ok) return principal(res, { status: 400, error: `ficha de ${cliente}: ${v.error}` })
+    const previa = Object.hasOwn(todas, cliente) ? todas[cliente] : {}
+    await almacen.guardar({ ...todas, [cliente]: { ...previa, ...v.ficha } })
+    redirigir(res, '/')
+  }
+
+  const srv = createServer(async (req, res) => {
+    try {
+      const puerto = srv.address()?.port
+      if (!hostPermitido(req.headers.host, puerto))
+        return pagina(res, 403, 'Prohibido', 'Host no permitido.')
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const ruta = url.pathname
+
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (ruta === '/') return await principal(res)
+        const m = /^\/trabajo\/([^/]+)$/.exec(ruta)
+        if (m) return await verTrabajo(res, decodeURIComponent(m[1]))
+        return pagina(res, 404, 'No existe', 'Esa página no existe.')
+      }
+      if (req.method !== 'POST') return pagina(res, 405, 'Método no permitido', 'Solo GET y POST.')
+
+      // Antes de leer el cuerpo: el formulario debe venir de la propia página.
+      if (!origenPermitido(req.headers.origin, puerto)) {
+        req.resume()
+        return pagina(res, 403, 'Prohibido', 'El formulario no viene de la consola.')
+      }
+      const params = await leerCuerpo(req)
+      if (!igual(params.get('token'), token))
+        return pagina(res, 403, 'Prohibido', 'Token inválido.')
+      const campos = plano(params)
+
+      if (ruta === '/actualizar') {
+        metricas.actualizar()
+        return redirigir(res, '/')
+      }
+      if (ruta === '/revisar') return await revisar(res, campos)
+      if (ruta === '/ejecutar') return await ejecutar(res, campos)
+      const f = /^\/ficha\/([^/]+)$/.exec(ruta)
+      if (f) return await guardarFicha(res, decodeURIComponent(f[1]), campos)
+      return pagina(res, 404, 'No existe', 'Esa ruta no existe.')
+    } catch (e) {
+      if (res.headersSent) return res.end()
+      if (e instanceof Corte) return pagina(res, e.status, 'No se pudo', e.message)
+      console.error(e)
+      return pagina(res, 500, 'Error de la consola', e?.message ?? String(e))
+    }
+  })
+  return srv
+}

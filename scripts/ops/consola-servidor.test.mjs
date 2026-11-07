@@ -1,0 +1,361 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { request } from 'node:http'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { crearToma, fila } from './consola/metricas.mjs'
+import { hoyEn } from './consola/fichas.mjs'
+import { crearServidor } from './consola/servidor.mjs'
+import { Trabajos } from './consola/trabajos.mjs'
+
+const TOKEN = 'a'.repeat(64)
+let tmp, ops, ll, srv, p, fichasRuta
+
+const DOBLE = (cuerpo) => `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$LLAMADAS/$(basename "$0")"
+${cuerpo}
+`
+
+function datos(etiqueta, dir, puerto, version) {
+  return {
+    dir,
+    etiqueta,
+    env: { APP_URL: `https://${etiqueta}.citaagil.com`, WEB_PORT: String(puerto), PLAN: 'max' },
+    health: { http: 200, status: 'ok', version, maintenance: false, migration: 'ok' },
+    check: { counts: { dlq: 0, uncertainOld: 0, documentsBad: 0 }, problems: [] },
+    stats: { error: 'sin dato' },
+    estados: [],
+    respaldo: { local: Date.now(), subida: Date.now() },
+    ensayo: null,
+    ramMb: 300,
+  }
+}
+
+const instalaciones = [
+  { dir: '/srv/citaagil/c1', etiqueta: 'c1' },
+  { dir: '/docker/staging-citaagil', etiqueta: 'staging' },
+]
+const HORA = Date.parse('2026-11-06T18:30:00Z') // 12:30 en Monterrey
+const metricas = {
+  pedidas: 0,
+  ultima: () => ({
+    hora: HORA,
+    filas: [
+      fila(datos('c1', '/srv/citaagil/c1', 3101, '1.2.3'), HORA),
+      fila(datos('staging', '/docker/staging-citaagil', 3040, 'main-abc1234'), HORA),
+    ],
+    instalaciones,
+    error: null,
+    tomando: false,
+  }),
+  actualizar() {
+    this.pedidas++
+  },
+}
+
+before(async () => {
+  tmp = mkdtempSync(join(tmpdir(), 'consola-srv-'))
+  ops = join(tmp, 'ops')
+  ll = join(tmp, 'llamadas')
+  for (const d of [ops, ll]) mkdirSync(d, { recursive: true })
+  const escribir = (n, cuerpo) => {
+    writeFileSync(join(ops, n), DOBLE(cuerpo))
+    chmodSync(join(ops, n), 0o755)
+  }
+  escribir(
+    'alta-remote.sh',
+    'if [[ "$1" == --dry-run ]]; then echo "simulación: nada cambió; puerto 3102"; exit 0; fi; sleep "${DORMIR:-0}"; echo "RESULTADO: lista"',
+  )
+  escribir(
+    'enlace-propietario.sh',
+    'echo "Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123"',
+  )
+  escribir('upgrade-remote.sh', 'sleep 2; echo "RESULTADO: actualizado"')
+  escribir('dominio-remote.sh', 'echo listo')
+  fichasRuta = join(tmp, 'consola', 'clientes.json')
+  const trabajos = new Trabajos({
+    rutaEstado: join(tmp, 'trabajo.json'),
+    dirLogs: join(tmp, 'logs'),
+    env: { ...process.env, LLAMADAS: ll, DORMIR: '1' },
+  })
+  srv = crearServidor({
+    cfg: {
+      ops,
+      registro: 'ghcr.io/parzival2103/citaagil',
+      fichas: fichasRuta,
+      zona: 'America/Monterrey',
+    },
+    metricas,
+    trabajos,
+    token: TOKEN,
+  })
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  p = srv.address().port
+})
+
+after(() => {
+  srv.close()
+  rmSync(tmp, { recursive: true, force: true })
+})
+
+/** `fetch` no deja cambiar `Host`: petición propia. */
+function pedir({ metodo = 'GET', ruta = '/', host, origen, cuerpo, tipo } = {}) {
+  return new Promise((resolve, reject) => {
+    const headers = { Host: host ?? `localhost:${p}` }
+    if (origen !== null) headers.Origin = origen ?? `http://localhost:${p}`
+    let datosCuerpo = null
+    if (cuerpo !== undefined) {
+      datosCuerpo = typeof cuerpo === 'string' ? cuerpo : new URLSearchParams(cuerpo).toString()
+      headers['Content-Type'] = tipo ?? 'application/x-www-form-urlencoded'
+      headers['Content-Length'] = Buffer.byteLength(datosCuerpo)
+    }
+    const req = request(
+      { host: '127.0.0.1', port: p, method: metodo, path: ruta, headers },
+      (res) => {
+        let texto = ''
+        res.setEncoding('utf8')
+        res.on('data', (b) => (texto += b))
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, texto }))
+      },
+    )
+    req.on('error', reject)
+    if (datosCuerpo !== null) req.write(datosCuerpo)
+    req.end()
+  })
+}
+
+const post = (ruta, campos, extra = {}) =>
+  pedir({ metodo: 'POST', ruta, cuerpo: { token: TOKEN, ...campos }, ...extra })
+const lineas = (n) => {
+  const f = join(ll, n)
+  return existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []
+}
+async function hasta(fn, ms = 10_000) {
+  const fin = Date.now() + ms
+  for (;;) {
+    const v = await fn()
+    if (v) return v
+    if (Date.now() > fin) throw new Error('no se cumplió a tiempo')
+    await new Promise((r) => setTimeout(r, 100))
+  }
+}
+const alta = {
+  accion: 'alta',
+  cliente: 'salonpedro',
+  dominio: 'salonpedro.com',
+  alias: '',
+  version: '1.2.3',
+  plan: 'starter',
+  salones: '',
+  correo: 'pedro@salon.mx',
+  nombre: 'Pedro Pérez',
+}
+
+test('GET /: filas, hora de la toma, encabezados y sin estilos ni scripts', async () => {
+  const r = await pedir()
+  assert.equal(r.status, 200)
+  assert.match(r.texto, /<td>c1<\/td>/)
+  assert.match(r.texto, /<td>staging<\/td>/)
+  assert.match(r.texto, /Última toma: 2026-11-06 12:30/)
+  assert.match(r.texto, /<html lang="es">/)
+  assert.match(r.texto, /<title>Consola Cita Ágil<\/title>/)
+  assert.equal(r.headers['cache-control'], 'no-store')
+  assert.equal(r.headers['x-frame-options'], 'DENY')
+  assert.equal(
+    r.headers['content-security-policy'],
+    "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
+  )
+  assert.equal(r.headers['content-type'], 'text/html; charset=utf-8')
+  assert.doesNotMatch(r.texto, /<style|<script|style=/)
+  // Cada formulario POST lleva el token.
+  const forms = r.texto.match(/<form method="post"[^]*?<\/form>/g)
+  assert.ok(forms.length >= 5)
+  for (const f of forms) assert.match(f, new RegExp(`name="token" value="${TOKEN}"`))
+  // staging no ofrece cambio de dominio.
+  assert.equal((r.texto.match(/name="accion" value="dominio"/g) ?? []).length, 1)
+})
+
+test('Host ajeno → 403; también con 127.0.0.1', async () => {
+  assert.equal((await pedir({ host: 'evil.com' })).status, 403)
+  assert.equal((await pedir({ host: `evil.com:${p}` })).status, 403)
+  assert.equal((await pedir({ host: `127.0.0.1:${p}` })).status, 200)
+})
+
+test('POST sin token, con token malo, sin Origin o con Origin ajeno → 403 y nada corre', async () => {
+  const cuerpo = { ...alta }
+  const casos = [
+    await pedir({ metodo: 'POST', ruta: '/ejecutar', cuerpo }),
+    await pedir({
+      metodo: 'POST',
+      ruta: '/ejecutar',
+      cuerpo: { ...cuerpo, token: 'b'.repeat(64) },
+    }),
+    await pedir({ metodo: 'POST', ruta: '/ejecutar', cuerpo: { ...cuerpo, token: 'corto' } }),
+    await post('/ejecutar', cuerpo, { origen: null }),
+    await post('/ejecutar', cuerpo, { origen: 'https://evil.com' }),
+    await post('/ejecutar', cuerpo, { host: 'evil.com' }),
+    await post('/actualizar', {}, { origen: 'https://evil.com' }),
+  ]
+  for (const r of casos) assert.equal(r.status, 403)
+  assert.deepEqual(lineas('alta-remote.sh'), [])
+  assert.equal(metricas.pedidas, 0)
+})
+
+test('POST /actualizar pide otra toma y vuelve a la página', async () => {
+  const r = await post('/actualizar', {})
+  assert.equal(r.status, 303)
+  assert.equal(r.headers.location, '/')
+  assert.equal(metricas.pedidas, 1)
+})
+
+test('revisar con error vuelve al formulario con el motivo y lo ya escrito', async () => {
+  const r = await post('/revisar', { ...alta, cliente: 'Salon<b>' })
+  assert.equal(r.status, 400)
+  assert.match(r.texto, /No se pudo: nombre inválido: «Salon&lt;b&gt;»/)
+  assert.match(r.texto, /name="dominio" value="salonpedro.com"/)
+  assert.doesNotMatch(r.texto, /<b>/)
+})
+
+test('alta: la revisión simula, ejecutar lanza, el enlace se ve una vez y no queda en disco', async () => {
+  const rev = await post('/revisar', alta)
+  assert.equal(rev.status, 200)
+  assert.match(rev.texto, /simulación: nada cambió; puerto 3102/)
+  assert.match(rev.texto, /alta-remote\.sh --operador consola salonpedro salonpedro\.com/)
+  assert.match(rev.texto, /enlace-propietario\.sh salonpedro pedro@salon\.mx consola/)
+  assert.match(rev.texto, /value="Pedro Pérez"/)
+  assert.deepEqual(
+    lineas('alta-remote.sh').map((l) => l.split(' ')[0]),
+    ['--dry-run'],
+  )
+
+  const ej = await post('/ejecutar', alta)
+  assert.equal(ej.status, 303)
+  const ruta = ej.headers.location
+  assert.match(ruta, /^\/trabajo\/\d{8}T\d{6}Z-alta-salonpedro$/)
+
+  // Mientras corre, la página se recarga sola y otro trabajo no entra.
+  const corriendo = await pedir({ ruta })
+  assert.match(corriendo.texto, /http-equiv="refresh" content="2"/)
+  const otro = await post('/ejecutar', { accion: 'actualizar', cliente: 'c1', version: '1.2.4' })
+  assert.equal(otro.status, 409)
+  assert.match(otro.texto, /Hay un trabajo en curso/)
+  assert.match(otro.texto, new RegExp(`href="${ruta}"`))
+  assert.deepEqual(lineas('upgrade-remote.sh'), [])
+  const inicio = await pedir()
+  assert.match(inicio.texto, /Hay un trabajo en curso/)
+
+  const fin = await hasta(async () => {
+    const r = await pedir({ ruta })
+    return /http-equiv="refresh"/.test(r.texto) ? null : r
+  })
+  assert.match(fin.texto, /Cópialo ahora: no se guarda/)
+  assert.match(fin.texto, /SECRETO123/)
+  assert.match(fin.texto, /enlace generado \(no se guarda\)/)
+  const segunda = await pedir({ ruta })
+  assert.doesNotMatch(segunda.texto, /SECRETO123/)
+  assert.equal(lineas('alta-remote.sh').length, 2)
+  assert.equal(lineas('enlace-propietario.sh').length, 1)
+  for (const f of readdirSync(join(tmp, 'logs')))
+    assert.doesNotMatch(readFileSync(join(tmp, 'logs', f), 'utf8'), /SECRETO123/)
+  // La ficha nace con el nombre y el correo del Propietario.
+  const fichas = JSON.parse(readFileSync(fichasRuta, 'utf8'))
+  assert.equal(fichas.salonpedro.contacto.nombre, 'Pedro Pérez')
+  assert.equal(fichas.salonpedro.contacto.correo, 'pedro@salon.mx')
+  // Y aparece en los últimos trabajos.
+  assert.match((await pedir()).texto, /alta salonpedro<\/a> · código 0: listo/)
+})
+
+test('ficha: guarda, avisa la prueba y pinta escapado', async () => {
+  const hoy = hoyEn('America/Monterrey')
+  const en3 = new Date(Date.parse(`${hoy}T00:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10)
+  const r = await post('/ficha/c1', {
+    nombre: 'Ana',
+    pruebaHasta: en3,
+    notas: '<script>alert(1)</script>',
+  })
+  assert.equal(r.status, 303)
+  assert.equal(r.headers.location, '/')
+  const g = await pedir()
+  assert.match(g.texto, new RegExp(`<li>La prueba de c1 vence en 3 días \\(${en3}\\)</li>`))
+  assert.match(g.texto, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+  assert.doesNotMatch(g.texto, /<script/)
+  const mala = await post('/ficha/c1', { dia: '40' })
+  assert.equal(mala.status, 400)
+  assert.match(mala.texto, /ficha de c1: el día de cobro va de 1 a 28/)
+})
+
+test('ficha de un cliente que no es de la lista → 404 sin tocar el archivo', async () => {
+  const antes = readFileSync(fichasRuta)
+  for (const c of ['__proto__', 'nadie', 'C1', 'constructor', '..%2Fx']) {
+    const r = await post(`/ficha/${c}`, { nombre: 'x' })
+    assert.equal(r.status, 404, c)
+  }
+  assert.deepEqual(readFileSync(fichasRuta), antes)
+  assert.equal(Object.getPrototypeOf(JSON.parse(antes.toString())), Object.prototype)
+})
+
+test('un cuerpo de 70 KB → 413', async () => {
+  const r = await post('/ficha/c1', { notas: 'x'.repeat(70 * 1024) })
+  assert.equal(r.status, 413)
+})
+
+test('rutas desconocidas → 404', async () => {
+  assert.equal((await pedir({ ruta: '/nada' })).status, 404)
+  assert.equal((await pedir({ ruta: '/trabajo/..%2F..%2Fetc%2Fpasswd' })).status, 404)
+  assert.equal((await post('/borrar', {})).status, 404)
+})
+
+test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuente', async () => {
+  const insts = [
+    ['/s/a', 'a'],
+    ['/s/b', 'b'],
+    ['/s/c', 'c'],
+  ]
+  let simultaneas = 0
+  let maximo = 0
+  const deps = {
+    cfg: { ops: '/o', estado: '/e', logs: '/l' },
+    async ejecutar(cmd, args) {
+      if (args[1].includes('instalaciones')) {
+        return { code: 0, stdout: insts.map((x) => x.join('\t')).join('\n'), stderr: '' }
+      }
+      simultaneas++
+      maximo = Math.max(maximo, simultaneas)
+      await new Promise((r) => setTimeout(r, 20))
+      simultaneas--
+      return { code: 1, stdout: '', stderr: '' }
+    },
+    leer: async () => 'WEB_PORT=1\n',
+    listar: async () => [],
+    mtimeMs: async () => null,
+    http: async () => {
+      throw new Error('no contesta')
+    },
+  }
+  const toma = crearToma(deps, { ahora: () => HORA })
+  assert.equal(toma.ultima().hora, null)
+  const a = toma.actualizar()
+  assert.equal(toma.actualizar(), a)
+  assert.equal(toma.ultima().tomando, true)
+  await a
+  const u = toma.ultima()
+  assert.equal(u.hora, HORA)
+  assert.deepEqual(
+    u.filas.map((f) => f.etiqueta),
+    ['a', 'b', 'c'],
+  )
+  assert.deepEqual(u.instalaciones[0], { dir: '/s/a', etiqueta: 'a' })
+  assert.match(u.filas[0].estado, /sin dato: no contesta/)
+  // 2 instalaciones a la vez, cada una con sus fuentes (check, stats y ps) a la par.
+  assert.ok(maximo <= 6, `máximo ${maximo}`)
+})

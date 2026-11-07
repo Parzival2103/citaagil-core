@@ -1,0 +1,14 @@
+# scripts/ops/consola/citaagil-consola.service — la instala subir-ops.sh; no editar en el servidor.
+[Unit]
+Description=Consola del operador de Cita Ágil (127.0.0.1:3099)
+After=network-online.target docker.service
+
+[Service]
+ExecStart=@NODE@ /opt/citaagil/ops/scripts/ops/consola.mjs
+Restart=on-failure
+# Los trabajos largos (alta, actualización) siguen si la consola se reinicia: no matar el grupo.
+KillMode=process
+Environment=CONSOLA_DIRECCION=127.0.0.1 CONSOLA_PUERTO=3099
+
+[Install]
+WantedBy=multi-user.target
