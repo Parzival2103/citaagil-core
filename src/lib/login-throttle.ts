@@ -23,8 +23,13 @@ export function createLoginThrottle({
   const clave = (email: string) => email.trim().toLowerCase()
   const vencida = (e: Entrada, t: number) => t - e.desde >= windowMs
 
+  // Una clave entra al final al empezar su ventana y no se mueve después: el mapa queda ordenado por
+  // `desde`, y las vencidas están al principio. La poda se detiene en la primera que sigue viva.
   function podar(t: number) {
-    for (const [k, e] of mapa) if (vencida(e, t)) mapa.delete(k)
+    for (const [k, e] of mapa) {
+      if (!vencida(e, t)) break
+      mapa.delete(k)
+    }
     // Map recorre en orden de inserción: las primeras claves son las más viejas.
     for (const k of mapa.keys()) {
       if (mapa.size <= MAX_CLAVES) break

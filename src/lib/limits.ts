@@ -42,9 +42,12 @@ export function createUserRateLimit({
 }) {
   const mapa = new Map<string, number[]>()
 
+  // Cada `hit` aceptado mueve su clave al final: el mapa queda ordenado por la última subida, y las
+  // vencidas están al principio. La poda se detiene en la primera que sigue viva.
   function podar(t: number) {
     for (const [k, marcas] of mapa) {
-      if (t - marcas[marcas.length - 1]! >= windowMs) mapa.delete(k)
+      if (t - marcas[marcas.length - 1]! < windowMs) break
+      mapa.delete(k)
     }
     for (const k of mapa.keys()) {
       if (mapa.size <= MAX_CLAVES) break
