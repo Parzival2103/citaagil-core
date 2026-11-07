@@ -13,6 +13,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - **Topes por contenedor en el compose:** memoria, CPU y procesos en `db`, `web` y `worker`, y `restart: unless-stopped` también en la base. `upgrade-remote.sh` no copia el compose: a staging se le copia a mano, en una ventana (ver `docs/tecnica/operacion.md`, Compose).
 - **Respaldos solo para root:** los scripts del servidor corren con `umask 077`, e `install.sh` deja la carpeta de la instalación y `backups/` en 700. Lo que ya existía en staging se corrige a mano (`chmod -R go-rwx`).
 - **Tope de cuerpo en el vhost:** el alta pone 2 MB en el sitio y 26 MB solo en `/api/payment-proofs`, y comprueba que 3 MB en `/api/auth` reciben 413. A un sitio que ya existía se le aplica con `asegurar_limites <dominio>`.
+- `install.sh` espera a que la base esté sana antes de migrar. En un volumen nuevo, la migración podía llegar antes que Postgres y fallar con `P1001`; el alta lo reportaba como «falló a medias».
 
 ### Cambios
 
