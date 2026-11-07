@@ -4,7 +4,8 @@ import { nextCookies } from 'better-auth/next-js'
 import { prismaAdapter } from '@better-auth/prisma-adapter'
 import { env } from './config'
 import { prisma } from './db'
-import { createLoginThrottle, minutosParaVolver } from './login-throttle'
+import { minutosParaVolver } from './limits'
+import { createLoginThrottle } from './login-throttle'
 import { resetLinkSink } from './reset-link-sink'
 
 // Tope de 10 fallos en 15 min por correo (spec §10 «Seguridad»). Un solo proceso `web` por

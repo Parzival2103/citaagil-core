@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createLoginThrottle, minutosParaVolver } from '@/lib/login-throttle'
+import { minutosParaVolver } from '@/lib/limits'
+import { createLoginThrottle } from '@/lib/login-throttle'
 
 function reloj(inicio = 1_000_000) {
   let t = inicio

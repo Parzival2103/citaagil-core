@@ -56,9 +56,3 @@ export function createLoginThrottle({
     size: () => mapa.size,
   }
 }
-
-/** «1 minuto», «15 minutos»: redondea hacia arriba. */
-export function minutosParaVolver(ms: number): string {
-  const m = Math.max(1, Math.ceil(ms / 60_000))
-  return m === 1 ? '1 minuto' : `${m} minutos`
-}
