@@ -305,12 +305,22 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   return documento(out.join('\n'))
 }
 
-/** La bitácora de un trabajo. El secreto, si llega, se pinta esta única vez. */
-export function trabajo({ info, secreto, zona = 'America/Monterrey' }) {
+/**
+ * La bitácora de un trabajo. El secreto solo llega como respuesta al POST del botón
+ * (`hayEnlace` lo ofrece, con el token) y se pinta esta única vez.
+ */
+export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'America/Monterrey' }) {
   const out = [
     `<h1>${esc(NOMBRE_ACCION[info.accion] ?? info.accion)}: ${esc(info.cliente)}</h1>`,
     `<p>Desde ${esc(deSello(info.fecha, zona))}. ${info.corriendo ? `En curso${info.tarde ? ', sin terminar a tiempo' : ''}; esta página se recarga sola.` : `Terminó: ${esc(info.code === null ? 'sin código' : `código ${info.code}`)}, ${esc(info.significado)}.`}</p>`,
   ]
+  if (hayEnlace && (secreto === null || secreto === undefined)) {
+    out.push(
+      '<h2>Enlace de acceso del Propietario</h2>',
+      '<p>Se muestra una sola vez y no se guarda: tenlo listo para copiarlo.</p>',
+      formulario(`/trabajo/${info.id}/enlace`, token, '', 'Mostrar el enlace'),
+    )
+  }
   if (secreto !== null && secreto !== undefined) {
     out.push(
       '<h2>Cópialo ahora: no se guarda</h2>',
