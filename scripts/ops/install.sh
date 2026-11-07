@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Uso: install.sh <directorio_instalacion> <imagen:version> <app_url> [app_mode]
 set -euo pipefail
+# La instalación, su .env y sus respaldos, solo para root (revisión de seguridad A3).
+umask 077
 : "${PLAN:?Falta PLAN}"
 : "${MAX_VENUES:?Falta MAX_VENUES}"
 : "${MAX_USERS:?Falta MAX_USERS}"
@@ -8,7 +10,8 @@ set -euo pipefail
 if [[ -n "${WEB_PORT:-}" && ! "$WEB_PORT" =~ ^[0-9]+$ ]]; then echo "WEB_PORT inválido: $WEB_PORT" >&2; exit 2; fi
 DIR="$1"; IMAGE="$2"; APP_URL="$3"; MODE="${4:-production}"
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-mkdir -p "$DIR"
+mkdir -p "$DIR" && chmod 700 "$DIR"
+mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"
 cp "$REPO_DIR/docker-compose.yml" "$DIR/docker-compose.yml"
 if [[ ! -f "$DIR/.env" ]]; then
   PG_PASSWORD="$(openssl rand -hex 24)"; AUTH_SECRET="$(openssl rand -base64 48 | tr -d '\n')"

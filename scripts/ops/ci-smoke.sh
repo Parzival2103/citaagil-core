@@ -43,12 +43,13 @@ test -f "$WORK/a/backups/ULTIMA_SUBIDA"
 # El dump en el hosting debe estar cifrado. `pg_dump -Fc` empieza con PGDMP; el sobre de rclone
 # crypt no, así que ver esos bytes en claro delata un remoto sin cifrar (es la única puerta de
 # cifrado de la CI: `backup.sh` cae a `rclone check` si `cryptcheck` no aplica).
-dump_remoto="$(find "$WORK/hosting/a/diarios" -maxdepth 1 -type f -name 'db-*.dump*' | sort | head -n 1)"
+# backup.sh corre con umask 077 como root: el hosting local y la bitácora solo se leen con sudo.
+dump_remoto="$(sudo find "$WORK/hosting/a/diarios" -maxdepth 1 -type f -name 'db-*.dump*' | sort | head -n 1)"
 [[ -n "$dump_remoto" ]] || { echo "no llegó ningún respaldo al hosting" >&2; exit 1; }
-if [[ "$(head -c 5 "$dump_remoto")" == PGDMP ]]; then
+if [[ "$(sudo head -c 5 "$dump_remoto")" == PGDMP ]]; then
   echo "FALLA: el dump remoto no está cifrado" >&2
   exit 1
 fi
 sudo -E "$ROOT/scripts/ops/ensayo-remote.sh" a
-grep -q 'bien' "$WORK/log/ensayos.log"
+sudo grep -q 'bien' "$WORK/log/ensayos.log"
 echo "ci-smoke OK"
