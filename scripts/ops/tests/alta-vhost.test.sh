@@ -61,6 +61,52 @@ cmp -s "$NGINX_SITIOS/tercero.com.conf" <(printf '%s\n' "$vh")
 if out="$(CURL_RESP='200 ' asegurar_redireccion viejo.com nuevo.com)"; then echo "debió fallar sin 301"; exit 1; fi
 [[ "$out" == *"no redirige"* ]]
 
+# 5. Tope de cuerpo (revisión de seguridad M3): 2 MB en el server y 26 MB solo en /api/payment-proofs.
+bloque='  client_max_body_size 2m;
+  location = /api/payment-proofs {
+    client_max_body_size 26m;
+    try_files $uri @reverse_proxy;
+  }
+  location / {'
+con="$(printf '%s\n' "$vh" | vhost_limites)"
+[[ "$(grep -c 'client_max_body_size 2m;' <<< "$con")" == 1 ]]
+[[ "$(grep -c 'client_max_body_size 26m;' <<< "$con")" == 1 ]]
+[[ "$con" == *"$bloque"* ]]
+# Lo demás no cambia: quitar las líneas nuevas devuelve el original.
+[[ "$(sed '/client_max_body_size 2m;/,/^  }$/d' <<< "$con")" == "$vh" ]]
+# Aplicarla dos veces da lo mismo que una.
+[[ "$(vhost_limites <<< "$con")" == "$con" ]]
+# Sin «location /»: sale 3.
+set +e; printf 'server {\n  location /x {\n  }\n}\n' | vhost_limites > /dev/null; rc=$?; set -e
+[[ $rc == 3 ]]
+
+# 6. asegurar_limites: archivo y plantilla, respaldos y una recarga; idempotente; nginx -t vuelve atrás.
+printf '%s\n' "$vh" > "$NGINX_SITIOS/limites.com.conf"
+printf '%s\n' "$vh" > "$tmp/plantilla"
+rm -f "$tmp/sql"; antes="$(recargas)"
+asegurar_limites limites.com > /dev/null
+grep -qF 'client_max_body_size 2m;' "$NGINX_SITIOS/limites.com.conf"
+grep -qF 'location = /api/payment-proofs {' "$NGINX_SITIOS/limites.com.conf"
+grep -qF 'client_max_body_size 26m;' "$tmp/sql"
+grep -qF "where domain_name = 'limites.com';" "$tmp/sql"
+ls "$ALTA_VHOSTS_BAK"/limites.com.conf.*Z > /dev/null && ls "$ALTA_VHOSTS_BAK"/limites.com.conf.*.plantilla > /dev/null
+[[ "$(recargas)" == $(( antes + 1 )) ]]
+rm -f "$tmp/sql"
+asegurar_limites limites.com > /dev/null
+[[ ! -e "$tmp/sql" && "$(recargas)" == $(( antes + 1 )) ]]
+printf '%s\n' "$vh" > "$NGINX_SITIOS/limites2.com.conf"
+if NGINX_SALE=1 asegurar_limites limites2.com > /dev/null; then echo "debió fallar con nginx -t"; exit 1; fi
+cmp -s "$NGINX_SITIOS/limites2.com.conf" <(printf '%s\n' "$vh")
+[[ ! -e "$tmp/sql" && "$(recargas)" == $(( antes + 1 )) ]]
+printf 'server {\n}\n' > "$NGINX_SITIOS/sin.com.conf"
+if out="$(asegurar_limites sin.com)"; then echo "debió fallar sin location /"; exit 1; fi
+[[ "$out" == *"location /"* ]]
+
+# 7. Un cuerpo de 3 MB en /api/auth debe recibir 413.
+CURL_RESP=413 cuerpo_grande_rechazado x.com
+if out="$(CURL_RESP=200 cuerpo_grande_rechazado x.com)"; then echo "debió fallar sin 413"; exit 1; fi
+[[ "$out" == *413* ]]
+
 # Salud real (lib/alta.sh) con el curl doble: db ok y, si se pide, la versión.
 sano='{"status":"ok","db":"ok","version":"1.2.3"}'
 CURL_RESP="$sano" salud_dominio x.com 1.2.3
@@ -70,7 +116,7 @@ if CURL_RESP="$sano" salud_dominio x.com 1.2.4; then echo "otra versión no est�
 if CURL_RESP='{"status":"down","db":"down","version":"1.2.3"}' salud_dominio x.com; then echo "db caída no está sana"; exit 1; fi
 if CURL_RESP='' salud_local 3101; then echo "sin respuesta no está sana"; exit 1; fi
 
-# 5. vigia.ini en un remoto rclone local.
+# 8. vigia.ini en un remoto rclone local.
 if command -v rclone > /dev/null; then
   printf '[hosting]\ntype = alias\nremote = %s/hosting\n' "$tmp" > "$RCLONE_CONFIG"
   mkdir -p "$tmp/hosting/vigia"

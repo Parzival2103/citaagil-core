@@ -27,6 +27,8 @@ grep -qx 'APP_URL=https://salonpedro.com' "$D/.env" && grep -qx 'BETTER_AUTH_URL
 ls "$D"/.env.dominio-*.bak > /dev/null
 [[ "$(recreaciones)" == 1 ]]
 llamo 'asegurar_sitio salonpedro.com 3101 salonpedro'
+# El canónico lleva el tope de cuerpo y se comprueba antes de cambiar la URL.
+[[ "$(grep -nE '^(asegurar_certificado|asegurar_limites|cuerpo_26mb_pasa|cuerpo_grande_rechazado) salonpedro.com$' "$LLAMADAS" | cut -d' ' -f1 | cut -d: -f2 | tr '\n' ' ')" == 'asegurar_certificado asegurar_limites cuerpo_26mb_pasa cuerpo_grande_rechazado ' ]]
 llamo 'asegurar_redireccion salonpedro.citaagil.com salonpedro.com'
 llamo 'asegurar_redireccion viejo-alias.com salonpedro.com'
 llamo 'vigia_poner salonpedro https://salonpedro.com'
@@ -53,6 +55,8 @@ cp "$D/.env" "$tmp/env-antes"
 dom --alias salonpedro www.salonpedro.com
 [[ $rc == 0 && "$(recreaciones)" == 0 ]]; cmp -s "$D/.env" "$tmp/env-antes"
 llamo 'asegurar_redireccion www.salonpedro.com salonpedro.citaagil.com'
+# Un alias redirige: no lleva el tope de cuerpo.
+if grep -qE '^(asegurar_limites|cuerpo_grande_rechazado) ' "$LLAMADAS"; then echo "un alias no lleva el tope"; exit 1; fi
 [[ "$(cat "$D/dominios.txt")" == $'canonico salonpedro.citaagil.com\nalias viejo-alias.com\nalias www.salonpedro.com' ]]
 
 # 5. Sin cambios.
