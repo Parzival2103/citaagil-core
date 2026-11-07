@@ -23,7 +23,14 @@ export function LoginForm() {
     })
     setPending(false)
     if (signInError) {
-      setError('Correo o contraseña incorrectos')
+      // 429: el tope por correo ya trae cuándo volver; el límite por IP es de un minuto.
+      setError(
+        signInError.status !== 429
+          ? 'Correo o contraseña incorrectos'
+          : signInError.message?.startsWith('Demasiados')
+            ? signInError.message
+            : 'Demasiados intentos. Vuelve a intentar en un minuto.',
+      )
       return
     }
     router.replace('/inicio')
