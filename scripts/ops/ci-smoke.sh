@@ -19,6 +19,15 @@ PLAN=max MAX_VENUES=5 MAX_USERS=20 "$ROOT/scripts/ops/install.sh" "$WORK/a" "$IM
 ( cd "$WORK/a" && docker compose --profile prod run --rm --no-deps -e SEED_PASSWORD=ContraseñaLarga123 -e SEED_OWNER_EMAIL=ci@test.local web sh -c 'pnpm -s cli seed --profile smoke --i-know-this-is-staging' )
 ( cd "$WORK/a" && docker compose --profile prod run --rm --no-deps web sh -c 'pnpm -s cli render-pending' )
 curl -fsS http://127.0.0.1:3100/api/health | tee /dev/stderr | grep -q '"db":"ok"'
+# Topes por contenedor y restart en los tres servicios (revisión de seguridad A4 y M5).
+for svc in db web worker; do
+  id="$(cd "$WORK/a" && docker compose --profile prod ps -q "$svc")"
+  [[ -n "$id" ]] || { echo "FALLA: $svc no está corriendo" >&2; exit 1; }
+  read -r mem pids restart < <(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.PidsLimit}} {{.HostConfig.RestartPolicy.Name}}' "$id")
+  if ! [[ "$mem" =~ ^[0-9]+$ && "$mem" -gt 0 && "$pids" =~ ^[0-9]+$ && "$pids" -gt 0 && "$restart" == unless-stopped ]]; then
+    echo "FALLA: $svc sin topes (memoria=$mem pids=$pids restart=$restart)" >&2; exit 1
+  fi
+done
 export RCLONE_CONFIG="$WORK/rclone.conf" ALERTA_ARCHIVO="$WORK/alertas.log" CITAAGIL_ROOT="$WORK" CITAAGIL_EXTRA=/nonexistent CITAAGIL_LOG="$WORK/log"
 cat > "$RCLONE_CONFIG" <<EOF
 [hosting]
