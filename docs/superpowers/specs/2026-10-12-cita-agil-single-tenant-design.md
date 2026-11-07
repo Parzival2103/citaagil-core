@@ -1,6 +1,6 @@
 # Cita Ágil — Especificación funcional y técnica (single tenant)
 
-Fecha: 2026-10-12 · Estado: **r13 — consola del operador (D-29); el avance vigente está en `docs/status.md`**
+Fecha: 2026-10-12 · Estado: **r14 — seguridad antes de la 1.0.0; el avance vigente está en `docs/status.md`**
 
 Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los sistemas anteriores (`../crmsalones`, `../villanovenasur`) permanecen intactos y solo se consultan en lectura.
 
@@ -20,6 +20,7 @@ Ubicación del proyecto: `/Users/ingbrandonmtz/Documents/citaagil-single/`. Los 
 | r11 | 2026-11-02 | Parche de V8, aprobado con `docs/superpowers/specs/2026-10-29-v8-onboarding-design.md`. Precisa §2.1 y §7.2: pasos del onboarding según el plan, lo obligatorio primero y el resto con «Hacerlo después», hitos reales en vez de «primera operación guiada» y franja «Primeros pasos» en Inicio. No agrega D-xx. |
 | r12 | 2026-11-04 | Parche de V9, aprobado con `docs/superpowers/specs/2026-11-03-v9-actualizaciones-controladas-design.md`. Precisa §10: la demo sale de V9; imagen construida por GitHub Actions con semver con regla; humo sin cuentas de servicio; respaldo externo cifrado (`rclone crypt`) al hosting del operador; alertas por Green API desde el host más un vigilante externo, sin `ALERT_WEBHOOK_URL`; `post-restore` y `verify-restore` completos. Agrega `RESTORED` a los motivos de `CANCELLED` de `OutboundMessage`. Cierra O-05. No agrega D-xx ni CA-xx. |
 | r13 | 2026-11-06 | Consola del operador, aprobada con `docs/superpowers/specs/2026-11-06-consola-operador-design.md`. Agrega D-29 en §1.3; §2.3 precisa que el panel central excluido es el expuesto a internet o dentro de la aplicación; §10 describe la consola. No agrega CA-xx. |
+| r14 | 2026-11-06 | Seguridad antes de la 1.0.0, aprobada por el usuario con `docs/superpowers/plans/2026-11-06-seguridad-antes-1.0.0-implementation.md` y el informe `docs/superpowers/plans/2026-11-06-revision-seguridad.md`. Precisa la viñeta «Seguridad» de §10: IP real y tope por correo en el login, cabeceras, tope de cuerpo en el proxy, límites de imágenes de comprobante, topes por contenedor y respaldos solo para root. No agrega D-xx ni CA-xx. |
 | r3.1 | 2026-10-12 | Corrección factual en CA-9: `America/Tijuana` observa DST (calendario de EE. UU.); `America/Mexico_City` es el caso sin DST. Detectado al redactar el plan de V0. |
 | r3 | 2026-10-12 | Cierre de B-01…B-10 con el usuario (§11.1); nuevas decisiones D-14…D-23; regla de base comisionable limitada al contratado; `appointment.rescheduled`; instalación demo separada; zona horaria bloqueada tras la primera ocupación; CA-3, CA-12, CA-14, CA-19 actualizados. |
 
@@ -727,7 +728,17 @@ Las pruebas de concurrencia usan **dos conexiones PostgreSQL distintas** y sincr
 - **Objetivos medidos:** RPO 24 h (respaldo diario) y RTO 2 h; cada ensayo de restauración (CI mensual y antes de cada release) registra duración y resultado de `verify-restore`.
 - **Observabilidad:** logs JSON a stdout sin secretos, `requestId` por error, `/api/health` (BD, migración, versión, latido del worker). Alertas: health caído, `holds.expire` sin latido > 5 min, `reminders.dlq` no vacía, mensajes `UNCERTAIN` > 0 por 24 h, documentos `FAILED/MISSING`, respaldo atrasado.
 - **Consola del operador (D-29):** `scripts/ops/consola.mjs` como servicio `citaagil-consola` en `127.0.0.1:3099`. Lee de cada instalación `/api/health`, `cli check --json`, `cli stats --json` (solo conteos), el `.env` por lista cerrada, el estado de `healthcheck.sh`, los respaldos y los ensayos. Ejecuta `alta-remote.sh`, `upgrade-remote.sh`, `enlace-propietario.sh` y `dominio-remote.sh` con revisión previa, de a uno, con bitácora en `/var/log/citaagil/consola/`. La ficha de clientes vive en `/etc/citaagil/consola/clientes.json` y se respalda cifrada con los demás respaldos.
-- **Seguridad:** sesiones Better Auth en BD con cookies `Secure/HttpOnly/SameSite=Lax`, rate limit en login y en enlaces de recuperación, secretos fuera del repo, descargas por `authorize`, sin criptografía propia.
+- **Seguridad:**
+  - sesiones Better Auth en BD con cookies `Secure/HttpOnly/SameSite=Lax`;
+  - rate limit en login y en enlaces de recuperación por la IP real (`X-Real-IP`, que pone el proxy), más un tope de 10 fallos en 15 min por correo;
+  - cabeceras `Strict-Transport-Security` (sin `includeSubDomains`), una CSP base (`frame-ancestors`, `object-src`, `base-uri`, `form-action`) y `Permissions-Policy`, sin `X-Powered-By`;
+  - cuerpos de 2 MB en el proxy, salvo 26 MB en `/api/payment-proofs`;
+  - imágenes de comprobante de hasta 50 MP, como mucho 2 a la vez y 20 subidas cada 10 min por usuario;
+  - topes de memoria, CPU y procesos por contenedor en el compose, y `restart: unless-stopped` en los tres servicios, para que una instalación no tumbe a las demás;
+  - respaldos y carpetas de instalación solo para root (`umask 077`);
+  - secretos fuera del repo; descargas por `authorize`; sin criptografía propia.
+
+  Revisión del 2026-11-06 en `docs/superpowers/plans/2026-11-06-revision-seguridad.md`.
 
 ---
 
