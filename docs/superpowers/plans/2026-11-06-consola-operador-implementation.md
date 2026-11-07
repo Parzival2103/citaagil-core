@@ -595,7 +595,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
 - Modify: `scripts/ops/subir-ops.sh`, `scripts/ops/backup.sh`
 - Test: `scripts/ops/tests/` (una prueba nueva o una ampliación de la de `backup.sh`, si existe)
 
-- [ ] **Step 1: la unidad.** `@NODE@` se reemplaza al instalar:
+- [x] **Step 1: la unidad.** `@NODE@` se reemplaza al instalar:
 
   ```ini
   # scripts/ops/consola/citaagil-consola.service — la instala subir-ops.sh; no editar en el servidor.
@@ -614,7 +614,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   WantedBy=multi-user.target
   ```
 
-- [ ] **Step 2: `subir-ops.sh`.** Después de copiar los scripts y el cron, en el mismo `ssh`:
+- [x] **Step 2: `subir-ops.sh`.** Después de copiar los scripts y el cron, en el mismo `ssh`:
 
   ```bash
   n="$(command -v node)" || { echo "falta node en el servidor: la consola no se instala" >&2; exit 1; }
@@ -625,7 +625,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   ```
 
   Ajustar las comillas del `ssh` remoto al estilo que ya tiene el script. La salida final agrega `consola en 127.0.0.1:3099`. Si `node` falta, el script avisa y sale con un código distinto de 0, pero los scripts y el cron ya quedaron copiados.
-- [ ] **Step 3: `backup.sh --todos`.** Al final del recorrido, si existe `${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}`:
+- [x] **Step 3: `backup.sh --todos`.** Al final del recorrido, si existe `${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}`:
 
   ```bash
   if rclone copyto "$F" "cifrado:_consola/clientes.json"; then marcar _consola.ficha ok "" "OK consola: ficha de clientes en el hosting"
@@ -633,8 +633,8 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   ```
 
   Usar la misma configuración de `rclone` que las demás subidas del script. Prueba en `bash:5` con un doble de `rclone`: con el archivo presente se llama `copyto` con esos argumentos; sin él no se llama; si el doble falla, queda el estado `_consola.ficha` en `falla`. El nombre empieza con `_` porque ningún cliente puede llamarse así (`validar_cliente`): con `consola.ficha`, un cliente llamado `consola` mostraría esa falla como suya en la tabla.
-- [ ] **Step 4:** `shellcheck` sin avisos y `bash scripts/ops/tests/run.sh` en `bash:5` en verde.
-- [ ] **Step 5:** commit `feat(ops): servicio de la consola y respaldo de la ficha`.
+- [x] **Step 4:** `shellcheck` sin avisos y `bash scripts/ops/tests/run.sh` en `bash:5` en verde.
+- [x] **Step 5:** commit `feat(ops): servicio de la consola y respaldo de la ficha`.
 
 ---
 
