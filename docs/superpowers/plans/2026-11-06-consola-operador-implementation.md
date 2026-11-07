@@ -104,7 +104,7 @@ Diseño §4. Criterio 9.
 - Produces: `stats(now?: Date): Promise<Stats>`, con `Stats` como en el diseño §4 (`v: 1`).
 - CLI: `cli stats [--json]` imprime una línea de JSON y sale 0. `--json` se acepta por simetría con `check`; la salida es JSON siempre.
 
-- [ ] **Step 1: prueba que falla** (`tests/db/cli-stats.test.ts`). Usa `truncateAll`, `createOwner` y los ayudantes de `tests/helpers/` (`resetScheduling`, `seedPaidReceipt` o los que ya creen salones, eventos, mensajes y documentos). Fija `now` y prepara:
+- [x] **Step 1: prueba que falla** (`tests/db/cli-stats.test.ts`). Usa `truncateAll`, `createOwner` y los ayudantes de `tests/helpers/` (`resetScheduling`, `seedPaidReceipt` o los que ya creen salones, eventos, mensajes y documentos). Fija `now` y prepara:
   - un Propietario, más un usuario archivado y un salón archivado;
   - `Company.onboardingConfirmedAt` puesto;
   - dos sesiones con distinto `createdAt`;
@@ -135,7 +135,7 @@ Diseño §4. Criterio 9.
 
   Correr `pnpm test:db -- cli-stats`. Esperado: falla porque no existe `@/cli/commands/stats`.
 
-- [ ] **Step 2: `src/cli/commands/stats.ts`**
+- [x] **Step 2: `src/cli/commands/stats.ts`**
 
   ```ts
   import { prisma } from '@/lib/db'
@@ -197,7 +197,7 @@ Diseño §4. Criterio 9.
 
   Si un campo del schema se llama distinto (`createdAt` de `Event` o `Appointment`, `archivedAt` de `Venue`), usar el del schema y anotarlo en el reporte. No agregar otros campos al JSON.
 
-- [ ] **Step 3: `src/cli/index.ts`.** Importar `stats`. Agregar el caso antes de `default`:
+- [x] **Step 3: `src/cli/index.ts`.** Importar `stats`. Agregar el caso antes de `default`:
 
   ```ts
   case 'stats': {
@@ -207,9 +207,9 @@ Diseño §4. Criterio 9.
   ```
 
   Agregar `stats` a la lista del mensaje `Uso:`.
-- [ ] **Step 4:** la prueba pasa. `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm test:db` en verde.
-- [ ] **Step 5:** `docs/tecnica/operacion.md`, en la tabla de comandos de `pnpm cli`: una fila para `stats` («conteos y fechas para la consola del operador; sin datos de los clientes del salón»). `pnpm docs:check`.
-- [ ] **Step 6:** commit `feat(cli): stats con conteos para la consola del operador`. En `CHANGELOG.md`, bajo la versión sin publicar, en «Para el operador»: «`pnpm cli stats --json`: conteos para la consola del operador». Regla de semver: MENOR (función nueva, sin migración).
+- [x] **Step 4:** la prueba pasa. `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm test:db` en verde.
+- [x] **Step 5:** `docs/tecnica/operacion.md`, en la tabla de comandos de `pnpm cli`: una fila para `stats` («conteos y fechas para la consola del operador; sin datos de los clientes del salón»). `pnpm docs:check`.
+- [x] **Step 6:** commit `feat(cli): stats con conteos para la consola del operador`. En `CHANGELOG.md`, bajo la versión sin publicar, en «Para el operador»: «`pnpm cli stats --json`: conteos para la consola del operador». Regla de semver: MENOR (función nueva, sin migración).
 
 ---
 
@@ -228,7 +228,7 @@ Diseño §1 y §6.
 - `hostPermitido(host, puerto) → boolean`.
 - `origenPermitido(origin, puerto) → boolean`.
 
-- [ ] **Step 1: prueba que falla**
+- [x] **Step 1: prueba que falla**
 
   ```js
   // scripts/ops/consola-base.test.mjs
@@ -285,7 +285,7 @@ Diseño §1 y §6.
 
   Correr `node --test scripts/ops/consola-base.test.mjs`. Esperado: falla al importar.
 
-- [ ] **Step 2: los tres módulos**
+- [x] **Step 2: los tres módulos**
 
   ```js
   // scripts/ops/consola/config.mjs
@@ -342,8 +342,8 @@ Diseño §1 y §6.
   export const origenPermitido = (o, p) => o === `http://localhost:${p}` || o === `http://127.0.0.1:${p}`
   ```
 
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4:** commit `feat(ops): base de la consola del operador`.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4:** commit `feat(ops): base de la consola del operador`.
 
 ---
 
@@ -383,7 +383,7 @@ Reglas de `fila` para `problemas`:
 - `ensayo.resultado === 'FALLA'` → `«<etiqueta>: el último ensayo falló (<fecha>)»`.
 - `stats` con `v` distinta de 1 → las columnas de `stats` en «—», **sin problema**: es lo esperado mientras no llegue la versión.
 
-- [ ] **Step 1: prueba que falla** (`scripts/ops/consola-metricas.test.mjs`):
+- [x] **Step 1: prueba que falla** (`scripts/ops/consola-metricas.test.mjs`):
   - `fila` con todo bien: `problemas` vacío. Usuarios `4 / 20`, salones `2 / 5` (de `stats` y `env`), versión de `health`.
   - `fila` con `stats: { error: 'sin dato' }`: columnas de stats en `—`, sin problemas por eso, y el resto de la fila completo.
   - `fila` con `health` 503 `degraded`, estado `resp` en falla, subida de hace 27 h y ensayo `FALLA`: cuatro problemas con la etiqueta.
@@ -393,9 +393,9 @@ Reglas de `fila` para `problemas`:
 
   Correr `node --test scripts/ops/consola-metricas.test.mjs`. Esperado: falla al importar.
 
-- [ ] **Step 2:** implementar `metricas.mjs` según las tablas. `fila` no hace E/S y recibe `ahora` (ms).
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4:** commit `feat(ops): métricas de cada instalación para la consola`.
+- [x] **Step 2:** implementar `metricas.mjs` según las tablas. `fila` no hace E/S y recibe `ahora` (ms).
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4:** commit `feat(ops): métricas de cada instalación para la consola`.
 
 ---
 
@@ -429,16 +429,16 @@ Reglas de `validarFicha`:
 - Si faltan de 1 a 7 días → «La prueba de <c> vence en N día(s) (<fecha>)».
 - `cobro.pagadoHasta` < hoy → «Cobro de <c> vencido desde el <fecha>».
 
-- [ ] **Step 1: prueba que falla:**
+- [x] **Step 1: prueba que falla:**
   - validaciones de cada regla, incluida `2026-02-30`;
   - `avisosFicha` con hoy fijo `2026-11-06` y prueba al `2026-11-06`, `2026-11-07`, `2026-11-13`, `2026-11-14` y `2026-11-05`;
   - cobro al `2026-11-05`;
   - `hoyEn('America/Monterrey', new Date('2026-11-07T05:30:00Z'))` es `2026-11-06`;
   - `guardarFichas` y `leerFichas` de ida y vuelta en un temporal, con el modo del archivo igual a `0o600`;
   - `leerFichas` de un JSON roto lanza un error y el archivo sigue igual.
-- [ ] **Step 2:** implementar `fichas.mjs`.
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4:** commit `feat(ops): ficha de clientes de la consola`.
+- [x] **Step 2:** implementar `fichas.mjs`.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4:** commit `feat(ops): ficha de clientes de la consola`.
 
 ---
 
@@ -499,7 +499,7 @@ Diseño §3. Criterios 4 y 5.
   - `historial(n = 20)`: lee los nombres de `dirLogs` (`<AAAAMMDDTHHMMSSZ>-<accion>-<cliente>.log`) y la última línea `SALIDA` de cada uno.
   - `vigilarTope(ms = 30 * 60_000)`: si el trabajo en curso pasa el tope, una sola vez llama `alerta('FALLA consola: <accion> <cliente> lleva más de 30 min')` y lo marca `tarde: true`. **No lo mata.**
 
-- [ ] **Step 1: prueba que falla** (`scripts/ops/consola-acciones.test.mjs`), con scripts dobles en un temporal (`alta-remote.sh`, `enlace-propietario.sh`, …) que anotan sus argumentos e imprimen algo. El doble de `enlace-propietario.sh` imprime `Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123`. Casos:
+- [x] **Step 1: prueba que falla** (`scripts/ops/consola-acciones.test.mjs`), con scripts dobles en un temporal (`alta-remote.sh`, `enlace-propietario.sh`, …) que anotan sus argumentos e imprimen algo. El doble de `enlace-propietario.sh` imprime `Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123`. Casos:
   - `armar('alta-simular', …)` da exactamente los argumentos de la tabla, con `--alias` por cada línea.
   - Nombre `staging-x`, `Salon`, dominio `https://x.com` o `x.com/`, versión `1.0` y un plan inválido → `{ ok: false }` con el motivo.
   - Un nombre con `; rm -rf /` es rechazado, y `comoTexto` de un argumento con espacio lo pone entre comillas.
@@ -509,9 +509,9 @@ Diseño §3. Criterios 4 y 5.
   - Un objeto `Trabajos` **nuevo**, que simula el reinicio, sobre el mismo `trabajo.json` también ve el trabajo en curso. Al terminar el doble, `enCurso()` da `null` y `historial()` lo muestra con su código.
   - Un paso largo que sale 4 no corre el paso secreto, y `significado('alta-remote.sh', 4)` dice «falló a medias, volver a correr».
   - `vigilarTope` con `ahora` adelantado llama `alerta` una vez y no mata el proceso.
-- [ ] **Step 2:** implementar los dos módulos.
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4:** commit `feat(ops): acciones y trabajos de la consola`.
+- [x] **Step 2:** implementar los dos módulos.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4:** commit `feat(ops): acciones y trabajos de la consola`.
 
 ---
 
@@ -562,7 +562,7 @@ Antes de cualquier ruta:
 - La tabla usa `<table>`, `<th>` y `<td>`; la ficha y las acciones, `<details>` y `<summary>`.
 - `<html lang="es">`, `<meta charset="utf-8">` y `<title>Consola Cita Ágil</title>`.
 
-- [ ] **Step 1: prueba que falla** (`scripts/ops/consola-servidor.test.mjs`). Levanta `crearServidor` en el puerto 0 con métricas fijas, fichas en un temporal y los `Trabajos` de la Task 6 con scripts dobles. Hace peticiones con `fetch` y fija los encabezados `Host` y `Origin` con un `http.request` propio, porque `fetch` no deja cambiar `Host`. Casos:
+- [x] **Step 1: prueba que falla** (`scripts/ops/consola-servidor.test.mjs`). Levanta `crearServidor` en el puerto 0 con métricas fijas, fichas en un temporal y los `Trabajos` de la Task 6 con scripts dobles. Hace peticiones con `fetch` y fija los encabezados `Host` y `Origin` con un `http.request` propio, porque `fetch` no deja cambiar `Host`. Casos:
   - `GET /` con `Host: localhost:<p>` → 200, contiene la etiqueta de cada fila y la hora de la toma, trae los cuatro encabezados de seguridad y **no** contiene `<style`, `<script` ni `style=`.
   - `GET /` con `Host: evil.com` → 403.
   - `POST /ejecutar` sin token, con un token malo, sin `Origin` o con `Origin: https://evil.com` → 403, y el doble no se llamó.
@@ -573,16 +573,16 @@ Antes de cualquier ruta:
   - `POST /ficha/__proto__`, `POST /ficha/nadie` y `POST /ficha/C1` → 404, y el archivo de fichas queda igual byte por byte.
   - Un valor con `<script>` en la ficha se pinta escapado.
   - Un cuerpo de 70 KB → 413.
-- [ ] **Step 2:** implementar `servidor.mjs`, `paginas.mjs` y `consola.mjs`.
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4: revisión a mano en local.** Levantar la consola con todo apuntando a temporales y scripts dobles:
+- [x] **Step 2:** implementar `servidor.mjs`, `paginas.mjs` y `consola.mjs`.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4: revisión a mano en local.** Levantar la consola con todo apuntando a temporales y scripts dobles:
 
   ```bash
   CITAAGIL_ROOT=<tmp>/srv CITAAGIL_EXTRA=<tmp>/staging CITAAGIL_ESTADO=<tmp>/estado CITAAGIL_LOGS=<tmp>/log CONSOLA_FICHAS=<tmp>/clientes.json CONSOLA_TRABAJO=<tmp>/trabajo.json node scripts/ops/consola.mjs
   ```
 
   Abrirla en el navegador integrado: la página se lee sin estilos, y el alta, la revisión, el trabajo y la ficha funcionan. Anotar en el reporte lo que se vio.
-- [ ] **Step 5:** commit `feat(ops): servidor y páginas de la consola`.
+- [x] **Step 5:** commit `feat(ops): servidor y páginas de la consola`.
 
 ---
 
@@ -595,7 +595,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
 - Modify: `scripts/ops/subir-ops.sh`, `scripts/ops/backup.sh`
 - Test: `scripts/ops/tests/` (una prueba nueva o una ampliación de la de `backup.sh`, si existe)
 
-- [ ] **Step 1: la unidad.** `@NODE@` se reemplaza al instalar:
+- [x] **Step 1: la unidad.** `@NODE@` se reemplaza al instalar:
 
   ```ini
   # scripts/ops/consola/citaagil-consola.service — la instala subir-ops.sh; no editar en el servidor.
@@ -614,7 +614,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   WantedBy=multi-user.target
   ```
 
-- [ ] **Step 2: `subir-ops.sh`.** Después de copiar los scripts y el cron, en el mismo `ssh`:
+- [x] **Step 2: `subir-ops.sh`.** Después de copiar los scripts y el cron, en el mismo `ssh`:
 
   ```bash
   n="$(command -v node)" || { echo "falta node en el servidor: la consola no se instala" >&2; exit 1; }
@@ -625,7 +625,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   ```
 
   Ajustar las comillas del `ssh` remoto al estilo que ya tiene el script. La salida final agrega `consola en 127.0.0.1:3099`. Si `node` falta, el script avisa y sale con un código distinto de 0, pero los scripts y el cron ya quedaron copiados.
-- [ ] **Step 3: `backup.sh --todos`.** Al final del recorrido, si existe `${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}`:
+- [x] **Step 3: `backup.sh --todos`.** Al final del recorrido, si existe `${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}`:
 
   ```bash
   if rclone copyto "$F" "cifrado:_consola/clientes.json"; then marcar _consola.ficha ok "" "OK consola: ficha de clientes en el hosting"
@@ -633,8 +633,8 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   ```
 
   Usar la misma configuración de `rclone` que las demás subidas del script. Prueba en `bash:5` con un doble de `rclone`: con el archivo presente se llama `copyto` con esos argumentos; sin él no se llama; si el doble falla, queda el estado `_consola.ficha` en `falla`. El nombre empieza con `_` porque ningún cliente puede llamarse así (`validar_cliente`): con `consola.ficha`, un cliente llamado `consola` mostraría esa falla como suya en la tabla.
-- [ ] **Step 4:** `shellcheck` sin avisos y `bash scripts/ops/tests/run.sh` en `bash:5` en verde.
-- [ ] **Step 5:** commit `feat(ops): servicio de la consola y respaldo de la ficha`.
+- [x] **Step 4:** `shellcheck` sin avisos y `bash scripts/ops/tests/run.sh` en `bash:5` en verde.
+- [x] **Step 5:** commit `feat(ops): servicio de la consola y respaldo de la ficha`.
 
 ---
 
@@ -642,7 +642,7 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
 
 **Files:** `docs/tecnica/operacion.md`.
 
-- [ ] **Step 1:** sección «Consola del operador», con:
+- [x] **Step 1:** sección «Consola del operador», con:
   - para qué sirve;
   - cómo abrirla (`ssh -L 3099:localhost:3099 lebytek-vps`, luego `http://localhost:3099`);
   - qué muestra cada columna y de dónde sale;
@@ -651,8 +651,8 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
   - dónde quedan las bitácoras, la ficha y su respaldo (`cifrado:_consola/clientes.json`);
   - que reiniciar la consola no corta un trabajo;
   - qué hacer si `node` falta o el servicio no arranca (`systemctl status citaagil-consola`, `journalctl -u citaagil-consola`).
-- [ ] **Step 2:** en la tabla de scripts, una fila para `consola.mjs`, más la nota de que `subir-ops.sh` ahora instala el servicio.
-- [ ] **Step 3:** `pnpm docs:check` y `prettier --check` del archivo en verde. Commit `docs(ops): consola del operador`.
+- [x] **Step 2:** en la tabla de scripts, una fila para `consola.mjs`, más la nota de que `subir-ops.sh` ahora instala el servicio.
+- [x] **Step 3:** `pnpm docs:check` y `prettier --check` del archivo en verde. Commit `docs(ops): consola del operador`.
 
 ---
 

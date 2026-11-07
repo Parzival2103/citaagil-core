@@ -1,0 +1,366 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { armar, comoTexto, significado } from './consola/acciones.mjs'
+import { Trabajos, ultimaSalida } from './consola/trabajos.mjs'
+
+// Scripts dobles: anotan sus argumentos en $LLAMADAS/<script> e imprimen algo.
+const DOBLE = (cuerpo) => `#!/usr/bin/env bash
+n="$(basename "$0")"
+printf '%s\\n' "$*" >> "$LLAMADAS/$n"
+${cuerpo}
+`
+function preparar() {
+  const tmp = mkdtempSync(join(tmpdir(), 'consola-acc-'))
+  const ops = join(tmp, 'ops')
+  const llamadas = join(tmp, 'llamadas')
+  const escribir = (n, cuerpo) => {
+    const ruta = join(ops, n)
+    writeFileSync(ruta, DOBLE(cuerpo))
+    chmodSync(ruta, 0o755)
+  }
+  for (const d of [ops, llamadas]) mkdirSync(d, { recursive: true })
+  escribir(
+    'alta-remote.sh',
+    'echo "alta: $*"; [[ -n "${DORMIR:-}" ]] && sleep "$DORMIR"; exit "${SALIDA_ALTA:-0}"',
+  )
+  escribir(
+    'enlace-propietario.sh',
+    'echo "Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123"',
+  )
+  escribir(
+    'upgrade-remote.sh',
+    'echo "actualizando $1"; [[ -n "${DORMIR:-}" ]] && sleep "$DORMIR"; echo "RESULTADO: actualizado"; exit "${SALIDA_UP:-0}"',
+  )
+  escribir('dominio-remote.sh', 'echo "dominio $*"')
+  return { tmp, ops, llamadas }
+}
+
+const ctxDe = (ops) => ({
+  ops,
+  registro: 'ghcr.io/parzival2103/citaagil',
+  instalaciones: [
+    { dir: '/srv/citaagil/c1', etiqueta: 'c1' },
+    { dir: '/docker/staging-citaagil', etiqueta: 'staging' },
+  ],
+})
+
+const alta = {
+  cliente: 'salonpedro',
+  dominio: 'salonpedro.com',
+  alias: 'salonpedro.citaagil.com\n\n  www.salonpedro.com  \n',
+  version: '1.2.3',
+  plan: 'max',
+  salones: '6',
+  correo: 'pedro@salon.mx',
+  nombre: 'Pedro Pérez',
+}
+
+const llamadas = (dir, n) => {
+  const f = join(dir, n)
+  return existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []
+}
+
+async function hasta(fn, ms = 8000) {
+  const fin = Date.now() + ms
+  for (;;) {
+    const v = await fn()
+    if (v) return v
+    if (Date.now() > fin) throw new Error('no se cumplió a tiempo')
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
+
+const nuevos = (tmp, extra = {}) =>
+  new Trabajos({
+    rutaEstado: join(tmp, 'estado', 'trabajo.json'),
+    dirLogs: join(tmp, 'logs'),
+    ...extra,
+    env: { ...process.env, LLAMADAS: join(tmp, 'llamadas'), ...extra.env },
+  })
+
+test('armar alta-simular: los argumentos exactos, con --alias por línea', () => {
+  const ctx = ctxDe('/opt/ops')
+  assert.deepEqual(armar('alta-simular', alta, ctx), {
+    ok: true,
+    cliente: 'salonpedro',
+    pasos: [
+      {
+        script: '/opt/ops/alta-remote.sh',
+        args: [
+          '--dry-run',
+          '--operador',
+          'consola',
+          '--alias',
+          'salonpedro.citaagil.com',
+          '--alias',
+          'www.salonpedro.com',
+          'salonpedro',
+          'salonpedro.com',
+          'ghcr.io/parzival2103/citaagil:1.2.3',
+          'max',
+          '6',
+          'pedro@salon.mx',
+          'Pedro Pérez',
+        ],
+        largo: false,
+        secreto: false,
+      },
+    ],
+  })
+  const real = armar('alta', { ...alta, salones: '' }, ctx)
+  assert.equal(real.ok, true)
+  assert.equal(real.pasos.length, 2)
+  assert.equal(real.pasos[0].largo, true)
+  assert.equal(real.pasos[0].args[0], '--operador')
+  assert.equal(real.pasos[0].args.at(-3), '-')
+  assert.deepEqual(real.pasos[1], {
+    script: '/opt/ops/enlace-propietario.sh',
+    args: ['salonpedro', 'pedro@salon.mx', 'consola'],
+    largo: false,
+    secreto: true,
+  })
+})
+
+test('armar: cada regla rechaza con su motivo', () => {
+  const ctx = ctxDe('/opt/ops')
+  const no = (cambio, re) => {
+    const r = armar('alta', { ...alta, ...cambio }, ctx)
+    assert.equal(r.ok, false, JSON.stringify(cambio))
+    assert.match(r.error, re)
+  }
+  no({ cliente: 'staging-x' }, /reservado/)
+  no({ cliente: 'citaagil2' }, /reservado/)
+  no({ cliente: 'Salon' }, /nombre inválido/)
+  no({ cliente: 'x; rm -rf /' }, /nombre inválido/)
+  no({ cliente: 'a' }, /nombre inválido/)
+  no({ dominio: 'https://x.com' }, /dominio inválido/)
+  no({ dominio: 'x.com/' }, /dominio inválido/)
+  no({ dominio: 'staging.citaagil.com' }, /reservado/)
+  no({ alias: 'bien.com\nmal_alias' }, /dominio inválido/)
+  no({ alias: 'salonpedro.com' }, /canónico/)
+  no({ version: '1.0' }, /versión inválida/)
+  no({ version: 'main-abc' }, /versión inválida/)
+  no({ plan: 'oro' }, /plan inválido/)
+  no({ plan: 'starter', salones: '2' }, /no cuadra/)
+  no({ plan: 'max', salones: '4' }, /no cuadra/)
+  no({ plan: 'max', salones: '123' }, /no cuadra/)
+  no({ correo: 'sin-arroba' }, /correo/)
+  no({ nombre: '' }, /nombre del Propietario/)
+  no({ nombre: 'a\nb' }, /saltos de línea/)
+  no({ nombre: 'x'.repeat(121) }, /1 a 120/)
+  assert.equal(armar('alta', { ...alta, version: 'main-abc1234' }, ctx).ok, true)
+  assert.equal(armar('alta', { ...alta, plan: 'plus', salones: '3' }, ctx).ok, true)
+  assert.equal(armar('borrar', {}, ctx).ok, false)
+})
+
+test('comoTexto pone entre comillas lo que lo necesita; un nombre con ; es un solo argumento', () => {
+  const r = armar('alta', { ...alta, nombre: "Pedro; rm -rf / O'Hara" }, ctxDe('/opt/ops'))
+  assert.equal(r.ok, true)
+  assert.equal(r.pasos[0].args.at(-1), "Pedro; rm -rf / O'Hara")
+  assert.match(comoTexto(r.pasos[0]), / 'Pedro; rm -rf \/ O'\\''Hara'$/)
+  assert.equal(comoTexto({ script: '/o/x.sh', args: ['a b', 'c'] }), "/o/x.sh 'a b' c")
+})
+
+test('armar actualizar, enlace y dominio: el dir sale de la lista, nunca del formulario', () => {
+  const ctx = ctxDe('/opt/ops')
+  assert.equal(armar('actualizar', { cliente: 'nadie', version: '1.2.3' }, ctx).ok, false)
+  assert.deepEqual(
+    armar('actualizar', { cliente: 'c1', version: '1.2.4', dir: '/etc' }, ctx).pasos[0],
+    {
+      script: '/opt/ops/upgrade-remote.sh',
+      args: ['/srv/citaagil/c1', 'ghcr.io/parzival2103/citaagil:1.2.4', '1.2.4'],
+      largo: true,
+      secreto: false,
+    },
+  )
+  assert.equal(armar('actualizar', { cliente: 'c1', version: 'v1' }, ctx).ok, false)
+  assert.deepEqual(armar('enlace', { cliente: 'c1', correo: 'a@b.mx' }, ctx).pasos[0].args, [
+    'c1',
+    'a@b.mx',
+    'consola',
+  ])
+  assert.equal(armar('enlace', { cliente: 'otro', correo: 'a@b.mx' }, ctx).ok, false)
+  assert.deepEqual(
+    armar('dominio', { cliente: 'c1', dominio: 'c1.com', alias: 'on' }, ctx).pasos[0].args,
+    ['--alias', '--operador', 'consola', 'c1', 'c1.com'],
+  )
+  assert.deepEqual(armar('dominio', { cliente: 'c1', dominio: 'c1.com' }, ctx).pasos[0].args, [
+    '--operador',
+    'consola',
+    'c1',
+    'c1.com',
+  ])
+  // staging no es un cliente de $CITAAGIL_ROOT: dominio-remote.sh lo rechazaría.
+  assert.match(armar('dominio', { cliente: 'staging', dominio: 'x.com' }, ctx).error, /reservado/)
+  assert.equal(armar('dominio', { cliente: 'nadie', dominio: 'x.com' }, ctx).ok, false)
+})
+
+test('significado según la cabecera de cada script', () => {
+  assert.equal(significado('/o/alta-remote.sh', 4), 'falló a medias, volver a correr')
+  assert.equal(significado('/o/upgrade-remote.sh', 3), 'sin cambios')
+  assert.equal(significado('dominio-remote.sh', 5), 'se volvió al .env anterior')
+  assert.equal(significado('enlace-propietario.sh', 2), 'no existe la instalación')
+  assert.equal(significado('enlace-propietario.sh', 1), 'código 1')
+  assert.equal(significado('otro.sh', 0), 'código 0')
+  assert.equal(significado('alta-remote.sh', null), 'sin código de salida')
+  assert.equal(ultimaSalida('x\nSALIDA 3\ny\nSALIDA 0\n'), 0)
+  assert.equal(ultimaSalida('nada'), null)
+})
+
+test('lanzar alta: corren los dos pasos y el enlace queda solo en memoria', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    const tr = nuevos(tmp)
+    const r = armar('alta', alta, ctxDe(ops))
+    const t = await tr.lanzar('alta', r.cliente, r.pasos)
+    assert.match(t.id, /^\d{8}T\d{6}Z-alta-salonpedro$/)
+    await hasta(async () => (await tr.enCurso()) === null)
+    assert.equal(llamadas(ll, 'alta-remote.sh').length, 1)
+    assert.doesNotMatch(llamadas(ll, 'alta-remote.sh')[0], /--dry-run/)
+    assert.deepEqual(llamadas(ll, 'enlace-propietario.sh'), ['salonpedro pedro@salon.mx consola'])
+    assert.match(tr.secreto(t.id), /SECRETO123/)
+    const log = readFileSync(t.bitacora, 'utf8')
+    assert.doesNotMatch(log, /SECRETO123/)
+    assert.doesNotMatch(log, /restablecer/)
+    assert.match(log, /enlace generado \(no se guarda\)/)
+    assert.equal(ultimaSalida(log), 0)
+    assert.match(log, /SALIDA 0\n== listo\n$/)
+    assert.match(log, /^\$ .*alta-remote\.sh --operador consola/m)
+    tr.olvidarSecreto(t.id)
+    assert.equal(tr.secreto(t.id), null)
+    const [h] = tr.historial()
+    assert.equal(h.id, t.id)
+    assert.equal(h.code, 0)
+    assert.equal(h.significado, 'listo')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('un trabajo a la vez, aunque la consola se reinicie; al terminar queda en el historial', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    const tr = nuevos(tmp, { env: { DORMIR: '2' } })
+    const r = armar('actualizar', { cliente: 'c1', version: '1.2.4' }, ctxDe(ops))
+    const t = await tr.lanzar('actualizar', 'c1', r.pasos)
+    await assert.rejects(tr.lanzar('actualizar', 'c1', r.pasos), /ocupado/)
+    await assert.rejects(tr.simular(armar('alta-simular', alta, ctxDe(ops)).pasos[0]), /ocupado/)
+    // Otra consola sobre el mismo trabajo.json también lo ve.
+    const otra = nuevos(tmp)
+    assert.equal((await otra.enCurso())?.id, t.id)
+    await assert.rejects(otra.lanzar('enlace', 'c1', []), /ocupado/)
+    assert.equal(otra.leerTrabajo(t.id).corriendo, true)
+    await hasta(async () => (await otra.enCurso()) === null)
+    assert.equal(llamadas(ll, 'upgrade-remote.sh').length, 1)
+    const [h] = otra.historial()
+    assert.equal(h.id, t.id)
+    assert.equal(h.code, 0)
+    assert.equal(h.significado, 'actualizado')
+    assert.equal(h.accion, 'actualizar')
+    assert.equal(h.cliente, 'c1')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('si la consola se reinicia a mitad del alta, la nueva genera el enlace al terminar', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    // La primera consola «muere»: su hijo no le avisa (sin `on`).
+    const muda = (...a) => {
+      const c = spawn(...a)
+      return { pid: c.pid, unref: () => c.unref() }
+    }
+    const vieja = nuevos(tmp, { spawn: muda, env: { DORMIR: '1' } })
+    const r = armar('alta', alta, ctxDe(ops))
+    const t = await vieja.lanzar('alta', r.cliente, r.pasos)
+    const nueva = nuevos(tmp)
+    assert.equal((await nueva.enCurso())?.id, t.id)
+    await hasta(async () => (await nueva.enCurso()) === null)
+    assert.equal(llamadas(ll, 'enlace-propietario.sh').length, 1)
+    assert.match(nueva.secreto(t.id), /SECRETO123/)
+    assert.equal(vieja.secreto(t.id), null)
+    assert.doesNotMatch(readFileSync(t.bitacora, 'utf8'), /SECRETO123/)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('un paso largo que sale 4 no corre el enlace', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    const tr = nuevos(tmp, { env: { SALIDA_ALTA: '4' } })
+    const r = armar('alta', alta, ctxDe(ops))
+    const t = await tr.lanzar('alta', r.cliente, r.pasos)
+    await hasta(async () => (await tr.enCurso()) === null)
+    assert.deepEqual(llamadas(ll, 'enlace-propietario.sh'), [])
+    assert.equal(tr.secreto(t.id), null)
+    const h = tr.leerTrabajo(t.id)
+    assert.equal(h.code, 4)
+    assert.equal(h.significado, 'falló a medias, volver a correr')
+    assert.equal(significado('alta-remote.sh', 4), 'falló a medias, volver a correr')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('simular corre en memoria y no toma el turno', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    const tr = nuevos(tmp)
+    const r = await tr.simular(armar('alta-simular', alta, ctxDe(ops)).pasos[0])
+    assert.equal(r.code, 0)
+    assert.match(r.salida, /alta: --dry-run --operador consola/)
+    assert.equal(await tr.enCurso(), null)
+    assert.deepEqual(tr.historial(), [])
+    assert.equal(llamadas(ll, 'alta-remote.sh').length, 1)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('vigilarTope avisa una sola vez y no mata el proceso', async () => {
+  const { tmp, ops } = preparar()
+  try {
+    let reloj = Date.now()
+    const avisos = []
+    const tr = nuevos(tmp, {
+      env: { DORMIR: '3' },
+      ahora: () => reloj,
+      alerta: (t) => avisos.push(t),
+    })
+    const r = armar('actualizar', { cliente: 'c1', version: '1.2.4' }, ctxDe(ops))
+    const t = await tr.lanzar('actualizar', 'c1', r.pasos)
+    await tr.vigilarTope()
+    assert.deepEqual(avisos, [])
+    reloj += 31 * 60_000
+    await tr.vigilarTope()
+    await tr.vigilarTope()
+    assert.deepEqual(avisos, ['FALLA consola: actualizar c1 lleva más de 30 min'])
+    const vivo = await tr.enCurso()
+    assert.equal(vivo?.tarde, true)
+    assert.doesNotThrow(() => process.kill(vivo.pid, 0))
+    assert.equal(tr.leerTrabajo(t.id).tarde, true)
+    await hasta(async () => (await tr.enCurso()) === null)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('leerTrabajo rechaza ids que no son de una bitácora', () => {
+  const tr = nuevos(mkdtempSync(join(tmpdir(), 'consola-acc-')))
+  assert.equal(tr.leerTrabajo('../../etc/passwd'), null)
+  assert.equal(tr.leerTrabajo('20261106T000000Z-alta-nadie'), null)
+})

@@ -3,7 +3,7 @@
 # Uso:
 #   backup.sh <dir>                       diario: candado, local (3), subida cifrada al hosting, marcadores
 #   backup.sh --ventana <destino> <dir>   dentro de upgrade-remote.sh: sin candado, solo <destino>/db.dump
-#   backup.sh --todos                     todas las instalaciones, una tras otra (cron diario)
+#   backup.sh --todos                     todas las instalaciones, una tras otra, y la ficha de la consola (cron diario)
 set -uo pipefail
 OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/ops/lib/comun.sh
@@ -71,6 +71,19 @@ diario() { # dir
   echo "respaldo $ts de $et listo"
 }
 
+# Ficha de clientes de la consola (diseño de la consola §5), cifrada con la misma configuración de
+# rclone. El estado es `_consola.ficha`: ningún cliente puede llamarse `_consola` (validar_cliente).
+ficha_consola() {
+  local f="${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}"
+  [[ -f "$f" && -r "$RCLONE_CONFIG" ]] || return 0
+  if rclone copyto "$f" "cifrado:_consola/clientes.json"; then
+    marcar _consola.ficha ok "FALLA consola: no se pudo subir la ficha de clientes" "OK consola: ficha de clientes en el hosting"
+  else
+    marcar _consola.ficha falla "FALLA consola: no se pudo subir la ficha de clientes" "OK consola: ficha de clientes en el hosting"
+    return 1
+  fi
+}
+
 case "${1:-}" in
   --ventana)
     dest="$2"; cd "$3" || exit 1; set -a; # shellcheck source=/dev/null
@@ -79,6 +92,7 @@ case "${1:-}" in
     rc=0
     mapfile -t dirs < <(instalaciones) # arreglo: `docker compose exec` lee stdin
     for dir in "${dirs[@]}"; do ( diario "$dir" ) || rc=1; done
+    ficha_consola || rc=1
     exit "$rc" ;;
   ''|-*) echo "Uso: backup.sh <dir> | --ventana <destino> <dir> | --todos" >&2; exit 2 ;;
   *) diario "$1" ;;
