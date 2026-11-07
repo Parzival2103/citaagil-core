@@ -481,7 +481,7 @@ Las reglas de nombre, dominio, versión (`X.Y.Z` o `main-<sha7>`), plan y correo
 
 - **Un trabajo a la vez.** Mientras corre uno, la página lo enlaza y cualquier otro recibe «Hay un trabajo en curso». El trabajo queda en `/var/lib/citaagil/consola/trabajo.json`.
 - **Reiniciar la consola no corta un trabajo.** Alta, actualización y dominio corren en su propio grupo de procesos, con la salida directo a su bitácora, y el servicio usa `KillMode=process`. Al volver, la consola retoma el trabajo por su pid y, si era un alta, genera el enlace al terminar.
-- **El enlace del Propietario se ve una sola vez**, en la página del trabajo. No va a la bitácora ni a disco: la bitácora dice `enlace generado (no se guarda)`. Si se cierra la página, se pide otro con «Enlace de acceso del Propietario».
+- **El enlace del Propietario se ve una sola vez.** Al terminar el trabajo, su página ofrece «Mostrar el enlace»: un POST con el token, porque abrir la página (GET) no lo pinta ni lo gasta. No va a la bitácora ni a disco: la bitácora dice `enlace generado (no se guarda)`. Si ya se mostró o la consola se reinició, se pide otro con «Enlace de acceso del Propietario».
 - **Tope de 30 minutos.** Si un trabajo lo pasa, la consola avisa una vez por `alerta.sh` (`FALLA consola: …`) y lo marca «sin terminar a tiempo», sin matarlo.
 - `OPERATOR=consola` en el entorno de cada trabajo, para la auditoría de la app.
 - La baja de un cliente, el respaldo y el ensayo no están en la consola.

@@ -206,12 +206,26 @@ export function crearServidor({
     await trabajos.enCurso() // avanza al siguiente paso si el anterior ya terminó
     const info = trabajos.leerTrabajo(id)
     if (!info) return pagina(res, 404, 'No existe', 'No hay un trabajo con ese nombre.')
-    let secreto = null
-    if (!info.corriendo) {
-      secreto = trabajos.secreto(id)
-      trabajos.olvidarSecreto(id)
-    }
-    enviar(res, 200, paginas.trabajo({ info, secreto, zona }))
+    // Un GET nunca pinta ni gasta el enlace: solo ofrece el botón, que lo pide con el token.
+    const hayEnlace = !info.corriendo && trabajos.secreto(id) !== null
+    enviar(res, 200, paginas.trabajo({ info, secreto: null, hayEnlace, token, zona }))
+  }
+
+  /** POST con token y origen propio: pinta el enlace del Propietario una vez y lo olvida. */
+  async function verEnlace(res, id) {
+    await trabajos.enCurso()
+    const info = trabajos.leerTrabajo(id)
+    if (!info) return pagina(res, 404, 'No existe', 'No hay un trabajo con ese nombre.')
+    const secreto = info.corriendo ? null : trabajos.secreto(id)
+    if (secreto === null)
+      return pagina(
+        res,
+        410,
+        'El enlace ya no está',
+        'Ya se mostró, o la consola se reinició. Genera otro con «Enlace de acceso del Propietario».',
+      )
+    trabajos.olvidarSecreto(id)
+    enviar(res, 200, paginas.trabajo({ info, secreto, token, zona }))
   }
 
   async function guardarFicha(res, cliente, campos) {
@@ -264,6 +278,8 @@ export function crearServidor({
       }
       if (ruta === '/revisar') return await revisar(res, campos)
       if (ruta === '/ejecutar') return await ejecutar(res, campos)
+      const e = /^\/trabajo\/([^/]+)\/enlace$/.exec(ruta)
+      if (e) return await verEnlace(res, decodeURIComponent(e[1]))
       const f = /^\/ficha\/([^/]+)$/.exec(ruta)
       if (f) return await guardarFicha(res, decodeURIComponent(f[1]), campos)
       return pagina(res, 404, 'No existe', 'Esa ruta no existe.')
