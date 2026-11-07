@@ -279,22 +279,22 @@
 
 No es código. Cada paso se hace solo con el OK del usuario en el momento, porque afecta también a sus otros clientes del VPS.
 
-- [ ] **A1, CloudPanel:**
+- [x] **A1, CloudPanel:**
   1. El usuario activa 2FA para el admin en el panel.
   2. Se abre un túnel de prueba: `ssh -L 8443:127.0.0.1:8443 lebytek-vps` y luego `https://localhost:8443`, y se confirma que el usuario entra.
-  3. Se quita la regla `8433:8443/tcp` de ufw.
+  3. Se quita la regla `8433:8443/tcp` de ufw. (2026-11-07: CloudPanel administra ufw desde su base; las reglas del 8443 se borraron en su pantalla de firewall, y el panel regeneró ufw.)
   4. Desde la Mac, `nc -z -w 3 2.24.197.198 8443` ya no conecta, por IPv4 ni por IPv6.
-- [ ] **A2, SSH:**
-  1. El usuario confirma qué cuentas entran por SFTP con contraseña.
-  2. Se escribe `/etc/ssh/sshd_config.d/90-endurecer.conf` con `PermitRootLogin prohibit-password`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `X11Forwarding no` y `MaxAuthTries 3`. Las cuentas que necesiten contraseña van en un `Match User`.
+- [x] **A2, SSH:**
+  1. El usuario confirma qué cuentas entran por SFTP con contraseña. (2026-11-07: ninguna; solo llaves para todas, sin `Match User`.)
+  2. Se escribe `/etc/ssh/sshd_config.d/01-endurecer.conf` (no `90-`: sshd se queda con el primer valor que lee, y `50-cloud-init.conf` trae `PasswordAuthentication yes`) con `PermitRootLogin prohibit-password`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `X11Forwarding no` y `MaxAuthTries 3`. Las cuentas que necesiten contraseña van en un `Match User`.
   3. `sshd -t`, y `systemctl reload ssh` **con una segunda sesión ssh abierta**, para no quedarse fuera.
   4. Desde la Mac, `ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no root@…` es rechazado.
   5. fail2ban: `bantime = 1h` y `bantime.increment = true` en la jail `sshd`.
-- [ ] **A3, staging:**
+- [x] **A3, staging:**
   1. `chmod -R go-rwx /docker/staging-citaagil`.
   2. Con el OK del usuario, borrar los 23 `backup-pre-*.sql.gz`, los `src.prev-*` y los `build.log.*` viejos. Antes se listan y se muestran.
   3. `su -s /bin/sh citaagil-staging -c "test -r …"` sobre un dump da «no legible».
-- [ ] Registrar en `docs/status.md` cada comando corrido y su resultado.
+- [x] Registrar en `docs/status.md` cada comando corrido y su resultado.
 
 ---
 
