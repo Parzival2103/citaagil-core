@@ -1,0 +1,224 @@
+// Acciones de la consola (diseño §3). Valida el formulario y arma los pasos: script y argumentos
+// como arreglo para `spawn`, nunca una cadena de shell. La consola no reimplementa los scripts:
+// las reglas de aquí son copia de `lib/alta.sh` y de la cabecera de cada script; si difieren, manda
+// el script, que vuelve a validar todo.
+import { basename } from 'node:path'
+import { CORREO } from './fichas.mjs'
+
+// validar_cliente (lib/alta.sh).
+export const CLIENTE = /^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$/
+// validar_dominio (lib/alta.sh): sin esquema, sin barra, en minúsculas.
+export const DOMINIO = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/
+export const VERSION = /^(\d+\.\d+\.\d+|main-[0-9a-f]{7})$/
+export const PLAN = /^(starter|plus|max)$/
+export const SALONES = /^\d{1,2}$/
+// ALTA_RESERVADOS (lib/alta.sh): el sitio público, el sistema anterior y staging.
+export const RESERVADOS = [
+  'citaagil.com',
+  'www.citaagil.com',
+  'app.citaagil.com',
+  'portal.citaagil.com',
+  'api.citaagil.com',
+  'staging.citaagil.com',
+  'demo.citaagil.com',
+]
+const TOPE_ALIAS = 10
+
+const mal = (error) => ({ ok: false, error })
+const campo = (campos, k) => String(campos?.[k] ?? '').trim()
+
+/** `null` si vale; si no, el motivo. Misma regla y mismo texto que `validar_cliente`. */
+export function errorCliente(c) {
+  if (!CLIENTE.test(c)) return `nombre inválido: «${c}» (minúsculas, números y guiones; 2 a 24)`
+  if (c.startsWith('citaagil') || c.startsWith('staging')) return `nombre reservado: ${c}`
+  return null
+}
+
+/** `null` si vale; si no, el motivo. Misma regla y mismo texto que `validar_dominio`. */
+export function errorDominio(d) {
+  if (!DOMINIO.test(d)) return `dominio inválido: «${d}» (sin https:// ni barra, en minúsculas)`
+  if (RESERVADOS.includes(d)) return `dominio reservado: ${d}`
+  return null
+}
+
+/** Como `limites_de_plan` de `lib/alta.sh`: starter 1, plus 3, max 5 o más. */
+export function planCuadra(plan, salones) {
+  if (salones !== '' && !SALONES.test(salones)) return false
+  const v = salones === '' ? null : Number(salones)
+  if (plan === 'starter') return v === null || v === 1
+  if (plan === 'plus') return v === null || v === 3
+  if (plan === 'max') return v === null || v >= 5
+  return false
+}
+
+function errorNombre(n) {
+  if (n.length < 1 || n.length > 120) return 'el nombre del Propietario va de 1 a 120 caracteres'
+  if (/[\r\n]/.test(n)) return 'el nombre del Propietario no admite saltos de línea'
+  return null
+}
+
+const errorCorreo = (c) => (CORREO.test(c) && c.length <= 200 ? null : `correo inválido: ${c}`)
+
+/** Directorio de una instalación de la lista, por su etiqueta. El `dir` nunca sale del formulario. */
+function dirDe(ctx, cliente) {
+  return (ctx.instalaciones ?? []).find((i) => i.etiqueta === cliente)?.dir ?? null
+}
+
+function validarAlta(campos) {
+  const v = {
+    cliente: campo(campos, 'cliente'),
+    dominio: campo(campos, 'dominio'),
+    version: campo(campos, 'version'),
+    plan: campo(campos, 'plan'),
+    salones: campo(campos, 'salones'),
+    correo: campo(campos, 'correo'),
+    nombre: campo(campos, 'nombre'),
+  }
+  const alias = [
+    ...new Set(
+      String(campos?.alias ?? '')
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ]
+  const e =
+    errorCliente(v.cliente) ??
+    errorDominio(v.dominio) ??
+    alias.map(errorDominio).find(Boolean) ??
+    (alias.includes(v.dominio)
+      ? `${v.dominio} es el dominio canónico; no puede ser también su alias`
+      : null) ??
+    (alias.length > TOPE_ALIAS ? `hasta ${TOPE_ALIAS} alias` : null) ??
+    (VERSION.test(v.version) ? null : `versión inválida: «${v.version}» (X.Y.Z o main-<sha7>)`) ??
+    (PLAN.test(v.plan) ? null : `plan inválido: «${v.plan}» (starter, plus o max)`) ??
+    (planCuadra(v.plan, v.salones)
+      ? null
+      : `PLAN=${v.plan} con ${v.salones || 'sus'} salones no cuadra (starter 1, plus 3, max 5 o más)`) ??
+    errorCorreo(v.correo) ??
+    errorNombre(v.nombre)
+  return e ? mal(e) : { ok: true, v: { ...v, alias } }
+}
+
+/**
+ * Arma los pasos de una acción.
+ * `ctx = { ops, registro, instalaciones: [{ dir, etiqueta }] }`.
+ * → `{ ok: true, cliente, pasos: [{ script, args, largo, secreto }] }` o `{ ok: false, error }`.
+ */
+export function armar(accion, campos, ctx) {
+  const s = (nombre) => `${ctx.ops}/${nombre}`
+  const enlace = (cliente, correo) => ({
+    script: s('enlace-propietario.sh'),
+    args: [cliente, correo, 'consola'],
+    largo: false,
+    secreto: true,
+  })
+
+  if (accion === 'alta-simular' || accion === 'alta') {
+    const r = validarAlta(campos)
+    if (!r.ok) return r
+    const { cliente, dominio, version, plan, salones, correo, nombre, alias } = r.v
+    const args = [
+      ...(accion === 'alta-simular' ? ['--dry-run'] : []),
+      '--operador',
+      'consola',
+      ...alias.flatMap((a) => ['--alias', a]),
+      cliente,
+      dominio,
+      `${ctx.registro}:${version}`,
+      plan,
+      salones || '-',
+      correo,
+      nombre,
+    ]
+    const alta = { script: s('alta-remote.sh'), args, largo: accion === 'alta', secreto: false }
+    return {
+      ok: true,
+      cliente,
+      pasos: accion === 'alta' ? [alta, enlace(cliente, correo)] : [alta],
+    }
+  }
+
+  if (accion === 'actualizar') {
+    const cliente = campo(campos, 'cliente')
+    const version = campo(campos, 'version')
+    const dir = CLIENTE.test(cliente) ? dirDe(ctx, cliente) : null
+    if (!dir) return mal(`no existe la instalación «${cliente}»`)
+    if (!VERSION.test(version)) return mal(`versión inválida: «${version}» (X.Y.Z o main-<sha7>)`)
+    // Los mismos argumentos que le pasa upgrade.sh, sin --forzar.
+    const args = [dir, `${ctx.registro}:${version}`, version]
+    return {
+      ok: true,
+      cliente,
+      pasos: [{ script: s('upgrade-remote.sh'), args, largo: true, secreto: false }],
+    }
+  }
+
+  if (accion === 'enlace') {
+    const cliente = campo(campos, 'cliente')
+    const correo = campo(campos, 'correo')
+    if (!CLIENTE.test(cliente) || !dirDe(ctx, cliente))
+      return mal(`no existe la instalación «${cliente}»`)
+    const e = errorCorreo(correo)
+    return e ? mal(e) : { ok: true, cliente, pasos: [enlace(cliente, correo)] }
+  }
+
+  if (accion === 'dominio') {
+    const cliente = campo(campos, 'cliente')
+    const dominio = campo(campos, 'dominio')
+    // dominio-remote.sh solo trabaja en $CITAAGIL_ROOT/<cliente>: staging no pasa validar_cliente.
+    const e = errorCliente(cliente)
+    if (e) return mal(e)
+    if (!dirDe(ctx, cliente)) return mal(`no existe la instalación «${cliente}»`)
+    const ed = errorDominio(dominio)
+    if (ed) return mal(ed)
+    const alias = ['1', 'on', 'si', 'sí'].includes(campo(campos, 'alias'))
+    const args = [...(alias ? ['--alias'] : []), '--operador', 'consola', cliente, dominio]
+    return {
+      ok: true,
+      cliente,
+      pasos: [{ script: s('dominio-remote.sh'), args, largo: true, secreto: false }],
+    }
+  }
+
+  return mal(`acción desconocida: «${accion}»`)
+}
+
+/** El comando para la pantalla de revisión. Solo para mostrar: nunca se ejecuta. */
+export function comoTexto(paso) {
+  const q = (a) =>
+    /^[A-Za-z0-9_@%+=:,./-]+$/.test(a) ? a : `'${String(a).replaceAll("'", `'\\''`)}'`
+  return [paso.script, ...paso.args].map(q).join(' ')
+}
+
+// La cabecera de cada script (Salida: …).
+const SIGNIFICADOS = {
+  'alta-remote.sh': {
+    0: 'lista',
+    2: 'uso',
+    3: 'se detuvo sin cambiar nada',
+    4: 'falló a medias, volver a correr',
+  },
+  'upgrade-remote.sh': {
+    0: 'actualizado',
+    3: 'sin cambios',
+    4: 'falló y volvió',
+    5: 'falló tras reabrir',
+    6: 'no pudo volver o no pudo cerrar el mantenimiento',
+  },
+  'dominio-remote.sh': {
+    0: 'listo',
+    2: 'uso',
+    3: 'sin cambios',
+    4: 'falló a medias, volver a correr',
+    5: 'se volvió al .env anterior',
+  },
+  'enlace-propietario.sh': { 0: 'listo', 2: 'no existe la instalación' },
+}
+
+/** Qué quiere decir el código de salida de un script. */
+export function significado(script, code) {
+  const s = SIGNIFICADOS[basename(String(script ?? ''))]
+  if (code === null || code === undefined) return 'sin código de salida'
+  return (s && Object.hasOwn(s, code) && s[code]) || `código ${code}`
+}

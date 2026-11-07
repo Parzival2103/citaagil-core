@@ -499,7 +499,7 @@ Diseño §3. Criterios 4 y 5.
   - `historial(n = 20)`: lee los nombres de `dirLogs` (`<AAAAMMDDTHHMMSSZ>-<accion>-<cliente>.log`) y la última línea `SALIDA` de cada uno.
   - `vigilarTope(ms = 30 * 60_000)`: si el trabajo en curso pasa el tope, una sola vez llama `alerta('FALLA consola: <accion> <cliente> lleva más de 30 min')` y lo marca `tarde: true`. **No lo mata.**
 
-- [ ] **Step 1: prueba que falla** (`scripts/ops/consola-acciones.test.mjs`), con scripts dobles en un temporal (`alta-remote.sh`, `enlace-propietario.sh`, …) que anotan sus argumentos e imprimen algo. El doble de `enlace-propietario.sh` imprime `Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123`. Casos:
+- [x] **Step 1: prueba que falla** (`scripts/ops/consola-acciones.test.mjs`), con scripts dobles en un temporal (`alta-remote.sh`, `enlace-propietario.sh`, …) que anotan sus argumentos e imprimen algo. El doble de `enlace-propietario.sh` imprime `Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123`. Casos:
   - `armar('alta-simular', …)` da exactamente los argumentos de la tabla, con `--alias` por cada línea.
   - Nombre `staging-x`, `Salon`, dominio `https://x.com` o `x.com/`, versión `1.0` y un plan inválido → `{ ok: false }` con el motivo.
   - Un nombre con `; rm -rf /` es rechazado, y `comoTexto` de un argumento con espacio lo pone entre comillas.
@@ -509,9 +509,9 @@ Diseño §3. Criterios 4 y 5.
   - Un objeto `Trabajos` **nuevo**, que simula el reinicio, sobre el mismo `trabajo.json` también ve el trabajo en curso. Al terminar el doble, `enCurso()` da `null` y `historial()` lo muestra con su código.
   - Un paso largo que sale 4 no corre el paso secreto, y `significado('alta-remote.sh', 4)` dice «falló a medias, volver a correr».
   - `vigilarTope` con `ahora` adelantado llama `alerta` una vez y no mata el proceso.
-- [ ] **Step 2:** implementar los dos módulos.
-- [ ] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
-- [ ] **Step 4:** commit `feat(ops): acciones y trabajos de la consola`.
+- [x] **Step 2:** implementar los dos módulos.
+- [x] **Step 3:** la prueba pasa. `pnpm test:ops` en verde.
+- [x] **Step 4:** commit `feat(ops): acciones y trabajos de la consola`.
 
 ---
 
