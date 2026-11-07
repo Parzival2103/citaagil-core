@@ -495,6 +495,8 @@ Si el VPS o la instalación se perdieron y no se pueden levantar:
 
    Aplica las migraciones de la imagen instalada y corre `verify-restore`: la última migración (y la esperada si se le pide), el `contentHash` de cada documento listo, Propietario con contraseña y lectura de un evento. Si usas `--expect-migration`, pásale la última migración de la imagen que instalaste.
 
+   También acepta un respaldo local del VPS (`backups/diarios/`, con `db-<UTC>.dump` y `files-<UTC>.tgz`). Córrelo como root: los respaldos son solo de root (`umask 077`), y `restore.sh` pasa el dump y los archivos a los contenedores por stdin, sin montar la carpeta.
+
 5. Corta los avisos del intervalo perdido y revisa la lista:
 
    ```bash

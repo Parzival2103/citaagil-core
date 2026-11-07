@@ -43,7 +43,8 @@ else echo "no hay files-$TS.tgz ni $SRC/archivos" >&2; exit 1; fi
 dc stop web worker
 restaurar_dump "$DUMP"
 if [[ "$ARCHIVOS" == tgz ]]; then
-  dc run --rm --no-deps -T -v "$(cd "$SRC" && pwd):/backup:ro" web sh -c "rm -rf /app/files/* && tar -xzf /backup/files-$TS.tgz -C /app"
+  # Por stdin y no por un montaje: los respaldos son solo de root (umask 077) y `web` corre como `node`.
+  dc run --rm --no-deps -T web sh -c "rm -rf /app/files/* && tar -xzf - -C /app" < "$SRC/files-$TS.tgz"
 else
   tar -C "$SRC/archivos" -czf - . | dc run --rm --no-deps -T web sh -c "rm -rf /app/files/* && tar -xzf - -C /app/files"
 fi

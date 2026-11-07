@@ -6,9 +6,12 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; WORK="$(mktemp -d)"
 IMAGE="citaagil:ci"
 # Si algo falla a medias, no dejar contenedores ni el volumen de la instalación de prueba.
 cleanup() {
-  if [[ -f "$WORK/a/docker-compose.yml" ]]; then
-    ( cd "$WORK/a" && docker compose --profile prod down -v >/dev/null 2>&1 ) || true
-  fi
+  local i
+  for i in a r; do
+    if [[ -f "$WORK/$i/docker-compose.yml" ]]; then
+      ( cd "$WORK/$i" && docker compose --profile prod down -v >/dev/null 2>&1 ) || true
+    fi
+  done
 }
 trap cleanup EXIT
 docker build -t "$IMAGE" --build-arg APP_VERSION=ci "$ROOT"
@@ -61,4 +64,17 @@ if [[ "$(sudo head -c 5 "$dump_remoto")" == PGDMP ]]; then
 fi
 sudo -E "$ROOT/scripts/ops/ensayo-remote.sh" a
 sudo grep -q 'bien' "$WORK/log/ensayos.log"
+# Restauración desde el respaldo LOCAL de `a` (backups/diarios, solo de root por el umask 077) a una
+# instalación nueva y vacía. El ensayo restaura desde el espejo del hosting; este paso prueba el
+# files-*.tgz, que `web` (usuario node) no puede leer por un montaje.
+PLAN=max MAX_VENUES=5 MAX_USERS=20 "$ROOT/scripts/ops/install.sh" "$WORK/r" "$IMAGE" http://127.0.0.1:3102 rehearsal
+if ! sudo -E "$ROOT/scripts/ops/restore.sh" "$WORK/r" "$WORK/a/backups/diarios"; then   # incluye verify-restore
+  echo "FALLA: no se pudo restaurar desde el respaldo local de a" >&2; exit 1
+fi
+archivos() { ( cd "$WORK/$1" && docker compose --profile prod exec -T web sh -c 'find /app/files -type f | wc -l' ) | tr -d '[:space:]'; }
+na="$(archivos a)"; nr="$(archivos r)"
+if [[ ! "$na" =~ ^[1-9][0-9]*$ || "$na" != "$nr" ]]; then
+  echo "FALLA: la restauración local trajo $nr archivos y a tiene $na" >&2; exit 1
+fi
+( cd "$WORK/r" && docker compose --profile prod down -v >/dev/null 2>&1 ) || true
 echo "ci-smoke OK"
