@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createOwner } from '@/cli/commands/create-owner'
 import { auth } from '@/lib/auth'
 import { env } from '@/lib/config'
+import { setResetLinkHandler } from '@/lib/reset-link-sink'
 import { truncateAll } from '../helpers/db'
 
 const PASSWORD = 'ContraseñaLarga123'
@@ -64,5 +65,25 @@ describe('tope de intentos de inicio de sesión por correo', () => {
     for (let i = 0; i < 9; i++)
       expect((await signIn('caro@test.local', 'mala-mala-1')).status).toBe(401)
     expect((await signIn('caro@test.local', PASSWORD)).status).toBe(200)
+  })
+
+  it('restablecer la contraseña con el enlace borra el bloqueo del correo', async () => {
+    await createOwner({ email: 'dora@test.local', name: 'Dora', password: PASSWORD, operator: 't' })
+    for (let i = 0; i < 10; i++)
+      expect((await signIn('dora@test.local', 'mala-mala-1')).status).toBe(401)
+    expect((await signIn('dora@test.local', PASSWORD)).status).toBe(429)
+
+    let enlace = ''
+    setResetLinkHandler(async (_email, url) => {
+      enlace = url
+    })
+    await auth.api.requestPasswordReset({
+      body: { email: 'dora@test.local', redirectTo: 'http://localhost:3000/restablecer' },
+    })
+    setResetLinkHandler(null)
+    const token = new URL(enlace).searchParams.get('token')!
+    await auth.api.resetPassword({ body: { newPassword: 'OtraContraseña456', token } })
+
+    expect((await signIn('dora@test.local', 'OtraContraseña456')).status).toBe(200)
   })
 })

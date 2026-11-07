@@ -29,6 +29,8 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: 30 * 60,
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }) => {
+      // Quien recupera el acceso con el enlace no debe seguir bloqueado por el tope de su correo.
+      loginThrottle.succeed(user.email)
       await prisma.user.update({
         where: { id: user.id },
         data: { mustChangePassword: false },
