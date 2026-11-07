@@ -9,6 +9,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 - Primera versión publicada en `ghcr.io`. Instalar con `scripts/ops/install.sh`.
 - Staging entra en el ensayo mensual de restauración y sus avisos dicen `staging`. Tras actualizar los scripts con `subir-ops.sh`, borra en el VPS los estados viejos: `rm /var/lib/citaagil/estado/staging-citaagil.*`.
+- `pnpm cli stats --json`: conteos para la consola del operador.
 
 ### Cambios
 

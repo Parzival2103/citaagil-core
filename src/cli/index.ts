@@ -6,6 +6,7 @@ import { renderPending } from './commands/render-pending'
 import { resetAccess } from './commands/reset-access'
 import { seedCommand } from './commands/seed'
 import { smoke } from './commands/smoke'
+import { stats } from './commands/stats'
 import { verifyRestore } from './commands/verify-restore'
 
 async function main() {
@@ -87,9 +88,14 @@ async function main() {
       if (!r.ok) process.exit(2)
       break
     }
+    case 'stats': {
+      // `--json` se acepta por simetría con `check`; la salida es JSON siempre.
+      console.log(JSON.stringify(await stats()))
+      break
+    }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|seed> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }
