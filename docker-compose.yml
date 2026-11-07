@@ -17,9 +17,16 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  # Topes por instalación en db, web y worker: que una no tumbe a las demás ni a otros sitios del
+  # VPS (revisión de seguridad A4); ver docs/tecnica/operacion.md → Compose. NODE_OPTIONS deja a V8
+  # en unos dos tercios del tope, para que recolecte antes de que el kernel mate el proceso.
   db:
     image: postgres:16
     profiles: ['prod']
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 200
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-citaagil}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-citaagil}
@@ -35,6 +42,12 @@ services:
     image: ${CITAAGIL_IMAGE:-citaagil:dev}
     profiles: ['prod']
     env_file: .env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
     depends_on:
       db: { condition: service_healthy }
     ports:
@@ -46,6 +59,12 @@ services:
     image: ${CITAAGIL_IMAGE:-citaagil:dev}
     profiles: ['prod']
     env_file: .env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=448
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1.0
+    pids_limit: 128
     command: ['pnpm', 'worker']
     # No sirve HTTP: el HEALTHCHECK de la imagen (/api/health) lo daría siempre por enfermo.
     healthcheck:

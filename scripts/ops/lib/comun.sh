@@ -1,5 +1,7 @@
 # shellcheck shell=bash
 # Funciones comunes de los scripts del servidor. Se carga con `source`; no se ejecuta.
+# Respaldos y estado solo para root (revisión de seguridad A3).
+umask 077
 CITAAGIL_OPS="${CITAAGIL_OPS:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 CITAAGIL_ESTADO="${CITAAGIL_ESTADO:-/var/lib/citaagil/estado}"
 # Clientes en $CITAAGIL_ROOT/<cliente>; staging vive aparte, en $CITAAGIL_EXTRA.

@@ -60,7 +60,10 @@ m="$(dns_apunta "$DOMINIO" "${VPS_IPV4:-$(vps_ipv4)}" "${VPS_IPV6:-$(vps_ipv6)}"
 log "1/4 proxy y certificado de $DOMINIO"
 m="$(asegurar_sitio "$DOMINIO" "$PUERTO" "$CLIENTE")" || falla "$m"
 m="$(asegurar_certificado "$DOMINIO")" || falla "$m"
+# Un alias solo redirige: el tope de cuerpo va en el canónico.
+(( ALIAS )) || { m="$(asegurar_limites "$DOMINIO")" || falla "$m"; }
 m="$(cuerpo_26mb_pasa "$DOMINIO")" || falla "$m"
+(( ALIAS )) || { m="$(cuerpo_grande_rechazado "$DOMINIO")" || falla "$m"; }
 
 if (( ALIAS )); then
   log "2/4 $DOMINIO redirige a $CANONICO"

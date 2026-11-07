@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server'
+import { actorLabel } from '@/lib/authz'
 import { getCtx } from '@/lib/authz/server'
 import { isAppError } from '@/lib/errors'
+import { createUserRateLimit, minutosParaVolver } from '@/lib/limits'
 import { checkDeclaredSize } from '@/modules/payments/domain/proof-upload-size'
 import { PROOF_TOO_LARGE_MESSAGE } from '@/modules/payments/domain/proof-file'
 import { stagePaymentProof } from '@/usecases/stage-payment-proof'
+
+// 20 subidas cada 10 min por usuario (spec §10 «Seguridad»; revisión de seguridad M4). Un solo
+// proceso `web` por instalación: basta con memoria.
+const uploadLimit = createUserRateLimit({ max: 20, windowMs: 10 * 60_000 })
 
 /**
  * Decisión 11, paso 1. Es una ruta y no una Server Action para no heredar el tope de 1 MB. El `ctx`
@@ -12,6 +18,17 @@ import { stagePaymentProof } from '@/usecases/stage-payment-proof'
 export async function POST(request: Request) {
   const ctx = await getCtx()
   if (!ctx) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
+  // Antes de leer el cuerpo: una subida de más no llega a ocupar memoria.
+  const hit = uploadLimit.hit(actorLabel(ctx))
+  if (!hit.ok) {
+    return NextResponse.json(
+      {
+        error: 'TOO_MANY_REQUESTS',
+        message: `Subiste muchos comprobantes seguidos. Vuelve a intentar en ${minutosParaVolver(hit.retryAfterSec * 1000)}.`,
+      },
+      { status: 429, headers: { 'Retry-After': String(hit.retryAfterSec) } },
+    )
+  }
   try {
     const size = checkDeclaredSize(request.headers.get('content-length'))
     if (!size.ok) {

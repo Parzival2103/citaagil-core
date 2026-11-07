@@ -23,6 +23,8 @@ crear_propietario() { anota crear_propietario; falla_si crear_propietario; }
 asegurar_sitio() { anota asegurar_sitio "$@"; falla_si asegurar_sitio; }
 asegurar_certificado() { anota asegurar_certificado "$@"; falla_si asegurar_certificado; }
 cuerpo_26mb_pasa() { anota cuerpo_26mb_pasa "$@"; falla_si cuerpo_26mb_pasa; }
+asegurar_limites() { anota asegurar_limites "$@"; falla_si asegurar_limites; }
+cuerpo_grande_rechazado() { anota cuerpo_grande_rechazado "$@"; falla_si cuerpo_grande_rechazado; }
 asegurar_redireccion() { anota asegurar_redireccion "$@"; falla_si asegurar_redireccion; }
 vigia_poner() { anota vigia_poner "$@"; falla_si vigia_poner; }
 dc() { anota dc "$@"; }

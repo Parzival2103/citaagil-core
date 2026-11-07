@@ -43,7 +43,9 @@ instalar
 crear_propietario
 asegurar_sitio salonpedro.com 3101 salonpedro
 asegurar_certificado salonpedro.com
+asegurar_limites salonpedro.com
 cuerpo_26mb_pasa salonpedro.com
+cuerpo_grande_rechazado salonpedro.com
 asegurar_sitio www.salonpedro.com 3101 salonpedro
 asegurar_certificado www.salonpedro.com
 asegurar_redireccion www.salonpedro.com salonpedro.com

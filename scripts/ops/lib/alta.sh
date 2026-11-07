@@ -88,6 +88,32 @@ vhost_redireccion() { # canónico (vhost en stdin → stdout); sale 3 si no hay 
     END { if (!hubo) exit 3 }'
 }
 
+# Tope de cuerpo (spec §10 «Seguridad»; revisión de seguridad M3): 2 MB en el server, que cubre a las
+# Server Actions (1 MB) y corta los 64 MB globales; 26 MB solo en /api/payment-proofs. Va antes del
+# primer «location /», una sola vez. vhost en stdin → stdout; sale 3 si no hay bloque «location /».
+vhost_limites() {
+  awk '
+    { linea[++n] = $0 }
+    /^[ \t]*location = \/api\/payment-proofs \{/ { ya = 1 }
+    END {
+      for (i = 1; i <= n; i++) {
+        if (linea[i] ~ /^[ \t]*location \/ \{[ \t]*$/) {
+          if (!ya && !hubo) {
+            ind = linea[i]; sub(/location.*/, "", ind)
+            print ind "client_max_body_size 2m;"
+            print ind "location = /api/payment-proofs {"
+            print ind "  client_max_body_size 26m;"
+            print ind "  try_files $uri @reverse_proxy;"
+            print ind "}"
+          }
+          hubo = 1
+        }
+        print linea[i]
+      }
+      if (!hubo) exit 3
+    }'
+}
+
 dominios_canonico() { awk '$1 == "canonico" { print $2 }' "$1/dominios.txt" 2>/dev/null; return 0; }
 dominios_alias() { awk '$1 == "alias" { print $2 }' "$1/dominios.txt" 2>/dev/null; return 0; }
 dominios_fijar() { # dir canónico [alias…]: reescribe dominios.txt sin repetidos ni el canónico entre los alias
@@ -165,26 +191,45 @@ cuerpo_26mb_pasa() { # dominio: 26 MiB por nginx no reciben 413 (docs/tecnica/op
   [[ -n "$code" && "$code" != 000 && "$code" != 413 ]] || { echo "$1: un cuerpo de 26 MB en /api/payment-proofs recibe ${code:-nada}; el proxy debe permitir al menos 26 MB"; return 1; }
 }
 
-asegurar_redireccion() { # alias canónico
-  local f="$NGINX_SITIOS/$1.conf" linea="return 301 https://$2\$request_uri;" tmp bak
+# Cambia el vhost de un dominio, en el archivo y en la plantilla de CloudPanel, con un filtro puro
+# (vhost en stdin → stdout; sale distinto de 0 sin «location /»). Respalda los dos en ALTA_VHOSTS_BAK,
+# vuelve atrás si nginx -t o el sqlite fallan, y recarga nginx.
+vhost_cambiar() { # dominio filtro [argumentos del filtro]
+  local d="$1" f="$NGINX_SITIOS/$1.conf" tmp bak; shift
   [[ -f "$f" ]] || { echo "no existe $f"; return 1; }
-  if ! grep -qF "$linea" "$f"; then
-    tmp="$(mktemp -d)"; mkdir -p "$ALTA_VHOSTS_BAK"; bak="$ALTA_VHOSTS_BAK/$1.conf.$(date -u +%Y%m%dT%H%M%SZ)"
-    cp "$f" "$bak"
-    clp_sql "select vhost_template from site where domain_name = '$1'" > "$tmp/plantilla" && cp "$tmp/plantilla" "$bak.plantilla"
-    if ! vhost_redireccion "$2" < "$f" > "$tmp/conf" || ! vhost_redireccion "$2" < "$tmp/plantilla" > "$tmp/plantilla.n"; then
-      rm -rf "$tmp"; echo "el vhost de $1 no tiene el bloque «location /» esperado; no se tocó"; return 1
-    fi
-    cp "$tmp/conf" "$f"
-    if ! nginx -t > /dev/null 2>&1; then cp "$bak" "$f"; rm -rf "$tmp"; echo "nginx -t rechazó el vhost de $1; quedó como estaba"; return 1; fi
-    if ! printf "update site set vhost_template = '%s' where domain_name = '%s';\n" "$(sed "s/'/''/g" "$tmp/plantilla.n")" "$1" | clp_sql; then
-      cp "$bak" "$f"; rm -rf "$tmp"; echo "no se pudo guardar la plantilla de $1 en CloudPanel; quedó como estaba"; return 1
-    fi
-    rm -rf "$tmp"
-    systemctl reload nginx || { echo "nginx no recargó"; return 1; }
+  tmp="$(mktemp -d)"; mkdir -p "$ALTA_VHOSTS_BAK"; bak="$ALTA_VHOSTS_BAK/$d.conf.$(date -u +%Y%m%dT%H%M%SZ)"
+  cp "$f" "$bak"
+  clp_sql "select vhost_template from site where domain_name = '$d'" > "$tmp/plantilla" && cp "$tmp/plantilla" "$bak.plantilla"
+  if ! "$@" < "$f" > "$tmp/conf" || ! "$@" < "$tmp/plantilla" > "$tmp/plantilla.n"; then
+    rm -rf "$tmp"; echo "el vhost de $d no tiene el bloque «location /» esperado; no se tocó"; return 1
   fi
+  cp "$tmp/conf" "$f"
+  if ! nginx -t > /dev/null 2>&1; then cp "$bak" "$f"; rm -rf "$tmp"; echo "nginx -t rechazó el vhost de $d; quedó como estaba"; return 1; fi
+  if ! printf "update site set vhost_template = '%s' where domain_name = '%s';\n" "$(sed "s/'/''/g" "$tmp/plantilla.n")" "$d" | clp_sql; then
+    cp "$bak" "$f"; rm -rf "$tmp"; echo "no se pudo guardar la plantilla de $d en CloudPanel; quedó como estaba"; return 1
+  fi
+  rm -rf "$tmp"
+  systemctl reload nginx || { echo "nginx no recargó"; return 1; }
+}
+
+asegurar_redireccion() { # alias canónico
+  local linea="return 301 https://$2\$request_uri;"
+  [[ -f "$NGINX_SITIOS/$1.conf" ]] || { echo "no existe $NGINX_SITIOS/$1.conf"; return 1; }
+  if ! grep -qF "$linea" "$NGINX_SITIOS/$1.conf"; then vhost_cambiar "$1" vhost_redireccion "$2" || return 1; fi
   [[ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1/prueba?x=1" 2>/dev/null)" == "301 https://$2/prueba?x=1" ]] ||
     { echo "$1 no redirige a $2"; return 1; }
+}
+
+asegurar_limites() { # dominio canónico: tope de cuerpo del vhost (vhost_limites)
+  [[ -f "$NGINX_SITIOS/$1.conf" ]] || { echo "no existe $NGINX_SITIOS/$1.conf"; return 1; }
+  grep -qF 'location = /api/payment-proofs {' "$NGINX_SITIOS/$1.conf" || vhost_cambiar "$1" vhost_limites
+}
+
+cuerpo_grande_rechazado() { # dominio: 3 MiB en /api/auth reciben 413 (tope de 2 MB del vhost)
+  local code
+  code="$(head -c 3145728 /dev/zero | curl -sS -o /dev/null -w '%{http_code}' --max-time 60 --resolve "$1:443:127.0.0.1" \
+    -H 'Content-Type: application/json' --data-binary @- "https://$1/api/auth/sign-in/email" 2>/dev/null)" || true
+  [[ "$code" == 413 ]] || { echo "$1: un cuerpo de 3 MB en /api/auth/sign-in/email recibe ${code:-nada}; el vhost debe cortarlo con 413 (tope de 2 MB)"; return 1; }
 }
 
 vigia_poner() { # nombre url
