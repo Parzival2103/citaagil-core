@@ -24,16 +24,44 @@ La imagen se construye en GitHub Actions y se publica en `ghcr.io/parzival2103/c
 
 Dos perfiles en el mismo archivo.
 
-| Perfil | Servicios                                                                                                                             | Para qué                                                                                                                                                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dev`  | `postgres` (PostgreSQL 16, publicado solo en `127.0.0.1` con un puerto propio, con una segunda base `citaagil_test` para las pruebas) | Desarrollo y CI: `pnpm db:up`, `pnpm db:down`.                                                                                                                                                                                 |
-| `prod` | `db` (PostgreSQL 16, sin puertos publicados), `web`, `worker`                                                                         | Una instalación. `web` publica solo en `127.0.0.1` el puerto configurado, para el proxy inverso del host. `web` y `worker` comparten el volumen `files`, esperan a que la base esté sana y reinician solos (`unless-stopped`). |
+| Perfil | Servicios                                                                                                                             | Para qué                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dev`  | `postgres` (PostgreSQL 16, publicado solo en `127.0.0.1` con un puerto propio, con una segunda base `citaagil_test` para las pruebas) | Desarrollo y CI: `pnpm db:up`, `pnpm db:down`.                                                                                                                                                                                                                     |
+| `prod` | `db` (PostgreSQL 16, sin puertos publicados), `web`, `worker`                                                                         | Una instalación. `web` publica solo en `127.0.0.1` el puerto configurado, para el proxy inverso del host. `web` y `worker` comparten el volumen `files` y esperan a que la base esté sana. Los tres reinician solos (`unless-stopped`) y tienen topes de recursos. |
 
 El nombre del proyecto Compose de cada instalación es el de su directorio (lo fija `install.sh`); así los volúmenes y contenedores de dos instalaciones no se mezclan, ni con la base de desarrollo. Cada instalación necesita su propio `WEB_PORT` en el `.env`.
+
+**Topes por contenedor.** Para que una instalación no tumbe a las demás ni a otros sitios del VPS, el perfil `prod` limita memoria, CPU y procesos (spec §10, «Seguridad»). La base reinicia sola desde la 1.0.0, igual que `web` y `worker`.
+
+| Servicio | Memoria (`mem_limit` = `memswap_limit`) | CPU | Procesos (`pids_limit`) | `NODE_OPTIONS`             |
+| -------- | --------------------------------------- | --- | ----------------------- | -------------------------- |
+| `db`     | 512 MB                                  | —   | 200                     | —                          |
+| `web`    | 768 MB                                  | 1   | 256                     | `--max-old-space-size=512` |
+| `worker` | 640 MB                                  | 1   | 128                     | `--max-old-space-size=448` |
+
+- **Cómo se ajustan.** Cada tope debe quedar al menos 1.5 veces sobre el pico medido con `docker stats` (subir una foto de celular, emitir un contrato y un estado de cuenta, exportar un CSV de 12 meses). `--max-old-space-size` va a unos dos tercios del tope, para que V8 recolecte antes de que el kernel mate el proceso. Si un contenedor llega a su tope, el kernel lo mata (`OOMKilled` en `docker inspect`) y Compose lo levanta otra vez.
+- **Instalaciones de antes de la 1.0.0.** `upgrade-remote.sh` no copia el compose: solo cambia la imagen. A una instalación anterior se le copia el `docker-compose.yml` nuevo a mano, en una ventana, y se recrea con `docker compose --profile prod up -d`. Hoy eso aplica solo a staging. Desde la 1.0.0, cada alta trae el compose con topes.
+- **Comprobación.** `ci-smoke.sh` revisa con `docker inspect` que los tres servicios tengan tope de memoria, tope de procesos y `unless-stopped`.
 
 ## Proxy inverso y tamaño de los comprobantes
 
 `web` solo escucha en `127.0.0.1`; delante va el proxy del host (por ejemplo nginx con CloudPanel). `POST /api/payment-proofs` recibe la foto del comprobante: la aplicación acepta hasta 25 MB de archivo más el cuerpo multipart (`PROOF_MAX_UPLOAD_BYTES` y `MULTIPART_OVERHEAD` en `src/modules/payments/domain/`), así que el proxy debe permitir cuerpos de **al menos 26 MB** en esa ruta. El valor por defecto de nginx (`client_max_body_size 1m`) corta la subida con un 413 en HTML que la aplicación no genera; la pantalla lo muestra como «No se guardó nada.» y las fotos de celular nunca se guardan. La imagen se compacta después de aceptarla.
+
+**Tope de cuerpo del vhost.** El nginx de CloudPanel deja pasar 64 MB a cualquier ruta (`client_max_body_size 64M` global). El vhost de cada cliente lo baja a **2 MB** en el `server`: alcanza para las Server Actions (1 MB, por ejemplo el logo) y corta los cuerpos grandes sin sesión en `/api/auth/*`. Solo `/api/payment-proofs` sube a **26 MB**:
+
+```nginx
+client_max_body_size 2m;
+location = /api/payment-proofs {
+  client_max_body_size 26m;
+  try_files $uri @reverse_proxy;
+}
+```
+
+Lo pone el alta (`asegurar_limites` en `lib/alta.sh`) en el archivo del vhost y en la plantilla de CloudPanel, antes del primer `location /`. Luego comprueba las dos cosas: 26 MiB pasan a `/api/payment-proofs`, y 3 MiB a `/api/auth/sign-in/email` reciben 413. A un sitio que ya existía se le aplica una vez con el mismo `asegurar_limites <dominio>`, que deja respaldo en `/var/lib/citaagil/vhosts`. Un alias solo redirige y no lo lleva.
+
+**IP real.** nginx pone `X-Real-IP` con `$remote_addr`, y el límite de intentos de Better Auth la lee de ahí (`advanced.ipAddress.ipAddressHeaders` en `src/lib/auth.ts`). Sin esa cabecera, Better Auth junta a todos en un mismo cubo por ruta y lo avisa en el registro de `web`.
+
+**Cabeceras.** La aplicación manda `Strict-Transport-Security` (un año, sin `includeSubDomains`), una CSP base (`frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'` y `form-action 'self'`, sin `script-src`), `Permissions-Policy` (cámara, micrófono y ubicación apagados) y `nosniff`. No manda `X-Powered-By` (`next.config.ts`). `X-Frame-Options` y `Referrer-Policy` las sigue poniendo el `global_settings` de CloudPanel.
 
 Después de cada despliegue que toque el proxy o cambie de servidor, sube un comprobante real desde un abono por transferencia, pasando por el proxy (no por `127.0.0.1`), y comprueba que se guarda.
 
@@ -342,7 +370,7 @@ Qué hace, en orden (`alta-cliente.sh` sube los scripts con `subir-ops.sh`, salv
 2. **Instalación** con `install.sh`, con el puerto elegido y `APP_URL` = `BETTER_AUTH_URL` = `https://<dominio>`. Escribe `dominios.txt` en la carpeta (`canonico <d>` y `alias <d>`).
 3. **Propietario**, con una contraseña aleatoria que no se muestra ni se guarda. Si ya hay uno, no lo toca.
 4. **Proxy y certificado** del dominio en CloudPanel (`site:add:reverse-proxy` a `http://127.0.0.1:<puerto>` y `lets-encrypt:install:certificate`). El usuario de sitio es `ca-<cliente>`, con una contraseña aleatoria que nadie usa.
-5. **Límite de 26 MB:** manda 26 MiB a `/api/payment-proofs` por nginx y se detiene si recibe 413 (ver [Proxy inverso](#proxy-inverso-y-tamaño-de-los-comprobantes)).
+5. **Tope de cuerpo:** pone en el vhost 2 MB, y 26 MB solo en `/api/payment-proofs`. Manda 26 MiB a `/api/payment-proofs` por nginx y se detiene si recibe 413; manda 3 MiB a `/api/auth/sign-in/email` y se detiene si **no** recibe 413 (ver [Proxy inverso](#proxy-inverso-y-tamaño-de-los-comprobantes)).
 6. **Alias:** cada `--alias` es un sitio con su propio certificado cuyo `location /` responde `301 https://<canónico>$request_uri` (ver [Cambiar el dominio](#cambiar-el-dominio-de-un-cliente)).
 7. **Vigía externo:** agrega `<cliente> = https://<dominio>` a `[instalaciones]` de `vigia.ini` en el hosting. Antes deja `vigia.ini.bak-<UTC>` junto al original (conserva 3).
 8. **Salud** por el dominio. Avisa `ALTA <cliente>` por WhatsApp una sola vez (`.alta-avisada` en la carpeta).
@@ -433,7 +461,7 @@ No hay script de baja. En el VPS:
 5. Aplica la retención del hosting: 14 diarios y 8 semanales. Borra desde el VPS, por nombre; un problema de retención no tumba la subida.
 6. Si algo falla, avisa por WhatsApp. La ventana de una actualización usa `--ventana` y guarda `db.dump` en `backups/pre-*`; de esos se conservan los dos últimos.
 
-Los respaldos locales viven en el VPS; los del hosting van **cifrados**: sin la contraseña de `cifrado` no se pueden leer, ni siquiera con los archivos en la mano. El `.env` de la instalación no se respalda: en un desastre se genera uno nuevo (se pierden las sesiones) y hay que volver a poner `PLAN`, `MAX_VENUES` y `MAX_USERS`.
+Los respaldos locales viven en el VPS y solo los lee root: los scripts del servidor cargan `lib/comun.sh`, que pone `umask 077`, e `install.sh` deja la carpeta de la instalación y `backups/` en 700 y el `.env` en 600. Los del hosting van **cifrados**: sin la contraseña de `cifrado` no se pueden leer, ni siquiera con los archivos en la mano. El `.env` de la instalación no se respalda: en un desastre se genera uno nuevo (se pierden las sesiones) y hay que volver a poner `PLAN`, `MAX_VENUES` y `MAX_USERS`.
 
 El último dump del hosting se puede bajar y revisar; el ensayo mensual lo hace solo.
 
@@ -637,3 +665,5 @@ Variables: `SEED_PASSWORD` (10 caracteres o más) fija la contraseña del Propie
 ## Recuperar el acceso
 
 Sin correo configurado, el acceso se recupera desde el CLI: `reset-access` imprime un enlace de un solo uso de 30 minutos. Ver [trabajos](trabajos.md#comandos-del-cli).
+
+**Correo bloqueado por intentos.** Además del límite por IP, `web` corta un correo tras 10 fallos en 15 minutos, aunque después llegue la contraseña buena ([ACC-RN-10](../funciones/acceso-y-equipo.md#reglas)). El conteo vive en memoria y reiniciar `web` lo borra. **Riesgo aceptado:** quien conozca un correo puede bloquearlo 15 minutos. El Propietario recupera el acceso con `enlace-propietario.sh` o con `pnpm cli reset-access`: guardar la contraseña nueva con ese enlace borra el bloqueo del correo.

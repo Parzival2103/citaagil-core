@@ -77,7 +77,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pe
 3. Haz un sexto intento, ahora con la «Contraseña» correcta.
 4. Espera un minuto y vuelve a intentar con la «Contraseña» correcta.
 
-**Resultado esperado:** En el sexto intento la pantalla sigue diciendo «Correo o contraseña incorrectos» (no avisa del límite) y no entras, aunque la contraseña sea la correcta. Después de esperar un minuto, entras y ves Inicio.
+**Resultado esperado:** En el sexto intento la pantalla dice «Demasiados intentos. Vuelve a intentar en un minuto.» y no entras, aunque la contraseña sea la correcta. Después de esperar un minuto, entras y ves Inicio.
 
 ### QA-ACC-04 — Con sesión abierta, el acceso lleva directo a Inicio
 
@@ -391,3 +391,24 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pe
 4. Restablece la conexión y recarga «Equipo».
 
 **Resultado esperado:** La pantalla nunca dice «Usuario creado» mientras no hay conexión. Verás un aviso de error (anota su texto exacto en el reporte; el comportamiento sin conexión de este formulario no está documentado). Al recargar, el usuario no está en la lista porque no se creó.
+
+### QA-ACC-18 — Tope de intentos por correo
+
+| Campo        | Valor                                                  |
+| ------------ | ------------------------------------------------------ |
+| Prioridad    | normal                                                 |
+| Cubre        | [ACC-RN-10](../../funciones/acceso-y-equipo.md#reglas) |
+| Rol          | Vendedor (sin sesión)                                  |
+| Dispositivo  | Móvil 390×844                                          |
+| Automatizado | sí: `tests/db/login-throttle.test.ts`                  |
+
+**Precondición:** requiere esperar o datos preparados: una instalación que no sea de desarrollo (por ejemplo, el entorno de pruebas compartido). El tope por dirección de red corta a los 5 intentos por minuto, así que entre cada tanda de 5 hay que esperar un minuto. Pide acceso al responsable del proyecto. Usa un correo que no sea el del Propietario.
+
+**Pasos:**
+
+1. Abre `/login`.
+2. Escribe el «Correo» del Vendedor Prueba y una «Contraseña» equivocada. Toca «Entrar». Haz 5 intentos, espera un minuto y haz otros 5.
+3. Espera un minuto y haz un intento más, ahora con la «Contraseña» correcta.
+4. Escribe el «Correo» y la «Contraseña» de otro usuario de prueba y toca «Entrar».
+
+**Resultado esperado:** En el paso 3 la pantalla dice «Demasiados intentos con este correo. Vuelve a intentar en N minutos.», con N entre 1 y 15, y no entras aunque la contraseña sea la correcta. En el paso 4 el otro usuario entra y ve Inicio. Pasados 15 minutos desde el primer fallo, el Vendedor Prueba entra con su contraseña.

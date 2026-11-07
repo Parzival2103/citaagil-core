@@ -18,7 +18,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 
 | Archivo                                                             | Estado                  | Casos         |
 | ------------------------------------------------------------------- | ----------------------- | ------------- |
-| [Acceso y equipo](casos/acceso-y-equipo.md)                         | Disponible (V0)         | 17 (`QA-ACC`) |
+| [Acceso y equipo](casos/acceso-y-equipo.md)                         | Disponible (V0)         | 18 (`QA-ACC`) |
 | [Configuración](casos/configuracion.md)                             | Disponible (V0, V0.5)   | 20 (`QA-CFG`) |
 | [Onboarding](casos/onboarding.md)                                   | Disponible (V8)         | 8 (`QA-ONB`)  |
 | [Clientes](casos/clientes.md)                                       | Disponible (V1, V2)     | 15 (`QA-CLI`) |
