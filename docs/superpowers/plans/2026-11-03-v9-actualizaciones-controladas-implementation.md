@@ -1964,18 +1964,18 @@ Coordinador, con el usuario. Spec §5, «A mano».
 - [x] **Aprobación del usuario** del parche al spec (§10 y O-05). El coordinador lo aplica y sube la revisión del spec. Aprobado el 2026-11-04; spec r12.
 - [x] **Fusionar en `main`** con `publicar.sh`. Esperar el workflow `imagen` y comprobar que existe `main-<sha7>` en `ghcr.io`. PR #23 → `main` `d0ead10` el 2026-11-04; `main-d0ead10` publicada y desplegada en staging.
 - [ ] **Con el usuario,** las siete comprobaciones del spec §5 (2026-11-05/06, coordinador con el usuario en `lebytek-vps`):
-  1. [ ] `release.sh 1.0.0`, y la imagen aparece en `ghcr.io`. Espera a que QA termine.
+  1. [ ] `release.sh 1.0.0`, y la imagen aparece en `ghcr.io`. QA terminó (unos 30 errores menores, que van en la 1.0.1). **Decisión del usuario (2026-11-06):** la 1.0.0 se publica cuando la consola del operador cree una instalación nueva de punta a punta sin tocar el VPS a mano (Task 10 del plan de la consola).
   2. [x] Preparar el VPS: token, `rclone`, `alertas.env`, `rclone.conf` y `subir-ops.sh`. `rclone.conf`: FTP con `explicit_tls` y el host del certificado; `cifrado` sobre `hosting:citaagil-respaldos`, protegida con `.htaccess` (403 comprobado).
   3. [ ] `deploy-staging.sh --yes HEAD` por el camino nuevo: [x] `main-d0ead10` en 2 min, salida 0; [ ] en el teléfono, durante la ventana, el aviso y el mensaje al guardar (próximo despliegue).
   4. [x] Detener el `web` de staging: llegan por WhatsApp `FALLA` y luego `OK`.
-  5. [ ] `vigia.php` en el hosting (`https://ingbrandonmartinez.com/vigia/`, cron de cPanel cada 5 min):
+  5. [x] `vigia.php` en el hosting (`https://ingbrandonmartinez.com/vigia/`, cron de cPanel cada 5 min):
      - [x] el latido llega (204);
      - [x] cortar el latido del VPS dispara el aviso (se vació `VIGIA_URL`; aviso a los 20 min y `OK` al volver);
      - [x] una URL falsa avisa (app y respaldo; se quitó y se limpió su estado);
-     - [ ] llega el resumen de las 8:00.
+     - [x] llega el resumen de las 8:00 (confirmado por el usuario el 2026-11-06).
   6. [x] El primer respaldo llega cifrado al hosting (`db-20261106T012204Z.dump.bin`, 2.4 MB, empieza por `RCLONE`); ensayo de restauración de staging en 58 s con `verify-restore` ok y limpieza completa. Se corrió con `CITAAGIL_ROOT=/docker` porque `ensayo-remote.sh` no veía staging; arreglado en `cursor/v9-cierre-ops`.
-  7. [ ] La contraseña de `cifrado` está en el gestor de contraseñas. Confirmación del usuario pendiente.
-- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho». Avance registrado el 2026-11-06; «hecho» cuando cierren 1, 3, 5 y 7.
+  7. [x] La contraseña de `cifrado` está en el gestor de contraseñas (confirmado por el usuario el 2026-11-06).
+- [ ] **Registrar el cierre** en `docs/status.md`. Fila V9 del plan maestro: «hecho». Avance registrado el 2026-11-06; «hecho» cuando cierren 1 y 3.
 
 ## Self-review
 

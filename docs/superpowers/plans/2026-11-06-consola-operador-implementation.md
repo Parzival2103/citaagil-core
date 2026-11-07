@@ -243,7 +243,10 @@ Diseño §1 y §6.
     assert.equal(config({}).direccion, '127.0.0.1')
     assert.throws(() => config({ CONSOLA_DIRECCION: '0.0.0.0' }), /loopback/)
     assert.throws(() => config({ CONSOLA_DIRECCION: '2.24.197.198' }), /loopback/)
+    assert.throws(() => config({ CONSOLA_DIRECCION: '::1' }), /loopback/)
     assert.throws(() => config({ CONSOLA_PUERTO: '80' }), /CONSOLA_PUERTO/)
+    assert.throws(() => config({ CONSOLA_CADA_MS: 'x' }), /CONSOLA_CADA_MS/)
+    assert.throws(() => config({ CONSOLA_CADA_MS: '500' }), /CONSOLA_CADA_MS/)
   })
 
   test('leerEnv: solo la lista cerrada, sin comillas', () => {
@@ -287,7 +290,14 @@ Diseño §1 y §6.
   ```js
   // scripts/ops/consola/config.mjs
   import { fileURLToPath } from 'node:url'
-  const LOOPBACK = ['127.0.0.1', '::1', 'localhost']
+  // Sin ::1: `hostPermitido` solo acepta localhost y 127.0.0.1 (revisión 2026-11-06).
+  const LOOPBACK = ['127.0.0.1', 'localhost']
+  // Un valor malo daría NaN, y setInterval con NaN corre cada ~1 ms.
+  const cadaMs = (v) => {
+    const n = Number(v ?? 300_000)
+    if (!Number.isInteger(n) || n < 10_000) throw new Error(`CONSOLA_CADA_MS inválido: ${v}`)
+    return n
+  }
   /** Rutas y puerto de la consola (diseño §1). Todo se puede cambiar por variable para las pruebas. */
   export function config(env = process.env) {
     const direccion = env.CONSOLA_DIRECCION ?? '127.0.0.1'
@@ -304,7 +314,7 @@ Diseño §1 y §6.
       trabajo: env.CONSOLA_TRABAJO ?? '/var/lib/citaagil/consola/trabajo.json',
       registro: env.CITAAGIL_REGISTRO ?? 'ghcr.io/parzival2103/citaagil',
       zona: 'America/Monterrey',
-      cadaMs: Number(env.CONSOLA_CADA_MS ?? 300_000),
+      cadaMs: cadaMs(env.CONSOLA_CADA_MS),
     }
   }
   ```
@@ -532,7 +542,7 @@ Rutas:
 | `POST /revisar` | `armar` la acción. Para `alta`, corre antes `alta-simular` en memoria y muestra su salida. Pinta la pantalla de revisión: comandos con `comoTexto`, campos repetidos como `hidden`, botón «Ejecutar». Con error, vuelve al formulario con el motivo. |
 | `POST /ejecutar` | Vuelve a validar con `armar` (no confía en la revisión), `trabajos.lanzar` y redirige a `/trabajo/<id>` (303). Si está ocupado, la página dice cuál y enlaza a él. |
 | `GET /trabajo/<id>` | La bitácora escapada, en `<pre>`, y el significado del código. Mientras corre, `<meta http-equiv="refresh" content="2">`. Si hay `secreto` y es el trabajo recién terminado, lo muestra **una vez** con «Cópialo ahora: no se guarda» y lo borra de memoria. |
-| `POST /ficha/<cliente>` | `validarFicha`, mezcla, `guardarFichas` y redirige a `/`. Solo para clientes que existen en la lista o que crea el alta. |
+| `POST /ficha/<cliente>` | `validarFicha`, mezcla, `guardarFichas` y redirige a `/`. `<cliente>` pasa antes por `CLIENTE` (Task 6) y debe ser la etiqueta de una instalación de la lista, o el cliente que crea el alta; si no, 404 sin tocar el archivo. Las fichas se guardan con `Object.hasOwn` y nunca con una clave que no pasó esa regla, para que un nombre como `__proto__` no altere el objeto. |
 | Cualquier otra | 404 |
 
 Antes de cualquier ruta:
@@ -560,6 +570,7 @@ Antes de cualquier ruta:
   - `POST /ejecutar` de esa alta → 303 a `/trabajo/<id>`. Al terminar, `GET /trabajo/<id>` muestra `SECRETO123` una vez, y un segundo `GET` ya no. La bitácora en disco no lo contiene.
   - Un segundo `POST /ejecutar` mientras corre otro → la página dice que hay un trabajo en curso, y el doble no se llamó otra vez.
   - `POST /ficha/c1` con `pruebaHasta` dentro de 3 días → 303, y `GET /` muestra el aviso en Avisos.
+  - `POST /ficha/__proto__`, `POST /ficha/nadie` y `POST /ficha/C1` → 404, y el archivo de fichas queda igual byte por byte.
   - Un valor con `<script>` en la ficha se pinta escapado.
   - Un cuerpo de 70 KB → 413.
 - [ ] **Step 2:** implementar `servidor.mjs`, `paginas.mjs` y `consola.mjs`.
@@ -617,11 +628,11 @@ Diseño §1, §3 y §5. Criterios 2, 5 y 7.
 - [ ] **Step 3: `backup.sh --todos`.** Al final del recorrido, si existe `${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}`:
 
   ```bash
-  if rclone copyto "$F" "cifrado:_consola/clientes.json"; then marcar consola.ficha ok "" "OK consola: ficha de clientes en el hosting"
-  else marcar consola.ficha falla "FALLA consola: no se pudo subir la ficha de clientes" ""; rc=1; fi
+  if rclone copyto "$F" "cifrado:_consola/clientes.json"; then marcar _consola.ficha ok "" "OK consola: ficha de clientes en el hosting"
+  else marcar _consola.ficha falla "FALLA consola: no se pudo subir la ficha de clientes" ""; rc=1; fi
   ```
 
-  Usar la misma configuración de `rclone` que las demás subidas del script. Prueba en `bash:5` con un doble de `rclone`: con el archivo presente se llama `copyto` con esos argumentos; sin él no se llama; si el doble falla, queda el estado `consola.ficha` en `falla`.
+  Usar la misma configuración de `rclone` que las demás subidas del script. Prueba en `bash:5` con un doble de `rclone`: con el archivo presente se llama `copyto` con esos argumentos; sin él no se llama; si el doble falla, queda el estado `_consola.ficha` en `falla`. El nombre empieza con `_` porque ningún cliente puede llamarse así (`validar_cliente`): con `consola.ficha`, un cliente llamado `consola` mostraría esa falla como suya en la tabla.
 - [ ] **Step 4:** `shellcheck` sin avisos y `bash scripts/ops/tests/run.sh` en `bash:5` en verde.
 - [ ] **Step 5:** commit `feat(ops): servicio de la consola y respaldo de la ficha`.
 

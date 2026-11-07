@@ -138,7 +138,7 @@ Lo lee de las instalaciones mismas. No hay una lista aparte que mantener.
 - Reintenta 3 veces (5 s, 30 s y 120 s).
 - Si no sale, lo deja en `/var/log/citaagil/alertas.log`.
 - Con `ALERTA_ARCHIVO=<ruta>`, escribe en ese archivo en lugar de llamar a Green API. Lo usan las pruebas.
-- El texto empieza con `[Cita Ágil]`, la instalación y una etiqueta (`FALLA`, `OK`, `ACTUALIZADO`, `URGENTE`). Los avisos de staging llevan `staging`.
+- El texto empieza con `[Cita Ágil]`, la instalación y una etiqueta (`FALLA`, `OK`, `ACTUALIZADO`, `URGENTE`, `ALTA`, `DOMINIO`). Los avisos de staging llevan `staging`.
 
 **`scripts/ops/healthcheck.sh`** (VPS, cron cada 5 min): revisa cada instalación de `/srv/citaagil/*`, más staging.
 
@@ -238,6 +238,17 @@ El procedimiento de desastre va en `docs/tecnica/operacion.md`: instalación nue
 6. Ensayo de restauración de staging desde el hosting, con su duración anotada.
 7. La contraseña de `crypt` está en el gestor de contraseñas.
 
+## 6. Alta de clientes y dominios (añadido el 2026-11-06, aprobado por el usuario)
+
+- `alta-cliente.sh` (Mac) da de alta una instalación en un paso. Primero revisa sin cambiar nada: nombre, dominio, plan, puerto, RAM, disco, DNS e imagen. Después instala, crea al Propietario, publica el proxy y el certificado, comprueba el límite de 26 MB, agrega la URL a `vigia.ini`, comprueba la salud y avisa `ALTA`. Si algo falla, se vuelve a correr y sigue donde quedó; no deshace.
+- **Puerto:** el primero desde 3100 en el que nadie escuche, que no sea el `WEB_PORT` de ninguna instalación (aunque esté apagada) y que no aparezca en un proxy de CloudPanel.
+- **DNS:** antes de pedir un certificado, el registro A de cada dominio, consultado en 1.1.1.1 y 8.8.8.8, es solo la IPv4 del VPS. El AAAA está vacío o es la IPv6 del VPS. Vale igual para subdominios de `citaagil.com` y para dominios propios.
+- **RAM:** se detiene si, después de sumar 410 MB, quedan menos de 1024 MB de `MemAvailable`, salvo con `--forzar-ram`. Avisa si el swap está usado en más del 50 %.
+- **Propietario:** se crea con una contraseña aleatoria que nadie conoce. El operador recibe un enlace de un solo uso (`cli reset-access`, 30 min) para que el Propietario elija la suya. El enlace no va a bitácoras ni a alertas.
+- **Un dominio canónico** por instalación (`APP_URL` = `BETTER_AUTH_URL`). Los demás son alias que responden 301 al canónico con la misma ruta. Nunca se sirve la app en dos dominios.
+- `dominio-cliente.sh` cambia el canónico (el anterior queda como alias) o agrega un alias. Cambiar el canónico recrea `web` y `worker` (unos segundos sin servicio) y vuelve al `.env` anterior si la app no responde en el dominio nuevo. Todos vuelven a iniciar sesión una vez; los enlaces viejos siguen sirviendo por el 301.
+- No contradice D-01: cada subdominio es su propia instalación, no un tenant.
+
 ## Criterios de aceptación
 
 1. `release.sh` se niega a publicar un PARCHE que trae una migración y una versión que no está en `CHANGELOG.md`. Con una versión válida, la etiqueta produce `ghcr.io/…/citaagil:X.Y.Z`, y esa etiqueta no se puede reescribir.
@@ -249,13 +260,16 @@ El procedimiento de desastre va en `docs/tecnica/operacion.md`: instalación nue
 7. El ensayo mensual restaura desde el hosting en una instalación `rehearsal`, pasa `verify-restore` completo (migración, `contentHash`, Propietario, evento) y anota la duración frente al RTO de 2 h (CA-10).
 8. `versiones.sh` muestra en una tabla la versión, el estado y los respaldos de cada instalación del VPS.
 9. Staging se despliega con la misma actualización con ventana que un cliente, y el VPS ya no construye imágenes.
+10. `alta-cliente.sh --dry-run` no cambia nada y dice el puerto, la URL y por qué se detendría. Un dominio cuyo A no es el VPS, o que tiene un AAAA ajeno, se detiene antes de crear la instalación.
+11. Un alta real deja `https://<dominio>/api/health` con la versión pedida, aceptando cuerpos de 26 MB en `/api/payment-proofs`, en `versiones.sh`, en `[instalaciones]` de `vigia.ini` y con un enlace de un solo uso para el Propietario. La contraseña no queda en el historial de ningún shell. Volver a correr el mismo comando no duplica nada ni repite el aviso `ALTA`.
+12. `dominio-cliente.sh` cambia el canónico. El dominio anterior responde 301 al nuevo con la misma ruta, `vigia.ini` tiene la URL nueva y, si la app no responde en el dominio nuevo, el `.env` vuelve al anterior.
 
 ## Fuera de alcance
 
 - La demo, `seed-demo`, `reset-demo` y las demos por cliente.
 - El CRM de `app.citaagil.com`, o cualquier panel central de instalaciones (excluido en §2.3 del spec).
 - Cambiar o probar con una instancia real los avisos de WhatsApp de la app (adaptador Lebytek o Green API). Va en un plan aparte.
-- Un segundo VPS, actualizar varios clientes con un comando y altas de clientes automatizadas. El alta sigue siendo `install.sh` más el procedimiento de CloudPanel, documentado.
+- Un segundo VPS y actualizar varios clientes con un comando. El alta de un cliente y el cambio de dominio sí se automatizan (§6, añadido el 2026-11-06). La baja de un cliente sigue siendo manual.
 - Rotar la contraseña de `crypt` o volver a cifrar respaldos viejos.
 - Un Postgres compartido entre clientes. Hoy hay uno por instalación.
 

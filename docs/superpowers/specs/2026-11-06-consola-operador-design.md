@@ -109,7 +109,7 @@ El único cambio a la app. Comando de solo lectura que imprime una línea de JSO
 - El formulario de alta crea la ficha con el nombre y el correo del Propietario. Las demás se llenan después.
 - **Es solo un registro.** La consola no cobra, no bloquea y no avisa al cliente. La app no lo lee (D-24).
 - Las fechas de los avisos se calculan en `America/Monterrey`, la misma zona del resumen diario del vigía.
-- **Respaldo:** `backup.sh --todos` sube la ficha cifrada a `cifrado:_consola/clientes.json` cada noche, si existe. Si la subida falla, se marca y avisa como los demás respaldos (`consola.ficha`).
+- **Respaldo:** `backup.sh --todos` sube la ficha cifrada a `cifrado:_consola/clientes.json` cada noche, si existe. Si la subida falla, se marca y avisa como los demás respaldos (`_consola.ficha`: empieza con `_` para que no se confunda con el estado de un cliente).
 
 ## 6. Seguridad
 
@@ -120,7 +120,7 @@ La consola no tiene usuario y contraseña porque solo se alcanza por el túnel s
 - Encabezados en todas las respuestas: `Cache-Control: no-store`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'`. La página no necesita estilos ni scripts, así que la política puede cerrarlo todo.
 - **Sin secretos en pantalla:** del `.env` solo se leen las claves de una lista cerrada (`APP_URL`, `WEB_PORT`, `APP_VERSION`, `APP_MODE`, `PLAN`, `MAX_VENUES`, `MAX_USERS`). Todo valor que llega a la página se escapa como HTML.
 - **Entradas validadas** antes de armar un comando: nombre de cliente con la misma regla que `alta-remote.sh`, dominio, versión (`X.Y.Z` o `main-<sha7>`), plan, correo. Los argumentos van como arreglo a `spawn`, nunca dentro de una cadena de shell.
-- Si el servicio se configura para escuchar en una dirección que no es de loopback, no arranca.
+- Si el servicio se configura para escuchar en una dirección que no sea `127.0.0.1` ni `localhost`, no arranca.
 
 ## 7. Pruebas
 
