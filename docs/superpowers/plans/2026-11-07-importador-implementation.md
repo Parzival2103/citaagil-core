@@ -1115,6 +1115,7 @@ export type Contexto = {
   ocupadas: { venueId: string; start: Date; end: Date; etiqueta: string }[]
   previos: Map<string, { targetId: string; contentHash: string }>    // `${entity}|${clave}`
   eventosPrevios: Map<string, { venueId: string; status: string; sellerId: string }> // por id
+  clientesPrevios: Map<string, string> // teléfono normalizado → id de un cliente importado antes con este `sistema` (sin los de teléfono vacío)
 }
 export type Ref = { nuevo: string } | { existente: string }
 export type ClienteNuevo = {
@@ -1146,6 +1147,7 @@ export type Entidad = 'clientes' | 'eventos' | 'abonos' | 'gastos'
 export type Conteo = { leidas: number; entran: number; yaImportadas: number; omitidas: number; rechazadas: number; avisos: number }
 export type PlanImport = {
   clientes: ClienteNuevo[]; eventos: EventoNuevo[]; abonos: AbonoNuevo[]; gastos: GastoNuevo[]
+  aliasPrevios: { clave: string; hash: string; targetId: string }[] // claves nuevas fusionadas con un cliente de una corrida anterior
   incidencias: Incidencia[]
   omitidos: { abonos: bigint; gastos: bigint } // suma en centavos de lo omitido
   ya: Record<Entidad, number> // claves que ya estaban en import_records
@@ -1237,7 +1239,7 @@ const ctx = (extra: Partial<Contexto> = {}): Contexto => ({
     ['Terraza', { id: 'v2', name: 'Terraza', occupancyMode: 'TIME_RANGE', bufferBeforeMin: 0, bufferAfterMin: 0, depositRuleType: null, depositRuleValue: null }],
   ]),
   usuarios: new Map([['p@x.test', { id: 'u-p', defaultCommissionBps: 0 }], ['v@x.test', { id: 'u-v', defaultCommissionBps: 1000 }]]),
-  ocupadas: [], previos: new Map(), eventosPrevios: new Map(),
+  ocupadas: [], previos: new Map(), eventosPrevios: new Map(), clientesPrevios: new Map(),
   ...extra,
 })
 const cliente = (clave: string, telefono: string | null, extra = {}) => ({ fila: 2, clave, nombre: `Persona ${clave}`, telefono, telefonoInvalido: false, correo: null, origen: null, notas: null, creado: null, ...extra })
@@ -1252,6 +1254,15 @@ describe('decidir', () => {
     ])
     expect(plan.clientes[1]!.data.notes).toBe('Importado sin teléfono')
     expect(plan.incidencias.some((i) => i.codigo === 'CLIENTE_FUSIONADO' && i.clave === 'C2')).toBe(true)
+  })
+
+  it('un cliente con el teléfono de uno importado en una corrida anterior se fusiona con él', () => {
+    const d = { ...vacio, clientes: [cliente('C9', '6641234567')], eventos: [evento('E9', { cliente: 'C9' })] }
+    const plan = decidir(d, mapa, ctx({ clientesPrevios: new Map([['6641234567', 'cliente-viejo']]) }))
+    expect(plan.clientes).toEqual([])
+    expect(plan.aliasPrevios).toEqual([expect.objectContaining({ clave: 'C9', targetId: 'cliente-viejo' })])
+    expect(plan.eventos[0]!.cliente).toEqual({ existente: 'cliente-viejo' })
+    expect(plan.incidencias.some((i) => i.codigo === 'CLIENTE_FUSIONADO' && i.clave === 'C9')).toBe(true)
   })
 
   it('evento futuro con anticipo: CONFIRMED con ocupación, vendedor del mapa y su tasa', () => {
@@ -1442,11 +1453,20 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
     if (prev) refCliente.set(c.clave, { existente: prev.targetId })
   }
   const clientes: ClienteNuevo[] = []
+  const aliasPrevios: PlanImport['aliasPrevios'] = []
   const porTelefono = new Map<string, ClienteNuevo>()
   for (const c of [...datos.clientes].sort(orden)) {
     const hash = huella(c)
     if (!nueva('customer', 'clientes', c.fila, c.clave, hash)) continue
     if (c.telefonoInvalido) aviso('clientes', c.fila, c.clave, 'SIN_TELEFONO', 'teléfono inválido; entra sin teléfono')
+    // §4.2: la fusión por teléfono también alcanza a los clientes de corridas anteriores del mismo `sistema`.
+    const previoTel = c.telefono ? ctx.clientesPrevios.get(c.telefono) : undefined
+    if (previoTel) {
+      aliasPrevios.push({ clave: c.clave, hash, targetId: previoTel })
+      refCliente.set(c.clave, { existente: previoTel })
+      aviso('clientes', c.fila, c.clave, 'CLIENTE_FUSIONADO', 'mismo teléfono que un cliente de una importación anterior; se fusiona')
+      continue
+    }
     if (c.telefono && porTelefono.has(c.telefono)) {
       const dueño = porTelefono.get(c.telefono)!
       dueño.alias.push({ clave: c.clave, hash })
@@ -1596,7 +1616,7 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
     gastos.push({ clave: g.clave, hash, evento, data: { amount: g.importe, category: g.categoria, method: g.metodo, spentAt: instante(g.fecha), venueId, concept: g.concepto, supplierName: g.proveedor, note: g.nota, byId: porDefecto.id } })
   }
 
-  return { clientes, eventos, abonos, gastos, incidencias: inc, omitidos, ya }
+  return { clientes, eventos, abonos, gastos, aliasPrevios, incidencias: inc, omitidos, ya }
 }
 ```
 
@@ -1637,10 +1657,11 @@ export function armarReporte(p: { runId: string; sistema: string; modo: Reporte[
   const porEstado: Record<string, number> = {}
   for (const e of plan?.eventos ?? []) porEstado[e.data.status] = (porEstado[e.data.status] ?? 0) + 1
   return {
+    // `v` y `runId` van primero: `importar-remote.sh` reconoce el reporte por `{"v":1,"runId":`.
     v: 1, runId: p.runId, sistema: p.sistema, modo: p.modo,
     inicio: p.inicio.toISOString(), fin: p.fin.toISOString(), version: p.version,
     conteos: {
-      clientes: contar('clientes', (plan?.clientes ?? []).reduce((n, c) => n + 1 + c.alias.length, 0)),
+      clientes: contar('clientes', (plan?.clientes ?? []).reduce((n, c) => n + 1 + c.alias.length, 0) + (plan?.aliasPrevios.length ?? 0)),
       eventos: contar('eventos', plan?.eventos.length ?? 0),
       abonos: contar('abonos', plan?.abonos.length ?? 0),
       gastos: contar('gastos', plan?.gastos.length ?? 0),
@@ -2063,6 +2084,18 @@ describe('importRun (CA-28)', () => {
     expect(r.conteos.eventos.yaImportadas).toBe(5)
   })
 
+  it('una segunda corrida con una clave nueva y el teléfono de un cliente ya importado no lo duplica', async () => {
+    const { tablas } = await preparar()
+    await importRun(sys, { tablas, mapa, modo: 'apply' })
+    const clientes = await prisma.customer.count()
+    const fila = { fila: 99, valores: { clave: 'C-NUEVA', nombre: 'Ana Otra Vez', telefono: '664 000 0001' } }
+    await importRun(sys, { tablas: { ...tablas, clientes: [...(tablas.clientes ?? []), fila] }, mapa, modo: 'apply' })
+    expect(await prisma.customer.count()).toBe(clientes)
+    const alias = await prisma.importRecord.findFirstOrThrow({ where: { entity: 'customer', sourceKey: 'C-NUEVA' } })
+    const ana = await prisma.importRecord.findFirstOrThrow({ where: { entity: 'customer', sourceKey: 'C-ANA' } })
+    expect(alias.targetId).toBe(ana.targetId)
+  })
+
   it('con un evento capturado a mano, aborta sin cambios', async () => {
     const { venue, tablas } = await preparar()
     await seedEvent(venue.id)
@@ -2178,6 +2211,8 @@ async function contexto(mapa: Mapa, ahora: Date): Promise<Contexto> {
   const previos = await importsQueries.previous(prisma, mapa.sistema)
   const idsPrevios = [...previos.entries()].filter(([k]) => k.startsWith('event|')).map(([, v]) => v.targetId)
   const evPrev = await prisma.event.findMany({ where: { id: { in: idsPrevios } }, select: { id: true, venueId: true, status: true, sellerId: true } })
+  const idsClientes = [...previos.entries()].filter(([k]) => k.startsWith('customer|')).map(([, v]) => v.targetId)
+  const cliPrev = await prisma.customer.findMany({ where: { id: { in: idsClientes }, phone: { not: '' } }, select: { id: true, phone: true } })
   return {
     ahora, hoy: instantToLocal(ahora, company.timeZone).date, timeZone: company.timeZone, holdHours: settings.holdHours,
     regla: { depositRuleType: settings.depositRuleType, depositRuleValue: settings.depositRuleValue },
@@ -2185,6 +2220,7 @@ async function contexto(mapa: Mapa, ahora: Date): Promise<Contexto> {
     ocupadas: ocupadas.map((o) => ({ venueId: o.venue_id, start: o.s, end: o.e, etiqueta: o.event_id ? 'un evento de una importación anterior' : 'un bloqueo' })),
     previos,
     eventosPrevios: new Map(evPrev.map((e) => [e.id, { venueId: e.venueId, status: e.status, sellerId: e.sellerId }])),
+    clientesPrevios: new Map(cliPrev.map((c) => [c.phone, c.id])),
   }
 }
 
@@ -2198,6 +2234,8 @@ async function escribir(tx: Parameters<Parameters<typeof withTx>[0]>[0], ctx: Ct
     await rec('customer', c.clave, id, c.hash)
     for (const a of c.alias) await rec('customer', a.clave, id, a.hash)
   }
+  // Claves nuevas que se fusionaron con un cliente de una corrida anterior: solo su clave de origen.
+  for (const a of plan.aliasPrevios) await rec('customer', a.clave, a.targetId, a.hash)
   const resolver = (r: Ref, mapa: Map<string, string>) => ('existente' in r ? r.existente : mapa.get(r.nuevo)!)
   const idEvento = new Map<string, string>()
   let ocupo = false
@@ -2751,32 +2789,61 @@ trap 'rm -rf "$CARPETA"' EXIT
 [[ -d "$CARPETA" ]] || { echo "no existe $CARPETA" >&2; exit 2; }
 DIR="$(dir_de "$INST")" || { echo "no existe la instalación $INST" >&2; exit 2; }
 install -d -m 700 "$BASE/reportes"
+# El contenedor corre como `node` (Dockerfile: `USER node`, uid 1000 en la imagen oficial): una carpeta
+# 0700 de root montada tal cual da EACCES. Se le da al uid del contenedor y sigue en 0700; `/root` es
+# 0700 de root, así que ningún usuario del servidor con ese uid llega a ella.
+CONTENEDOR_UID="${CONTENEDOR_UID:-1000}"
+chown -R "$CONTENEDOR_UID:$CONTENEDOR_UID" "$CARPETA"
+chmod 700 "$CARPETA"
 if [[ "$MODO" == apply ]]; then
+  # Antes del candado: `backup.sh` toma `.ops.lock` por su cuenta y esperaría a este mismo script.
   bash "$OPS/backup.sh" "$DIR" || { echo "el respaldo previo falló; no se carga" >&2; exit 1; }
 fi
+# Mismo candado que `upgrade`, `backup` y `restore`: nada cambia la imagen ni el esquema durante la corrida.
+exec 9>"$DIR/.ops.lock"
+flock -w 1800 9 || { echo "otra operación tiene el candado de $INST; intenta más tarde" >&2; exit 1; }
 cd "$DIR"
+SALIDA="$BASE/reportes/$CORRIDA.salida"
+REPORTE="$BASE/reportes/$CORRIDA.json"
 set +e
 # shellcheck disable=SC2016 # $1 y $2 los expande el sh del contenedor
 dc run --rm --no-deps -T -e OPERATOR="$OPERADOR" -v "$CARPETA:/import:ro" web \
   sh -c 'pnpm -s cli import run --dir /import --json "--$1" --operator "$2"' _ "$MODO" "$OPERADOR" \
-  > "$BASE/reportes/$CORRIDA.json"
+  > "$SALIDA"
 codigo=$?
 set -e
-chmod 600 "$BASE/reportes/$CORRIDA.json"
-node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const[e,c]of Object.entries(r.conteos))console.log(`${e}: entran ${c.entran}, rechazadas ${c.rechazadas}, avisos ${c.avisos}`)' "$BASE/reportes/$CORRIDA.json" 2>/dev/null || cat "$BASE/reportes/$CORRIDA.json"
-echo "reporte: $BASE/reportes/$CORRIDA.json"
+# pino escribe en la misma salida estándar. El reporte es la última línea que empieza con
+# `{"v":1,"runId":` (armarReporte pone esas dos claves primero). Lo demás (avisos del log, sin datos
+# personales) va a la salida de errores.
+grep -v '^{"v":1,"runId":' "$SALIDA" >&2 || true
+umask 077
+grep '^{"v":1,"runId":' "$SALIDA" | tail -n 1 > "$REPORTE" || true
+rm -f "$SALIDA"
+if [[ ! -s "$REPORTE" ]]; then
+  rm -f "$REPORTE"
+  echo "la corrida no dejó reporte (código $codigo)" >&2
+  [[ $codigo -ne 0 ]] || codigo=1
+  exit "$codigo"
+fi
+chmod 600 "$REPORTE"
+# Resumen legible si el servidor tiene node (la consola lo usa); si no, basta la ruta del reporte.
+# shellcheck disable=SC2016 # las plantillas `${…}` son de JavaScript
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const[e,c]of Object.entries(r.conteos))console.log(`${e}: entran ${c.entran}, rechazadas ${c.rechazadas}, avisos ${c.avisos}`)' "$REPORTE" 2>/dev/null || true
+echo "reporte: $REPORTE"
 exit "$codigo"
 ```
 
 - [ ] **Step 6: Prueba de shell de `importar-remote.sh`**
 
-`scripts/ops/tests/importar-remote.test.sh`: doble de `docker` en `PATH` (como `permisos.test.sh`) que, para `compose … run`, imprime `{"conteos":{}}` y sale con 3. Doble de `backup.sh` vía `OPS` copiado a un tmp. Comprueba:
+`scripts/ops/tests/importar-remote.test.sh`: doble de `docker` en `PATH` (como `permisos.test.sh`) que, para `compose … run`, anota en un testigo el dueño de la carpeta montada (`stat -c %u` sobre la ruta de `-v`) y si `.ops.lock` está tomado (`flock -n` sobre él falla), imprime una línea de log de pino (`{"level":40,"msg":"aviso"}`) y luego `{"v":1,"runId":"r","conteos":{}}`, y sale con 3. Doble de `backup.sh` vía `OPS` copiado a un tmp. Comprueba:
 
-1. Tras correr con `dry-run`, la carpeta de la corrida ya no existe y el reporte existe con modo 600.
-2. Con un `docker` doble que sale con 1, la carpeta también se borra y el script sale con 1.
-3. En `apply`, si el doble de `backup.sh` falla, el `docker run` no se invoca: el doble escribe un archivo testigo y este no debe existir.
+1. Tras correr con `dry-run`, la carpeta de la corrida ya no existe; el reporte existe con modo 600 y es **solo** la línea `{"v":1,…}` (la del log salió por la salida de errores); no queda el `.salida`.
+2. Durante el `docker compose run`, la carpeta era del uid `CONTENEDOR_UID` (la prueba pone `CONTENEDOR_UID=4242`) y `.ops.lock` estaba tomado.
+3. Con un `docker` doble que sale con 1 sin imprimir nada, la carpeta también se borra, el script sale con 1 y dice «la corrida no dejó reporte».
+4. En `apply`, si el doble de `backup.sh` falla, el `docker run` no se invoca: el doble escribe un archivo testigo y este no debe existir.
+5. En `apply`, el doble de `backup.sh` toma `.ops.lock` con `flock -n` y falla si no puede: así se comprueba que el respaldo corre antes de que el script tome el candado.
 
-Usar `IMPORT_ROOT="$tmp/imp"` y `CITAAGIL_ROOT="$tmp/srv"` con una instalación falsa `$tmp/srv/demo/.env`.
+Usar `IMPORT_ROOT="$tmp/imp"` y `CITAAGIL_ROOT="$tmp/srv"` con una instalación falsa `$tmp/srv/demo/.env`. La suite corre como root en el contenedor `bash:5`, así que `chown` funciona; sin `node` en ese contenedor, el script omite el resumen y la prueba no depende de él. El `flock` de BusyBox no tiene `-w`: en local, `docker run --rm -v "$PWD":/w -w /w bash:5 sh -c 'apk add -q util-linux && bash scripts/ops/tests/run.sh'` (en CI, Ubuntu ya trae el de util-linux).
 
 - [ ] **Step 7: `package.json`**
 

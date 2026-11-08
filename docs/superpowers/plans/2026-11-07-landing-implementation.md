@@ -1347,16 +1347,26 @@ source "$OPS/lib/comun.sh"
 [[ $# -eq 4 ]] || { sed -n '3p' "$0" >&2; exit 2; }
 INST="$1"; CORRIDA="$2"; MODO="$3"; OPERADOR="$4"
 DIR="$(dir_de "$INST")" || { echo "no existe la instalación $INST" >&2; exit 2; }
+[[ "$MODO" == dry-run || "$MODO" == apply || "$MODO" == unpublish ]] || { echo "modo inválido" >&2; exit 2; }
+if [[ "$MODO" != unpublish ]]; then
+  CARPETA="${LANDING_ROOT:-/root/landing}/$INST/$CORRIDA"
+  trap 'rm -rf "$CARPETA"' EXIT
+  [[ -d "$CARPETA" ]] || { echo "no existe $CARPETA" >&2; exit 2; }
+  # El contenedor corre como `node` (Dockerfile: `USER node`, uid 1000 en la imagen oficial) y `tar`
+  # extrajo con el uid de la Mac: sin esto, `landing load` da EACCES. Sigue en 0700 y bajo `/root`.
+  CONTENEDOR_UID="${CONTENEDOR_UID:-1000}"
+  chown -R "$CONTENEDOR_UID:$CONTENEDOR_UID" "$CARPETA"
+  chmod 700 "$CARPETA"
+fi
+# Mismo candado que `upgrade`, `backup` y `restore`: nada cambia la imagen ni el esquema mientras se carga.
+exec 9>"$DIR/.ops.lock"
+flock -w 1800 9 || { echo "otra operación tiene el candado de $INST; intenta más tarde" >&2; exit 1; }
 cd "$DIR"
 if [[ "$MODO" == unpublish ]]; then
   # shellcheck disable=SC2016 # $1 lo expande el sh del contenedor
   dc run --rm --no-deps -T web sh -c 'pnpm -s cli landing unpublish --operator "$1"' _ "$OPERADOR"
   exit
 fi
-[[ "$MODO" == dry-run || "$MODO" == apply ]] || { echo "modo inválido" >&2; exit 2; }
-CARPETA="${LANDING_ROOT:-/root/landing}/$INST/$CORRIDA"
-trap 'rm -rf "$CARPETA"' EXIT
-[[ -d "$CARPETA" ]] || { echo "no existe $CARPETA" >&2; exit 2; }
 # shellcheck disable=SC2016 # $1 y $2 los expande el sh del contenedor
 dc run --rm --no-deps -T -v "$CARPETA:/landing:ro" web \
   sh -c 'pnpm -s cli landing load --dir /landing "--$1" --operator "$2"' _ "$MODO" "$OPERADOR"
@@ -1367,6 +1377,9 @@ dc run --rm --no-deps -T -v "$CARPETA:/landing:ro" web \
 1. Tras correr `dry-run`, la carpeta de la corrida ya no existe.
 2. Con un `docker` que falla (sale con 1), la carpeta también se borra y el script sale con un código distinto de 0.
 3. `unpublish` no exige la carpeta.
+4. Durante el `docker compose run`, la carpeta montada era del uid `CONTENEDOR_UID` (la prueba pone `CONTENEDOR_UID=4242`; el doble lo anota con `stat -c %u`) y `.ops.lock` estaba tomado (el doble intenta `flock -n` y debe fallar). Lo mismo para `unpublish`, salvo la carpeta.
+
+La suite corre como root en el contenedor `bash:5`, así que `chown` funciona. El `flock` de BusyBox no tiene `-w`: en local, `docker run --rm -v "$PWD":/w -w /w bash:5 sh -c 'apk add -q util-linux && bash scripts/ops/tests/run.sh'` (en CI, Ubuntu ya trae el de util-linux).
 
 - [ ] **Step 7: Correr las pruebas**
 

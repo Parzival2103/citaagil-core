@@ -37,7 +37,7 @@
 | `/login`, `/inicio` y el resto de la app | Sin cambios | Sin cambios |
 
 - La cabecera del landing tiene un enlace discreto «Acceso del equipo» a `/login`. Si el navegador tiene la cookie de sesión, dice «Ir a mi panel» y lleva a `/inicio`. Solo se mira si la cookie existe, no se valida la sesión: la página es la misma para todos.
-- La PWA sigue con `start_url: '/inicio'`.
+- La PWA sigue con `start_url: '/inicio'`. El layout raíz enlaza el manifiesto y registra `sw.js` en todas las rutas, `/` incluida, así que el navegador puede ofrecerle al visitante «Instalar Cita Ágil». Se acepta: `sw.js` no guarda páginas ni datos (su `fetch` no responde nada) y la app instalada abre en `/inicio`, que sin sesión lleva a `/login`. Quitar el manifiesto solo en `/` exigiría sacar la página del layout raíz, y eso queda para el editor del Propietario si hiciera falta.
 - `src/proxy.ts` no cambia: `/` y las dos rutas públicas no están en `SESSION_PATHS`.
 
 ### 1.2 Piezas
@@ -205,7 +205,7 @@ Función pura `sugerir({ fecha, hoy, estados, dias, cantidad, semanas })`:
 |---|---|
 | Sin landing publicado, o `salon` que no está en `salones` del contenido (o archivado) | 404 `{ "mensaje": "No encontrado" }` |
 | `fecha` ilegible, anterior a hoy o posterior a hoy + 18 meses | 400 `{ "mensaje": "Elige una fecha entre hoy y <fecha larga>" }` |
-| Más de 20 consultas por minuto o 200 por día desde la misma IP (`x-real-ip`) | 429 con `Retry-After` y `{ "mensaje": "Hiciste muchas consultas; intenta en un momento" }`. Una consulta rechazada no cuenta |
+| Más de 20 consultas por minuto o 200 por día desde la misma IP (`x-real-ip`) | 429 con `Retry-After` y `{ "mensaje": "Hiciste muchas consultas; intenta en un momento" }`. Una consulta rechazada no suma al límite que la rechazó (una que pasa el de minuto y choca con el diario sí cuenta en el de minuto) |
 | Normal | 200 con `fecha`, `estado` y `sugerencias`; nada más |
 
 - `Cache-Control: no-store`.
@@ -263,7 +263,7 @@ Un tramo entre corchetes con un marcador sin valor se quita entero; un marcador 
 1. **En la Mac.** El operador arma una carpeta con `contenido.json` y `fotos/`. Puede ser parte de la ficha del cliente, fuera del repo.
 2. **Simular.** `bash scripts/ops/landing.sh <instalacion> <carpeta> --dry-run --operator <nombre>`:
    - sube la carpeta por `scp` a `/root/landing/<instalacion>/<corrida>/` (0700);
-   - corre en el VPS `scripts/ops/landing-remote.sh`, que ejecuta `docker compose --profile prod run --rm --no-deps -T -e OPERATOR=<nombre> -v <carpeta>:/landing:ro web sh -c 'pnpm -s cli landing load --dir /landing --dry-run'`;
+   - corre en el VPS `scripts/ops/landing-remote.sh`, que da la carpeta al usuario del contenedor (`node`; sigue en 0700), toma el candado de operaciones de la instalación (`.ops.lock`, el de `upgrade`, `backup` y `restore`) y ejecuta `docker compose --profile prod run --rm --no-deps -T -e OPERATOR=<nombre> -v <carpeta>:/landing:ro web sh -c 'pnpm -s cli landing load --dir /landing --dry-run'`;
    - borra la carpeta temporal al terminar, salga bien o mal (`trap`).
 
    El servicio `web` ya monta el volumen `files`, así que el contenedor de `run` escribe las fotos donde `web` las lee.

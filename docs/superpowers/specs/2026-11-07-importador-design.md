@@ -39,10 +39,10 @@ La excepción a la vía única (§6.4) queda acotada: una acción de sistema (`s
 2. **Validar sin base, en la Mac.** `pnpm cli import check --dir <csv> --mapa <mapa.json>` revisa encabezados, formatos, fechas, importes, valores del mapa y referencias internas (abono → evento, evento → cliente), sin conectarse a ninguna base. Imprime el mismo reporte que la simulación, sin los choques que solo ve la base. Sirve para iterar la receta rápido.
 3. **Simular, en el VPS.** `scripts/import/importar.sh <instalacion> <dir-csv> <mapa.json> --dry-run --operator <nombre>` (desde la Mac):
    - sube los CSV y el mapa por `scp` a `/root/importaciones/<instalacion>/<corrida>/` (0700, root);
-   - corre en el VPS `importar-remote.sh`, que ejecuta `docker compose --profile prod run --rm --no-deps -T -e OPERATOR=<nombre> -v <carpeta>:/import:ro web sh -c 'pnpm -s cli import run --dir /import --dry-run --json'` (el `pnpm` de la imagen va dentro de `sh -c`, como en `enlace-propietario.sh`);
-   - guarda el reporte en `/root/importaciones/<instalacion>/reportes/<corrida>.json` y lo imprime;
+   - corre en el VPS `importar-remote.sh`, que da la carpeta al usuario del contenedor (`node`; sigue en 0700), toma el candado de operaciones de la instalación (`.ops.lock`, el mismo de `upgrade`, `backup` y `restore`) y ejecuta `docker compose --profile prod run --rm --no-deps -T -e OPERATOR=<nombre> -v <carpeta>:/import:ro web sh -c 'pnpm -s cli import run --dir /import --dry-run --json'` (el `pnpm` de la imagen va dentro de `sh -c`, como en `enlace-propietario.sh`);
+   - guarda el reporte en `/root/importaciones/<instalacion>/reportes/<corrida>.json` y lo imprime. El log de la app sale por la misma salida estándar, así que el script separa el reporte (la línea `{"v":1,"runId":…}`) y manda lo demás a la salida de errores;
    - borra `/root/importaciones/<instalacion>/<corrida>/`, salga bien o mal (`trap`).
-4. **Cargar.** El mismo comando con `--apply` en vez de `--dry-run`. Antes de cargar, `importar-remote.sh` corre el respaldo que ya existe (`backup.sh` de la instalación) y aborta si falla.
+4. **Cargar.** El mismo comando con `--apply` en vez de `--dry-run`. Antes de cargar, `importar-remote.sh` corre el respaldo que ya existe (`backup.sh` de la instalación) y aborta si falla. El respaldo va antes de tomar el candado, porque `backup.sh` lo toma por su cuenta.
 5. **Repetir si hace falta.** Tras corregir la receta o el archivo, se vuelve a simular y cargar. Lo ya importado se salta (§5.4).
 6. **Borrar en la Mac.** Cuando el cliente confirma que todo está bien, o a más tardar 30 días después de la carga real, el operador borra el original y los CSV. El manual del operador lo recuerda (§9).
 
@@ -131,7 +131,7 @@ clientes → eventos (con líneas y ocupación) → abonos → gastos. Una fila 
 ### 4.2 Clientes
 
 - **Teléfono.** `tryNormalizeMxPhone` (`src/lib/phone-mx.ts`): acepta 10 dígitos, `52`, `01` o `521` delante, con espacios y signos. Sin número válido, el cliente entra con `phone = ''` y la nota «Importado sin teléfono» al inicio de `notes` (aviso en el reporte).
-- **Fusión.** Dos claves con el mismo teléfono normalizado son un solo cliente: gana la primera clave en orden de `creado` (y luego de clave). Las dos claves apuntan al mismo cliente en `import_records`. Si los nombres difieren, hay aviso. Un cliente sin teléfono nunca se fusiona.
+- **Fusión.** Dos claves con el mismo teléfono normalizado son un solo cliente: gana la primera clave en orden de `creado` (y luego de clave). Las dos claves apuntan al mismo cliente en `import_records`. Si los nombres difieren, hay aviso. Un cliente sin teléfono nunca se fusiona. La fusión también alcanza a los clientes de corridas anteriores del mismo `sistema`: una clave nueva con el teléfono de un cliente ya importado no crea otro; solo agrega su clave en `import_records` apuntando a él (aviso «mismo teléfono que un cliente de una importación anterior»).
 - **Nombre.** Recortado; menos de 2 caracteres → fila rechazada. Correo inválido → se descarta el correo, con aviso.
 - **Etapa** (`pipelineStage`), derivada después de cargar los eventos del cliente:
 
@@ -269,7 +269,7 @@ No hay comando de deshacer. `importar-remote.sh` corre el respaldo de la instala
 ## 6. Privacidad
 
 - Los archivos originales y los CSV viven en la Mac del operador, fuera del repositorio. Ninguna receta, mapa, prueba ni documento lleva datos reales. El volcado de muestra `villanov_db` nunca entra al repo.
-- En el VPS, la carpeta de la corrida es 0700 de root, se monta de solo lectura en el contenedor y `importar-remote.sh` la borra al terminar con `trap`, salga bien o mal.
+- En el VPS, la carpeta de la corrida vive bajo `/root` (0700 de root), es 0700 del usuario del contenedor, se monta de solo lectura en el contenedor y `importar-remote.sh` la borra al terminar con `trap`, salga bien o mal.
 - El contenedor de `run` es efímero (`--rm`) y no copia los archivos a ningún volumen.
 - El reporte guardado no tiene datos personales (§5.6).
 - Lo cargado en Cita Ágil es del cliente: queda en su base y en sus respaldos cifrados como cualquier otro dato.
