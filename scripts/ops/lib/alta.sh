@@ -136,6 +136,10 @@ vps_ipv6() { ip -6 route get 2606:4700:4700::1111 2>/dev/null | sed -n 's/.* src
 clp_sql() { sudo -u clp sqlite3 "$CLP_DB" "$@"; }
 sitio_existe() { [[ "$(clp_sql "select count(*) from site where domain_name = '$1'")" != 0 ]]; }
 sitio_proxy() { clp_sql "select reverse_proxy_url from site where domain_name = '$1'"; }
+# `systemctl reload nginx` y `clpctl` vuelven antes de que los procesos nuevos de nginx tomen la
+# configuración: una comprobación inmediata ve la vieja (el certificado provisional, o 400 en vez de 413).
+# Tras cada cambio se esperan NGINX_ESPERA segundos (5 por defecto; las pruebas ponen 0).
+nginx_asentar() { sleep "${NGINX_ESPERA:-5}"; }
 usuario_libre() { # cliente
   local u="ca-$1" n=2
   while id -u "$u" > /dev/null 2>&1 || [[ "$(clp_sql "select count(*) from site where user = '$u'")" != 0 ]]; do u="ca-$1-$n"; n=$(( n + 1 )); done
@@ -159,6 +163,7 @@ asegurar_sitio() { # dominio puerto cliente
   # La contraseña del usuario de sitio no se usa: nadie entra por SSH/SFTP a estos sitios. No se guarda.
   pw="$(openssl rand -base64 24 | tr -d '/+=\n')-Aa1"
   clpctl site:add:reverse-proxy --domainName="$1" --reverseProxyUrl="$url" --siteUser="$(usuario_libre "$3")" --siteUserPassword="$pw" > /dev/null 2>&1
+  nginx_asentar
   [[ "$(sitio_proxy "$1")" == "$url" ]] || { echo "clpctl no creó el proxy de $1"; return 1; }
 }
 
@@ -170,6 +175,7 @@ cert_valido() { # dominio
 asegurar_certificado() { # dominio
   cert_valido "$1" && return 0
   clpctl lets-encrypt:install:certificate --domainName="$1" > /dev/null 2>&1
+  nginx_asentar
   cert_valido "$1" || { echo "no se pudo emitir el certificado de $1 (Let's Encrypt; revisa el DNS)"; return 1; }
 }
 
@@ -210,6 +216,7 @@ vhost_cambiar() { # dominio filtro [argumentos del filtro]
   fi
   rm -rf "$tmp"
   systemctl reload nginx || { echo "nginx no recargó"; return 1; }
+  nginx_asentar
 }
 
 asegurar_redireccion() { # alias canónico

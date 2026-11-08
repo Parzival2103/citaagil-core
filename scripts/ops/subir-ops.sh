@@ -8,7 +8,8 @@ HOST="$2"; ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # --exclude va ANTES de los operandos: bsdtar (macOS) trata lo que sigue a los operandos como rutas
 # y falla con "Cannot stat: No such file or directory"; GNU tar acepta ambos órdenes.
 # --no-xattrs: sin él, bsdtar mete los atributos de macOS y el tar GNU del VPS avisa por cada archivo.
-tar -C "$ROOT" --no-xattrs --exclude='scripts/ops/hosting' --exclude='scripts/ops/tests' -czf - docker-compose.yml scripts/ops |
+# COPYFILE_DISABLE=1: sin él, bsdtar agrega un `._<archivo>` (AppleDouble) por cada archivo con atributos.
+COPYFILE_DISABLE=1 tar -C "$ROOT" --no-xattrs --exclude='scripts/ops/hosting' --exclude='scripts/ops/tests' -czf - docker-compose.yml scripts/ops |
   ssh "$HOST" 'mkdir -p /opt/citaagil/ops && tar -xzf - -C /opt/citaagil/ops && mkdir -p /var/log/citaagil /var/lib/citaagil/estado'
 ssh "$HOST" 'bash -s' <<'EOF'
 set -euo pipefail
