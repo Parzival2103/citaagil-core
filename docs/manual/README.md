@@ -19,16 +19,14 @@ Cada página de rol enlaza las tareas que comparte con el rol anterior en lugar 
 3. Si todo está bien, llegas a Inicio. Si ya tenías una sesión abierta, pasas directo a Inicio sin volver a escribir nada. La sesión dura 7 días. La primera vez que el propietario entra a una instalación nueva, llega antes a un asistente que deja lista la empresa ([manual del propietario](propietario.md)).
 4. Para terminar, toca el icono de persona arriba a la derecha y elige «Cerrar sesión». No cierra la sesión al primer toque.
 
-**Si algo sale mal.** «Correo o contraseña incorrectos» significa que el correo, la contraseña o ambos no coinciden; la pantalla no dice cuál. Revísalos y vuelve a intentar. Si fallas varias veces seguidas en un minuto, espera un poco antes de intentar de nuevo ([regla ACC-RN-10](../funciones/acceso-y-equipo.md#reglas)).
+**Si algo sale mal.** «Correo o contraseña incorrectos» significa que el correo, la contraseña o ambos no coinciden; la pantalla no dice cuál. Revísalos y vuelve a intentar. «Demasiados intentos. Vuelve a intentar en un minuto.» aparece si fallas varias veces seguidas en un minuto. «Demasiados intentos con este correo. Vuelve a intentar en N minutos.» aparece tras 10 intentos fallidos con tu correo en 15 minutos: espera ese tiempo, o pide un enlace de recuperación, que lo desbloquea al guardar la contraseña nueva ([regla ACC-RN-10](../funciones/acceso-y-equipo.md#reglas)).
 
 **Nadie se registra solo.** No existe una pantalla para crear tu propia cuenta. Tu usuario lo da de alta el propietario desde «Equipo» (ver [Dar de alta a un usuario](propietario.md#dar-de-alta-a-un-usuario)). El primer propietario de cada instalación lo crea la persona que instala el sistema ([regla ACC-RN-08](../funciones/acceso-y-equipo.md#reglas)).
 
 ### Si olvidaste tu contraseña
 
-⚠ Lo que ves en pantalla y lo que existe hoy no coinciden por completo (hallazgo H-17).
-
 1. En la pantalla de acceso, debajo del botón, dice: «¿Olvidaste tu contraseña? Pide a tu propietario un enlace de recuperación.».
-2. El propietario **no tiene una pantalla para generar ese enlace**. Hoy lo genera la persona responsable del sistema, desde una consola, y se lo entrega a quien lo pidió. Pídelo a esa persona (el propietario puede hacer el pedido por ti).
+2. Pídele el enlace al propietario: lo genera en «Equipo» (ver [Ayudar a alguien que olvidó su contraseña](propietario.md#ayudar-a-alguien-que-olvidó-su-contraseña)). Si el que olvidó la contraseña es el propietario, lo genera la persona responsable del sistema.
 3. El enlace vale **una sola vez** y caduca a los **30 minutos**. Ábrelo desde tu navegador.
 4. En la pantalla «Nueva contraseña», escribe tu contraseña nueva en «Nueva contraseña (mínimo 10)» y toca «Guardar». Elige una contraseña que no uses en ningún otro lugar.
 5. Al guardar se cierran todas tus sesiones abiertas y la pantalla te lleva al acceso para que entres con la nueva.

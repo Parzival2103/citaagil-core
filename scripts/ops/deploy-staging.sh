@@ -184,4 +184,4 @@ CODE="$(remote "curl -s -o /dev/null -w '%{http_code}' -X POST '$URL/api/payment
 
 if [ "$ROLLBACK" = 1 ]; then say "Listo: $URL vuelve a $TARGET"; else say "Listo: $URL corre $TARGET"; fi
 echo "Rollback de imagen:  scripts/ops/deploy-staging.sh --rollback   (las migraciones no se revierten)"
-echo "Pendiente a mano: una subida real de comprobante por $URL (nginx permite 64M; ver docs/tecnica/operacion.md)."
+echo "Pendiente a mano: una subida real de comprobante por $URL (el vhost permite 26 MB en /api/payment-proofs y 2 MB en lo demás; ver docs/tecnica/operacion.md)."
