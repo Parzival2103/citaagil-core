@@ -1,6 +1,6 @@
 # V9 — Versiones, actualizaciones controladas, alertas y respaldos — diseño
 
-> **For agentic workers:** este documento fija cómo se publica una versión de Cita Ágil y cómo se actualiza cada instalación sin riesgo. También fija cómo se vigilan las instalaciones y cómo sus respaldos salen del VPS. Lo acordó el usuario sección por sección el 2026-11-03. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §10 (despliegue, respaldos y recuperación), CA-10, CA-24, R-10. Donde este diseño cambia el §10, el cambio queda en «Parche al spec», aprobado el 2026-11-04 y aplicado en la r12 del spec.
+> **For agentic workers:** este documento fija cómo se publica una versión de Cita Ágil y cómo se actualiza cada instalación sin riesgo. También fija cómo se vigilan las instalaciones y cómo sus respaldos salen del VPS. Lo acordó el usuario sección por sección el 2026-11-03. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §10 (despliegue, respaldos y recuperación), CA-10, CA-24, R-10. Donde este diseño cambia el §10, el cambio queda en «Parche al spec», aprobado el 2026-11-04 y aplicado en la r12 del spec. El «parche 2026-11-08» de la §3 y del criterio 5 (avisos sin ruido: sin OK sueltos, un resumen diario, la instalación en la cabecera y gracia de 26 h para altas nuevas) lo aprobó el usuario el 2026-11-08; plan `docs/superpowers/plans/2026-11-08-avisos-sin-ruido-implementation.md`. No cambia el spec de producto: su §10 no fija los avisos de recuperación.
 
 **Goal:** Después de que un cliente tenga su versión, seguir publicando versiones nuevas y actualizar a cada cliente cuando el operador lo decida. Si una actualización falla antes de reabrir, la instalación vuelve sola a la versión anterior. El operador se entera por WhatsApp de cualquier falla, aunque se caiga el VPS entero. Los respaldos de cada cliente viven también fuera del VPS, cifrados, y se ensaya restaurarlos cada mes.
 
@@ -138,7 +138,8 @@ Lo lee de las instalaciones mismas. No hay una lista aparte que mantener.
 - Reintenta 3 veces (5 s, 30 s y 120 s).
 - Si no sale, lo deja en `/var/log/citaagil/alertas.log`.
 - Con `ALERTA_ARCHIVO=<ruta>`, escribe en ese archivo en lugar de llamar a Green API. Lo usan las pruebas.
-- El texto empieza con `[Cita Ágil]`, la instalación y una etiqueta (`FALLA`, `OK`, `ACTUALIZADO`, `URGENTE`, `ALTA`, `DOMINIO`). Los avisos de staging llevan `staging`.
+- El texto empieza con `[Cita Ágil]`, la instalación y una etiqueta (`FALLA`, `ACTUALIZADO`, `URGENTE`, `ALTA`, `DOMINIO`, `ENSAYO`). Los avisos de staging llevan `staging`.
+- **Parche 2026-11-08 (avisos sin ruido):** los avisos de una verificación (healthcheck, vigía y fallas de `backup.sh`) ponen la instalación en la cabecera, con su dominio: `[Cita Ágil · prueba · vns.citaagil.com] FALLA: la última subida al hosting tiene más de 26 h`. Con `ALERTA_QUIEN=<texto>`, `alerta.sh` arma esa cabecera; sin él, sigue con `[Cita Ágil]`.
 
 **`scripts/ops/healthcheck.sh`** (VPS, cron cada 5 min): revisa cada instalación de `/srv/citaagil/*`, más staging.
 
@@ -151,8 +152,9 @@ Lo lee de las instalaciones mismas. No hay una lista aparte que mantener.
   - ningún mensaje `UNCERTAIN` con más de 24 h;
   - ningún `IssuedDocument` en `FAILED` o `MISSING`;
   - último respaldo local de menos de 26 h y última subida al hosting de menos de 26 h. Los marcadores los escribe `backup.sh`.
-- **Sin ruido:** el estado de cada verificación se guarda en `/var/lib/citaagil/estado/<instalación>.<verificación>`. Se avisa al pasar a falla, se recuerda cada 2 h mientras siga y se avisa al recuperarse.
-- **Latido:** al terminar, hace `GET {VIGIA_URL}?latido=<token>` al vigía del hosting.
+- **Sin ruido** (parche 2026-11-08): el estado de cada verificación se guarda en `/var/lib/citaagil/estado/<instalación>.<verificación>`. Se avisa al pasar a falla y se recuerda cada 2 h mientras siga. **Al recuperarse no se manda nada:** la recuperación se anota en `recuperadas.log` (clave, desde y hasta) y llega en el resumen diario del vigía. Que dejen de llegar los recordatorios es la señal de que se recuperó.
+- **Instalación nueva** (parche 2026-11-08): `install.sh` escribe `backups/INSTALADA`. Mientras no haya marcador de respaldo y la instalación tenga menos de 26 h, las verificaciones de respaldo local y de subida no fallan. Sin `INSTALADA` (instalaciones anteriores), no hay gracia.
+- **Latido:** al terminar, hace `GET {VIGIA_URL}?latido=<token>` al vigía del hosting. Desde el parche 2026-11-08 el latido lleva también las fallas abiertas del VPS y las recuperaciones de las últimas 24 h (`&fallas=…&recuperadas=…`, solo claves y horas, sin datos de clientes), para que el resumen diario sea uno solo.
 
 **`scripts/ops/hosting/vigia.php`** (hosting, cron cada 5 min con `php vigia.php`): es un solo archivo PHP, sin dependencias, configurado con `vigia.ini`. El `.ini` lleva las URLs de las instalaciones, los datos de Green API, el token del latido y la ruta de los respaldos.
 
@@ -161,8 +163,9 @@ Lo lee de las instalaciones mismas. No hay una lista aparte que mantener.
   - si fallan todas a la vez, manda un solo mensaje: «el VPS no responde»;
   - avisa si el certificado TLS vence en menos de 14 días.
 - **Latido:** responde a `?latido=<token>` guardando la hora. Si pasan 15 min sin latido, avisa que el vigilante del VPS dejó de correr.
-- **Respaldos:** comprueba en su propio disco que cada cliente tenga un dump de menos de 26 h.
-- **Resumen diario a las 8:00** (zona del operador): instalaciones sanas y respaldos al día. Si el resumen no llega, el canal de alertas tiene un problema.
+- **Respaldos:** comprueba en su propio disco que cada cliente tenga un dump de menos de 26 h. Desde el parche 2026-11-08, una instalación que el vigía ve por primera vez tiene 26 h de gracia mientras no tenga ningún dump.
+- **Sin aviso al recuperarse** (parche 2026-11-08), igual que el healthcheck: la recuperación se anota y sale en el resumen.
+- **Resumen diario a las 8:00** (zona del operador): instalaciones sanas y respaldos al día. Si el resumen no llega, el canal de alertas tiene un problema. Desde el parche 2026-11-08 es el **único aviso de OK del día**: junta las fallas abiertas del vigía y las del VPS (del último latido) y las recuperaciones de las últimas 24 h de los dos, cada una con su instalación y su hora.
 - **Estado y escritura:** el estado vive en `vigia-estado.json`, junto al script. No escribe fuera de su carpeta.
 
 **`ALERT_WEBHOOK_URL`** del `.env` de la app deja de usarse: la app no manda alertas. Se quita de la validación de configuración y de `.env.template` (parche al spec).
@@ -255,7 +258,7 @@ El procedimiento de desastre va en `docs/tecnica/operacion.md`: instalación nue
 2. `upgrade.sh` lanzado desde la Mac sigue corriendo si se corta la conexión, y `--seguir` muestra el resultado.
 3. Durante la ventana, una mutación recibe 503 y la pantalla dice «Estamos actualizando…»; las consultas siguen. El respaldo se toma con el worker detenido, y `migrate deploy` corre antes de levantar la imagen nueva (CA-24).
 4. Una migración que falla deja la instalación en la versión anterior, con los mismos datos y abierta. Una falla después de reabrir no restaura y avisa (CA-10).
-5. La caída de una instalación, del worker o del VPS entero llega por WhatsApp en menos de 15 minutos, y su recuperación también. Los avisos no se repiten más de una vez cada 2 h.
+5. La caída de una instalación, del worker o del VPS entero llega por WhatsApp en menos de 15 minutos, con la instalación y su dominio en la cabecera. Los avisos no se repiten más de una vez cada 2 h. La recuperación no manda mensaje: aparece en el resumen diario, que es el único OK del día (parche 2026-11-08). Una instalación recién dada de alta no avisa de respaldos en sus primeras 26 h.
 6. Cada cliente tiene en el hosting un dump cifrado de menos de 26 h, 14 diarios, 8 semanales y su espejo de archivos.
 7. El ensayo mensual restaura desde el hosting en una instalación `rehearsal`, pasa `verify-restore` completo (migración, `contentHash`, Propietario, evento) y anota la duración frente al RTO de 2 h (CA-10).
 8. `versiones.sh` muestra en una tabla la versión, el estado y los respaldos de cada instalación del VPS.
