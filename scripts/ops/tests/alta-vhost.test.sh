@@ -5,7 +5,7 @@ set -euo pipefail
 OPS="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 export CITAAGIL_ESTADO="$tmp/estado" CLP_DB="$tmp/db.sq3" NGINX_SITIOS="$tmp/sitios" ALTA_VHOSTS_BAK="$tmp/bak"
-export RCLONE_CONFIG="$tmp/rclone.conf" T="$tmp"
+export RCLONE_CONFIG="$tmp/rclone.conf" T="$tmp" NGINX_ESPERA=0
 mkdir -p "$tmp/bin" "$NGINX_SITIOS"
 # sudo: quita `-u clp` y ejecuta lo demás.
 printf '#!/bin/sh\n[ "$1" = -u ] && shift 2\nexec "$@"\n' > "$tmp/bin/sudo"
