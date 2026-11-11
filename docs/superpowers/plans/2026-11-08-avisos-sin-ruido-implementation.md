@@ -98,7 +98,7 @@ Las usa el resumen para escribir cada falla en llano. Se definen una sola vez, e
 - `respaldo_vencido <dir> <marcador>` → sale 0 si el respaldo está vencido, 1 si no.
 - `latido_params` → imprime `fallas=<k1,k2>&recuperadas=<k:desde:hasta,…>` a partir de `$CITAAGIL_ESTADO`.
 
-- [ ] **Step 1: pruebas que fallan**
+- [x] **Step 1: pruebas que fallan**
 
 `scripts/ops/tests/marcar.test.sh`: reemplazar el bloque de `marcar` por:
 
@@ -166,11 +166,11 @@ printf 'prueba.resp %s %s\nstaging.app 1 %s\n' "$(( now - 3600 ))" "$(( now - 60
 if grep -q staging.app "$CITAAGIL_ESTADO/recuperadas.log"; then echo "no podó lo de más de 48 h" >&2; exit 1; fi
 ```
 
-- [ ] **Step 2: correr y ver que fallan**
+- [x] **Step 2: correr y ver que fallan**
 
 Run: la suite de shell (Global Constraints). Expected: `FALLA ./marcar.test.sh` y `FALLA ./avisos.test.sh` (`quien` y las demás no existen; `marcar` todavía avisa al recuperarse).
 
-- [ ] **Step 3: `alerta.sh`**
+- [x] **Step 3: `alerta.sh`**
 
 Cambiar la línea del texto por:
 
@@ -181,7 +181,7 @@ TEXTO="[Cita Ágil${ALERTA_QUIEN:+ · $ALERTA_QUIEN}] $1"
 
 y en el comentario de uso agregar `ALERTA_QUIEN=<instalación · dominio>`.
 
-- [ ] **Step 4: `lib/comun.sh`**
+- [x] **Step 4: `lib/comun.sh`**
 
 Reemplazar `marcar` y agregar las tres funciones, tras `etiqueta`/`dir_de`:
 
@@ -245,11 +245,11 @@ latido_params() {
 }
 ```
 
-- [ ] **Step 5: correr las pruebas**
+- [x] **Step 5: correr las pruebas**
 
 Run: la suite de shell y shellcheck. Expected: `ok  ./marcar.test.sh`, `ok  ./avisos.test.sh`, todo lo demás `ok`, shellcheck sin salida.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add scripts/ops/alerta.sh scripts/ops/lib/comun.sh scripts/ops/tests/marcar.test.sh scripts/ops/tests/avisos.test.sh
@@ -266,7 +266,7 @@ git commit -m "fix(ops): avisos sin OK de recuperación y con la instalación en
 - Modify: `scripts/ops/healthcheck.sh`, `scripts/ops/backup.sh`, `scripts/ops/install.sh`
 - Test: la prueba de `install.sh` que ya existe (`install-puerto.test.sh` o `install-espera-db.test.sh`, la que llegue al paso de `mkdir -p "$DIR/backups"`)
 
-- [ ] **Step 1: prueba que falla**
+- [x] **Step 1: prueba que falla**
 
 En la prueba de `install.sh` elegida, después de correr `install.sh`, agregar:
 
@@ -276,7 +276,7 @@ En la prueba de `install.sh` elegida, después de correr `install.sh`, agregar:
 
 (con `$DIR` como lo llame esa prueba). Run: la suite. Expected: FALLA esa prueba.
 
-- [ ] **Step 2: `install.sh`**
+- [x] **Step 2: `install.sh`**
 
 Tras `mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"`:
 
@@ -287,7 +287,7 @@ Tras `mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"`:
 
 (Si `install.sh` se vuelve a correr sobre una instalación existente, no reinicia la gracia.)
 
-- [ ] **Step 3: `healthcheck.sh`**
+- [x] **Step 3: `healthcheck.sh`**
 
 En `revisar`:
 - Declarar `q` en los `local` y, después de `n="$(etiqueta "$dir")"`, poner `q="$(quien "$dir")"`.
@@ -319,7 +319,7 @@ En `revisar`:
     curl -fsS --max-time 10 -o /dev/null "$VIGIA_URL?latido=${VIGIA_TOKEN:-}&$(latido_params)" || true
 ```
 
-- [ ] **Step 4: `backup.sh`**
+- [x] **Step 4: `backup.sh`**
 
 Sus tres `FALLA $et: …` (candado, respaldo local y subida) pasan a la cabecera:
 
@@ -329,7 +329,7 @@ ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo local falló
 
 (y lo mismo con «el respaldo no obtuvo el candado en 30 min» y «la subida del respaldo al hosting falló»).
 
-- [ ] **Step 5: verificar**
+- [x] **Step 5: verificar**
 
 Run: la suite de shell y shellcheck. Expected: todo `ok`, incluida la prueba de `install.sh`; shellcheck sin salida.
 
@@ -342,7 +342,7 @@ grep -n '"OK ' scripts/ops/healthcheck.sh scripts/ops/lib/comun.sh
 
 Expected: el segundo `grep` no imprime nada.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add scripts/ops/healthcheck.sh scripts/ops/backup.sh scripts/ops/install.sh scripts/ops/tests
@@ -393,7 +393,7 @@ git commit -m "fix(ops): healthcheck sin OK sueltos, gracia de 26 h y fallas en 
    - La parte de recuperaciones solo aparece si hay alguna.
    - `$estado['recuperadas']` se poda a 48 h en cada corrida.
 
-- [ ] **Step 1: pruebas que fallan**
+- [x] **Step 1: pruebas que fallan**
 
 En `vigia.test.sh`:
 - Antes de la corrida 1, sembrar `vigia-estado.json` con `{"vista":{"sano":<ahora-2 días>,"caido":<ahora-2 días>}}`, para que la regla de respaldos de siempre siga probándose.
@@ -416,7 +416,7 @@ En `vigia.test.sh`:
 
 Run: `bash scripts/ops/hosting/vigia.test.sh`. Expected: falla en la cabecera de la corrida 2.
 
-- [ ] **Step 2: implementar en `vigia.php`**
+- [x] **Step 2: implementar en `vigia.php`**
 
 Según el «Comportamiento». Notas:
 - `quienDe(string $nombre, string $url): string` → `$nombre . ' · ' . parse_url($url, PHP_URL_HOST)`.
@@ -424,11 +424,11 @@ Según el «Comportamiento». Notas:
 - Los textos de la tabla de claves van en una constante `ETIQUETAS`, de verificación a texto. Para el VPS, la verificación es lo que va después del punto; para el vigía, lo que va antes.
 - `--prueba` sigue escribiendo en la salida en lugar de enviar.
 
-- [ ] **Step 3: correr las pruebas**
+- [x] **Step 3: correr las pruebas**
 
 Run: `bash scripts/ops/hosting/vigia.test.sh` → sale 0. `php -l scripts/ops/hosting/vigia.php` → «No syntax errors». Después, la suite de shell y shellcheck (la prueba es bash).
 
-- [ ] **Step 4: commit**
+- [x] **Step 4: commit**
 
 ```bash
 git add scripts/ops/hosting/vigia.php scripts/ops/hosting/vigia.test.sh
@@ -445,16 +445,16 @@ git commit -m "fix(ops): vigía con resumen único, cabecera por instalación y 
 - Modify: `CHANGELOG.md`: «Sin publicar», en «Para el operador»
 - Modify: `docs/status.md` (coordinador)
 
-- [ ] **Step 1: OPE-RN-18.** Reescribir «Avisa por WhatsApp al operador al pasar a falla, recuerda cada 2 horas y avisa al recuperarse» como:
+- [x] **Step 1: OPE-RN-18.** Reescribir «Avisa por WhatsApp al operador al pasar a falla, recuerda cada 2 horas y avisa al recuperarse» como:
 
   > Avisa por WhatsApp al operador al pasar a falla, con la instalación y su dominio al principio del mensaje, y recuerda cada 2 horas mientras siga. La recuperación no manda mensaje: aparece en el resumen diario del vigilante externo, que es el único aviso de que todo está bien. Una instalación recién dada de alta no avisa de respaldos en sus primeras 26 horas.
 
   Agregar `avisos.test.sh` a su línea de pruebas.
-- [ ] **Step 2: `docs/tecnica/operacion.md`.** Agregar un ejemplo del formato nuevo, `[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`. Agregar `backups/INSTALADA` donde se describen los marcadores. Decir que el latido lleva `fallas` y `recuperadas` y que el resumen junta las dos fuentes.
-- [ ] **Step 3: CHANGELOG.** Una línea en «Para el operador»: «Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio, y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting».
-- [ ] **Step 4: verificar.** La suite de shell, `vigia.test.sh`, shellcheck y `pnpm docs:check` → `docs:check OK`.
-- [ ] **Step 5: commit** `docs(ops): avisos sin ruido en operación y CHANGELOG`.
-- [ ] **Step 6 (coordinador):** cierre en `docs/status.md` con lo que se corrió y la fila del índice maestro.
+- [x] **Step 2: `docs/tecnica/operacion.md`.** Agregar un ejemplo del formato nuevo, `[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`. Agregar `backups/INSTALADA` donde se describen los marcadores. Decir que el latido lleva `fallas` y `recuperadas` y que el resumen junta las dos fuentes.
+- [x] **Step 3: CHANGELOG.** Una línea en «Para el operador»: «Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio, y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting».
+- [x] **Step 4: verificar.** La suite de shell, `vigia.test.sh`, shellcheck y `pnpm docs:check` → `docs:check OK`.
+- [x] **Step 5: commit** `docs(ops): avisos sin ruido en operación y CHANGELOG`.
+- [x] **Step 6 (coordinador):** cierre en `docs/status.md` con lo que se corrió y la fila del índice maestro.
 
 ---
 
