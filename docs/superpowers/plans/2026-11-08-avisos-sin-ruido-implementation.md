@@ -98,7 +98,7 @@ Las usa el resumen para escribir cada falla en llano. Se definen una sola vez, e
 - `respaldo_vencido <dir> <marcador>` → sale 0 si el respaldo está vencido, 1 si no.
 - `latido_params` → imprime `fallas=<k1,k2>&recuperadas=<k:desde:hasta,…>` a partir de `$CITAAGIL_ESTADO`.
 
-- [ ] **Step 1: pruebas que fallan**
+- [x] **Step 1: pruebas que fallan**
 
 `scripts/ops/tests/marcar.test.sh`: reemplazar el bloque de `marcar` por:
 
@@ -166,11 +166,11 @@ printf 'prueba.resp %s %s\nstaging.app 1 %s\n' "$(( now - 3600 ))" "$(( now - 60
 if grep -q staging.app "$CITAAGIL_ESTADO/recuperadas.log"; then echo "no podó lo de más de 48 h" >&2; exit 1; fi
 ```
 
-- [ ] **Step 2: correr y ver que fallan**
+- [x] **Step 2: correr y ver que fallan**
 
 Run: la suite de shell (Global Constraints). Expected: `FALLA ./marcar.test.sh` y `FALLA ./avisos.test.sh` (`quien` y las demás no existen; `marcar` todavía avisa al recuperarse).
 
-- [ ] **Step 3: `alerta.sh`**
+- [x] **Step 3: `alerta.sh`**
 
 Cambiar la línea del texto por:
 
@@ -181,7 +181,7 @@ TEXTO="[Cita Ágil${ALERTA_QUIEN:+ · $ALERTA_QUIEN}] $1"
 
 y en el comentario de uso agregar `ALERTA_QUIEN=<instalación · dominio>`.
 
-- [ ] **Step 4: `lib/comun.sh`**
+- [x] **Step 4: `lib/comun.sh`**
 
 Reemplazar `marcar` y agregar las tres funciones, tras `etiqueta`/`dir_de`:
 
@@ -245,11 +245,11 @@ latido_params() {
 }
 ```
 
-- [ ] **Step 5: correr las pruebas**
+- [x] **Step 5: correr las pruebas**
 
 Run: la suite de shell y shellcheck. Expected: `ok  ./marcar.test.sh`, `ok  ./avisos.test.sh`, todo lo demás `ok`, shellcheck sin salida.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add scripts/ops/alerta.sh scripts/ops/lib/comun.sh scripts/ops/tests/marcar.test.sh scripts/ops/tests/avisos.test.sh

@@ -34,24 +34,61 @@ dir_de() {
   done < <(instalaciones)
   return 1
 }
+# «<etiqueta> · <dominio>» para la cabecera de los avisos; sin APP_URL, solo la etiqueta.
+quien() {
+  local u h
+  u="$(grep -E '^APP_URL=' "$1/.env" 2>/dev/null | tail -n 1 | cut -d= -f2-)"
+  h="${u#*://}"; h="${h%%/*}"
+  echo "$(etiqueta "$1")${h:+ · $h}"
+}
+# respaldo_vencido DIR MARCADOR → 0 si el marcador (ULTIMO_LOCAL o ULTIMA_SUBIDA) tiene más de 26 h.
+# Sin marcador, una instalación con backups/INSTALADA de menos de 26 h todavía no tiene por qué tener
+# respaldo (parche 2026-11-08). Sin INSTALADA (instalaciones anteriores), no hay gracia.
+respaldo_vencido() {
+  local b="$1/backups" ahora; ahora="$(date +%s)"
+  if [[ -e "$b/$2" ]]; then (( ahora - $(stat -c %Y "$b/$2") > 93600 )); return; fi
+  [[ -e "$b/INSTALADA" ]] && (( ahora - $(stat -c %Y "$b/INSTALADA") <= 93600 )) && return 1
+  return 0
+}
 # Nombres en stdin (ordenables por fecha en el nombre); escribe los que sobran para quedarse con los N mayores.
 sobrantes() { sort | head -n "-$1"; }
 
-# marcar CLAVE ok|falla "texto de falla" "texto de recuperación"
-# Avisa al pasar a falla, recuerda cada 2 h mientras siga y avisa al recuperarse (diseño V9 §3).
+# marcar CLAVE ok|falla "texto de falla" ["quién"]
+# Avisa al pasar a falla y recuerda cada 2 h mientras siga. Al recuperarse no avisa: anota
+# «CLAVE desde hasta» en recuperadas.log, que llega al resumen diario del vigía (parche 2026-11-08).
 marcar() {
   local f="$CITAAGIL_ESTADO/$1" now prev=ok since=0 last=0
   mkdir -p "$CITAAGIL_ESTADO"; now="$(date +%s)"
   [[ -f "$f" ]] && read -r prev since last < "$f"
   if [[ "$2" == falla ]]; then
     if [[ "$prev" != falla ]]; then
-      "$CITAAGIL_OPS/alerta.sh" "$3" || true; echo "falla $now $now" > "$f"
+      ALERTA_QUIEN="${4:-}" "$CITAAGIL_OPS/alerta.sh" "$3" || true; echo "falla $now $now" > "$f"
     elif (( now - last >= 7200 )); then
-      "$CITAAGIL_OPS/alerta.sh" "$3 (sigue desde $(date -u -d "@$since" +%H:%M) UTC)" || true
+      ALERTA_QUIEN="${4:-}" "$CITAAGIL_OPS/alerta.sh" "$3 (sigue desde $(date -u -d "@$since" +%H:%M) UTC)" || true
       echo "falla $since $now" > "$f"
     fi
   else
-    [[ "$prev" == falla ]] && { "$CITAAGIL_OPS/alerta.sh" "$4" || true; }
+    [[ "$prev" == falla ]] && echo "$1 $since $now" >> "$CITAAGIL_ESTADO/recuperadas.log"
     echo "ok $now $now" > "$f"
   fi
+}
+
+# Parámetros del latido al vigía: fallas abiertas y recuperaciones de las últimas 24 h. Solo claves
+# `<inst>.<verificación>` y horas epoch; poda de recuperadas.log lo de más de 48 h.
+latido_params() {
+  local e="$CITAAGIL_ESTADO" ahora f k est fallas="" recup="" c d h
+  ahora="$(date +%s)"
+  for f in "$e"/*.*; do
+    k="$(basename "$f")"
+    [[ "$k" =~ ^[a-z0-9-]+\.(app|mant|worker|disco|check|resp|subida)$ ]] || continue
+    est=; read -r est _ < "$f" || true; [[ "$est" == falla ]] && fallas+="${fallas:+,}$k"
+  done
+  if [[ -f "$e/recuperadas.log" ]]; then
+    awk -v lim=$(( ahora - 172800 )) '$3 >= lim' "$e/recuperadas.log" > "$e/recuperadas.tmp"
+    mv "$e/recuperadas.tmp" "$e/recuperadas.log"
+    while read -r c d h; do
+      (( h >= ahora - 86400 )) && recup+="${recup:+,}$c:$d:$h"
+    done < "$e/recuperadas.log"
+  fi
+  printf 'fallas=%s&recuperadas=%s\n' "$fallas" "$recup"
 }
