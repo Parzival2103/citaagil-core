@@ -21,7 +21,7 @@ El Propietario ve todos los salones, incluidos los que se creen después. El Adm
 
 ## Matriz de acciones
 
-La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md), [Comisiones](../funciones/comisiones.md), [Citas](../funciones/citas.md), [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md) y [Panel y reportes](../funciones/panel-y-reportes.md).
+La columna «Regla» cita las reglas del catálogo donde se explica la acción: [Acceso y equipo](../funciones/acceso-y-equipo.md), [Configuración](../funciones/configuracion.md), [Clientes](../funciones/clientes.md), [Eventos y cotizaciones](../funciones/eventos-y-cotizaciones.md), [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.md), [Pagos y saldo](../funciones/pagos-y-saldo.md), [Documentos](../funciones/documentos.md), [Comisiones](../funciones/comisiones.md), [Citas](../funciones/citas.md), [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md) y [Panel y reportes](../funciones/panel-y-reportes.md) e [Importación](../funciones/importacion.md).
 
 ### Acceso
 
@@ -218,6 +218,7 @@ Los comandos se explican en [comandos del CLI](../tecnica/trabajos.md#comandos-d
 | `reset-access`   | Imprime el enlace de recuperación de un usuario (vale una vez y caduca a los 30 minutos). | ACC-RN-11, ACC-RN-12 |
 | `verify-restore` | Revisa una base restaurada.                                                               | OPE-RN-11            |
 | `render-pending` | Genera los PDF pendientes o faltantes, por ejemplo tras un worker caído.                  | DCM-RN-14            |
+| `import check` / `import run` | Simula o carga datos de un sistema anterior (En construcción, importador). Usa la acción `system.import`, que **solo** tiene el actor `cli:import`: ningún rol de la aplicación la tiene ni la ve en pantalla. Audita como `cli:import (<operador>)`. | IMP-RN-02, IMP-RN-17 |
 
 ## Acciones que el spec da a un rol pero que no tienen pantalla hoy
 

@@ -32,6 +32,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Citas](casos/citas.md)                                             | Disponible (V5)         | 18 (`QA-CIT`) |
 | [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5)         | 21 (`QA-MSG`) |
 | [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Disponible (V6b)        | 12 (`QA-CAJ`) |
+| [Importación](casos/importacion.md)                                 | En construcción (importador) | 1 (`QA-IMP`)  |
 | [Comisiones](casos/comisiones.md)                                   | Disponible (V6b)        | 9 (`QA-COM`)  |
 
 ## Cómo usar los casos

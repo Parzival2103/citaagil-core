@@ -2872,14 +2872,14 @@ git commit -m "feat(importador): conversión de SQL, subida y ejecución remota 
 - Create: `docs/funciones/importacion.md`, `docs/tecnica/importacion.md`, `docs/qa/casos/<siguiente-id>-importador.md` (seguir el formato de los casos que ya hay en `docs/qa/casos/`)
 - Modify: `docs/tecnica/operacion.md`, `docs/funciones/clientes.md`, `docs/funciones/README.md`, `docs/tecnica/README.md`, `docs/README.md`, `docs/qa/permisos.md` (acción `system.import`)
 
-- [ ] **Step 1:** `docs/funciones/importacion.md`: las reglas de §4 del diseño en lenguaje llano.
+- [x] **Step 1:** `docs/funciones/importacion.md`: las reglas de §4 del diseño en lenguaje llano.
   - Qué entra.
   - Cómo se decide el estado.
   - Qué pasa con abonos, gastos, clientes sin teléfono, choques y comisiones.
   - Qué no entra.
 
   Cita D-30 y el diseño. No copia fórmulas. Etiqueta de estado según `docs/status.md` (`En construcción` hasta el merge).
-- [ ] **Step 2:** `docs/tecnica/importacion.md`:
+- [x] **Step 2:** `docs/tecnica/importacion.md`:
   - Formato canónico (tabla de §2).
   - Mapa (ejemplo y reglas).
   - Cómo escribir una receta SQL (con `villanov` como ejemplo).
@@ -2887,15 +2887,15 @@ git commit -m "feat(importador): conversión de SQL, subida y ejecución remota 
   - `import_records` y su guardia.
   - Módulos y caso de uso.
   - Códigos de salida.
-- [ ] **Step 3:** `docs/tecnica/operacion.md`: sección «Importar datos de un sistema anterior» con:
+- [x] **Step 3:** `docs/tecnica/operacion.md`: sección «Importar datos de un sistema anterior» con:
   - el paso a paso de §1.1 con los comandos exactos;
   - dónde queda el reporte;
   - volver atrás con `restore.sh`;
   - **borrar los archivos de la Mac a los 30 días como máximo**;
   - que la consola no lo lanza.
-- [ ] **Step 4:** `docs/funciones/clientes.md`: cliente importado sin teléfono. `docs/qa/permisos.md`: `system.import` solo para `cli:import`. Caso QA: importar el juego ficticio en una instalación nueva y revisar Calendario, Cobros (incluida la cola con el abono por revisar), Reportes y la ficha del cliente sin teléfono.
-- [ ] **Step 5:** Enlaces en los README. Run: `pnpm docs:check` → `docs:check OK`.
-- [ ] **Step 6: Commit**
+- [x] **Step 4:** `docs/funciones/clientes.md`: cliente importado sin teléfono. `docs/qa/permisos.md`: `system.import` solo para `cli:import`. Caso QA: importar el juego ficticio en una instalación nueva y revisar Calendario, Cobros (incluida la cola con el abono por revisar), Reportes y la ficha del cliente sin teléfono.
+- [x] **Step 5:** Enlaces en los README. Run: `pnpm docs:check` → `docs:check OK`.
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs
