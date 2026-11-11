@@ -27,6 +27,8 @@ export function config(env = process.env) {
     logs: env.CITAAGIL_LOGS ?? '/var/log/citaagil',
     fichas: env.CONSOLA_FICHAS ?? '/etc/citaagil/consola/clientes.json',
     trabajo: env.CONSOLA_TRABAJO ?? '/var/lib/citaagil/consola/trabajo.json',
+    // Donde viven las instalaciones (CITAAGIL_ROOT de lib/comun.sh).
+    raiz: env.CITAAGIL_ROOT ?? '/srv/citaagil',
     registro: env.CITAAGIL_REGISTRO ?? 'ghcr.io/parzival2103/citaagil',
     zona: 'America/Monterrey',
     cadaMs,

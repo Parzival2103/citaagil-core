@@ -40,9 +40,11 @@ export const CAMPOS = {
   actualizar: ['cliente', 'version'],
   enlace: ['cliente', 'correo'],
   dominio: ['cliente', 'dominio', 'alias'],
+  // La confirmación no se guarda: el reintento vuelve a pedirla.
+  baja: ['cliente'],
 }
 
-// Acciones que se reintentan con los datos guardados. `baja` llega con su tarea.
+// Acciones que se reintentan con los datos guardados.
 const REINTENTABLES = ['alta', 'actualizar', 'dominio', 'baja']
 
 const NOMBRE_ACCION = {
@@ -50,6 +52,7 @@ const NOMBRE_ACCION = {
   actualizar: 'Actualizar versión',
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
+  baja: 'Dar de baja',
 }
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
@@ -192,6 +195,16 @@ function accionesDe(token, fila, ficha) {
         'Revisar',
       ),
     )
+    partes.push(
+      '<h4>Dar de baja</h4>',
+      '<p>Borra la instalación, sus contenedores, sus datos y su sitio. Los respaldos del hosting se conservan.</p>',
+      formulario(
+        '/revisar',
+        token,
+        [oculto('accion', 'baja'), oculto('cliente', c)].join('\n'),
+        'Revisar',
+      ),
+    )
   }
   return partes.join('\n')
 }
@@ -311,6 +324,17 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
         [
           oculto('accion', accion),
           ...(CAMPOS[accion] ?? []).map((k) => oculto(k, campos[k] ?? '')),
+          // La baja es irreversible: se escribe el nombre del cliente para poder ejecutar.
+          ...(accion === 'baja'
+            ? [
+                entrada(
+                  `Escribe «${campos.cliente}» para confirmar`,
+                  'confirmacion',
+                  '',
+                  ' required autocomplete="off"',
+                ),
+              ]
+            : []),
         ].join('\n'),
         'Ejecutar',
       ),

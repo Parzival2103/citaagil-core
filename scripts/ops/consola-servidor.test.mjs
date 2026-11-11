@@ -87,8 +87,20 @@ before(async () => {
     'upgrade-remote.sh',
     'sleep "${DORMIR_UP:-2}"; [[ -f "$LLAMADAS/falla" ]] && exit 4; echo "RESULTADO: actualizado"',
   )
+  escribir(
+    'baja-remote.sh',
+    'if [[ "$1" == --dry-run ]]; then echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
+  )
   escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
   fichasRuta = join(tmp, 'consola', 'clientes.json')
+  // `prueba` no está en la lista de la toma: su carpeta en disco basta (o `.baja`, si quedó a medias).
+  for (const [c, marca] of [
+    ['prueba', '.env'],
+    ['medias', '.baja'],
+  ]) {
+    mkdirSync(join(tmp, 'raiz', c), { recursive: true })
+    writeFileSync(join(tmp, 'raiz', c, marca), '')
+  }
   const trabajos = new Trabajos({
     rutaEstado: join(tmp, 'trabajo.json'),
     dirLogs: join(tmp, 'logs'),
@@ -97,6 +109,7 @@ before(async () => {
   srv = crearServidor({
     cfg: {
       ops,
+      raiz: join(tmp, 'raiz'),
       registro: 'ghcr.io/parzival2103/citaagil',
       fichas: fichasRuta,
       zona: 'America/Monterrey',
@@ -490,6 +503,107 @@ test('un alta lista sin enlace en memoria ofrece generar otro enlace', async () 
   assert.match(f, /name="correo" value="ana@salon.mx"/)
   assert.match(f, />Generar otro enlace</)
   assert.doesNotMatch(sin.texto, /Reintentar con los mismos datos/)
+})
+
+test('baja: solo para clientes, la revisión simula y pide escribir el nombre', async () => {
+  const r = await pedir()
+  // c1 sí; staging no.
+  assert.equal((r.texto.match(/name="accion" value="baja"/g) ?? []).length, 1)
+  assert.match(r.texto, /Dar de baja/)
+  assert.match(
+    r.texto,
+    /Borra la instalación, sus contenedores, sus datos y su sitio\. Los respaldos del hosting se conservan\./,
+  )
+  const rev = await post('/revisar', { accion: 'baja', cliente: 'prueba' })
+  assert.equal(rev.status, 200)
+  assert.match(rev.texto, /simulación: se borraría todo/)
+  assert.match(
+    rev.texto,
+    /<code>[^<]*baja-remote\.sh --operador consola --confirmar prueba prueba<\/code>/,
+  )
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.match(f, /name="accion" value="baja"/)
+  assert.match(f, /name="cliente" value="prueba"/)
+  assert.match(f, /Escribe «prueba» para confirmar/)
+  assert.match(f, /name="confirmacion"[^>]*required/)
+  assert.deepEqual(lineas('baja-remote.sh'), [
+    '--dry-run --operador consola --confirmar prueba prueba',
+  ])
+  // Staging se rechaza aun escrito a mano.
+  assert.equal((await post('/revisar', { accion: 'baja', cliente: 'staging' })).status, 400)
+})
+
+test('baja: confirmación mal escrita → 400 y nada corre; /ejecutar con baja-simular → 400', async () => {
+  const antes = lineas('baja-remote.sh').length
+  for (const confirmacion of ['Prueba', '', 'prueb']) {
+    const r = await post('/ejecutar', { accion: 'baja', cliente: 'prueba', confirmacion })
+    assert.equal(r.status, 400)
+    assert.match(r.texto, /escribe «prueba» para confirmar/)
+  }
+  assert.equal((await post('/ejecutar', { accion: 'baja-simular', cliente: 'prueba' })).status, 400)
+  assert.equal(lineas('baja-remote.sh').length, antes)
+})
+
+test('baja: con la confirmación correcta corre y, al terminar en 0, la ficha recibe bajaEl una sola vez', async () => {
+  const ej = await post('/ejecutar', { accion: 'baja', cliente: 'prueba', confirmacion: 'prueba' })
+  assert.equal(ej.status, 303)
+  const id = ej.headers.location.split('/').pop()
+  // La confirmación no se guarda: el reintento la vuelve a pedir.
+  const dat = JSON.parse(readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8'))
+  assert.deepEqual(dat.campos, { cliente: 'prueba' })
+  const fin = await terminado(ej.headers.location)
+  assert.match(fin.texto, /Terminó: código 0/)
+  assert.ok(lineas('baja-remote.sh').includes('--operador consola --confirmar prueba prueba'))
+  const hoy = hoyEn('America/Monterrey')
+  const ficha = await hasta(() => {
+    const t = JSON.parse(readFileSync(fichasRuta, 'utf8'))
+    return t.prueba?.bajaEl ? t.prueba : null
+  })
+  assert.equal(ficha.bajaEl, hoy)
+  // Ver la página otra vez no la cambia.
+  writeFileSync(
+    fichasRuta,
+    JSON.stringify({ prueba: { ...ficha, bajaEl: '2026-01-01', notas: 'n' } }),
+  )
+  await pedir({ ruta: ej.headers.location })
+  assert.equal(JSON.parse(readFileSync(fichasRuta, 'utf8')).prueba.bajaEl, '2026-01-01')
+})
+
+test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no recibe bajaEl y ofrece reintentar', async () => {
+  const previa = { contacto: { nombre: 'Ana', telefono: '', correo: '' }, notas: 'cliente viejo' }
+  mkdirSync(join(tmp, 'consola'), { recursive: true })
+  writeFileSync(fichasRuta, JSON.stringify({ medias: previa }))
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', {
+      accion: 'baja',
+      cliente: 'medias',
+      confirmacion: 'medias',
+    })
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /Terminó: código 4, falló a medias, volver a correr/)
+    const f = formDe(fin.texto, '/revisar')
+    assert.match(f, /name="accion" value="baja"/)
+    assert.match(f, /name="cliente" value="medias"/)
+    assert.doesNotMatch(f, /confirmacion/)
+    assert.match(f, />Reintentar con los mismos datos</)
+    assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { medias: previa })
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  // El reintento llega a la revisión, que vuelve a pedir la confirmación. (El id lleva el segundo.)
+  await new Promise((r) => setTimeout(r, 1100))
+  const rev = await post('/revisar', { accion: 'baja', cliente: 'medias' })
+  assert.match(rev.texto, /Escribe «medias» para confirmar/)
+  const ej = await post('/ejecutar', { accion: 'baja', cliente: 'medias', confirmacion: 'medias' })
+  await terminado(ej.headers.location)
+  const t = await hasta(() => {
+    const x = JSON.parse(readFileSync(fichasRuta, 'utf8'))
+    return x.medias?.bajaEl ? x : null
+  })
+  assert.equal(t.medias.bajaEl, hoyEn('America/Monterrey'))
+  assert.deepEqual({ ...t.medias, bajaEl: undefined }, { ...previa, bajaEl: undefined })
 })
 
 test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuente', async () => {

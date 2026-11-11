@@ -37,6 +37,16 @@ test('validarFicha: forma guardada, espacios recortados', () => {
   })
 })
 
+test('validarFicha conserva bajaEl (AAAA-MM-DD) y solo lo guarda si viene', () => {
+  const r = validarFicha({ ...completa, bajaEl: '2026-11-11' })
+  assert.equal(r.ok, true)
+  assert.equal(r.ficha.bajaEl, '2026-11-11')
+  assert.equal(Object.hasOwn(validarFicha(completa).ficha, 'bajaEl'), false)
+  assert.equal(validarFicha({ bajaEl: '2026-02-30' }).ok, false)
+  assert.equal(validarFicha({ bajaEl: 'ayer' }).ok, false)
+  assert.deepEqual(avisosFicha('c1', { bajaEl: '2026-11-11' }, '2026-12-01'), [])
+})
+
 test('validarFicha: vacía queda en blanco y el día en null', () => {
   assert.deepEqual(validarFicha({}), {
     ok: true,

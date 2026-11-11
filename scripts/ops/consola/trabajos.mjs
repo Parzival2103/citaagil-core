@@ -61,12 +61,15 @@ export class Trabajos {
     alerta = () => {},
     ahora = Date.now,
     env = process.env,
+    alCerrar = () => {},
   }) {
     this.rutaEstado = rutaEstado
     this.dirLogs = dirLogs
     this.spawn = spawn
     this.alerta = alerta
     this.ahora = ahora
+    // (trabajo, código): una vez por trabajo, al cerrarse. Un fallo suyo no tumba al trabajo.
+    this.alCerrar = alCerrar
     this.env = { ...env, OPERATOR: 'consola' }
     // id → salida del paso secreto. Solo en memoria: nunca a disco.
     this.secretos = new Map()
@@ -106,6 +109,11 @@ export class Trabajos {
   _cerrar(t, code) {
     this._anotar(t, `== ${significado(t.script, code)}`)
     this._borrar()
+    try {
+      this.alCerrar(t, code)
+    } catch {
+      // El aviso es un extra: el trabajo ya quedó cerrado.
+    }
   }
 
   // --- pasos -----------------------------------------------------------------------------------
