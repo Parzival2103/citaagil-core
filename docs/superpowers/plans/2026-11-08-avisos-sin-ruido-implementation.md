@@ -454,7 +454,7 @@ git commit -m "fix(ops): vigía con resumen único, cabecera por instalación y 
 - [x] **Step 3: CHANGELOG.** Una línea en «Para el operador»: «Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio, y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting».
 - [x] **Step 4: verificar.** La suite de shell, `vigia.test.sh`, shellcheck y `pnpm docs:check` → `docs:check OK`.
 - [x] **Step 5: commit** `docs(ops): avisos sin ruido en operación y CHANGELOG`.
-- [ ] **Step 6 (coordinador):** cierre en `docs/status.md` con lo que se corrió y la fila del índice maestro.
+- [x] **Step 6 (coordinador):** cierre en `docs/status.md` con lo que se corrió y la fila del índice maestro.
 
 ---
 
