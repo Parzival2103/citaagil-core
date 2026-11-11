@@ -79,6 +79,8 @@ export const diasEntre = (a, b) => Math.round((utc(b) - utc(a)) / DIA_MS)
 /** Avisos de prueba y cobro de una ficha, con `hoy` en `AAAA-MM-DD`. */
 export function avisosFicha(cliente, ficha, hoy) {
   const out = []
+  // Una instalación dada de baja ya no tiene prueba ni cobro que vigilar (diseño §3.2).
+  if (ficha?.bajaEl) return out
   const prueba = ficha?.pruebaHasta
   if (prueba && esFecha(prueba)) {
     const n = diasEntre(hoy, prueba)

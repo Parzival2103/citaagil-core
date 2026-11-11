@@ -44,7 +44,12 @@ test('validarFicha conserva bajaEl (AAAA-MM-DD) y solo lo guarda si viene', () =
   assert.equal(Object.hasOwn(validarFicha(completa).ficha, 'bajaEl'), false)
   assert.equal(validarFicha({ bajaEl: '2026-02-30' }).ok, false)
   assert.equal(validarFicha({ bajaEl: 'ayer' }).ok, false)
-  assert.deepEqual(avisosFicha('c1', { bajaEl: '2026-11-11' }, '2026-12-01'), [])
+})
+
+test('avisosFicha: una ficha con bajaEl no genera avisos de prueba ni de cobro', () => {
+  const vencida = { pruebaHasta: '2026-11-05', cobro: { pagadoHasta: '2026-10-01' } }
+  assert.equal(avisosFicha('c1', vencida, '2026-11-11').length, 2)
+  assert.deepEqual(avisosFicha('c1', { ...vencida, bajaEl: '2026-11-01' }, '2026-11-11'), [])
 })
 
 test('validarFicha: vacía queda en blanco y el día en null', () => {

@@ -606,6 +606,82 @@ test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no rec
   assert.deepEqual({ ...t.medias, bajaEl: undefined }, { ...previa, bajaEl: undefined })
 })
 
+test('un alta sobre una ficha dada de baja le quita bajaEl y conserva lo demás', async () => {
+  const previa = {
+    contacto: { nombre: 'Ana', telefono: '', correo: '' },
+    notas: 'x',
+    bajaEl: '2026-01-01',
+  }
+  mkdirSync(join(tmp, 'consola'), { recursive: true })
+  writeFileSync(fichasRuta, JSON.stringify({ salonreactivado: previa }))
+  const ej = await post('/ejecutar', { ...alta, cliente: 'salonreactivado' })
+  assert.equal(ej.status, 303)
+  await terminado(ej.headers.location)
+  const resto = { ...previa }
+  delete resto.bajaEl
+  assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonreactivado: resto })
+})
+
+test('baja: cliente con espacios no da un 400 confuso en la revisión', async () => {
+  const r = await post('/revisar', { accion: 'baja', cliente: ' prueba ' })
+  assert.equal(r.status, 200)
+  assert.match(r.texto, /Escribe «prueba» para confirmar/)
+})
+
+test('baja: si la consola se reinicia, la nueva cierra el trabajo y la ficha recibe bajaEl una vez', async () => {
+  const tmp2 = mkdtempSync(join(tmpdir(), 'consola-reinicio-'))
+  try {
+    const dirLogs = join(tmp2, 'logs')
+    mkdirSync(dirLogs, { recursive: true })
+    const id = '20261111T120000Z-baja-prueba'
+    const bitacora = join(dirLogs, `${id}.log`)
+    writeFileSync(bitacora, '# baja prueba\nRESULTADO: lista\nSALIDA 0\n')
+    const rutaEstado = join(tmp2, 'trabajo.json')
+    // Un trabajo de una consola anterior: su proceso ya no existe (pid muerto) y terminó en 0.
+    writeFileSync(
+      rutaEstado,
+      JSON.stringify({
+        id,
+        accion: 'baja',
+        cliente: 'prueba',
+        pid: 2 ** 22 - 3,
+        bitacora,
+        inicio: new Date().toISOString(),
+        script: join(ops, 'baja-remote.sh'),
+        pendientes: [],
+        enMemoria: false,
+      }),
+    )
+    const fichas2 = join(tmp2, 'clientes.json')
+    const nuevos = new Trabajos({ rutaEstado, dirLogs, env: process.env })
+    crearServidor({
+      cfg: {
+        ops,
+        raiz: join(tmp, 'raiz'),
+        registro: 'r',
+        fichas: fichas2,
+        zona: 'America/Monterrey',
+      },
+      metricas,
+      trabajos: nuevos,
+      token: TOKEN,
+    })
+    assert.equal(await nuevos.enCurso(), null)
+    const ficha = await hasta(() => {
+      try {
+        return JSON.parse(readFileSync(fichas2, 'utf8')).prueba
+      } catch {
+        return null
+      }
+    })
+    assert.equal(ficha.bajaEl, hoyEn('America/Monterrey'))
+    assert.equal(await nuevos.enCurso(), null)
+    assert.equal(existsSync(rutaEstado), false)
+  } finally {
+    rmSync(tmp2, { recursive: true, force: true })
+  }
+})
+
 test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuente', async () => {
   const insts = [
     ['/s/a', 'a'],

@@ -142,7 +142,7 @@ export function crearServidor({
     // comando que correría, y `ejecutar` la exige de verdad.
     const r = acciones.armar(
       accion,
-      accion === 'baja' ? { ...campos, confirmacion: campos.cliente } : campos,
+      accion === 'baja' ? { ...campos, confirmacion: String(campos.cliente ?? '').trim() } : campos,
       ctx(),
     )
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
@@ -202,12 +202,19 @@ export function crearServidor({
       return ocupado(res, await trabajos.enCurso())
     }
     if (accion === 'alta') {
-      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca.
+      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca
+      // (salvo quitarle `bajaEl`).
       try {
         const todas = await almacen.leer()
         if (!Object.hasOwn(todas, r.cliente)) {
           const f = validarFicha({ nombre: campos.nombre, correo: campos.correo })
           if (f.ok) await almacen.guardar({ ...todas, [r.cliente]: f.ficha })
+        }
+        // Un alta sobre un cliente dado de baja lo reactiva: sin `bajaEl` volverían sus avisos.
+        else if (todas[r.cliente]?.bajaEl) {
+          const resto = { ...todas[r.cliente] }
+          delete resto.bajaEl
+          await almacen.guardar({ ...todas, [r.cliente]: resto })
         }
       } catch {
         // Una ficha ilegible no detiene el alta; la página principal avisa.
@@ -277,7 +284,9 @@ export function crearServidor({
       // Ver arriba.
     }
   }
+  const previo = trabajos.alCerrar // el que ya hubiera sigue corriendo
   trabajos.alCerrar = (t, code) => {
+    previo?.(t, code)
     if (t.accion === 'baja' && code === 0) marcarBaja(t.cliente)
   }
 

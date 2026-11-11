@@ -328,7 +328,7 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
           ...(accion === 'baja'
             ? [
                 entrada(
-                  `Escribe «${campos.cliente}» para confirmar`,
+                  `Escribe «${String(campos.cliente ?? '').trim()}» para confirmar`,
                   'confirmacion',
                   '',
                   ' required autocomplete="off"',
