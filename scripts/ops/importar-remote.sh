@@ -5,16 +5,17 @@ set -euo pipefail
 OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/ops/lib/comun.sh
 source "$OPS/lib/comun.sh"
-[[ $# -eq 4 ]] || { sed -n '3p' "$0" >&2; exit 2; }
-INST="$1"; CORRIDA="$2"; MODO="$3"; OPERADOR="$4"
-[[ "$MODO" == dry-run || "$MODO" == apply ]] || { echo "modo inválido" >&2; exit 2; }
-# Antes del `trap` que borra: una instalación o corrida vacía o con `..` apuntaría el `rm -rf` a otra carpeta.
+INST="${1:-}"; CORRIDA="${2:-}"; MODO="${3:-}"; OPERADOR="${4:-}"
+# Solo las rutas se validan antes del `trap` que borra: una instalación o corrida vacía o con `..`
+# apuntaría el `rm -rf` a otra carpeta. Con rutas válidas, cualquier salida borra la carpeta (diseño §6).
 [[ "$INST" =~ ^[a-z0-9-]+$ ]] || { echo "instalación inválida" >&2; exit 2; }
 [[ "$CORRIDA" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "corrida inválida" >&2; exit 2; }
-[[ -n "$OPERADOR" ]] || { echo "falta el operador" >&2; exit 2; }
 BASE="${IMPORT_ROOT:-/root/importaciones}/$INST"
 CARPETA="$BASE/$CORRIDA"
 trap 'rm -rf "$CARPETA"' EXIT
+[[ $# -eq 4 ]] || { sed -n '3p' "$0" >&2; exit 2; }
+[[ "$MODO" == dry-run || "$MODO" == apply ]] || { echo "modo inválido" >&2; exit 2; }
+[[ -n "$OPERADOR" ]] || { echo "falta el operador" >&2; exit 2; }
 [[ -d "$CARPETA" ]] || { echo "no existe $CARPETA" >&2; exit 2; }
 DIR="$(dir_de "$INST")" || { echo "no existe la instalación $INST" >&2; exit 2; }
 install -d -m 700 "$BASE/reportes"
@@ -22,7 +23,8 @@ install -d -m 700 "$BASE/reportes"
 # 0700 de root montada tal cual da EACCES. Se le da al uid del contenedor y sigue en 0700; `/root` es
 # 0700 de root, así que ningún usuario del servidor con ese uid llega a ella.
 CONTENEDOR_UID="${CONTENEDOR_UID:-1000}"
-chown -R "$CONTENEDOR_UID:$CONTENEDOR_UID" "$CARPETA"
+CONTENEDOR_GID="${CONTENEDOR_GID:-$CONTENEDOR_UID}"
+chown -R "$CONTENEDOR_UID:$CONTENEDOR_GID" "$CARPETA"
 chmod 700 "$CARPETA"
 if [[ "$MODO" == apply ]]; then
   # Antes del candado: `backup.sh` toma `.ops.lock` por su cuenta y esperaría a este mismo script.

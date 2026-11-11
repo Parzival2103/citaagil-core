@@ -12,8 +12,13 @@ cp "$OPS/lib/comun.sh" "$tmp/ops/lib/"
 : > "$tmp/srv/demo/.env"
 export IMPORT_ROOT="$tmp/imp" CITAAGIL_ROOT="$tmp/srv" CITAAGIL_EXTRA="$tmp/sin-staging" CITAAGIL_ESTADO="$tmp/estado"
 export TESTIGO="$tmp/testigo"
-# chown a otro uid solo funciona como root (el contenedor bash:5 y el VPS). Sin root, se usa el propio.
-if [[ "$(id -u)" == 0 ]]; then export CONTENEDOR_UID=4242; else CONTENEDOR_UID="$(id -u)"; export CONTENEDOR_UID; fi
+# chown a otro uid solo funciona como root (el contenedor bash:5 y el VPS). Sin root (CI), el uid y el
+# grupo propios: el grupo principal de `runner` no es su uid.
+if [[ "$(id -u)" == 0 ]]; then
+  export CONTENEDOR_UID=4242
+else
+  CONTENEDOR_UID="$(id -u)"; CONTENEDOR_GID="$(id -g)"; export CONTENEDOR_UID CONTENEDOR_GID
+fi
 
 # Doble de docker: en `compose … run` anota el dueño y el modo de la carpeta montada y si `.ops.lock`
 # está tomado; con DOCKER_FALLA=1 sale con 1 sin imprimir nada.
@@ -24,7 +29,7 @@ case " $* " in *" run "*) ;; *) exit 0 ;; esac
 [[ "${DOCKER_FALLA:-}" == 1 ]] && exit 1
 prev=""; montada=""
 for a in "$@"; do [[ "$prev" == -v ]] && montada="${a%%:*}"; prev="$a"; done
-echo "dueño $(stat -c %u "$montada") modo $(stat -c %a "$montada")" >> "$TESTIGO"
+echo "dueño $(stat -c %u:%g "$montada") modo $(stat -c %a "$montada")" >> "$TESTIGO"
 if flock -n "$PWD/.ops.lock" true; then echo "candado libre" >> "$TESTIGO"; else echo "candado tomado" >> "$TESTIGO"; fi
 echo '{"level":40,"msg":"aviso"}'
 echo '{"v":1,"runId":"r","conteos":{}}'
@@ -63,7 +68,7 @@ grep -qxF "reporte: $REP/$C.json" "$tmp/out"
 [[ ! -e "$TESTIGO.backup" ]]
 
 # 2. Durante el `compose run`, la carpeta era del uid del contenedor, en 0700, y el candado estaba tomado.
-grep -qxF "dueño $CONTENEDOR_UID modo 700" "$TESTIGO"
+grep -qxF "dueño $CONTENEDOR_UID:${CONTENEDOR_GID:-$CONTENEDOR_UID} modo 700" "$TESTIGO"
 grep -qxF 'candado tomado' "$TESTIGO"
 
 # 3. docker falla sin imprimir: la carpeta también se borra, sale 1 y no queda reporte ni salida.
@@ -91,7 +96,11 @@ grep -qxF 'candado tomado' "$TESTIGO"
 # Argumentos: corrida con `..`, modo raro o instalación inexistente no llegan a docker.
 set +e; bash "$tmp/ops/importar-remote.sh" demo .. dry-run op > /dev/null 2>&1; rc=$?; set -e
 [[ $rc == 2 && -d "$IMPORT_ROOT/demo" ]]
-corrida otro; [[ $rc == 2 && ! -e "$TESTIGO.run" ]]
+# Con rutas válidas, un modo raro o argumentos de menos también borran la carpeta.
+corrida otro; [[ $rc == 2 && ! -e "$TESTIGO.run" && ! -e "$IMPORT_ROOT/demo/$C" ]]
+n=$((n + 1)); C="20261111T0000$(printf %02d "$n")Z"; mkdir -p "$IMPORT_ROOT/demo/$C"
+set +e; bash "$tmp/ops/importar-remote.sh" demo "$C" > /dev/null 2>&1; rc=$?; set -e
+[[ $rc == 2 && ! -e "$IMPORT_ROOT/demo/$C" ]]
 n=$((n + 1)); C="20261111T0000$(printf %02d "$n")Z"; mkdir -p "$IMPORT_ROOT/nadie/$C"; rm -f "$TESTIGO.run"
 set +e; bash "$tmp/ops/importar-remote.sh" nadie "$C" dry-run op > /dev/null 2>&1; rc=$?; set -e
 [[ $rc == 2 && ! -e "$TESTIGO.run" && ! -e "$IMPORT_ROOT/nadie/$C" ]]
