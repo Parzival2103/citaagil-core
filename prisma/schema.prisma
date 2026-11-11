@@ -695,6 +695,22 @@ model AuditLog {
   @@map("audit_log")
 }
 
+// ---------- Importador (D-30): clave de origen → registro de Cita Ágil; histórico (I-10) ----------
+model ImportRecord {
+  id           String   @id @default(uuid(7))
+  sourceSystem String   @map("source_system")
+  entity       String
+  sourceKey    String   @map("source_key")
+  targetId     String   @map("target_id")
+  runId        String   @map("run_id")
+  contentHash  String   @map("content_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@unique([sourceSystem, entity, sourceKey])
+  @@index([entity, targetId])
+  @@map("import_records")
+}
+
 model WorkerHeartbeat {
   name      String   @id
   lastRunAt DateTime @map("last_run_at")

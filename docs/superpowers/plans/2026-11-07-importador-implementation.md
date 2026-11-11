@@ -91,7 +91,7 @@ Sin código. El coordinador lo hace antes de despachar la Task 1, porque AGENTS.
   - `importsService.record(tx, r: { sourceSystem: string; entity: ImportEntity; sourceKey: string; targetId: string; runId: string; contentHash: string }): Promise<void>`
   - La acción `'system.import'` en `Action`.
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 En `tests/unit/authz.test.ts`, dentro del `describe` existente:
 
@@ -159,12 +159,12 @@ describe('módulo imports', () => {
 
 (`seedEvent(venueId)` ya existe en `tests/helpers/scheduling-seed.ts` y crea un evento `DRAFT` del cliente sembrado; si exige más argumentos, pasarlos según su firma.)
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/authz.test.ts` y `pnpm test:db -- tests/db/imports-module.test.ts`
 Expected: FAIL. `system.import` no es una acción, y `@/modules/imports/queries` no existe.
 
-- [ ] **Step 3: Modelo y migración**
+- [x] **Step 3: Modelo y migración**
 
 En `prisma/schema.prisma`, tras el modelo `AuditLog`:
 
@@ -204,11 +204,11 @@ Run: `pnpm db:migrate` (aplica) y `pnpm db:generate`.
 
 `TRUNCATE` no dispara triggers `BEFORE DELETE`, así que `truncateAll()` de las pruebas y el vaciado de la semilla (`src/seed/wipe.ts`, que trunca todas las tablas salvo su lista fija) siguen funcionando y limpian `import_records`.
 
-- [ ] **Step 4: Acción en `src/lib/authz.ts`**
+- [x] **Step 4: Acción en `src/lib/authz.ts`**
 
 Agregar `| 'system.import'` al tipo `Action` (después de `'system.postRestore'`) y `'system.import',` al final del arreglo `SYSTEM`.
 
-- [ ] **Step 5: Módulo `imports`**
+- [x] **Step 5: Módulo `imports`**
 
 `src/modules/imports/queries.ts`:
 
@@ -278,14 +278,14 @@ export const importsService = {
 }
 ```
 
-- [ ] **Step 6: Correr las pruebas**
+- [x] **Step 6: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/authz.test.ts && pnpm test:db -- tests/db/imports-module.test.ts`
 Expected: PASS.
 
 Run: `pnpm typecheck && pnpm lint` → exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add prisma/schema.prisma prisma/migrations src/lib/authz.ts src/modules/imports tests/unit/authz.test.ts tests/db/imports-module.test.ts
