@@ -1,0 +1,14 @@
+{
+  "sistema": "villanov",
+  "usuarioPorDefecto": "propietario@ejemplo.test",
+  "formatos": { "fecha": "AAAA-MM-DD", "hora": "HH:mm", "decimal": "." },
+  "valores": {
+    "estadoEvento": { "5": "completado", "3": "activo", "2": "cotizado", "9": "cancelado" },
+    "estadoAbono": { "11": "aceptado", "1": "por_revisar", "0": "por_revisar", "12": "rechazado" },
+    "estadoGasto": { "1": "vigente", "9": "anulado" },
+    "metodo": { "efectivo": "CASH", "transferencia": "TRANSFER" },
+    "categoria": { "Nomina": "STAFF", "CFE": "UTILITIES", "CESPT": "UTILITIES", "IZZI": "UTILITIES", "TOTAL PLAY": "UTILITIES", "Mantenimiento": "MAINTENANCE", "POOL": "MAINTENANCE", "Construccion": "MAINTENANCE", "Consumibles": "SUPPLIES", "Publicidad": "ADVERTISING", "Servicios Externos": "EVENT_SUPPLIERS", "*": "OTHER" }
+  },
+  "vendedores": {},
+  "salones": { "*": "Salón principal" }
+}

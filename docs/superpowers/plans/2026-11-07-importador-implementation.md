@@ -2597,7 +2597,7 @@ git commit -m "feat(importador): «Sin teléfono» en clientes, citas y duplicad
 - `importar.sh <instalacion> <carpeta> (--dry-run|--apply) --operator <nombre> [--host <ssh>]` (host por defecto `lebytek-vps`).
 - `importar-remote.sh <instalacion> <corrida> <modo> <operador>` (en el VPS): la carpeta ya está en `/root/importaciones/<instalacion>/<corrida>/`.
 
-- [ ] **Step 1: `sql-a-csv.sh`**
+- [x] **Step 1: `sql-a-csv.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -2653,7 +2653,7 @@ for linea in sys.stdin.read().split('\n'):
     w.writerow([campo(c) for c in linea.split('\t')])
 ```
 
-- [ ] **Step 2: Receta `villanov` (solo consultas, sin datos)**
+- [x] **Step 2: Receta `villanov` (solo consultas, sin datos)**
 
 Cada consulta produce exactamente los encabezados canónicos (alias en español) y aplica las decisiones de la muestra. Base: el esquema de `villanov_db`, del que solo se usa la estructura. Ejemplo de `eventos.sql`:
 
@@ -2709,7 +2709,7 @@ WHERE e.fecha < '2050-01-01';
 
 El operador edita `usuarioPorDefecto`, `vendedores` y `salones` por cliente. La receta es de ejemplo.
 
-- [ ] **Step 3: Mini volcado sintético y salida esperada**
+- [x] **Step 3: Mini volcado sintético y salida esperada**
 
 `scripts/import/recetas/villanov/prueba.sql`: los `CREATE TABLE` de `Eventos`, `Abonos`, `Gastos`, `Extras`, `Extraseventos`, `Horarios`, `Tipos`, `Personas` y `Proveedores` con el mismo esquema que el volcado (copiar solo las sentencias `CREATE TABLE`, nunca un `INSERT` real) y unas 3–5 filas **inventadas** por tabla. Deben cubrir:
 
@@ -2721,7 +2721,7 @@ El operador edita `usuarioPorDefecto`, `vendedores` y `salones` por cliente. La 
 
 Generar `esperado/*.csv` corriendo `sql-a-csv.sh` una vez, revisarlos a mano contra las reglas y guardarlos.
 
-- [ ] **Step 4: Prueba de shell de la conversión**
+- [x] **Step 4: Prueba de shell de la conversión**
 
 `scripts/import/tests/sql-a-csv.test.sh`:
 
@@ -2744,7 +2744,7 @@ done
 
 Además, como prueba de extremo a extremo, `pnpm cli import check --dir "$tmp/out"` sobre esa salida debe terminar con código 0 o 3, sin ser fatal. Agregarla al final del test **solo** si `node_modules` existe (`[[ -d node_modules ]]`).
 
-- [ ] **Step 5: `importar.sh` (Mac) y `importar-remote.sh` (VPS)**
+- [x] **Step 5: `importar.sh` (Mac) y `importar-remote.sh` (VPS)**
 
 `scripts/import/importar.sh`:
 
@@ -2833,7 +2833,7 @@ echo "reporte: $REPORTE"
 exit "$codigo"
 ```
 
-- [ ] **Step 6: Prueba de shell de `importar-remote.sh`**
+- [x] **Step 6: Prueba de shell de `importar-remote.sh`**
 
 `scripts/ops/tests/importar-remote.test.sh`: doble de `docker` en `PATH` (como `permisos.test.sh`) que, para `compose … run`, anota en un testigo el dueño de la carpeta montada (`stat -c %u` sobre la ruta de `-v`) y si `.ops.lock` está tomado (`flock -n` sobre él falla), imprime una línea de log de pino (`{"level":40,"msg":"aviso"}`) y luego `{"v":1,"runId":"r","conteos":{}}`, y sale con 3. Doble de `backup.sh` vía `OPS` copiado a un tmp. Comprueba:
 
@@ -2845,13 +2845,13 @@ exit "$codigo"
 
 Usar `IMPORT_ROOT="$tmp/imp"` y `CITAAGIL_ROOT="$tmp/srv"` con una instalación falsa `$tmp/srv/demo/.env`. La suite corre como root en el contenedor `bash:5`, así que `chown` funciona; sin `node` en ese contenedor, el script omite el resumen y la prueba no depende de él. El `flock` de BusyBox no tiene `-w`: en local, `docker run --rm -v "$PWD":/w -w /w bash:5 sh -c 'apk add -q util-linux && bash scripts/ops/tests/run.sh'` (en CI, Ubuntu ya trae el de util-linux).
 
-- [ ] **Step 7: `package.json`**
+- [x] **Step 7: `package.json`**
 
 ```json
 "test:ops": "node --test scripts/ops/*.test.mjs && bash scripts/ops/tests/run.sh && bash scripts/import/tests/run.sh",
 ```
 
-- [ ] **Step 8: Verificar y commit**
+- [x] **Step 8: Verificar y commit**
 
 Run: `pnpm test:ops` (en macOS, en el contenedor `bash:5` como indica `scripts/ops/tests/run.sh`; la prueba de `sql-a-csv` necesita Docker y se omite sin él). Luego, `shellcheck scripts/import/*.sh scripts/ops/importar-remote.sh` si está instalado.
 
