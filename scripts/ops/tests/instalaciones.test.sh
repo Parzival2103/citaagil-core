@@ -19,6 +19,14 @@ source "$OPS/lib/comun.sh"
 if dir_de c2 >/dev/null; then echo "c2 no tiene .env" >&2; exit 1; fi
 if dir_de _ensayo-c1 >/dev/null; then echo "_ensayo-* no es instalación" >&2; exit 1; fi
 
+# Una instalación dada de baja (.baja) sale de la lista; su .env se queda (el compose lo usa).
+mkdir -p "$tmp/srv/prueba"; touch "$tmp/srv/prueba/.env"
+[[ "$(instalaciones | tr '\n' ' ')" == "$tmp/srv/c1 $tmp/srv/prueba $tmp/docker/staging-citaagil " ]]
+touch "$tmp/srv/prueba/.baja"
+[[ "$(instalaciones | tr '\n' ' ')" == "$tmp/srv/c1 $tmp/docker/staging-citaagil " ]]
+if dir_de prueba >/dev/null; then echo "prueba está de baja" >&2; exit 1; fi
+[[ -f "$tmp/srv/prueba/.env" ]]
+
 # Sin clientes (VPS recién preparado): solo staging, y la función no falla con `set -e`.
 rm -rf "$tmp/srv"/*
 [[ "$(instalaciones)" == "$tmp/docker/staging-citaagil" ]]
