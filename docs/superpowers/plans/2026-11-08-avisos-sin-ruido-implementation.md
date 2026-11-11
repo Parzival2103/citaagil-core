@@ -393,7 +393,7 @@ git commit -m "fix(ops): healthcheck sin OK sueltos, gracia de 26 h y fallas en 
    - La parte de recuperaciones solo aparece si hay alguna.
    - `$estado['recuperadas']` se poda a 48 h en cada corrida.
 
-- [ ] **Step 1: pruebas que fallan**
+- [x] **Step 1: pruebas que fallan**
 
 En `vigia.test.sh`:
 - Antes de la corrida 1, sembrar `vigia-estado.json` con `{"vista":{"sano":<ahora-2 días>,"caido":<ahora-2 días>}}`, para que la regla de respaldos de siempre siga probándose.
@@ -416,7 +416,7 @@ En `vigia.test.sh`:
 
 Run: `bash scripts/ops/hosting/vigia.test.sh`. Expected: falla en la cabecera de la corrida 2.
 
-- [ ] **Step 2: implementar en `vigia.php`**
+- [x] **Step 2: implementar en `vigia.php`**
 
 Según el «Comportamiento». Notas:
 - `quienDe(string $nombre, string $url): string` → `$nombre . ' · ' . parse_url($url, PHP_URL_HOST)`.
@@ -424,11 +424,11 @@ Según el «Comportamiento». Notas:
 - Los textos de la tabla de claves van en una constante `ETIQUETAS`, de verificación a texto. Para el VPS, la verificación es lo que va después del punto; para el vigía, lo que va antes.
 - `--prueba` sigue escribiendo en la salida en lugar de enviar.
 
-- [ ] **Step 3: correr las pruebas**
+- [x] **Step 3: correr las pruebas**
 
 Run: `bash scripts/ops/hosting/vigia.test.sh` → sale 0. `php -l scripts/ops/hosting/vigia.php` → «No syntax errors». Después, la suite de shell y shellcheck (la prueba es bash).
 
-- [ ] **Step 4: commit**
+- [x] **Step 4: commit**
 
 ```bash
 git add scripts/ops/hosting/vigia.php scripts/ops/hosting/vigia.test.sh
