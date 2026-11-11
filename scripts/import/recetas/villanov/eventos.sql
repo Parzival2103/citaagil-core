@@ -1,11 +1,13 @@
 -- Receta villanov → eventos.csv (diseño §1.1, §2). Solo consulta; nunca datos.
--- Cliente en línea: la clave del cliente es el teléfono en dígitos o, sin teléfono, «E<id>» (igual en clientes.sql).
+-- Cliente en línea: la clave del cliente es «C» + el id más bajo de los eventos con su mismo teléfono (en
+-- dígitos) o, sin teléfono, «E<id>». Nunca el teléfono: es un dato personal. Igual en clientes.sql.
 -- Horario: horarioid → inicio/fin (0 = sin horario); fechaFinal en otro día → termina_dia_siguiente.
 -- Un horario que termina a las 00:00 se escribe 23:59 del mismo día.
 -- Las fechas desde 2050 quedan fuera; clientes.sql y lineas.sql usan el mismo filtro.
 SELECT
   CAST(e.id AS CHAR) AS clave,
-  IF(REGEXP_REPLACE(e.telefono, '[^0-9]', '') = '', CONCAT('E', e.id), REGEXP_REPLACE(e.telefono, '[^0-9]', '')) AS cliente,
+  IF(REGEXP_REPLACE(e.telefono, '[^0-9]', '') = '', CONCAT('E', e.id),
+    CONCAT('C', MIN(e.id) OVER (PARTITION BY REGEXP_REPLACE(e.telefono, '[^0-9]', '')))) AS cliente,
   '' AS salon,
   CAST(e.usuarioid AS CHAR) AS vendedor,
   CAST(e.statusid AS CHAR) AS estado,

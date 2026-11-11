@@ -188,4 +188,76 @@ describe('decidir', () => {
     expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'G1', codigo: 'CAMBIO_NO_APLICADO' }))
     expect(plan.incidencias.some((i) => i.nivel === 'omitida')).toBe(false)
   })
+
+  const abono = (clave: string, evento: string, extra = {}) => ({ fila: 2, clave, evento, importe: 100_000n, metodo: 'CASH' as const, fecha: { date: '2026-10-01', time: null }, referencia: null, nota: null, estado: 'aceptado' as const, ...extra })
+  const gasto = (clave: string, evento: string | null, extra = {}) => ({ fila: 2, clave, importe: 100n, categoria: 'OTHER' as const, metodo: 'CASH' as const, fecha: { date: '2026-10-01', time: null }, concepto: 'x', evento, salon: '', proveedor: null, nota: null, estado: 'vigente' as const, ...extra })
+
+  it('cliente con teléfono vacío también avisa SIN_TELEFONO', () => {
+    const plan = decidir({ ...vacio, clientes: [cliente('C1', null), cliente('C2', null, { telefonoInvalido: true }), cliente('C3', '6641234567')] }, mapa, ctx())
+    expect(plan.incidencias.filter((i) => i.codigo === 'SIN_TELEFONO').map((i) => [i.clave, i.motivo])).toEqual([
+      ['C1', 'sin teléfono; entra sin teléfono'],
+      ['C2', 'teléfono inválido; entra sin teléfono'],
+    ])
+  })
+
+  it('contratado negativo rechaza el evento y sus abonos y gastos caen en cascada', () => {
+    const d = { ...vacio, clientes: [cliente('C1', '6641234567')],
+      eventos: [evento('E1')],
+      lineas: [
+        { fila: 2, evento: 'E1', tipo: 'BASE' as const, descripcion: 'Renta', cantidad: 1, precioUnitario: 100_000n },
+        { fila: 3, evento: 'E1', tipo: 'DISCOUNT' as const, descripcion: 'Promo', cantidad: 1, precioUnitario: -150_000n },
+      ],
+      abonos: [abono('A1', 'E1')], gastos: [gasto('G1', 'E1')] }
+    const plan = decidir(d, mapa, ctx())
+    expect(plan.eventos).toEqual([])
+    expect(plan.abonos).toEqual([])
+    expect(plan.gastos).toEqual([])
+    expect(plan.incidencias).toContainEqual({ nivel: 'rechazo', archivo: 'eventos', fila: 2, clave: 'E1', codigo: 'CONTRATADO_NEGATIVO', motivo: 'el contratado queda negativo' })
+    expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'A1', codigo: 'CASCADA' }))
+    expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'G1', codigo: 'CASCADA' }))
+  })
+
+  it('un abono por revisar de un evento nuevo que queda cotizado se rechaza; el gasto entra sin evento', () => {
+    const mapaCot = leerMapa({ ...mapa, valores: { estadoEvento: { c: 'cotizado' } } })
+    const d = { ...vacio, clientes: [cliente('C1', null)], eventos: [evento('E1', { estado: 'cotizado' })],
+      abonos: [abono('A1', 'E1', { estado: 'por_revisar' })], gastos: [gasto('G1', 'E1')] }
+    const plan = decidir(d, mapaCot, ctx())
+    expect(plan.eventos[0]!.data.status).toBe('QUOTED')
+    expect(plan.abonos).toEqual([])
+    expect(plan.incidencias).toContainEqual({ nivel: 'rechazo', archivo: 'abonos', fila: 2, clave: 'A1', codigo: 'ESTADO_EVENTO', motivo: 'su evento quedó cotizado; no admite abonos' })
+    expect(plan.gastos).toHaveLength(1)
+    expect(plan.gastos[0]!.evento).toBeNull()
+  })
+
+  it('un cotizado con un abono aceptado sigue pasando a activo y el abono entra', () => {
+    const mapaCot = leerMapa({ ...mapa, valores: { estadoEvento: { c: 'cotizado' } } })
+    const d = { ...vacio, clientes: [cliente('C1', null)], eventos: [evento('E1', { estado: 'cotizado' })], abonos: [abono('A1', 'E1')] }
+    const plan = decidir(d, mapaCot, ctx())
+    expect(plan.eventos[0]!.data.status).not.toMatch(/^(DRAFT|QUOTED)$/)
+    expect(plan.abonos).toHaveLength(1)
+  })
+
+  it('un abono de un evento de una corrida anterior que quedó DRAFT o QUOTED se rechaza', () => {
+    const previos = new Map([['event|E1', { targetId: 'ev1', contentHash: 'h' }], ['event|E2', { targetId: 'ev2', contentHash: 'h' }], ['event|E3', { targetId: 'ev3', contentHash: 'h' }]])
+    const eventosPrevios = new Map([
+      ['ev1', { venueId: 'v1', status: 'DRAFT', sellerId: 'u-p' }],
+      ['ev2', { venueId: 'v1', status: 'QUOTED', sellerId: 'u-p' }],
+      ['ev3', { venueId: 'v1', status: 'CONFIRMED', sellerId: 'u-p' }],
+    ])
+    const d = { ...vacio, abonos: [abono('A1', 'E1'), abono('A2', 'E2', { estado: 'por_revisar' }), abono('A3', 'E3')] }
+    const plan = decidir(d, mapa, ctx({ previos, eventosPrevios }))
+    expect(plan.abonos.map((a) => a.clave)).toEqual(['A3'])
+    expect(plan.incidencias.filter((i) => i.codigo === 'ESTADO_EVENTO').map((i) => i.clave)).toEqual(['A1', 'A2'])
+  })
+
+  it('un abono o gasto de hoy sin hora no queda en el futuro: toma el momento de la importación', () => {
+    const nueve = localToInstant('2026-11-07', '09:00', TZ)
+    const d = { ...vacio, clientes: [cliente('C1', null)], eventos: [evento('E1')],
+      abonos: [abono('A1', 'E1', { fecha: { date: '2026-11-07', time: null } }), abono('A2', 'E1', { fecha: { date: '2026-11-06', time: null } })],
+      gastos: [gasto('G1', null, { fecha: { date: '2026-11-07', time: null } })] }
+    const plan = decidir(d, mapa, ctx({ ahora: nueve }))
+    expect(plan.abonos[0]!.data.paidAt).toEqual(nueve)
+    expect(plan.abonos[1]!.data.paidAt).toEqual(localToInstant('2026-11-06', '12:00', TZ))
+    expect(plan.gastos[0]!.data.spentAt).toEqual(nueve)
+  })
 })

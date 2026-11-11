@@ -11,7 +11,7 @@ export const mapaSchema = z.object({
     fecha: z.enum(['AAAA-MM-DD', 'DD/MM/AAAA', 'MM/DD/AAAA']),
     hora: z.enum(['HH:mm', 'HH:mm:ss']),
     decimal: z.enum(['.', ',']),
-  }),
+  }).strict(),
   columnas: z.partialRecord(z.enum(['clientes', 'eventos', 'lineas', 'abonos', 'gastos']), dict(z.string())).default({}),
   valores: z.object({
     estadoEvento: dict(z.enum(['cotizado', 'activo', 'completado', 'cancelado'])),
@@ -19,12 +19,12 @@ export const mapaSchema = z.object({
     estadoGasto: dict(z.enum(['vigente', 'anulado'])).optional(),
     metodo: dict(z.enum(['CASH', 'TRANSFER', 'OTHER'])).optional(),
     categoria: dict(categoria).optional(),
-  }),
+  }).strict(),
   vendedores: dict(z.string().trim().toLowerCase().email())
     .refine((v) => !('*' in v), 'vendedores no admite comodín: lo no listado va a usuarioPorDefecto')
     .default({}),
   salones: dict(z.string().trim().min(1)).default({}),
-})
+}).strict() // una clave mal escrita (`vendedor`, `estadoAbonos`) hace fallar el mapa en vez de ignorarse
 export type Mapa = z.output<typeof mapaSchema>
 
 export function leerMapa(raw: unknown): Mapa {

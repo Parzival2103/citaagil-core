@@ -10,6 +10,18 @@ describe('valores', () => {
     expect(leerImporte('1.250,50', ',')).toBe(125_050n)
     expect(leerImporte('12,5', ',')).toBe(1_250n)
   })
+  it('con coma decimal, un punto que no agrupa miles se rechaza en vez de leer 100 veces más', () => {
+    expect(() => leerImporte('12.50', ',')).toThrow('Importe inválido para el separador decimal del mapa')
+    expect(() => leerImporte('1.25', ',')).toThrow('Importe inválido para el separador decimal del mapa')
+    expect(() => leerImporte('1.250.5', ',')).toThrow('Importe inválido para el separador decimal del mapa')
+    expect(leerImporte('800', ',')).toBe(80_000n)
+    expect(leerImporte('$ 1.250.000,05', ',')).toBe(125_000_005n)
+    expect(leerImporte('12.500', ',')).toBe(1_250_000n)
+  })
+  it('con punto decimal, una coma decimal ya la rechaza parseMoney', () => {
+    expect(() => leerImporte('12,50', '.')).toThrow('Importe inválido')
+    expect(leerImporte('12,500', '.')).toBe(1_250_000n)
+  })
   it('rechaza tres decimales, negativos, letras y vacío', () => {
     for (const t of ['1.005', '-10', 'diez', '']) expect(() => leerImporte(t, '.')).toThrow()
   })

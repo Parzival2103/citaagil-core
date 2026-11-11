@@ -86,6 +86,7 @@ export function resumenTexto(r: Reporte): string {
   l.push(`Gastos $${r.totales.gastos} · contratado $${r.totales.contratado}`)
   for (const a of r.apartadosSinAbono) l.push(`Apartado sin abono ${a.clave}: vence ${a.venceEl}`)
   for (const i of r.incidencias.filter((x) => x.nivel !== 'omitida')) l.push(`${i.nivel} ${i.archivo}:${i.fila} ${i.clave ?? '—'} ${i.codigo}: ${i.motivo}`)
+  if (r.modo === 'check') l.push('check no ve la base: choques, salones, correos, estados finales y omitidas se revisan con run --dry-run')
   if (r.error) l.push(`ERROR: ${r.error}`)
   return l.join('\n')
 }

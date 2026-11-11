@@ -143,9 +143,13 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
   const { datos, incidencias: incFilas } = normalizar(input.tablas, input.mapa, previosClaves)
   const plan = decidir(datos, input.mapa, ctxImport)
   const incidencias = [...incFilas, ...plan.incidencias]
+  // Con `error` no entró nada: sin plan ni «ya importadas», para que el reporte no lo muestre como cargado.
+  // Las incidencias de normalizar y decidir y lo rechazado se conservan: siguen sirviendo para corregir.
   const reporte = (fin: Date, error?: string) => armarReporte({
     runId, sistema: input.mapa.sistema, modo: input.modo, inicio, fin, version: env.APP_VERSION,
-    leidas: leidas(input.tablas), plan, incidencias, ya: plan.ya,
+    leidas: leidas(input.tablas), incidencias,
+    plan: error ? null : plan,
+    ya: error ? { clientes: 0, eventos: 0, abonos: 0, gastos: 0 } : plan.ya,
     rechazadosImporte: rechazadosImporte(input.tablas, incidencias, input.mapa.formatos.decimal),
     ...(error ? { error } : {}),
   })

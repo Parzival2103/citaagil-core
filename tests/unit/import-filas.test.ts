@@ -107,4 +107,43 @@ describe('normalizar', () => {
     expect(datos.clientes).toEqual([])
     expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([[3, 'DATO_INVALIDO'], [2, 'CLAVE_REPETIDA']])
   })
+
+  it('una clave de cliente con forma de teléfono se rechaza sin repetirla en el reporte', () => {
+    const t: TablasCrudas = {
+      clientes: [
+        f(2, { clave: '664 000 0001', nombre: 'Ana Ruiz', telefono: '6640000001' }),
+        f(3, { clave: '+52 (664) 000-0002', nombre: 'Beto Paz' }),
+        f(4, { clave: 'C101', nombre: 'Ceci Luna' }),
+        f(5, { clave: '101', nombre: 'Dani Sol' }),
+      ],
+      eventos: [],
+    }
+    const { datos, incidencias } = normalizar(t, mapa, new Set())
+    expect(datos.clientes.map((c) => c.clave)).toEqual(['C101', '101'])
+    expect(incidencias).toEqual([
+      { nivel: 'rechazo', archivo: 'clientes', fila: 2, clave: null, codigo: 'CLAVE_PERSONAL', motivo: 'la clave parece un teléfono; usa un id del sistema anterior' },
+      { nivel: 'rechazo', archivo: 'clientes', fila: 3, clave: null, codigo: 'CLAVE_PERSONAL', motivo: 'la clave parece un teléfono; usa un id del sistema anterior' },
+    ])
+    expect(JSON.stringify(incidencias)).not.toMatch(/664/)
+  })
+
+  it('tipo de línea heredado del prototipo, cantidad y asistentes fuera de rango', () => {
+    const t: TablasCrudas = {
+      clientes: [f(2, { clave: 'C1', nombre: 'Ana Ruiz' })],
+      eventos: [f(2, { clave: 'E1', cliente: 'C1', estado: '3', fecha: '2026-12-01', asistentes: '2147483648' })],
+      lineas: [
+        f(2, { evento: 'E1', tipo: 'constructor', descripcion: 'X', precio_unitario: '1' }),
+        f(3, { evento: 'E1', tipo: 'servicio', descripcion: 'Y', cantidad: '2147483648', precio_unitario: '1' }),
+        f(4, { evento: 'E1', tipo: 'servicio', descripcion: 'Z', cantidad: '2147483647', precio_unitario: '1' }),
+      ],
+    }
+    const { datos, incidencias } = normalizar(t, mapa, new Set())
+    expect(datos.eventos[0]!.asistentes).toBeNull()
+    expect(datos.lineas.map((l) => l.fila)).toEqual([4])
+    expect(incidencias.map((i) => [i.archivo, i.fila, i.codigo])).toEqual([
+      ['eventos', 2, 'ASISTENTES'],
+      ['lineas', 2, 'DATO_INVALIDO'],
+      ['lineas', 3, 'DATO_INVALIDO'],
+    ])
+  })
 })

@@ -10,9 +10,15 @@ import { leerFecha, leerHora, leerImporte, leerSiNo } from './valores'
 
 const TIPO_LINEA = { base: 'BASE', paquete: 'PACKAGE', servicio: 'SERVICE', descuento: 'DISCOUNT' } as const
 const opc = (v: string | undefined) => (v === undefined || v === '' ? null : v)
+/** Tope de las columnas `integer` de PostgreSQL (`attendees`, `quantity`). */
+const MAX_INT = 2_147_483_647
+const entero = (t: string) => (/^\d+$/.test(t) && Number(t) <= MAX_INT ? Number(t) : null)
+/** Una clave con forma de teléfono metería datos personales en el reporte, la bitácora e `import_records` (diseño §5.5, §5.6, §6). */
+const pareceTelefono = (clave: string) => /^\+?\d{10,13}$/.test(clave.replace(/[\s\-()]/g, ''))
 
 class Rechazo extends Error {
-  constructor(readonly codigo: string, motivo: string) { super(motivo) }
+  /** `sinClave`: la incidencia no repite la clave (p. ej. porque es un dato personal). */
+  constructor(readonly codigo: string, motivo: string, readonly sinClave = false) { super(motivo) }
 }
 const noMapeado = (campo: string, v: string) => new Rechazo('VALOR_NO_MAPEADO', `valor no mapeado: ${campo}=${v}`)
 
@@ -32,7 +38,7 @@ function cada<T>(archivo: Archivo, filas: FilaCruda[] | undefined, inc: Incidenc
       out.push(leer(valores, fila))
     } catch (e) {
       if (e instanceof Rechazo || e instanceof ValidationError) {
-        inc.push({ nivel: 'rechazo', archivo, fila, clave: opc(valores.clave), codigo: e instanceof Rechazo ? e.codigo : 'DATO_INVALIDO', motivo: e instanceof Rechazo ? e.message : `${e.field ?? 'dato'}: ${e.message}` })
+        inc.push({ nivel: 'rechazo', archivo, fila, clave: e instanceof Rechazo && e.sinClave ? null : opc(valores.clave), codigo: e instanceof Rechazo ? e.codigo : 'DATO_INVALIDO', motivo: e instanceof Rechazo ? e.message : `${e.field ?? 'dato'}: ${e.message}` })
       } else throw e
     }
   }
@@ -64,12 +70,14 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
   }
 
   let clientes = cada<ClienteFila>('clientes', tablas.clientes, inc, (v, fila) => {
+    const clave = req(v, 'clave')
+    if (pareceTelefono(clave)) throw new Rechazo('CLAVE_PERSONAL', 'la clave parece un teléfono; usa un id del sistema anterior', true)
     const crudo = v.telefono ?? ''
     const tel = crudo === '' ? null : tryNormalizeMxPhone(crudo)
     const nombre = req(v, 'nombre')
     if (nombre.length < 2) throw new Rechazo('DATO_INVALIDO', 'nombre: mínimo 2 caracteres')
     return {
-      fila, clave: req(v, 'clave'), nombre, telefono: tel, telefonoInvalido: crudo !== '' && tel === null,
+      fila, clave, nombre, telefono: tel, telefonoInvalido: crudo !== '' && tel === null,
       correo: opc(v.correo), origen: opc(v.origen), notas: opc(v.notas),
       creado: opc(v.creado) ? leerFecha(v.creado!, F.fecha) : null,
     }
@@ -85,7 +93,7 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
     fin: opc(v.fin) ? leerHora(v.fin!) : null,
     terminaDiaSiguiente: leerSiNo(v.termina_dia_siguiente ?? ''),
     tipo: opc(v.tipo),
-    asistentes: opc(v.asistentes) && /^\d+$/.test(v.asistentes!) ? Number(v.asistentes) : null,
+    asistentes: opc(v.asistentes) ? entero(v.asistentes!) : null,
     notas: opc(v.notas),
     total: opc(v.total) ? leerImporte(v.total!, F.decimal) : null,
     creado: opc(v.creado) ? leerFecha(v.creado!, F.fecha) : null,
@@ -95,14 +103,16 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
   eventos = sinRepetidas('eventos', eventos, inc, tablas.eventos)
   for (const fila of tablas.eventos ?? []) {
     const a = fila.valores.asistentes ?? ''
-    if (a !== '' && !/^\d+$/.test(a)) inc.push({ nivel: 'aviso', archivo: 'eventos', fila: fila.fila, clave: opc(fila.valores.clave), codigo: 'ASISTENTES', motivo: 'asistentes inválido; se descarta' })
+    if (a !== '' && entero(a) === null) inc.push({ nivel: 'aviso', archivo: 'eventos', fila: fila.fila, clave: opc(fila.valores.clave), codigo: 'ASISTENTES', motivo: 'asistentes inválido; se descarta' })
   }
 
   const lineas = cada<LineaFila>('lineas', tablas.lineas, inc, (v, fila) => {
-    const tipo = TIPO_LINEA[req(v, 'tipo').toLowerCase() as keyof typeof TIPO_LINEA]
+    const t = req(v, 'tipo').toLowerCase()
+    // `Object.hasOwn`: un tipo `constructor` o `toString` no debe tomarse del prototipo.
+    const tipo = Object.hasOwn(TIPO_LINEA, t) ? TIPO_LINEA[t as keyof typeof TIPO_LINEA] : null
     if (!tipo) throw new Rechazo('DATO_INVALIDO', 'tipo: base, paquete, servicio o descuento')
     const cant = opc(v.cantidad) ?? '1'
-    if (!/^[1-9]\d*$/.test(cant)) throw new Rechazo('DATO_INVALIDO', 'cantidad: entero ≥ 1')
+    if (!/^[1-9]\d*$/.test(cant) || Number(cant) > MAX_INT) throw new Rechazo('DATO_INVALIDO', `cantidad: entero de 1 a ${MAX_INT}`)
     const precio = leerImporte(req(v, 'precio_unitario'), F.decimal)
     return { fila, evento: req(v, 'evento'), tipo, descripcion: req(v, 'descripcion'), cantidad: Number(cant), precioUnitario: tipo === 'DISCOUNT' ? -precio : precio }
   })

@@ -176,6 +176,11 @@ describe('importRun (CA-28)', () => {
     expect(await filasNuevas()).toEqual(antes)
     expect(r.error).toContain('23514')
     expect(r.error).not.toContain('Meseros')
+    // Nada entró: el reporte no muestra el plan como si hubiera entrado, pero conserva las incidencias.
+    for (const c of Object.values(r.conteos)) expect(c.entran).toBe(0)
+    expect(r.eventosPorEstado).toEqual({})
+    expect(r.totales.contratado).toBe('0.00')
+    expect(r.incidencias).toContainEqual(expect.objectContaining({ clave: 'E-CHOQUE', codigo: 'CHOQUE' }))
   })
 
   it('con otra corrida en curso, aborta sin esperar y sin cambios', async () => {

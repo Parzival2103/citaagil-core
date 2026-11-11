@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanImport } from '@/import/decidir'
-import { armarReporte, centavosAPesos, codigoSalida } from '@/import/reporte'
+import { armarReporte, centavosAPesos, codigoSalida, resumenTexto } from '@/import/reporte'
 
 describe('reporte', () => {
   it('pesos sin number', () => {
@@ -30,5 +30,12 @@ describe('reporte', () => {
     expect(r.canceladosConDinero).toEqual({ eventos: 1, suma: '750.50' })
     expect(Object.keys(r).slice(0, 2)).toEqual(['v', 'runId'])
     expect(armarReporte({ ...base, plan: null }).canceladosConDinero).toEqual({ eventos: 0, suma: '0.00' })
+  })
+  it('el resumen de check advierte lo que check no ve', () => {
+    const z = { clientes: 0, eventos: 0, abonos: 0, gastos: 0 }
+    const base = { runId: 'r', sistema: 's', inicio: new Date(0), fin: new Date(0), version: '1', leidas: z, plan: null, incidencias: [], ya: z, rechazadosImporte: { abonos: 0n, gastos: 0n } }
+    const linea = 'check no ve la base: choques, salones, correos, estados finales y omitidas se revisan con run --dry-run'
+    expect(resumenTexto(armarReporte({ ...base, modo: 'check' })).split('\n')).toContain(linea)
+    expect(resumenTexto(armarReporte({ ...base, modo: 'dry-run' }))).not.toContain('check no ve')
   })
 })

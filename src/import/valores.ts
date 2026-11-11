@@ -8,9 +8,14 @@ import type { FechaHora } from './tipos'
 export function leerImporte(texto: string, decimal: '.' | ','): Cents {
   const t = texto.trim()
   if (t === '') throw new ValidationError('Importe vacío', 'importe')
-  // parseMoney entiende `1,250.50`; con coma decimal se invierten los signos antes.
-  const normal = decimal === ',' ? t.replace(/\./g, '').replace(',', '.') : t
-  return parseMoney(normal)
+  if (decimal === '.') return parseMoney(t) // ya rechaza `12,50`: la coma solo agrupa de a tres
+  // Con coma decimal, un punto solo puede agrupar miles: `12.50` se rechaza en vez de leerse como 1250.
+  // El signo se deja pasar para que parseMoney diga «no puede ser negativo».
+  const s = t.replace(/^\$/, '').replace(/\s+/g, '')
+  if (!/^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s))
+    throw new ValidationError('Importe inválido para el separador decimal del mapa', 'importe')
+  // parseMoney entiende `1,250.50`: se quitan los puntos de miles y la coma pasa a punto.
+  return parseMoney(s.replace(/\./g, '').replace(',', '.'))
 }
 
 const HORA = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/

@@ -25,7 +25,11 @@ export function DuplicateMatches({
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
             <span className="break-words">
               {m.name} ·{' '}
-              {hasPhone(m.phone) ? m.phone : <span className="italic">{NO_PHONE_LABEL}</span>}
+              {hasPhone(m.phone) ? (
+                m.phone
+              ) : (
+                <span className="text-muted-foreground italic">{NO_PHONE_LABEL}</span>
+              )}
             </span>
             {renderAction(m)}
           </li>

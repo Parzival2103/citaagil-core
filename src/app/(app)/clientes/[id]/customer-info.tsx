@@ -35,7 +35,11 @@ export function CustomerInfo({
     ['Nombre', customer.name],
     [
       'Teléfono',
-      hasPhone(customer.phone) ? customer.phone : <span className="italic">{NO_PHONE_LABEL}</span>,
+      hasPhone(customer.phone) ? (
+        customer.phone
+      ) : (
+        <span className="text-muted-foreground italic">{NO_PHONE_LABEL}</span>
+      ),
     ],
     ['Origen', customer.origin?.trim() || '—'],
     ['Notas', customer.notes?.trim() || '—'],

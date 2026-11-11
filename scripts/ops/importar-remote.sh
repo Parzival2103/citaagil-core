@@ -59,6 +59,6 @@ fi
 chmod 600 "$REPORTE"
 # Resumen legible si el servidor tiene node (la consola lo usa); si no, basta la ruta del reporte.
 # shellcheck disable=SC2016 # las plantillas `${…}` son de JavaScript
-node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const[e,c]of Object.entries(r.conteos))console.log(`${e}: entran ${c.entran}, rechazadas ${c.rechazadas}, avisos ${c.avisos}`)' "$REPORTE" 2>/dev/null || true
+node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const[e,c]of Object.entries(r.conteos))console.log(`${e}: entran ${c.entran}, rechazadas ${c.rechazadas}, avisos ${c.avisos}`);if(r.error)console.log(`error: ${r.error}`)' "$REPORTE" 2>/dev/null || true
 echo "reporte: $REPORTE"
 exit "$codigo"

@@ -31,7 +31,13 @@ limpiar_remoto() {
 trap limpiar_remoto EXIT
 # shellcheck disable=SC2029 # instalación y corrida (ya validadas) se expanden aquí a propósito
 ssh "$HOST" "install -d -m 700 /root/importaciones /root/importaciones/$INST $REMOTO"
-scp -q "$DIR"/*.csv "$DIR/mapa.json" "$HOST:$REMOTO/"
+# Solo los cinco CSV canónicos que existan y el mapa: una copia de trabajo u otro CSV de la carpeta no sube.
+SUBIR=()
+# `if` y no `&&`: así el bucle no termina con código 1 si falta el último archivo (bash 3.2 de la Mac).
+for f in clientes eventos lineas abonos gastos; do
+  if [[ -f "$DIR/$f.csv" ]]; then SUBIR+=("$DIR/$f.csv"); fi
+done
+scp -q "${SUBIR[@]}" "$DIR/mapa.json" "$HOST:$REMOTO/"
 set +e
 # shellcheck disable=SC2029 # se expande aquí a propósito: %q ya citó al operador
 ssh "$HOST" "bash /opt/citaagil/ops/scripts/ops/importar-remote.sh $INST $CORRIDA ${MODO#--} $(printf %q "$OPERADOR")"

@@ -89,6 +89,11 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
   const inc: Incidencia[] = []
   const tz = ctx.timeZone
   const instante = (f: FechaHora | null) => (f ? localToInstant(f.date, f.time ?? '12:00', tz) : ctx.ahora)
+  /** Abonos y gastos: hoy sin hora (las 12:00) no puede quedar en el futuro; como en la app, hoy → ahora. */
+  const hasta = (f: FechaHora) => {
+    const t = instante(f)
+    return t.getTime() > ctx.ahora.getTime() ? ctx.ahora : t
+  }
   const porDefecto = ctx.usuarios.get(mapa.usuarioPorDefecto)!
   const ya: Record<Entidad, number> = { clientes: 0, eventos: 0, abonos: 0, gastos: 0 }
   /** Huella de la fila sin su número: reordenar el archivo no es un cambio. */
@@ -119,6 +124,7 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
     const hash = huella(c)
     if (!nueva('customer', 'clientes', c.fila, c.clave, hash)) continue
     if (c.telefonoInvalido) aviso('clientes', c.fila, c.clave, 'SIN_TELEFONO', 'teléfono inválido; entra sin teléfono')
+    else if (!c.telefono) aviso('clientes', c.fila, c.clave, 'SIN_TELEFONO', 'sin teléfono; entra sin teléfono')
     // §4.2: la fusión por teléfono también alcanza a los clientes de corridas anteriores del mismo `sistema`.
     const previoTel = c.telefono ? ctx.clientesPrevios.get(c.telefono) : undefined
     if (previoTel) {
@@ -178,6 +184,8 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
         ? [{ kind: 'BASE' as const, description: 'Contratado en el sistema anterior', quantity: 1, unitAmount: e.total, amount: e.total }]
         : []
     const contratado = contracted(lineas.map((l) => ({ amount: l.amount })))
+    // Descuentos mayores que las líneas: la app no admite un contratado negativo. Sus abonos y gastos caen en cascada.
+    if (contratado < 0n) { rechazo('eventos', e.fila, e.clave, 'CONTRATADO_NEGATIVO', 'el contratado queda negativo'); continue }
     if (filasLinea.length > 0 && e.total !== null && e.total !== contratado) aviso('eventos', e.fila, e.clave, 'TOTAL', 'el total no cuadra con las líneas; se usan las líneas')
     const regla = depositRuleFor(salon, ctx.regla)
     const { status, aviso: av } = estadoFinal({ estado: e.estado, fecha: e.fecha, hoy: ctx.hoy, cobrado: cobradoDe.get(e.clave) ?? 0n, contratado, tieneLineas: lineas.length > 0, regla })
@@ -248,7 +256,9 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
     const ev = refEvento(a.evento)
     if (!ev) { rechazo('abonos', a.fila, a.clave, 'CASCADA', 'su evento no entró'); continue }
     if (a.fecha.date > ctx.hoy) { rechazo('abonos', a.fila, a.clave, 'FECHA_FUTURA', 'fecha posterior a hoy'); continue }
-    abonos.push({ clave: a.clave, hash, evento: ev.ref, data: { amount: a.importe, method: a.metodo, paidAt: instante(a.fecha), reference: a.referencia, note: a.nota, status: a.estado === 'por_revisar' ? 'PENDING_REVIEW' : 'POSTED', registeredById: ev.sellerId } })
+    // Un cotizado con dinero aceptado ya pasó a activo (§4.3); lo que sigue en borrador o cotizado no admite abonos.
+    if (ev.status === 'DRAFT' || ev.status === 'QUOTED') { rechazo('abonos', a.fila, a.clave, 'ESTADO_EVENTO', 'su evento quedó cotizado; no admite abonos'); continue }
+    abonos.push({ clave: a.clave, hash, evento: ev.ref, data: { amount: a.importe, method: a.metodo, paidAt: hasta(a.fecha), reference: a.referencia, note: a.nota, status: a.estado === 'por_revisar' ? 'PENDING_REVIEW' : 'POSTED', registeredById: ev.sellerId } })
   }
   const gastos: GastoNuevo[] = []
   for (const g of datos.gastos) {
@@ -273,7 +283,7 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
       if (nombre === null && g.salon !== '') { rechazo('gastos', g.fila, g.clave, 'VALOR_NO_MAPEADO', `valor no mapeado: salon=${g.salon}`); continue }
       venueId = nombre ? (ctx.salones.get(nombre)?.id ?? null) : null
     }
-    gastos.push({ clave: g.clave, hash, evento, data: { amount: g.importe, category: g.categoria, method: g.metodo, spentAt: instante(g.fecha), venueId, concept: g.concepto, supplierName: g.proveedor, note: g.nota, byId: porDefecto.id } })
+    gastos.push({ clave: g.clave, hash, evento, data: { amount: g.importe, category: g.categoria, method: g.metodo, spentAt: hasta(g.fecha), venueId, concept: g.concepto, supplierName: g.proveedor, note: g.nota, byId: porDefecto.id } })
   }
 
   return { clientes, eventos, abonos, gastos, aliasPrevios, incidencias: inc, omitidos, ya }
