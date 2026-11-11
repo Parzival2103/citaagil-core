@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -311,6 +312,34 @@ test('un paso largo que sale 4 no corre el enlace', async () => {
     assert.equal(h.code, 4)
     assert.equal(h.significado, 'falló a medias, volver a correr')
     assert.equal(significado('alta-remote.sh', 4), 'falló a medias, volver a correr')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('lanzar con campos deja datos.json (modo 600) antes del primer paso y leerTrabajo lo devuelve', async () => {
+  const { tmp, ops } = preparar()
+  try {
+    const tr = nuevos(tmp, { env: { DORMIR: '1' } })
+    const r = armar('alta', alta, ctxDe(ops))
+    const campos = { cliente: 'salonpedro', version: '1.2.3' }
+    const t = await tr.lanzar('alta', r.cliente, r.pasos, campos)
+    const archivo = join(tmp, 'logs', `${t.id}.datos.json`)
+    // El paso largo sigue corriendo (DORMIR): el archivo ya está.
+    assert.equal(statSync(archivo).mode & 0o777, 0o600)
+    assert.deepEqual(JSON.parse(readFileSync(archivo, 'utf8')), { accion: 'alta', campos })
+    assert.deepEqual(tr.leerTrabajo(t.id).datos, { accion: 'alta', campos })
+    await hasta(async () => (await tr.enCurso()) === null)
+    // El historial solo lista bitácoras.
+    assert.deepEqual(
+      tr.historial().map((h) => h.id),
+      [t.id],
+    )
+    // Sin campos no hay archivo; con JSON roto, `datos` es null y no se cae.
+    writeFileSync(archivo, '{roto')
+    assert.equal(tr.leerTrabajo(t.id).datos, null)
+    rmSync(archivo)
+    assert.equal(tr.leerTrabajo(t.id).datos, null)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

@@ -182,7 +182,11 @@ export function crearServidor({
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
     let t
     try {
-      t = await trabajos.lanzar(accion, r.cliente, r.pasos)
+      // Los datos del formulario (sin el token) quedan para «Reintentar con los mismos datos».
+      const guardar = Object.fromEntries(
+        (paginas.CAMPOS[accion] ?? []).filter((k) => k in campos).map((k) => [k, campos[k]]),
+      )
+      t = await trabajos.lanzar(accion, r.cliente, r.pasos, accion === 'enlace' ? null : guardar)
     } catch (e) {
       if (e.message !== 'ocupado') throw e
       return ocupado(res, await trabajos.enCurso())
@@ -278,6 +282,8 @@ export function crearServidor({
       }
       if (ruta === '/revisar') return await revisar(res, campos)
       if (ruta === '/ejecutar') return await ejecutar(res, campos)
+      // Vuelve al formulario del alta con lo escrito; no corre nada.
+      if (ruta === '/corregir') return await principal(res, { campos })
       const e = /^\/trabajo\/([^/]+)\/enlace$/.exec(ruta)
       if (e) return await verEnlace(res, decodeURIComponent(e[1]))
       const f = /^\/ficha\/([^/]+)$/.exec(ruta)

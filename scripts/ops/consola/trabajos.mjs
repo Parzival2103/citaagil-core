@@ -202,8 +202,11 @@ export class Trabajos {
     return null
   }
 
-  /** Lanza un trabajo. Lanza `Error('ocupado')` si ya hay uno. */
-  async lanzar(accion, cliente, pasos) {
+  /**
+   * Lanza un trabajo. Lanza `Error('ocupado')` si ya hay uno. Con `campos`, deja
+   * `<id>.datos.json` = { accion, campos } (modo 600) para poder reintentarlo con los mismos datos.
+   */
+  async lanzar(accion, cliente, pasos, campos = null) {
     if (await this.enCurso()) throw new Error('ocupado')
     if (!/^[a-z]+$/.test(accion) || !/^[a-z0-9-]+$/.test(cliente))
       throw new Error('acción o cliente inválido')
@@ -220,6 +223,12 @@ export class Trabajos {
         mode: 0o600,
       },
     )
+    if (campos) {
+      writeFileSync(join(this.dirLogs, `${id}.datos.json`), JSON.stringify({ accion, campos }), {
+        flag: 'wx',
+        mode: 0o600,
+      })
+    }
     const t = {
       id,
       accion,
@@ -276,6 +285,12 @@ export class Trabajos {
     } catch {
       return null
     }
+    let datos = null
+    try {
+      datos = JSON.parse(readFileSync(join(this.dirLogs, `${id}.datos.json`), 'utf8'))
+    } catch {
+      // Sin datos (trabajos de antes) o ilegibles: la página no ofrece reintentar.
+    }
     const actual = this._leer()
     const corriendo = actual?.id === id
     const code = corriendo ? null : ultimaSalida(texto)
@@ -287,6 +302,7 @@ export class Trabajos {
       cliente: m[3],
       bitacora,
       texto,
+      datos,
       corriendo,
       tarde: corriendo && Boolean(actual.tarde),
       code,
