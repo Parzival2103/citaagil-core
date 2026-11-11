@@ -1,6 +1,6 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-11-08 (staging corre `main-3753bd6` con los topes y cabeceras de la seguridad, comprobados salvo la medición de picos; dos arreglos por decidir antes del alta de prueba: la carrera de nginx en el alta y el tope de memoria de `web`). Coordinador únicamente.
+Última actualización: 2026-11-11 (spec r17 y arranque del importador y los avisos; antes, 2026-11-08: staging corre `main-3753bd6` con los topes y cabeceras de la seguridad, comprobados salvo la medición de picos; dos arreglos por decidir antes del alta de prueba: la carrera de nginx en el alta y el tope de memoria de `web`). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. Git ya tenía V4a fusionado en `main` (`21fd5a4`). No se reescribió ese historial: la entrega de abajo es V4b, ya fusionada en `main`. El 2026-10-23 el archivo también seguía diciendo que V5.5 estaba en rama; `main` ya tenía V5.5 y V6a. El 2026-10-26 seguía diciendo que los ajustes H-01/H-02 estaban sin fusionar; Git ya los tenía en `main` (`8af25b8`). Se anota aquí, sin reescribir el historial.
 
@@ -69,6 +69,8 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migración V5: `20261021010147_v5_appointments_messages`. Las decisiones `[spec]` de V3 y V4 (H-27, H-28, H-29, H-35) están en el spec (r6). Follow-ups no bloqueantes de V4: reset de `ticks` en `useRefreshWhile`; recuperación UI de MISSING/PENDING con job perdido (hoy: CLI); R12/R13 aparcados. Aparcados del upgrade (no bloquean): Errors de consola Cache Components/`getCtx` (preexistentes); warning Turbopack en `logo.ts`.
 
 ## Siguiente tarea
+
+**Al 2026-11-11:** `main` en `d15dcf7` (PR #40) trae tres planes. Spec en **r17** (D-30 importador, D-31 página pública; R-17/CA-28, R-18/CA-29), Task 0 de ambos planes hecha por el coordinador. En ejecución: (1) **avisos sin ruido**, plan `docs/superpowers/plans/2026-11-08-avisos-sin-ruido-implementation.md`, rama `cursor/avisos` (solo scripts de operación; la Task 5 despliega solo con el OK del usuario); (2) **importador**, plan `docs/superpowers/plans/2026-11-07-importador-implementation.md`, rama `cursor/importador`, versión 1.1.0. La **página pública** (plan `docs/superpowers/plans/2026-11-07-landing-implementation.md`, 1.2.0) espera a que el importador esté en `main`: los dos agregan migración, `schema.prisma` y acciones en `authz.ts`, y AGENTS.md pide un solo integrador de schema a la vez. Ramas de los ejecutores desde `main` con este cierre.
 
 **Al 2026-11-08:** la Task 10 Steps 3–4 de seguridad está casi cerrada en staging (fila del 2026-11-08 en el registro). Falta repetir con el usuario tres acciones con el medidor con hora (subir un comprobante, generar un estado de cuenta y exportar un CSV de 12 meses) para saber qué llevó a `web` a 706 MiB de 768. Antes del alta de prueba hay que arreglar la carrera de `alta-remote.sh` y `dominio-remote.sh`, que prueban el 413 justo después de `systemctl reload nginx`, y decidir el tope de `web`. El aviso de mantenimiento en el teléfono (V9) queda para el próximo despliegue de staging, avisando al usuario antes.
 
