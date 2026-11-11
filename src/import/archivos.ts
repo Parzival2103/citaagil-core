@@ -56,6 +56,11 @@ export function leerTabla(archivo: Archivo, bytes: Uint8Array, mapa: Mapa): Fila
   for (const n of nombres) {
     if (!conocidas.has(n)) throw new ImportFatalError(`${archivo}.csv: encabezado desconocido «${n}»`)
   }
+  const vistas = new Set<string>()
+  for (const n of nombres) {
+    if (vistas.has(n)) throw new ImportFatalError(`${archivo}.csv: columna repetida «${n}»`)
+    vistas.add(n)
+  }
   for (const o of CABECERAS[archivo].obligatorias) {
     if (!nombres.includes(o)) throw new ImportFatalError(`${archivo}.csv: falta la columna «${o}»`)
   }

@@ -97,4 +97,14 @@ describe('normalizar', () => {
     expect(datos.abonos[0]!.estado).toBe('rechazado')
     expect(incidencias).toEqual([])
   })
+
+  it('clave repetida con una fila inválida rechaza todas, una incidencia por fila', () => {
+    const t: TablasCrudas = {
+      clientes: [f(2, { clave: 'C1', nombre: 'Ana Ruiz' }), f(3, { clave: 'C1', nombre: 'X' })],
+      eventos: [],
+    }
+    const { datos, incidencias } = normalizar(t, mapa, new Set())
+    expect(datos.clientes).toEqual([])
+    expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([[3, 'DATO_INVALIDO'], [2, 'CLAVE_REPETIDA']])
+  })
 })

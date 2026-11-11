@@ -29,4 +29,8 @@ describe('leerTabla', () => {
   it('una fila con más celdas que encabezados es fatal con su línea', () => {
     expect(() => leerTabla('eventos', enc('clave,cliente,estado,fecha_evento\n1,2,3,4,5\n'), mapa)).toThrow(/línea 2/i)
   })
+  it('un encabezado repetido o que choca tras renombrar es fatal', () => {
+    expect(() => leerTabla('eventos', enc('clave,clave,cliente,estado,fecha_evento\n'), mapa)).toThrow(/repetida «clave»/)
+    expect(() => leerTabla('eventos', enc('clave,cliente,estado,fecha,fecha_evento\n'), mapa)).toThrow(/repetida «fecha»/)
+  })
 })

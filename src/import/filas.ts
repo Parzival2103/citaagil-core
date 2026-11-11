@@ -39,9 +39,13 @@ function cada<T>(archivo: Archivo, filas: FilaCruda[] | undefined, inc: Incidenc
   return out
 }
 
-function sinRepetidas<T extends { clave: string; fila: number }>(archivo: Archivo, filas: T[], inc: Incidencia[]): T[] {
+/** Cuenta las claves sobre las filas crudas: una fila inválida también hace repetida a su clave. */
+function sinRepetidas<T extends { clave: string; fila: number }>(archivo: Archivo, filas: T[], inc: Incidencia[], crudas: FilaCruda[] | undefined): T[] {
   const cuenta = new Map<string, number>()
-  for (const r of filas) cuenta.set(r.clave, (cuenta.get(r.clave) ?? 0) + 1)
+  for (const { valores } of crudas ?? []) {
+    const k = valores.clave ?? ''
+    if (k !== '') cuenta.set(k, (cuenta.get(k) ?? 0) + 1)
+  }
   return filas.filter((r) => {
     if ((cuenta.get(r.clave) ?? 0) === 1) return true
     inc.push({ nivel: 'rechazo', archivo, fila: r.fila, clave: r.clave, codigo: 'CLAVE_REPETIDA', motivo: 'clave repetida en el archivo' })
@@ -70,7 +74,7 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
       creado: opc(v.creado) ? leerFecha(v.creado!, F.fecha) : null,
     }
   })
-  clientes = sinRepetidas('clientes', clientes, inc)
+  clientes = sinRepetidas('clientes', clientes, inc, tablas.clientes)
 
   let eventos = cada<EventoFila>('eventos', tablas.eventos, inc, (v, fila) => ({
     fila, clave: req(v, 'clave'), cliente: req(v, 'cliente'),
@@ -88,7 +92,7 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
     motivoCancelacion: opc(v.motivo_cancelacion),
     cargoCancelacion: opc(v.cargo_cancelacion) ? leerImporte(v.cargo_cancelacion!, F.decimal) : null,
   }))
-  eventos = sinRepetidas('eventos', eventos, inc)
+  eventos = sinRepetidas('eventos', eventos, inc, tablas.eventos)
   for (const fila of tablas.eventos ?? []) {
     const a = fila.valores.asistentes ?? ''
     if (a !== '' && !/^\d+$/.test(a)) inc.push({ nivel: 'aviso', archivo: 'eventos', fila: fila.fila, clave: opc(fila.valores.clave), codigo: 'ASISTENTES', motivo: 'asistentes inválido; se descarta' })
@@ -114,7 +118,7 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
       estado: valor<EstadoAbono>(V.estadoAbono, 'estadoAbono', v.estado ?? '', 'aceptado'),
     }
   })
-  abonos = sinRepetidas('abonos', abonos, inc)
+  abonos = sinRepetidas('abonos', abonos, inc, tablas.abonos)
 
   let gastos = cada<GastoFila>('gastos', tablas.gastos, inc, (v, fila) => {
     const importe = leerImporte(req(v, 'importe'), F.decimal)
@@ -128,7 +132,7 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
       estado: valor<EstadoGasto>(V.estadoGasto, 'estadoGasto', v.estado ?? '', 'vigente'),
     }
   })
-  gastos = sinRepetidas('gastos', gastos, inc)
+  gastos = sinRepetidas('gastos', gastos, inc, tablas.gastos)
 
   // Referencias internas y cascada (diseño §4.1). Un previo de otra corrida cuenta como existente.
   const cascada = (archivo: Archivo, fila: number, clave: string | null, motivo: string) =>
