@@ -670,7 +670,7 @@ git commit -m "feat(importador): lector CSV, mapa y lectura de importes y fechas
   - `leerCarpeta(dir: string, mapa: Mapa): Promise<TablasCrudas>`: lee `<archivo>.csv` si existe; exige `eventos.csv`.
   - `normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySet<string>): { datos: DatosCanonicos; incidencias: Incidencia[] }`. `previos` son las claves `` `${entity}|${clave}` `` ya importadas (vacío en `check`).
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-archivos.test.ts`:
 
@@ -816,12 +816,12 @@ describe('normalizar', () => {
 
 (Los abonos `rechazado`/`anulado` y los gastos `anulado` pasan como datos con su estado; `decidir` los cuenta como omitidos y suma su importe. Así `check` también los reporta.)
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/archivos.ts`**
+- [x] **Step 3: Implementar `src/import/archivos.ts`**
 
 ```ts
 import { readFile, stat } from 'node:fs/promises'
@@ -911,7 +911,7 @@ export async function leerCarpeta(dir: string, mapa: Mapa): Promise<TablasCrudas
 
 Nota: `fila` es el índice de registro + 2. Con saltos de línea dentro de comillas no coincide con la línea física; se documenta en `docs/tecnica/importacion.md` como «número de registro (la fila de encabezados es la 1)».
 
-- [ ] **Step 4: Implementar `src/import/filas.ts`**
+- [x] **Step 4: Implementar `src/import/filas.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -1075,12 +1075,12 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
 
 Ajustar el orden de las incidencias si la prueba «cascada» espera `eventos` antes que `abonos` (este código ya las emite en ese orden).
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/import/archivos.ts src/import/filas.ts tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts
