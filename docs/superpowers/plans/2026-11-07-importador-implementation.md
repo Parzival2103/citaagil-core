@@ -2345,7 +2345,7 @@ cli import run   --dir <carpeta> [--mapa <ruta>] (--dry-run | --apply) --operato
 
 `--mapa` por defecto es `<dir>/mapa.json`. `check` no se conecta a la base: llama `normalizar` con `previos` vacío y arma el reporte con `plan: null`; avisa en el resumen que choques, salones y correos se revisan en `run --dry-run`.
 
-- [ ] **Step 1: Escribir la prueba que falla**
+- [x] **Step 1: Escribir la prueba que falla**
 
 `tests/db/cli-import.test.ts`:
 
@@ -2403,12 +2403,12 @@ describe('cli import', () => {
 
 (La prueba de `check` vive en `tests/db` porque comparte el ayudante y la base limpia; el comando en sí no abre conexiones.)
 
-- [ ] **Step 2: Correr y ver que falla**
+- [x] **Step 2: Correr y ver que falla**
 
 Run: `pnpm test:db -- tests/db/cli-import.test.ts`
 Expected: FAIL, el módulo no existe.
 
-- [ ] **Step 3: Implementar `src/cli/commands/import.ts`**
+- [x] **Step 3: Implementar `src/cli/commands/import.ts`**
 
 ```ts
 import { readFile } from 'node:fs/promises'
@@ -2472,7 +2472,7 @@ export async function importCommand(argv: string[], out: (s: string) => void = c
 
 Si importar `ImportGuardError` de forma dinámica en el `catch` carga Prisma también en `check`, mover `ImportGuardError` a `src/import/tipos.ts` (no importa Prisma) y re-exportarla desde `import-run.ts`. Hacer ese cambio si `check` falla sin base. Para comprobarlo, correr `check` con `DATABASE_URL` apuntando a un puerto cerrado: debe responder igual.
 
-- [ ] **Step 4: Conectar en `src/cli/index.ts`**
+- [x] **Step 4: Conectar en `src/cli/index.ts`**
 
 Al inicio de `main()`, junto al caso `seed`:
 
@@ -2487,12 +2487,12 @@ Al inicio de `main()`, junto al caso `seed`:
 
 Como `main().then(() => process.exit(0))` sobrescribe el código, cambiar esa línea a `.then(() => process.exit(process.exitCode ?? 0))`. Agregar `import` a la línea de «Uso:» del `default`.
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test:db -- tests/db/cli-import.test.ts tests/db/cli.test.ts`
 Expected: PASS (la prueba existente del CLI sigue verde). Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/cli/commands/import.ts src/cli/index.ts tests/db/cli-import.test.ts

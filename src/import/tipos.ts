@@ -58,3 +58,6 @@ export type TablasCrudas = Partial<Record<Archivo, FilaCruda[]>>
 
 /** Error que detiene todo (archivo ilegible, encabezado desconocido, mapa inválido). */
 export class ImportFatalError extends Error {}
+
+/** Guardias de §5.3: abortan sin cambiar nada; el CLI sale con 1. Vive aquí (sin Prisma) para que `check` no cargue la base. */
+export class ImportGuardError extends Error {}

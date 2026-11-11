@@ -3,7 +3,7 @@ import { decidir, type Contexto, type Entidad, type PlanImport, type Ref } from 
 import { normalizar } from '@/import/filas'
 import type { Mapa } from '@/import/mapa'
 import { armarReporte, type Reporte } from '@/import/reporte'
-import type { Incidencia, TablasCrudas } from '@/import/tipos'
+import { ImportGuardError, type Incidencia, type TablasCrudas } from '@/import/tipos'
 import { leerImporte } from '@/import/valores'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
@@ -19,8 +19,7 @@ import { importsService } from '@/modules/imports/service'
 import { paymentsService } from '@/modules/payments/service'
 import { schedulingService } from '@/modules/scheduling/service'
 
-/** Guardias de §5.3: abortan sin cambiar nada; el CLI sale con 1. */
-export class ImportGuardError extends Error {}
+export { ImportGuardError }
 /** `--dry-run`: fuerza el rollback de la transacción después de armar el reporte (§5.4). */
 class DryRun extends Error {
   constructor(readonly reporte: Reporte) {
