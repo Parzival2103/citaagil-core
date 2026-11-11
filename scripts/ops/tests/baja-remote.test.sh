@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# baja-remote.sh con dobles: confirmación, orden de pasos, respaldo final, baja a medias y sin secretos (diseño §3.2).
+set -euo pipefail
+OPS="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+export CITAAGIL_ROOT="$tmp/srv" CITAAGIL_EXTRA="$tmp/staging" CITAAGIL_ESTADO="$tmp/estado"
+export ALTA_LOG="$tmp/altas.log" ALERTA_ARCHIVO="$tmp/alertas" LLAMADAS="$tmp/llamadas" ALTA_DOBLES="$OPS/tests/alta-dobles.sh"
+mkdir -p "$CITAAGIL_ROOT" "$CITAAGIL_ESTADO"
+baja() { : > "$LLAMADAS"; set +e; out="$(bash "$OPS/baja-remote.sh" "$@" 2>&1)"; rc=$?; set -e; }
+ultima() { tail -n 1 <<< "$out"; }
+llamo() { grep -qx "$1" "$LLAMADAS"; }
+no() { if "$@"; then echo "debió fallar: $*"; exit 1; fi; }
+alertas() { grep -c "$1" "$ALERTA_ARCHIVO" 2>/dev/null || true; }
+# Instalación de prueba: .env con una contraseña falsa, dominios y estado.
+crear() {
+  mkdir -p "$CITAAGIL_ROOT/prueba/backups"
+  printf 'APP_URL=https://vns.ejemplo.com\nCOMPOSE_PROJECT_NAME=prueba\nPOSTGRES_PASSWORD=secreto-de-prueba\n' > "$CITAAGIL_ROOT/prueba/.env"
+  printf 'canonico vns.ejemplo.com\nalias www.vns.ejemplo.com\n' > "$CITAAGIL_ROOT/prueba/dominios.txt"
+  : > "$CITAAGIL_ESTADO/prueba.app"
+}
+crear
+
+# 1. Sin --confirmar, o con otro nombre: uso (2) y sin llamadas.
+baja prueba; [[ $rc == 2 && ! -s "$LLAMADAS" ]]
+baja --confirmar otra prueba; [[ $rc == 2 && ! -s "$LLAMADAS" ]]
+
+# 2. Nombres reservados.
+baja --confirmar staging staging; [[ $rc == 2 ]]
+baja --confirmar staging-uno staging-uno; [[ $rc == 2 ]]
+baja --confirmar citaagil-x citaagil-x; [[ $rc == 2 ]]
+
+# 3. La carpeta no existe.
+baja --confirmar fantasma fantasma; [[ $rc == 3 ]]; [[ ! -s "$LLAMADAS" ]]
+
+# 4. Simulación: lista lo que se borraría y no llama a nada.
+baja --dry-run --confirmar prueba prueba
+[[ $rc == 0 && ! -s "$LLAMADAS" ]]
+grep -q 'vns.ejemplo.com' <<< "$out"; grep -q 'www.vns.ejemplo.com' <<< "$out"
+grep -q 'contenedores y volúmenes de prueba' <<< "$out"
+grep -q 'último respaldo: nunca' <<< "$out"; grep -q 'respaldo final: sí' <<< "$out"
+[[ -f "$CITAAGIL_ROOT/prueba/.env" && ! -e "$CITAAGIL_ROOT/prueba/.baja" ]]
+
+# 9 (parte 1). La salida no trae el .env ni contraseñas (se revisa también tras la baja real).
+no grep -q 'secreto-de-prueba' <<< "$out"
+
+# 5. Baja real sin respaldos previos.
+baja --confirmar prueba prueba
+[[ $rc == 0 && "$(ultima)" == "RESULTADO: baja lista"* ]]
+diff "$LLAMADAS" - <<'ESPERADO'
+respaldo_final
+vigia_quitar prueba
+sitio_borrar vns.ejemplo.com
+sitio_borrar www.vns.ejemplo.com
+dc down -v --remove-orphans
+ESPERADO
+[[ ! -e "$CITAAGIL_ROOT/prueba" ]]; compgen -G "$CITAAGIL_ESTADO/prueba.*" > /dev/null && { echo "quedó estado"; exit 1; }
+[[ "$(alertas 'BAJA prueba')" == 1 ]]
+no grep -q 'secreto-de-prueba' <<< "$out"; no grep -q 'secreto-de-prueba' "$ALTA_LOG" "$ALERTA_ARCHIVO"
+
+# 6. Con respaldos previos, si el final falla no se toca nada.
+crear; touch "$CITAAGIL_ROOT/prueba/backups/ULTIMA_SUBIDA"
+FALLA_EN=respaldo_final baja --confirmar prueba prueba
+[[ $rc == 4 ]]
+no llamo vigia_quitar prueba; no grep -q '^sitio_borrar' "$LLAMADAS"; no grep -q '^dc' "$LLAMADAS"
+[[ -f "$CITAAGIL_ROOT/prueba/.env" && ! -e "$CITAAGIL_ROOT/prueba/.baja" ]]
+grep -q 'FALLA baja prueba' "$ALERTA_ARCHIVO"
+
+# 7. Sin respaldos previos, el final que falla no detiene la baja.
+rm -rf "$CITAAGIL_ROOT/prueba"; crear
+FALLA_EN=respaldo_final baja --confirmar prueba prueba
+[[ $rc == 0 ]]; grep -q 'sin respaldo final' "$ALTA_LOG"; [[ ! -e "$CITAAGIL_ROOT/prueba" ]]
+
+# 8. Baja a medias y reintento: no repite el respaldo final.
+crear
+FALLA_EN=sitio_borrar baja --confirmar prueba prueba
+[[ $rc == 4 && -e "$CITAAGIL_ROOT/prueba/.baja" && -f "$CITAAGIL_ROOT/prueba/.env" ]]
+baja --confirmar prueba prueba
+[[ $rc == 0 && ! -e "$CITAAGIL_ROOT/prueba" ]]
+no llamo respaldo_final; llamo 'vigia_quitar prueba'
+
+# 9. Ni la bitácora ni las alertas llevan contraseñas.
+no grep -q 'secreto-de-prueba' "$ALTA_LOG" "$ALERTA_ARCHIVO"

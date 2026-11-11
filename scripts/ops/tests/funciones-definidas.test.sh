@@ -20,9 +20,9 @@ llamadas() { # script → nombres en posición de comando (sin comentarios de l�
 }
 definidas_en() { sed -n 's/^[[:space:]]*\([a-z_][a-z0-9_]*\)() {.*/\1/p' "$1" | sort -u; }
 fallas=0
-for s in alta-remote.sh dominio-remote.sh; do
+for s in alta-remote.sh dominio-remote.sh baja-remote.sh; do
   propias="$(definidas_en "$OPS/$s")"
-  revisadas=0
+  revisadas=0; minimo=10; [[ "$s" != baja-remote.sh ]] || minimo=3
   while read -r f; do
     [[ -n "$f" ]] || continue
     grep -qxF "$f" <<< "$dobles" || [[ "$f" =~ ^[a-z][a-z0-9]*(_[a-z0-9]+)+$ ]] || continue
@@ -31,8 +31,9 @@ for s in alta-remote.sh dominio-remote.sh; do
       echo "FALLA: $s llama a $f, que no está definida sin dobles"; fallas=1
     fi
   done < <(llamadas "$OPS/$s")
-  # La extracción no puede quedar vacía: los dos scripts llaman al menos a estas.
-  for f in asegurar_sitio vigia_poner salud_dominio; do llamadas "$OPS/$s" | grep -qxF "$f" || { echo "FALLA: no se vio $f en $s"; fallas=1; }; done
-  (( revisadas >= 10 )) || { echo "FALLA: solo $revisadas funciones revisadas en $s"; fallas=1; }
+  # La extracción no puede quedar vacía: cada script llama al menos a estas.
+  case "$s" in baja-remote.sh) esperadas="respaldo_final vigia_quitar sitio_borrar" ;; *) esperadas="asegurar_sitio vigia_poner salud_dominio" ;; esac
+  for f in $esperadas; do llamadas "$OPS/$s" | grep -qxF "$f" || { echo "FALLA: no se vio $f en $s"; fallas=1; }; done
+  (( revisadas >= minimo )) || { echo "FALLA: solo $revisadas funciones revisadas en $s"; fallas=1; }
 done
 exit "$fallas"

@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Baja de una instalación (diseño de la consola §3.2). Corre EN EL SERVIDOR; la lanza la consola del operador.
+# Uso: baja-remote.sh [--dry-run] [--operador <nombre>] --confirmar <cliente> <cliente>
+# IRREVERSIBLE: borra la carpeta, los volúmenes y los sitios de CloudPanel. NO toca los respaldos del hosting.
+# Cada paso revisa si ya está hecho: si algo falla, se vuelve a correr igual y sigue donde quedó.
+# Última línea: RESULTADO: …   Salida: 0 lista · 2 uso o confirmación distinta · 3 no existe · 4 falló a medias
+set -uo pipefail
+OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/ops/lib/comun.sh
+source "$OPS/lib/comun.sh"
+# shellcheck source=scripts/ops/lib/alta.sh
+source "$OPS/lib/alta.sh"
+
+DRY=0 OPERADOR="${OPERATOR:-operador}" CONFIRMAR="" ARGS=()
+while (( $# )); do
+  case "$1" in
+    --dry-run) DRY=1; shift ;;
+    --operador) OPERADOR="${2:?--operador necesita un nombre}"; shift 2 ;;
+    --confirmar) CONFIRMAR="${2:?--confirmar necesita el nombre del cliente}"; shift 2 ;;
+    -*) echo "opción desconocida: $1" >&2; exit 2 ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+(( ${#ARGS[@]} == 1 )) || { sed -n '2,6p' "$0" >&2; exit 2; }
+CLIENTE="${ARGS[0]}"
+[[ -n "$CONFIRMAR" && "$CONFIRMAR" == "$CLIENTE" ]] || { echo "falta --confirmar $CLIENTE (igual al nombre del cliente)" >&2; exit 2; }
+m="$(validar_cliente "$CLIENTE")" || { echo "$m" >&2; exit 2; }
+DIR="$CITAAGIL_ROOT/$CLIENTE"
+
+# Pasos con efecto (el doble de las pruebas lo reemplaza). Va antes del candado: backup.sh <dir> toma el mismo .ops.lock.
+respaldo_final() { "$OPS/backup.sh" "$DIR"; }
+# shellcheck source=/dev/null
+[[ -n "${ALTA_DOBLES:-}" ]] && source "$ALTA_DOBLES"
+
+mkdir -p "$(dirname "${ALTA_LOG:-/var/log/citaagil/altas.log}")" "$CITAAGIL_ESTADO"
+exec > >(tee -a "${ALTA_LOG:-/var/log/citaagil/altas.log}") 2>&1
+log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+fin() { echo "RESULTADO: $1"; exit "$2"; }
+alto() { fin "sin cambios ($1)" 3; }
+falla() { "$OPS/alerta.sh" "FALLA baja $CLIENTE: $1. Vuelve a correr la baja" || true; fin "falló en $1; vuelve a correr el mismo comando" 4; }
+
+log "1/7 revisiones de la baja de $CLIENTE (operador: $OPERADOR)"
+[[ -f "$DIR/.env" ]] || alto "no existe $DIR/.env"
+CANONICO="$(dominios_canonico "$DIR")"
+mapfile -t DOMINIOS < <({ echo "$CANONICO"; dominios_alias "$DIR"; } | grep .)
+PROYECTO="$(cd "$DIR" && envget COMPOSE_PROJECT_NAME)"; PROYECTO="${PROYECTO:-$CLIENTE}"
+ultimo=nunca
+for f in ULTIMO_LOCAL ULTIMA_SUBIDA; do
+  [[ -e "$DIR/backups/$f" ]] && ultimo="$(date -r "$DIR/backups/$f" '+%F %T' 2>/dev/null || echo "con marca")"
+done
+CON_MARCAS=0; [[ -e "$DIR/backups/ULTIMO_LOCAL" || -e "$DIR/backups/ULTIMA_SUBIDA" ]] && CON_MARCAS=1
+FINAL=sí; [[ -e "$DIR/.baja" ]] && FINAL="no (la baja ya empezó; el respaldo final ya se tomó)"
+log "se borrará: la carpeta $DIR · los sitios de CloudPanel: ${DOMINIOS[*]:-ninguno} · contenedores y volúmenes de $PROYECTO"
+log "último respaldo: $ultimo · respaldo final: $FINAL · los respaldos del hosting se conservan"
+(( DRY )) && fin "simulación: nada cambió" 0
+
+log "2/7 respaldo final"
+if [[ ! -e "$DIR/.baja" ]]; then
+  if respaldo_final; then log "respaldo final listo"
+  elif (( CON_MARCAS )); then falla "el respaldo final"
+  else log "AVISO: sin respaldo final (la instalación nunca tuvo respaldos)"; fi
+else log "ya hay respaldo final de la baja anterior"; fi
+
+log "3/7 candado"
+exec 9>"$DIR/.ops.lock"
+flock -n 9 || alto "otra operación en curso"
+log "4/7 marca de baja"; touch "$DIR/.baja"
+log "5/7 vigía externo"; m="$(vigia_quitar "$CLIENTE")" || falla "${m:-quitar del vigía}"
+log "6/7 sitios de CloudPanel"
+for d in "${DOMINIOS[@]}"; do m="$(sitio_borrar "$d")" || falla "${m:-borrar el sitio $d}"; done
+log "7/7 contenedores, volúmenes y carpeta"
+( cd "$DIR" && dc down -v --remove-orphans ) || falla "bajar los contenedores"
+exec 9>&-  # suelta el candado antes de borrar la carpeta que lo contiene
+if [[ "$DIR" == "$CITAAGIL_ROOT/"?* && -n "$CLIENTE" ]]; then rm -rf -- "$DIR"; else falla "ruta de borrado inesperada"; fi
+rm -f "$CITAAGIL_ESTADO/$CLIENTE".*
+"$OPS/alerta.sh" "BAJA $CLIENTE: instalación borrada; sus respaldos del hosting se conservan" || true
+fin "baja lista: $CLIENTE (respaldos del hosting intactos)" 0
