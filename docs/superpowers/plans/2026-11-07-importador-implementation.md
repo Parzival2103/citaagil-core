@@ -1176,7 +1176,7 @@ export function resumenTexto(r: Reporte): string
 export function codigoSalida(r: Reporte): 0 | 1 | 3
 ```
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-decidir.test.ts`:
 
@@ -1381,12 +1381,12 @@ describe('reporte', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/decidir.ts`**
+- [x] **Step 3: Implementar `src/import/decidir.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -1626,7 +1626,7 @@ Notas para quien implementa:
 - Un evento de una corrida anterior no está en `datos.eventos`, así que su cobrado no se recalcula (diseño §5.4).
 - La guardia de `usuarioPorDefecto` (que exista) la hace el caso de uso antes de llamar `decidir` (Task 6). Aquí se puede usar `!`.
 
-- [ ] **Step 4: Implementar `src/import/reporte.ts`**
+- [x] **Step 4: Implementar `src/import/reporte.ts`**
 
 ```ts
 import type { Entidad, PlanImport, Conteo } from './decidir'
@@ -1704,12 +1704,12 @@ export function resumenTexto(r: Reporte): string {
 
 Los importes rechazados de abonos y gastos se suman en el caso de uso, cruzando las incidencias de rechazo con las filas (Task 6).
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/import/decidir.ts src/import/reporte.ts tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts
