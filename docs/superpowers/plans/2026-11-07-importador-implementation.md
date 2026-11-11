@@ -1907,7 +1907,7 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
 export class ImportGuardError extends Error {} // guardias de §5.3: el CLI sale con 1
 ```
 
-- [ ] **Step 1: Ayudante del juego ficticio**
+- [x] **Step 1: Ayudante del juego ficticio**
 
 `tests/helpers/import-fixture.ts` arma los CSV canónicos con fechas relativas a `hoy` y los escribe en una carpeta temporal:
 
@@ -1984,7 +1984,7 @@ export async function fixtureImport(hoy: string): Promise<string> {
 
 (La regla de anticipo por defecto es 20 %: E-CONF con 10 000 de contratado y 3 000 cobrados confirma; A-REV no cuenta para el cobrado, así que E-HOLD queda `HOLD` con un abono por revisar.)
 
-- [ ] **Step 2: Escribir las pruebas que fallan (CA-28)**
+- [x] **Step 2: Escribir las pruebas que fallan (CA-28)**
 
 `tests/db/import-run.test.ts`:
 
@@ -2146,12 +2146,12 @@ describe('importRun (CA-28)', () => {
 
 (Antes de escribir los pasos 6 y 7, comprobar las firmas reales de `acceptPayment` y `registerPayment` en `src/usecases/`, así como sus campos obligatorios, por ejemplo si una transferencia exige comprobante en el plan del `.env` de pruebas. Si la firma difiere, ajustar solo la llamada en la prueba, no la regla.)
 
-- [ ] **Step 3: Correr y ver que fallan**
+- [x] **Step 3: Correr y ver que fallan**
 
 Run: `pnpm test:db -- tests/db/import-run.test.ts`
 Expected: FAIL, `@/usecases/import-run` no existe.
 
-- [ ] **Step 4: Implementar `src/usecases/import-run.ts`**
+- [x] **Step 4: Implementar `src/usecases/import-run.ts`**
 
 ```ts
 import { randomUUID } from 'node:crypto'
@@ -2307,14 +2307,14 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
 
 Importar `leerImporte` de `@/import/valores`. `Tx` se puede tipar con `import type { Tx } from '@/lib/db'` en vez del `Parameters<…>` del ejemplo.
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test:db -- tests/db/import-run.test.ts`
 Expected: PASS. Si `repetir la carga` falla por el `import.run` de la segunda corrida, la prueba ya lo descuenta (+1).
 
 Run: `pnpm typecheck && pnpm lint && pnpm test`
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/usecases/import-run.ts tests/helpers/import-fixture.ts tests/db/import-run.test.ts
