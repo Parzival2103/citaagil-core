@@ -445,15 +445,15 @@ git commit -m "fix(ops): vigía con resumen único, cabecera por instalación y 
 - Modify: `CHANGELOG.md`: «Sin publicar», en «Para el operador»
 - Modify: `docs/status.md` (coordinador)
 
-- [ ] **Step 1: OPE-RN-18.** Reescribir «Avisa por WhatsApp al operador al pasar a falla, recuerda cada 2 horas y avisa al recuperarse» como:
+- [x] **Step 1: OPE-RN-18.** Reescribir «Avisa por WhatsApp al operador al pasar a falla, recuerda cada 2 horas y avisa al recuperarse» como:
 
   > Avisa por WhatsApp al operador al pasar a falla, con la instalación y su dominio al principio del mensaje, y recuerda cada 2 horas mientras siga. La recuperación no manda mensaje: aparece en el resumen diario del vigilante externo, que es el único aviso de que todo está bien. Una instalación recién dada de alta no avisa de respaldos en sus primeras 26 horas.
 
   Agregar `avisos.test.sh` a su línea de pruebas.
-- [ ] **Step 2: `docs/tecnica/operacion.md`.** Agregar un ejemplo del formato nuevo, `[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`. Agregar `backups/INSTALADA` donde se describen los marcadores. Decir que el latido lleva `fallas` y `recuperadas` y que el resumen junta las dos fuentes.
-- [ ] **Step 3: CHANGELOG.** Una línea en «Para el operador»: «Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio, y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting».
-- [ ] **Step 4: verificar.** La suite de shell, `vigia.test.sh`, shellcheck y `pnpm docs:check` → `docs:check OK`.
-- [ ] **Step 5: commit** `docs(ops): avisos sin ruido en operación y CHANGELOG`.
+- [x] **Step 2: `docs/tecnica/operacion.md`.** Agregar un ejemplo del formato nuevo, `[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`. Agregar `backups/INSTALADA` donde se describen los marcadores. Decir que el latido lleva `fallas` y `recuperadas` y que el resumen junta las dos fuentes.
+- [x] **Step 3: CHANGELOG.** Una línea en «Para el operador»: «Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio, y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting».
+- [x] **Step 4: verificar.** La suite de shell, `vigia.test.sh`, shellcheck y `pnpm docs:check` → `docs:check OK`.
+- [x] **Step 5: commit** `docs(ops): avisos sin ruido en operación y CHANGELOG`.
 - [ ] **Step 6 (coordinador):** cierre en `docs/status.md` con lo que se corrió y la fila del índice maestro.
 
 ---
