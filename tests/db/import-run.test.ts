@@ -5,11 +5,13 @@ import { leerMapa } from '@/import/mapa'
 import { systemCtx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { expensesService } from '@/modules/expenses/service'
+import { importsQueries } from '@/modules/imports/queries'
 import { instantToLocal } from '@/lib/time'
 import { expireHoldIfDue } from '@/usecases/expire-hold'
 import { importRun, ImportGuardError } from '@/usecases/import-run'
 import { registerPayment } from '@/usecases/register-payment'
 import { acceptPayment } from '@/usecases/accept-payment'
+import { withPgClient } from '../helpers/db'
 import { fixtureImport, MAPA_PRUEBA } from '../helpers/import-fixture'
 import { owner, resetScheduling, seedEvent, seedVenue, TZ } from '../helpers/scheduling-seed'
 
@@ -51,6 +53,19 @@ describe('importRun (CA-28)', () => {
     const simulado = await importRun(sys, { tablas, mapa, modo: 'dry-run' })
     const r = await importRun(sys, { tablas, mapa, modo: 'apply' })
     expect(r.conteos).toEqual(simulado.conteos)
+    // CA-28 «crea exactamente lo reportado», contra la base (antes estaba vacía de negocio).
+    expect(await prisma.event.count()).toBe(r.conteos.eventos.entran)
+    expect(await prisma.payment.count()).toBe(r.conteos.abonos.entran)
+    expect(await prisma.expense.count()).toBe(r.conteos.gastos.entran)
+    // En clientes, `entran` cuenta claves de origen (las fusionadas incluidas): cada una deja un
+    // `import_record`, y los clientes creados son los `targetId` distintos entre ellos.
+    const recClientes = await prisma.importRecord.findMany({ where: { entity: 'customer' } })
+    expect(recClientes).toHaveLength(r.conteos.clientes.entran)
+    expect(await prisma.customer.count()).toBe(new Set(recClientes.map((c) => c.targetId)).size)
+    // I-02: exactamente una ocupación por evento HOLD/CONFIRMED/COMPLETED y ninguna para los demás.
+    const todos = await prisma.event.findMany({ select: { status: true, _count: { select: { occupancies: true } } } })
+    for (const e of todos) expect(e._count.occupancies).toBe(['HOLD', 'CONFIRMED', 'COMPLETED'].includes(e.status) ? 1 : 0)
+    expect(await prisma.occupancy.count()).toBe(todos.filter((e) => ['HOLD', 'CONFIRMED', 'COMPLETED'].includes(e.status)).length)
     const ev = async (clave: string) => {
       const rec = await prisma.importRecord.findFirstOrThrow({ where: { entity: 'event', sourceKey: clave } })
       return prisma.event.findUniqueOrThrow({ where: { id: rec.targetId }, include: { occupancies: true, payments: true } })
@@ -161,5 +176,34 @@ describe('importRun (CA-28)', () => {
     expect(await filasNuevas()).toEqual(antes)
     expect(r.error).toContain('23514')
     expect(r.error).not.toContain('Meseros')
+  })
+
+  it('con otra corrida en curso, aborta sin esperar y sin cambios', async () => {
+    const { tablas } = await preparar()
+    const antes = await filasNuevas()
+    await withPgClient(async (c) => {
+      await c.query('BEGIN')
+      await c.query("SELECT pg_advisory_xact_lock(hashtext('import'))")
+      try {
+        await expect(importRun(sys, { tablas, mapa, modo: 'apply' })).rejects.toThrow(ImportGuardError)
+      } finally {
+        await c.query('ROLLBACK')
+      }
+    })
+    expect(await filasNuevas()).toEqual(antes)
+  })
+
+  it('si otra corrida escribió entre la lectura y el candado, aborta sin cambios', async () => {
+    const { tablas } = await preparar()
+    // Costura: tras la lectura real de `contexto()`, otra corrida «termina» y deja un registro.
+    const real = importsQueries.previous.bind(importsQueries)
+    vi.spyOn(importsQueries, 'previous').mockImplementationOnce(async (db, sistema) => {
+      const m = await real(db, sistema)
+      await prisma.importRecord.create({ data: { sourceSystem: sistema, entity: 'customer', sourceKey: 'C-OTRA', targetId: 'x', runId: 'otra', contentHash: 'h' } })
+      return m
+    })
+    const antes = { ...(await filasNuevas()), records: 1 }
+    await expect(importRun(sys, { tablas, mapa, modo: 'apply' })).rejects.toThrow('Otra corrida cambió lo importado')
+    expect(await filasNuevas()).toEqual(antes)
   })
 })

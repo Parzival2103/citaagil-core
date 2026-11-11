@@ -20,6 +20,14 @@ export const importsQueries = {
     )
   },
 
+  /**
+   * Huella barata de lo importado con este sistema (§5.3, guardia 4): `import_records` solo crece
+   * (trigger sin UPDATE/DELETE), así que si el conteo cambió, otra corrida escribió en medio.
+   */
+  async countBySystem(db: Db, sourceSystem: string): Promise<number> {
+    return db.importRecord.count({ where: { sourceSystem } })
+  },
+
   /** «Antes de operar» (diseño §5.3): eventos, abonos y gastos que no vinieron del importador. */
   async countManual(db: Db): Promise<{ events: number; payments: number; expenses: number }> {
     const [row] = await db.$queryRaw<{ events: bigint; payments: bigint; expenses: bigint }[]>`

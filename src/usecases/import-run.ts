@@ -152,8 +152,15 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
   })
   try {
     return await withTx(async (tx) => {
-      // Guardia 4: otra corrida en curso espera aquí.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('import'))`
+      // Guardia 4 (§5.3): otra corrida en curso aborta esta, sin esperar.
+      const [candado] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext('import')) AS ok`
+      if (!candado?.ok) throw new ImportGuardError('Otra corrida de importación está en curso')
+      // El plan se decidió con lecturas previas al candado: si otra corrida terminó en medio, está viejo
+      // (p. ej. un cliente nuevo con el teléfono de uno recién importado saldría duplicado).
+      // `import_records` solo crece, así que basta su conteo para este sistema.
+      if ((await importsQueries.countBySystem(tx, input.mapa.sistema)) !== ctxImport.previos.size) {
+        throw new ImportGuardError('Otra corrida cambió lo importado; vuelve a correr')
+      }
       // Guardia 2: la instalación ya opera.
       const manual = await importsQueries.countManual(tx)
       if (manual.events + manual.payments + manual.expenses > 0) {

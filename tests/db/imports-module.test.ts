@@ -24,6 +24,17 @@ describe('módulo imports', () => {
     expect((await importsQueries.previous(prisma, 'otro')).size).toBe(0)
   })
 
+  it('cuenta lo importado por sistema', async () => {
+    await withTx(async (tx) => {
+      await importsService.record(tx, rec('E1', 'id-1'))
+      await importsService.record(tx, rec('C1', 'id-2', 'customer'))
+      await importsService.record(tx, { ...rec('E1', 'id-3'), sourceSystem: 'otro' })
+    })
+    expect(await importsQueries.countBySystem(prisma, 'prueba')).toBe(2)
+    expect(await importsQueries.countBySystem(prisma, 'otro')).toBe(1)
+    expect(await importsQueries.countBySystem(prisma, 'nadie')).toBe(0)
+  })
+
   it('una clave repetida del mismo sistema y entidad choca', async () => {
     await withTx((tx) => importsService.record(tx, rec('E1', 'id-1')))
     await expect(withTx((tx) => importsService.record(tx, rec('E1', 'id-2')))).rejects.toThrow()
