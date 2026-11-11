@@ -372,7 +372,7 @@ export class ImportFatalError extends Error {}
 - `mapaSchema` (Zod), `type Mapa`, `leerMapa(raw: unknown): Mapa` (lanza `ImportFatalError`), `traducirValor(dict: Record<string, string> | undefined, celda: string): string | null`.
 - `leerImporte(texto: string, decimal: '.' | ','): Cents`, `leerFecha(texto: string, formato: Mapa['formatos']['fecha']): FechaHora`, `leerHora(texto: string): LocalTime`, `leerSiNo(texto: string): boolean`. Todas lanzan `ValidationError` con un mensaje en español.
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-csv.test.ts`:
 
@@ -483,14 +483,14 @@ describe('valores', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/tipos.ts`** con el bloque de «Interfaces» de esta tarea tal cual.
+- [x] **Step 3: Implementar `src/import/tipos.ts`** con el bloque de «Interfaces» de esta tarea tal cual.
 
-- [ ] **Step 4: Implementar `src/import/csv.ts`**
+- [x] **Step 4: Implementar `src/import/csv.ts`**
 
 ```ts
 export class CsvError extends Error {
@@ -541,7 +541,7 @@ export function parseCsv(input: string): string[][] {
 }
 ```
 
-- [ ] **Step 5: Implementar `src/import/mapa.ts`**
+- [x] **Step 5: Implementar `src/import/mapa.ts`**
 
 ```ts
 import { z } from 'zod'
@@ -593,7 +593,7 @@ export function traducirValor(d: Record<string, string> | undefined, celda: stri
 
 Si la versión de Zod del repo no tiene `z.partialRecord`, usar `z.record(z.enum([...]), dict(z.string()))` con `.optional()` en cada clave mediante `z.object({ clientes: dict(z.string()).optional(), … })`. Comprobar con `pnpm typecheck`.
 
-- [ ] **Step 6: Implementar `src/import/valores.ts`**
+- [x] **Step 6: Implementar `src/import/valores.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -640,12 +640,12 @@ export function leerSiNo(texto: string): boolean {
 
 Comprobar que `isValidLocalDate('2025-02-31')` devuelve `false` y `isValidLocalDate('0000-00-00')` también (lo cubre la prueba). Si `0000` pasara, agregar `Number(date.slice(0, 4)) >= 1900` antes de aceptarla.
 
-- [ ] **Step 7: Correr las pruebas**
+- [x] **Step 7: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/import tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts
