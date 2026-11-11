@@ -42,3 +42,10 @@ export function samePhone(a: string, b: string | null | undefined): boolean {
   const x = tryNormalizeMxPhone(a)
   return x !== null && x === tryNormalizeMxPhone(b)
 }
+
+/** D-30: un cliente importado puede no tener teléfono; las pantallas lo dicen con texto. */
+export const NO_PHONE_LABEL = 'Sin teléfono'
+
+export function hasPhone(p: string | null | undefined): p is string {
+  return typeof p === 'string' && p.trim() !== ''
+}

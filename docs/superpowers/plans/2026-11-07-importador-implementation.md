@@ -2513,7 +2513,7 @@ git commit -m "feat(importador): comando cli import check|run"
 **Interfaces:**
 - Produces: `export const NO_PHONE_LABEL = 'Sin teléfono'` y `export function hasPhone(p: string | null | undefined): p is string` (`true` si, tras recortar, no está vacío).
 
-- [ ] **Step 1: Prueba que falla**
+- [x] **Step 1: Prueba que falla**
 
 En `tests/unit/phone-mx.test.ts` (si existe, agregar; si no, crear):
 
@@ -2534,7 +2534,7 @@ describe('hasPhone', () => {
 
 Run: `pnpm test -- tests/unit/phone-mx.test.ts` → FAIL.
 
-- [ ] **Step 2: Implementar en `src/lib/phone-mx.ts`**
+- [x] **Step 2: Implementar en `src/lib/phone-mx.ts`**
 
 ```ts
 /** D-30: un cliente importado puede no tener teléfono; las pantallas lo dicen con texto. */
@@ -2546,7 +2546,7 @@ export function hasPhone(p: string | null | undefined): p is string {
 
 Run: `pnpm test -- tests/unit/phone-mx.test.ts` → PASS.
 
-- [ ] **Step 3: Pantallas**
+- [x] **Step 3: Pantallas**
 
 En cada sitio de la lista de archivos, donde se pinta `customer.phone`, `m.phone` o `appt.customer.phone`:
 
@@ -2560,7 +2560,7 @@ En cada sitio de la lista de archivos, donde se pinta `customer.phone`, `m.phone
 - `src/app/(app)/eventos/[id]/share-document.ts` ya omite el enlace sin teléfono (`if (p.phone)`): no cambia.
 - El formulario de edición (`customer-edit-form.tsx`) arranca con `''` y la validación de siempre exige el número: no cambia.
 
-- [ ] **Step 4: Revisión renderizada (D-25)**
+- [x] **Step 4: Revisión renderizada (D-25)**
 
 Sembrar en desarrollo un cliente con `phone = ''` (por ejemplo, correr el importador con el juego ficticio sobre `citaagil_dev` tras `pnpm wipe:local` y terminar `/empezar`, o `prisma.customer.create` en un script temporal fuera del repo). Con `pnpm dev`, revisar a 390 y 1280:
 
@@ -2571,7 +2571,7 @@ Sembrar en desarrollo un cliente con `phone = ''` (por ejemplo, correr el import
 
 Guardar capturas en `.superpowers/` (ignorado por Git) y anotar el resultado para el cierre.
 
-- [ ] **Step 5: Verificar y commit**
+- [x] **Step 5: Verificar y commit**
 
 Run: `pnpm typecheck && pnpm lint && pnpm test`
 

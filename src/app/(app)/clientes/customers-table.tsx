@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
 import { cn } from 'cn'
 
 export const STAGE_LABEL: Record<string, string> = {
@@ -69,7 +70,13 @@ export function CustomerList({
                 <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
                   {customer.name}
                 </span>
-                <span className="block text-sm text-muted-foreground">{customer.phone}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {hasPhone(customer.phone) ? (
+                    customer.phone
+                  ) : (
+                    <span className="italic">{NO_PHONE_LABEL}</span>
+                  )}
+                </span>
               </span>
               <Badge tone={tone} filled className="shrink-0">
                 <span className="size-2 rounded-full bg-current" aria-hidden="true" />

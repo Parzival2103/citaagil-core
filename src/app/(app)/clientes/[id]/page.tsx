@@ -12,6 +12,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { areaOn, currentPlan } from '@/lib/plan'
 import { formatLongDate, formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { customersQueries } from '@/modules/customers/queries'
@@ -150,7 +151,11 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
             </h1>
             <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
               <Phone className="size-4 shrink-0" aria-hidden="true" />
-              {customer.phone}
+              {hasPhone(customer.phone) ? (
+                customer.phone
+              ) : (
+                <span className="italic">{NO_PHONE_LABEL}</span>
+              )}
             </p>
             <Badge tone={tone} filled className="mt-2">
               <span className="size-2 rounded-full bg-current" aria-hidden="true" />
@@ -165,13 +170,15 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
               Nueva cita
             </Link>
           ) : null}
-          <a
-            href={`tel:${customer.phone.replace(/[^\d+]/g, '')}`}
-            aria-label={`Llamar al ${customer.phone}`}
-            className={buttonVariants({ variant: 'outline', size: 'icon' })}
-          >
-            <Phone aria-hidden="true" />
-          </a>
+          {hasPhone(customer.phone) ? (
+            <a
+              href={`tel:${customer.phone.replace(/[^\d+]/g, '')}`}
+              aria-label={`Llamar al ${customer.phone}`}
+              className={buttonVariants({ variant: 'outline', size: 'icon' })}
+            >
+              <Phone aria-hidden="true" />
+            </a>
+          ) : null}
           {can(ctx, 'customer.archive') ? (
             <span className="ml-auto">
               <ArchiveCustomerButton id={customer.id} name={customer.name} />

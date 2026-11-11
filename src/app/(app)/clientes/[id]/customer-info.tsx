@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
+import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { CustomerEditForm } from '../customer-edit-form'
@@ -29,9 +31,12 @@ export function CustomerInfo({
 
   const stage = STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage
   const tone = STAGE_TONE[customer.pipelineStage as keyof typeof STAGE_TONE] ?? 'neutral'
-  const rows = [
+  const rows: [string, ReactNode][] = [
     ['Nombre', customer.name],
-    ['Teléfono', customer.phone],
+    [
+      'Teléfono',
+      hasPhone(customer.phone) ? customer.phone : <span className="italic">{NO_PHONE_LABEL}</span>,
+    ],
     ['Origen', customer.origin?.trim() || '—'],
     ['Notas', customer.notes?.trim() || '—'],
   ]
