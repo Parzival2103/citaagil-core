@@ -1,5 +1,5 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
-import { withTx } from '@/lib/db'
+import { withTx, type Tx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { assertNotPastDate } from '@/lib/past-date'
 import { audit } from '@/modules/audit/service'
@@ -34,6 +34,44 @@ function parseWith<T>(
 }
 
 export const eventsService = {
+  /** D-30: evento en su estado final con sus líneas. La ocupación la escribe `scheduling` desde el caso de uso. */
+  async importInTx(
+    tx: Tx,
+    ctx: Ctx,
+    p: {
+      customerId: string
+      sourceKey: string
+      data: {
+        venueId: string; sellerId: string; commissionRateBps: number
+        status: 'DRAFT' | 'QUOTED' | 'HOLD' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+        eventDate: string; startLocal: string | null; endLocal: string | null; endsNextDay: boolean
+        timeZone: string; attendees: number | null; type: string | null; notes: string | null
+        holdExpiresAt: Date | null; completedAt: Date | null; cancelledAt: Date | null
+        cancelReason: string | null; cancellationChargeAmount: bigint | null; createdAt: Date
+      }
+      lineas: { kind: 'BASE' | 'PACKAGE' | 'SERVICE' | 'DISCOUNT'; description: string; quantity: number; unitAmount: bigint; amount: bigint }[]
+    },
+  ): Promise<{ id: string }> {
+    authorize(ctx, 'system.import')
+    const ev = await tx.event.create({ data: { ...p.data, customerId: p.customerId }, select: { id: true } })
+    if (p.lineas.length > 0) {
+      await tx.eventLine.createMany({
+        data: p.lineas.map((l) => ({ ...l, eventId: ev.id, createdAt: p.data.createdAt })),
+      })
+    }
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'import.event',
+      entity: 'Event',
+      entityId: ev.id,
+      after: {
+        sourceKey: p.sourceKey, status: p.data.status, eventDate: p.data.eventDate, venueId: p.data.venueId,
+        contratado: p.lineas.reduce((s, l) => s + l.amount, 0n),
+      },
+    })
+    return ev
+  },
   async updateNonMonetary(ctx: Ctx, id: string, raw: UpdateNonMonetaryInput): Promise<void> {
     authorize(ctx, 'event.write')
     const input = parseWith(updateNonMonetarySchema, raw)

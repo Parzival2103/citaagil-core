@@ -1733,7 +1733,7 @@ git commit -m "feat(importador): estado final, fusión, choques y reporte sin da
   - `customersService.importInTx(tx: Tx, ctx: Ctx, data: ClienteNuevo['data'], sourceKey: string): Promise<{ id: string }>`
   - `eventsService.importInTx(tx: Tx, ctx: Ctx, p: { customerId: string; data: EventoNuevo['data']; lineas: EventoNuevo['lineas']; sourceKey: string }): Promise<{ id: string }>`
 
-- [ ] **Step 1: Escribir la prueba que falla**
+- [x] **Step 1: Escribir la prueba que falla**
 
 `tests/db/import-writers.test.ts`:
 
@@ -1794,12 +1794,12 @@ describe('escrituras de importación', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que falla**
+- [x] **Step 2: Correr y ver que falla**
 
 Run: `pnpm test:db -- tests/db/import-writers.test.ts`
 Expected: FAIL, `importInTx is not a function`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `customersService` (`src/modules/customers/service.ts`), tras `createInTx`:
 
@@ -1874,12 +1874,12 @@ En `eventsService` (`src/modules/events/service.ts`):
 
 Agregar los imports que falten (`Tx` de `@/lib/db`) en ambos archivos.
 
-- [ ] **Step 4: Correr la prueba**
+- [x] **Step 4: Correr la prueba**
 
 Run: `pnpm test:db -- tests/db/import-writers.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/modules/customers/service.ts src/modules/events/service.ts tests/db/import-writers.test.ts
