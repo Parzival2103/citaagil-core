@@ -28,6 +28,7 @@ cuerpo_grande_rechazado() { anota cuerpo_grande_rechazado "$@"; falla_si cuerpo_
 asegurar_redireccion() { anota asegurar_redireccion "$@"; falla_si asegurar_redireccion; }
 vigia_poner() { anota vigia_poner "$@"; falla_si vigia_poner; }
 dc() { anota dc "$@"; }
-respaldo_final() { anota respaldo_final; falla_si respaldo_final; }
+# Un respaldo que sí subió toca ULTIMA_SUBIDA; con RESPALDO_NO_SUBE sale 0 pero no sube (como backup.sh sin hosting).
+respaldo_final() { anota respaldo_final; falla_si respaldo_final || return 1; [[ -n "${RESPALDO_NO_SUBE:-}" ]] || { mkdir -p "$DIR/backups"; touch "$DIR/backups/ULTIMA_SUBIDA"; }; }
 vigia_quitar() { anota vigia_quitar "$@"; falla_si vigia_quitar; }
 sitio_borrar() { anota sitio_borrar "$@"; falla_si sitio_borrar; }

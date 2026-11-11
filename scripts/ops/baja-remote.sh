@@ -15,8 +15,8 @@ DRY=0 OPERADOR="${OPERATOR:-operador}" CONFIRMAR="" ARGS=()
 while (( $# )); do
   case "$1" in
     --dry-run) DRY=1; shift ;;
-    --operador) OPERADOR="${2:?--operador necesita un nombre}"; shift 2 ;;
-    --confirmar) CONFIRMAR="${2:?--confirmar necesita el nombre del cliente}"; shift 2 ;;
+    --operador) (( $# >= 2 )) || { echo "--operador necesita un nombre" >&2; exit 2; }; OPERADOR="$2"; shift 2 ;;
+    --confirmar) (( $# >= 2 )) || { echo "--confirmar necesita el nombre del cliente" >&2; exit 2; }; CONFIRMAR="$2"; shift 2 ;;
     -*) echo "opción desconocida: $1" >&2; exit 2 ;;
     *) ARGS+=("$1"); shift ;;
   esac
@@ -40,10 +40,14 @@ alto() { fin "sin cambios ($1)" 3; }
 falla() { "$OPS/alerta.sh" "FALLA baja $CLIENTE: $1. Vuelve a correr la baja" || true; fin "falló en $1; vuelve a correr el mismo comando" 4; }
 
 log "1/7 revisiones de la baja de $CLIENTE (operador: $OPERADOR)"
-[[ -f "$DIR/.env" ]] || alto "no existe $DIR/.env"
+# Sin .env pero con .baja: un rm -rf a medias de una baja anterior; solo falta terminar el borrado.
+if [[ -f "$DIR/.env" ]]; then YA_BAJADA=0; elif [[ -e "$DIR/.baja" ]]; then YA_BAJADA=1; else alto "no existe $DIR/.env"; fi
 CANONICO="$(dominios_canonico "$DIR")"
+if [[ -z "$CANONICO" && -f "$DIR/.env" ]]; then # sin dominios.txt: el host de APP_URL, como dominio-remote.sh
+  CANONICO="$(cd "$DIR" && envget APP_URL)"; CANONICO="${CANONICO#https://}"; CANONICO="${CANONICO%/}"
+fi
 mapfile -t DOMINIOS < <({ echo "$CANONICO"; dominios_alias "$DIR"; } | grep .)
-PROYECTO="$(cd "$DIR" && envget COMPOSE_PROJECT_NAME)"; PROYECTO="${PROYECTO:-$CLIENTE}"
+PROYECTO=""; [[ -f "$DIR/.env" ]] && PROYECTO="$(cd "$DIR" && envget COMPOSE_PROJECT_NAME)"; PROYECTO="${PROYECTO:-$CLIENTE}"
 ultimo=nunca
 for f in ULTIMO_LOCAL ULTIMA_SUBIDA; do
   [[ -e "$DIR/backups/$f" ]] && ultimo="$(date -r "$DIR/backups/$f" '+%F %T' 2>/dev/null || echo "con marca")"
@@ -56,9 +60,11 @@ log "último respaldo: $ultimo · respaldo final: $FINAL · los respaldos del ho
 
 log "2/7 respaldo final"
 if [[ ! -e "$DIR/.baja" ]]; then
-  if respaldo_final; then log "respaldo final listo"
-  elif (( CON_MARCAS )); then falla "el respaldo final"
-  else log "AVISO: sin respaldo final (la instalación nunca tuvo respaldos)"; fi
+  # Bueno solo si salió 0 Y subió al hosting: backup.sh sale 0 aunque la subida falle, y la baja borra la copia local.
+  desde="$(mktemp)"; sleep 1
+  if respaldo_final && [[ "$DIR/backups/ULTIMA_SUBIDA" -nt "$desde" ]]; then rm -f "$desde"; log "respaldo final listo y subido al hosting"
+  elif (( CON_MARCAS )); then rm -f "$desde"; falla "el respaldo final no llegó al hosting"
+  else rm -f "$desde"; log "AVISO: sin respaldo final (la instalación nunca tuvo respaldos)"; fi
 else log "ya hay respaldo final de la baja anterior"; fi
 
 log "3/7 candado"
@@ -69,9 +75,11 @@ log "5/7 vigía externo"; m="$(vigia_quitar "$CLIENTE")" || falla "${m:-quitar d
 log "6/7 sitios de CloudPanel"
 for d in "${DOMINIOS[@]}"; do m="$(sitio_borrar "$d")" || falla "${m:-borrar el sitio $d}"; done
 log "7/7 contenedores, volúmenes y carpeta"
-( cd "$DIR" && dc down -v --remove-orphans ) || falla "bajar los contenedores"
+if (( YA_BAJADA )); then log "contenedores y volúmenes ya bajados"
+else ( cd "$DIR" && dc down -v --remove-orphans ) || falla "bajar los contenedores"; fi
 exec 9>&-  # suelta el candado antes de borrar la carpeta que lo contiene
 if [[ "$DIR" == "$CITAAGIL_ROOT/"?* && -n "$CLIENTE" ]]; then rm -rf -- "$DIR"; else falla "ruta de borrado inesperada"; fi
+[[ ! -e "$DIR" ]] || falla "borrar la carpeta $DIR"
 rm -f "$CITAAGIL_ESTADO/$CLIENTE".*
 "$OPS/alerta.sh" "BAJA $CLIENTE: instalación borrada; sus respaldos del hosting se conservan" || true
 fin "baja lista: $CLIENTE (respaldos del hosting intactos)" 0

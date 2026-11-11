@@ -58,7 +58,7 @@ ESPERADO
 no grep -q 'secreto-de-prueba' <<< "$out"; no grep -q 'secreto-de-prueba' "$ALTA_LOG" "$ALERTA_ARCHIVO"
 
 # 6. Con respaldos previos, si el final falla no se toca nada.
-crear; touch "$CITAAGIL_ROOT/prueba/backups/ULTIMA_SUBIDA"
+crear; touch -d '2020-01-01' "$CITAAGIL_ROOT/prueba/backups/ULTIMA_SUBIDA"
 FALLA_EN=respaldo_final baja --confirmar prueba prueba
 [[ $rc == 4 ]]
 no llamo vigia_quitar prueba; no grep -q '^sitio_borrar' "$LLAMADAS"; no grep -q '^dc' "$LLAMADAS"
@@ -68,7 +68,7 @@ grep -q 'FALLA baja prueba' "$ALERTA_ARCHIVO"
 # 7. Sin respaldos previos, el final que falla no detiene la baja.
 rm -rf "$CITAAGIL_ROOT/prueba"; crear
 FALLA_EN=respaldo_final baja --confirmar prueba prueba
-[[ $rc == 0 ]]; grep -q 'sin respaldo final' "$ALTA_LOG"; [[ ! -e "$CITAAGIL_ROOT/prueba" ]]
+[[ $rc == 0 ]]; grep -q 'sin respaldo final' <<< "$out"; [[ ! -e "$CITAAGIL_ROOT/prueba" ]]
 
 # 8. Baja a medias y reintento: no repite el respaldo final.
 crear
@@ -80,3 +80,25 @@ no llamo respaldo_final; llamo 'vigia_quitar prueba'
 
 # 9. Ni la bitácora ni las alertas llevan contraseñas.
 no grep -q 'secreto-de-prueba' "$ALTA_LOG" "$ALERTA_ARCHIVO"
+
+# 10. Con marcas previas, un respaldo que sale 0 pero no sube al hosting no cuenta: nada se toca.
+crear; touch -d '2020-01-01' "$CITAAGIL_ROOT/prueba/backups/ULTIMA_SUBIDA"
+RESPALDO_NO_SUBE=1 baja --confirmar prueba prueba
+[[ $rc == 4 && "$out" == *"no llegó al hosting"* ]]
+no llamo vigia_quitar prueba; no grep -q '^sitio_borrar' "$LLAMADAS"; no grep -q '^dc' "$LLAMADAS"
+[[ -f "$CITAAGIL_ROOT/prueba/.env" && ! -e "$CITAAGIL_ROOT/prueba/.baja" ]]
+rm -rf "$CITAAGIL_ROOT/prueba"
+
+# 11. Carpeta con solo .baja (rm -rf a medias): termina sin dc down.
+mkdir -p "$CITAAGIL_ROOT/prueba"; touch "$CITAAGIL_ROOT/prueba/.baja"
+baja --confirmar prueba prueba
+[[ $rc == 0 && ! -e "$CITAAGIL_ROOT/prueba" ]]; no grep -q '^dc' "$LLAMADAS"; no llamo respaldo_final
+
+# 12. Sin dominios.txt, el sitio sale del host de APP_URL.
+crear; rm "$CITAAGIL_ROOT/prueba/dominios.txt"; sed -i.b 's|^APP_URL=.*|APP_URL=https://vieja.ejemplo.com/|' "$CITAAGIL_ROOT/prueba/.env"
+baja --confirmar prueba prueba
+[[ $rc == 0 ]]; llamo 'sitio_borrar vieja.ejemplo.com'
+
+# 13. Opción sin valor: uso (2).
+baja prueba --confirmar; [[ $rc == 2 ]]
+baja prueba --operador; [[ $rc == 2 ]]
