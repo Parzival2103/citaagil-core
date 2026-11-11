@@ -5,6 +5,7 @@ export type Reporte = {
   inicio: string; fin: string; version: string
   conteos: Record<Entidad, Conteo>
   eventosPorEstado: Record<string, number>
+  canceladosConDinero: { eventos: number; suma: string }
   apartadosSinAbono: { clave: string; venceEl: string }[]
   totales: { abonos: Record<'CASH' | 'TRANSFER' | 'OTHER', string>; gastos: string; contratado: string; omitidos: { abonos: string; gastos: string }; rechazados: { abonos: string; gastos: string } }
   incidencias: Incidencia[]
@@ -34,6 +35,16 @@ export function armarReporte(p: { runId: string; sistema: string; modo: Reporte[
   for (const a of plan?.abonos ?? []) porMetodo[a.data.method] += a.data.amount
   const porEstado: Record<string, number> = {}
   for (const e of plan?.eventos ?? []) porEstado[e.data.status] = (porEstado[e.data.status] ?? 0) + 1
+  // §4.3: eventos nuevos cancelados que reciben abonos POSTED, y la suma de esos abonos.
+  const cancelados = new Set((plan?.eventos ?? []).filter((e) => e.data.status === 'CANCELLED').map((e) => e.clave))
+  const conDinero = new Set<string>()
+  let sumaCancelados = 0n
+  for (const a of plan?.abonos ?? []) {
+    if ('nuevo' in a.evento && a.data.status === 'POSTED' && cancelados.has(a.evento.nuevo)) {
+      conDinero.add(a.evento.nuevo)
+      sumaCancelados += a.data.amount
+    }
+  }
   return {
     // `v` y `runId` van primero: `importar-remote.sh` reconoce el reporte por `{"v":1,"runId":`.
     v: 1, runId: p.runId, sistema: p.sistema, modo: p.modo,
@@ -45,6 +56,7 @@ export function armarReporte(p: { runId: string; sistema: string; modo: Reporte[
       gastos: contar('gastos', plan?.gastos.length ?? 0),
     },
     eventosPorEstado: porEstado,
+    canceladosConDinero: { eventos: conDinero.size, suma: centavosAPesos(sumaCancelados) },
     apartadosSinAbono: (plan?.eventos ?? [])
       .filter((e) => e.data.status === 'HOLD' && !(plan?.abonos ?? []).some((a) => 'nuevo' in a.evento && a.evento.nuevo === e.clave && a.data.status === 'POSTED'))
       .map((e) => ({ clave: e.clave, venceEl: e.data.holdExpiresAt!.toISOString() })),
@@ -69,6 +81,7 @@ export function resumenTexto(r: Reporte): string {
   const l: string[] = [`Importación ${r.sistema} · ${r.modo} · ${r.runId}`]
   for (const [e, c] of Object.entries(r.conteos)) l.push(`${e}: leídas ${c.leidas} · entran ${c.entran} · ya importadas ${c.yaImportadas} · omitidas ${c.omitidas} · rechazadas ${c.rechazadas} · avisos ${c.avisos}`)
   l.push(`Eventos por estado: ${Object.entries(r.eventosPorEstado).map(([k, v]) => `${k} ${v}`).join(' · ') || 'ninguno'}`)
+  l.push(`Cancelados con dinero: ${r.canceladosConDinero.eventos} · $${r.canceladosConDinero.suma}`)
   l.push(`Abonos: efectivo $${r.totales.abonos.CASH} · transferencia $${r.totales.abonos.TRANSFER} · otro $${r.totales.abonos.OTHER}`)
   l.push(`Gastos $${r.totales.gastos} · contratado $${r.totales.contratado}`)
   for (const a of r.apartadosSinAbono) l.push(`Apartado sin abono ${a.clave}: vence ${a.venceEl}`)

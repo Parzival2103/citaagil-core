@@ -238,13 +238,13 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
   const omitidos = { abonos: 0n, gastos: 0n }
   const abonos: AbonoNuevo[] = []
   for (const a of datos.abonos) {
+    const hash = huella(a)
+    if (!nueva('payment', 'abonos', a.fila, a.clave, hash)) continue
     if (a.estado === 'rechazado' || a.estado === 'anulado') {
       omitidos.abonos += a.importe
       inc.push({ nivel: 'omitida', archivo: 'abonos', fila: a.fila, clave: a.clave, codigo: 'OMITIDO', motivo: `abono ${a.estado}` })
       continue
     }
-    const hash = huella(a)
-    if (!nueva('payment', 'abonos', a.fila, a.clave, hash)) continue
     const ev = refEvento(a.evento)
     if (!ev) { rechazo('abonos', a.fila, a.clave, 'CASCADA', 'su evento no entró'); continue }
     if (a.fecha.date > ctx.hoy) { rechazo('abonos', a.fila, a.clave, 'FECHA_FUTURA', 'fecha posterior a hoy'); continue }
@@ -252,13 +252,13 @@ export function decidir(datos: DatosCanonicos, mapa: Mapa, ctx: Contexto): PlanI
   }
   const gastos: GastoNuevo[] = []
   for (const g of datos.gastos) {
+    const hash = huella(g)
+    if (!nueva('expense', 'gastos', g.fila, g.clave, hash)) continue
     if (g.estado === 'anulado') {
       omitidos.gastos += g.importe
       inc.push({ nivel: 'omitida', archivo: 'gastos', fila: g.fila, clave: g.clave, codigo: 'OMITIDO', motivo: 'gasto anulado' })
       continue
     }
-    const hash = huella(g)
-    if (!nueva('expense', 'gastos', g.fila, g.clave, hash)) continue
     if (g.fecha.date > ctx.hoy) { rechazo('gastos', g.fila, g.clave, 'FECHA_FUTURA', 'fecha posterior a hoy'); continue }
     let evento: Ref | null = null
     let venueId: string | null = null

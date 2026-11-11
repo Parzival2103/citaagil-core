@@ -173,4 +173,19 @@ describe('decidir', () => {
     expect(plan.clientes).toEqual([])
     expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'C1', codigo: 'CAMBIO_NO_APLICADO' }))
   })
+
+  it('abono o gasto ya importado que llega anulado cuenta como ya importado, no como omitido', () => {
+    const previos = new Map([['payment|A1', { targetId: 'p1', contentHash: 'otro' }], ['expense|G1', { targetId: 'g1', contentHash: 'otro' }]])
+    const d = { ...vacio,
+      abonos: [{ fila: 2, clave: 'A1', evento: 'E1', importe: 700n, metodo: 'CASH' as const, fecha: { date: '2026-10-01', time: null }, referencia: null, nota: null, estado: 'anulado' as const }],
+      gastos: [{ fila: 2, clave: 'G1', importe: 300n, categoria: 'OTHER' as const, metodo: 'CASH' as const, fecha: { date: '2026-10-01', time: null }, concepto: 'x', evento: null, salon: '', proveedor: null, nota: null, estado: 'anulado' as const }],
+    }
+    const plan = decidir(d, mapa, ctx({ previos }))
+    expect(plan.ya.abonos).toBe(1)
+    expect(plan.ya.gastos).toBe(1)
+    expect(plan.omitidos).toEqual({ abonos: 0n, gastos: 0n })
+    expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'A1', codigo: 'CAMBIO_NO_APLICADO' }))
+    expect(plan.incidencias).toContainEqual(expect.objectContaining({ clave: 'G1', codigo: 'CAMBIO_NO_APLICADO' }))
+    expect(plan.incidencias.some((i) => i.nivel === 'omitida')).toBe(false)
+  })
 })
