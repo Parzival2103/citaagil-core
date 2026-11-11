@@ -31,10 +31,11 @@ touch "$RCLONE_FALLA"
 todos
 [[ $rc == 1 && "$(estado)" == falla && "$(alertas 'FALLA consola: no se pudo subir la ficha de clientes')" == 1 ]]
 
-# 4. Al recuperarse: ok y aviso OK.
+# 4. Al recuperarse: ok, sin aviso (parche 2026-11-08); la recuperación queda en recuperadas.log.
 rm "$RCLONE_FALLA"
 todos
-[[ $rc == 0 && "$(estado)" == ok && "$(alertas 'OK consola: ficha de clientes en el hosting')" == 1 ]]
+[[ $rc == 0 && "$(estado)" == ok && "$(alertas OK)" == 0 && "$(wc -l < "$ALERTA_ARCHIVO")" == 1 ]]
+grep -qE '^_consola\.ficha [0-9]+ [0-9]+$' "$CITAAGIL_ESTADO/recuperadas.log"
 
 # 5. Sin configuración de rclone no sube (igual que los respaldos de las instalaciones).
 rm "$RCLONE_CONFIG"

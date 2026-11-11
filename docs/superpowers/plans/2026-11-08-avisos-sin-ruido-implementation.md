@@ -266,7 +266,7 @@ git commit -m "fix(ops): avisos sin OK de recuperación y con la instalación en
 - Modify: `scripts/ops/healthcheck.sh`, `scripts/ops/backup.sh`, `scripts/ops/install.sh`
 - Test: la prueba de `install.sh` que ya existe (`install-puerto.test.sh` o `install-espera-db.test.sh`, la que llegue al paso de `mkdir -p "$DIR/backups"`)
 
-- [ ] **Step 1: prueba que falla**
+- [x] **Step 1: prueba que falla**
 
 En la prueba de `install.sh` elegida, después de correr `install.sh`, agregar:
 
@@ -276,7 +276,7 @@ En la prueba de `install.sh` elegida, después de correr `install.sh`, agregar:
 
 (con `$DIR` como lo llame esa prueba). Run: la suite. Expected: FALLA esa prueba.
 
-- [ ] **Step 2: `install.sh`**
+- [x] **Step 2: `install.sh`**
 
 Tras `mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"`:
 
@@ -287,7 +287,7 @@ Tras `mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"`:
 
 (Si `install.sh` se vuelve a correr sobre una instalación existente, no reinicia la gracia.)
 
-- [ ] **Step 3: `healthcheck.sh`**
+- [x] **Step 3: `healthcheck.sh`**
 
 En `revisar`:
 - Declarar `q` en los `local` y, después de `n="$(etiqueta "$dir")"`, poner `q="$(quien "$dir")"`.
@@ -319,7 +319,7 @@ En `revisar`:
     curl -fsS --max-time 10 -o /dev/null "$VIGIA_URL?latido=${VIGIA_TOKEN:-}&$(latido_params)" || true
 ```
 
-- [ ] **Step 4: `backup.sh`**
+- [x] **Step 4: `backup.sh`**
 
 Sus tres `FALLA $et: …` (candado, respaldo local y subida) pasan a la cabecera:
 
@@ -329,7 +329,7 @@ ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo local falló
 
 (y lo mismo con «el respaldo no obtuvo el candado en 30 min» y «la subida del respaldo al hosting falló»).
 
-- [ ] **Step 5: verificar**
+- [x] **Step 5: verificar**
 
 Run: la suite de shell y shellcheck. Expected: todo `ok`, incluida la prueba de `install.sh`; shellcheck sin salida.
 
@@ -342,7 +342,7 @@ grep -n '"OK ' scripts/ops/healthcheck.sh scripts/ops/lib/comun.sh
 
 Expected: el segundo `grep` no imprime nada.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add scripts/ops/healthcheck.sh scripts/ops/backup.sh scripts/ops/install.sh scripts/ops/tests
