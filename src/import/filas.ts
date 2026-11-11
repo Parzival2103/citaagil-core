@@ -3,12 +3,28 @@ import { tryNormalizeMxPhone } from '@/lib/phone-mx'
 import type { ExpenseCategory, PaymentMethod } from '@/generated/prisma/enums'
 import { traducirValor, type Mapa } from './mapa'
 import type {
-  AbonoFila, Archivo, ClienteFila, DatosCanonicos, EstadoAbono, EstadoEvento, EstadoGasto,
-  EventoFila, FilaCruda, GastoFila, Incidencia, LineaFila, TablasCrudas,
+  AbonoFila,
+  Archivo,
+  ClienteFila,
+  DatosCanonicos,
+  EstadoAbono,
+  EstadoEvento,
+  EstadoGasto,
+  EventoFila,
+  FilaCruda,
+  GastoFila,
+  Incidencia,
+  LineaFila,
+  TablasCrudas,
 } from './tipos'
 import { leerFecha, leerHora, leerImporte, leerSiNo } from './valores'
 
-const TIPO_LINEA = { base: 'BASE', paquete: 'PACKAGE', servicio: 'SERVICE', descuento: 'DISCOUNT' } as const
+const TIPO_LINEA = {
+  base: 'BASE',
+  paquete: 'PACKAGE',
+  servicio: 'SERVICE',
+  descuento: 'DISCOUNT',
+} as const
 const opc = (v: string | undefined) => (v === undefined || v === '' ? null : v)
 /** Tope de las columnas `integer` de PostgreSQL (`attendees`, `quantity`). */
 const MAX_INT = 2_147_483_647
@@ -18,12 +34,24 @@ const pareceTelefono = (clave: string) => /^\+?\d{10,13}$/.test(clave.replace(/[
 
 class Rechazo extends Error {
   /** `sinClave`: la incidencia no repite la clave (p. ej. porque es un dato personal). */
-  constructor(readonly codigo: string, motivo: string, readonly sinClave = false) { super(motivo) }
+  constructor(
+    readonly codigo: string,
+    motivo: string,
+    readonly sinClave = false,
+  ) {
+    super(motivo)
+  }
 }
-const noMapeado = (campo: string, v: string) => new Rechazo('VALOR_NO_MAPEADO', `valor no mapeado: ${campo}=${v}`)
+const noMapeado = (campo: string, v: string) =>
+  new Rechazo('VALOR_NO_MAPEADO', `valor no mapeado: ${campo}=${v}`)
 
 /** Celda vacía con valor por defecto (método = efectivo, estados = aceptado/vigente) gana al comodín (diseño §3). */
-function valor<T extends string>(d: Record<string, T> | undefined, campo: string, celda: string, porDefecto?: T): T {
+function valor<T extends string>(
+  d: Record<string, T> | undefined,
+  campo: string,
+  celda: string,
+  porDefecto?: T,
+): T {
   if (celda === '' && porDefecto !== undefined) return porDefecto
   const t = traducirValor(d, celda) as T | null
   if (t === null) throw noMapeado(campo, celda)
@@ -31,14 +59,26 @@ function valor<T extends string>(d: Record<string, T> | undefined, campo: string
 }
 
 /** Lee una fila con `leer`; un error de validación la rechaza con el campo y el motivo. */
-function cada<T>(archivo: Archivo, filas: FilaCruda[] | undefined, inc: Incidencia[], leer: (v: Record<string, string>, fila: number) => T): T[] {
+function cada<T>(
+  archivo: Archivo,
+  filas: FilaCruda[] | undefined,
+  inc: Incidencia[],
+  leer: (v: Record<string, string>, fila: number) => T,
+): T[] {
   const out: T[] = []
   for (const { fila, valores } of filas ?? []) {
     try {
       out.push(leer(valores, fila))
     } catch (e) {
       if (e instanceof Rechazo || e instanceof ValidationError) {
-        inc.push({ nivel: 'rechazo', archivo, fila, clave: e instanceof Rechazo && e.sinClave ? null : opc(valores.clave), codigo: e instanceof Rechazo ? e.codigo : 'DATO_INVALIDO', motivo: e instanceof Rechazo ? e.message : `${e.field ?? 'dato'}: ${e.message}` })
+        inc.push({
+          nivel: 'rechazo',
+          archivo,
+          fila,
+          clave: e instanceof Rechazo && e.sinClave ? null : opc(valores.clave),
+          codigo: e instanceof Rechazo ? e.codigo : 'DATO_INVALIDO',
+          motivo: e instanceof Rechazo ? e.message : `${e.field ?? 'dato'}: ${e.message}`,
+        })
       } else throw e
     }
   }
@@ -46,7 +86,12 @@ function cada<T>(archivo: Archivo, filas: FilaCruda[] | undefined, inc: Incidenc
 }
 
 /** Cuenta las claves sobre las filas crudas: una fila inválida también hace repetida a su clave. */
-function sinRepetidas<T extends { clave: string; fila: number }>(archivo: Archivo, filas: T[], inc: Incidencia[], crudas: FilaCruda[] | undefined): T[] {
+function sinRepetidas<T extends { clave: string; fila: number }>(
+  archivo: Archivo,
+  filas: T[],
+  inc: Incidencia[],
+  crudas: FilaCruda[] | undefined,
+): T[] {
   const cuenta = new Map<string, number>()
   for (const { valores } of crudas ?? []) {
     const k = valores.clave ?? ''
@@ -54,12 +99,23 @@ function sinRepetidas<T extends { clave: string; fila: number }>(archivo: Archiv
   }
   return filas.filter((r) => {
     if ((cuenta.get(r.clave) ?? 0) === 1) return true
-    inc.push({ nivel: 'rechazo', archivo, fila: r.fila, clave: r.clave, codigo: 'CLAVE_REPETIDA', motivo: 'clave repetida en el archivo' })
+    inc.push({
+      nivel: 'rechazo',
+      archivo,
+      fila: r.fila,
+      clave: r.clave,
+      codigo: 'CLAVE_REPETIDA',
+      motivo: 'clave repetida en el archivo',
+    })
     return false
   })
 }
 
-export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySet<string>): { datos: DatosCanonicos; incidencias: Incidencia[] } {
+export function normalizar(
+  tablas: TablasCrudas,
+  mapa: Mapa,
+  previos: ReadonlySet<string>,
+): { datos: DatosCanonicos; incidencias: Incidencia[] } {
   const inc: Incidencia[] = []
   const F = mapa.formatos
   const V = mapa.valores
@@ -71,22 +127,36 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
 
   let clientes = cada<ClienteFila>('clientes', tablas.clientes, inc, (v, fila) => {
     const clave = req(v, 'clave')
-    if (pareceTelefono(clave)) throw new Rechazo('CLAVE_PERSONAL', 'la clave parece un teléfono; usa un id del sistema anterior', true)
+    if (pareceTelefono(clave))
+      throw new Rechazo(
+        'CLAVE_PERSONAL',
+        'la clave parece un teléfono; usa un id del sistema anterior',
+        true,
+      )
     const crudo = v.telefono ?? ''
     const tel = crudo === '' ? null : tryNormalizeMxPhone(crudo)
     const nombre = req(v, 'nombre')
     if (nombre.length < 2) throw new Rechazo('DATO_INVALIDO', 'nombre: mínimo 2 caracteres')
     return {
-      fila, clave, nombre, telefono: tel, telefonoInvalido: crudo !== '' && tel === null,
-      correo: opc(v.correo), origen: opc(v.origen), notas: opc(v.notas),
+      fila,
+      clave,
+      nombre,
+      telefono: tel,
+      telefonoInvalido: crudo !== '' && tel === null,
+      correo: opc(v.correo),
+      origen: opc(v.origen),
+      notas: opc(v.notas),
       creado: opc(v.creado) ? leerFecha(v.creado!, F.fecha) : null,
     }
   })
   clientes = sinRepetidas('clientes', clientes, inc, tablas.clientes)
 
   let eventos = cada<EventoFila>('eventos', tablas.eventos, inc, (v, fila) => ({
-    fila, clave: req(v, 'clave'), cliente: req(v, 'cliente'),
-    salon: v.salon ?? '', vendedor: v.vendedor ?? '',
+    fila,
+    clave: req(v, 'clave'),
+    cliente: req(v, 'cliente'),
+    salon: v.salon ?? '',
+    vendedor: v.vendedor ?? '',
     estado: valor<EstadoEvento>(V.estadoEvento, 'estadoEvento', req(v, 'estado')),
     fecha: leerFecha(req(v, 'fecha'), F.fecha).date,
     inicio: opc(v.inicio) ? leerHora(v.inicio!) : null,
@@ -98,12 +168,22 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
     total: opc(v.total) ? leerImporte(v.total!, F.decimal) : null,
     creado: opc(v.creado) ? leerFecha(v.creado!, F.fecha) : null,
     motivoCancelacion: opc(v.motivo_cancelacion),
-    cargoCancelacion: opc(v.cargo_cancelacion) ? leerImporte(v.cargo_cancelacion!, F.decimal) : null,
+    cargoCancelacion: opc(v.cargo_cancelacion)
+      ? leerImporte(v.cargo_cancelacion!, F.decimal)
+      : null,
   }))
   eventos = sinRepetidas('eventos', eventos, inc, tablas.eventos)
   for (const fila of tablas.eventos ?? []) {
     const a = fila.valores.asistentes ?? ''
-    if (a !== '' && entero(a) === null) inc.push({ nivel: 'aviso', archivo: 'eventos', fila: fila.fila, clave: opc(fila.valores.clave), codigo: 'ASISTENTES', motivo: 'asistentes inválido; se descarta' })
+    if (a !== '' && entero(a) === null)
+      inc.push({
+        nivel: 'aviso',
+        archivo: 'eventos',
+        fila: fila.fila,
+        clave: opc(fila.valores.clave),
+        codigo: 'ASISTENTES',
+        motivo: 'asistentes inválido; se descarta',
+      })
   }
 
   const lineas = cada<LineaFila>('lineas', tablas.lineas, inc, (v, fila) => {
@@ -112,19 +192,31 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
     const tipo = Object.hasOwn(TIPO_LINEA, t) ? TIPO_LINEA[t as keyof typeof TIPO_LINEA] : null
     if (!tipo) throw new Rechazo('DATO_INVALIDO', 'tipo: base, paquete, servicio o descuento')
     const cant = opc(v.cantidad) ?? '1'
-    if (!/^[1-9]\d*$/.test(cant) || Number(cant) > MAX_INT) throw new Rechazo('DATO_INVALIDO', `cantidad: entero de 1 a ${MAX_INT}`)
+    if (!/^[1-9]\d*$/.test(cant) || Number(cant) > MAX_INT)
+      throw new Rechazo('DATO_INVALIDO', `cantidad: entero de 1 a ${MAX_INT}`)
     const precio = leerImporte(req(v, 'precio_unitario'), F.decimal)
-    return { fila, evento: req(v, 'evento'), tipo, descripcion: req(v, 'descripcion'), cantidad: Number(cant), precioUnitario: tipo === 'DISCOUNT' ? -precio : precio }
+    return {
+      fila,
+      evento: req(v, 'evento'),
+      tipo,
+      descripcion: req(v, 'descripcion'),
+      cantidad: Number(cant),
+      precioUnitario: tipo === 'DISCOUNT' ? -precio : precio,
+    }
   })
 
   let abonos = cada<AbonoFila>('abonos', tablas.abonos, inc, (v, fila) => {
     const importe = leerImporte(req(v, 'importe'), F.decimal)
     if (importe <= 0n) throw new Rechazo('DATO_INVALIDO', 'importe: mayor que cero')
     return {
-      fila, clave: req(v, 'clave'), evento: req(v, 'evento'), importe,
+      fila,
+      clave: req(v, 'clave'),
+      evento: req(v, 'evento'),
+      importe,
       metodo: valor<PaymentMethod>(V.metodo, 'metodo', v.metodo ?? '', 'CASH'),
       fecha: leerFecha(req(v, 'fecha'), F.fecha),
-      referencia: opc(v.referencia), nota: opc(v.nota),
+      referencia: opc(v.referencia),
+      nota: opc(v.nota),
       estado: valor<EstadoAbono>(V.estadoAbono, 'estadoAbono', v.estado ?? '', 'aceptado'),
     }
   })
@@ -134,11 +226,17 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
     const importe = leerImporte(req(v, 'importe'), F.decimal)
     if (importe <= 0n) throw new Rechazo('DATO_INVALIDO', 'importe: mayor que cero')
     return {
-      fila, clave: req(v, 'clave'), importe,
+      fila,
+      clave: req(v, 'clave'),
+      importe,
       categoria: valor<ExpenseCategory>(V.categoria, 'categoria', req(v, 'categoria')),
       metodo: valor<PaymentMethod>(V.metodo, 'metodo', v.metodo ?? '', 'CASH'),
-      fecha: leerFecha(req(v, 'fecha'), F.fecha), concepto: req(v, 'concepto'),
-      evento: opc(v.evento), salon: v.salon ?? '', proveedor: opc(v.proveedor), nota: opc(v.nota),
+      fecha: leerFecha(req(v, 'fecha'), F.fecha),
+      concepto: req(v, 'concepto'),
+      evento: opc(v.evento),
+      salon: v.salon ?? '',
+      proveedor: opc(v.proveedor),
+      nota: opc(v.nota),
       estado: valor<EstadoGasto>(V.estadoGasto, 'estadoGasto', v.estado ?? '', 'vigente'),
     }
   })
@@ -150,21 +248,25 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
   const cli = new Set(clientes.map((c) => c.clave))
   eventos = eventos.filter((e) => {
     if (cli.has(e.cliente) || previos.has(`customer|${e.cliente}`)) return true
-    cascada('eventos', e.fila, e.clave, 'su cliente no entró'); return false
+    cascada('eventos', e.fila, e.clave, 'su cliente no entró')
+    return false
   })
   const ev = new Set(eventos.map((e) => e.clave))
   const existeEvento = (k: string) => ev.has(k) || previos.has(`event|${k}`)
   const lineasOk = lineas.filter((l) => {
     if (ev.has(l.evento)) return true
-    cascada('lineas', l.fila, null, 'su evento no entró'); return false
+    cascada('lineas', l.fila, null, 'su evento no entró')
+    return false
   })
   abonos = abonos.filter((a) => {
     if (existeEvento(a.evento)) return true
-    cascada('abonos', a.fila, a.clave, 'su evento no entró'); return false
+    cascada('abonos', a.fila, a.clave, 'su evento no entró')
+    return false
   })
   gastos = gastos.filter((g) => {
     if (g.evento === null || existeEvento(g.evento)) return true
-    cascada('gastos', g.fila, g.clave, 'su evento no entró'); return false
+    cascada('gastos', g.fila, g.clave, 'su evento no entró')
+    return false
   })
 
   return { datos: { clientes, eventos, lineas: lineasOk, abonos, gastos }, incidencias: inc }

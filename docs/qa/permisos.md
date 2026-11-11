@@ -212,12 +212,12 @@ El worker actúa en todos los salones, con una lista cerrada de acciones. No pue
 
 Los comandos se explican en [comandos del CLI](../tecnica/trabajos.md#comandos-del-cli). Dejan constancia en la auditoría con el nombre del operador.
 
-| Comando          | Qué hace                                                                                  | Regla                |
-| ---------------- | ----------------------------------------------------------------------------------------- | -------------------- |
-| `create-owner`   | Crea al primer Propietario. No hay registro desde la pantalla.                            | ACC-RN-08, ACC-RN-09 |
-| `reset-access`   | Imprime el enlace de recuperación de un usuario (vale una vez y caduca a los 30 minutos). | ACC-RN-11, ACC-RN-12 |
-| `verify-restore` | Revisa una base restaurada.                                                               | OPE-RN-11            |
-| `render-pending` | Genera los PDF pendientes o faltantes, por ejemplo tras un worker caído.                  | DCM-RN-14            |
+| Comando                       | Qué hace                                                                                                                                                                                                                                              | Regla                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `create-owner`                | Crea al primer Propietario. No hay registro desde la pantalla.                                                                                                                                                                                        | ACC-RN-08, ACC-RN-09 |
+| `reset-access`                | Imprime el enlace de recuperación de un usuario (vale una vez y caduca a los 30 minutos).                                                                                                                                                             | ACC-RN-11, ACC-RN-12 |
+| `verify-restore`              | Revisa una base restaurada.                                                                                                                                                                                                                           | OPE-RN-11            |
+| `render-pending`              | Genera los PDF pendientes o faltantes, por ejemplo tras un worker caído.                                                                                                                                                                              | DCM-RN-14            |
 | `import check` / `import run` | Simula o carga datos de un sistema anterior (En construcción, importador). Usa la acción `system.import`, que **solo** tiene el actor `cli:import`: ningún rol de la aplicación la tiene ni la ve en pantalla. Audita como `cli:import (<operador>)`. | IMP-RN-02, IMP-RN-17 |
 
 ## Acciones que el spec da a un rol pero que no tienen pantalla hoy

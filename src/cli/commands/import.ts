@@ -14,7 +14,10 @@ const USO =
   'Uso: cli import <check|run> --dir <carpeta> [--mapa <ruta>] [--dry-run|--apply] [--operator <nombre>] [--json]'
 
 /** Devuelve el código de salida (0, 1 o 3). `check` no carga Prisma ni abre la base. */
-export async function importCommand(argv: string[], out: (s: string) => void = console.log): Promise<number> {
+export async function importCommand(
+  argv: string[],
+  out: (s: string) => void = console.log,
+): Promise<number> {
   let values: Record<string, string | boolean | undefined>
   let sub: string | undefined
   try {
@@ -47,7 +50,9 @@ export async function importCommand(argv: string[], out: (s: string) => void = c
   }
   try {
     const mapa = leerMapa(
-      JSON.parse(await readFile((values.mapa as string | undefined) ?? path.join(dir, 'mapa.json'), 'utf8')),
+      JSON.parse(
+        await readFile((values.mapa as string | undefined) ?? path.join(dir, 'mapa.json'), 'utf8'),
+      ),
     )
     const tablas = await leerCarpeta(dir, mapa)
     if (sub === 'check') {
@@ -91,7 +96,11 @@ export async function importCommand(argv: string[], out: (s: string) => void = c
     })
     return emitir(r)
   } catch (e) {
-    if (e instanceof ImportFatalError || e instanceof ImportGuardError || e instanceof SyntaxError) {
+    if (
+      e instanceof ImportFatalError ||
+      e instanceof ImportGuardError ||
+      e instanceof SyntaxError
+    ) {
       out(e.message)
       return 1
     }

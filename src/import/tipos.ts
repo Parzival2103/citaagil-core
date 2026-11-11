@@ -20,37 +20,74 @@ export type EstadoGasto = 'vigente' | 'anulado'
 export type FechaHora = { date: LocalDate; time: LocalTime | null }
 
 export type ClienteFila = {
-  fila: number; clave: string; nombre: string
+  fila: number
+  clave: string
+  nombre: string
   telefono: string | null // 10 dígitos o null
   telefonoInvalido: boolean // la celda traía algo que no es un teléfono de México
-  correo: string | null; origen: string | null; notas: string | null; creado: FechaHora | null
+  correo: string | null
+  origen: string | null
+  notas: string | null
+  creado: FechaHora | null
 }
 export type EventoFila = {
-  fila: number; clave: string; cliente: string
-  salon: string; vendedor: string // celda cruda ('' si vacía); el mapa las traduce en decidir
-  estado: EstadoEvento; fecha: LocalDate
-  inicio: LocalTime | null; fin: LocalTime | null; terminaDiaSiguiente: boolean
-  tipo: string | null; asistentes: number | null; notas: string | null
-  total: Cents | null; creado: FechaHora | null
-  motivoCancelacion: string | null; cargoCancelacion: Cents | null
+  fila: number
+  clave: string
+  cliente: string
+  salon: string
+  vendedor: string // celda cruda ('' si vacía); el mapa las traduce en decidir
+  estado: EstadoEvento
+  fecha: LocalDate
+  inicio: LocalTime | null
+  fin: LocalTime | null
+  terminaDiaSiguiente: boolean
+  tipo: string | null
+  asistentes: number | null
+  notas: string | null
+  total: Cents | null
+  creado: FechaHora | null
+  motivoCancelacion: string | null
+  cargoCancelacion: Cents | null
 }
 export type LineaFila = {
-  fila: number; evento: string
+  fila: number
+  evento: string
   tipo: 'BASE' | 'PACKAGE' | 'SERVICE' | 'DISCOUNT'
-  descripcion: string; cantidad: number; precioUnitario: Cents
+  descripcion: string
+  cantidad: number
+  precioUnitario: Cents
 }
 export type AbonoFila = {
-  fila: number; clave: string; evento: string; importe: Cents; metodo: PaymentMethod
-  fecha: FechaHora; referencia: string | null; nota: string | null; estado: EstadoAbono
+  fila: number
+  clave: string
+  evento: string
+  importe: Cents
+  metodo: PaymentMethod
+  fecha: FechaHora
+  referencia: string | null
+  nota: string | null
+  estado: EstadoAbono
 }
 export type GastoFila = {
-  fila: number; clave: string; importe: Cents; categoria: ExpenseCategory; metodo: PaymentMethod
-  fecha: FechaHora; concepto: string; evento: string | null; salon: string
-  proveedor: string | null; nota: string | null; estado: EstadoGasto
+  fila: number
+  clave: string
+  importe: Cents
+  categoria: ExpenseCategory
+  metodo: PaymentMethod
+  fecha: FechaHora
+  concepto: string
+  evento: string | null
+  salon: string
+  proveedor: string | null
+  nota: string | null
+  estado: EstadoGasto
 }
 export type DatosCanonicos = {
-  clientes: ClienteFila[]; eventos: EventoFila[]; lineas: LineaFila[]
-  abonos: AbonoFila[]; gastos: GastoFila[]
+  clientes: ClienteFila[]
+  eventos: EventoFila[]
+  lineas: LineaFila[]
+  abonos: AbonoFila[]
+  gastos: GastoFila[]
 }
 /** Fila cruda: encabezado canónico → texto recortado. */
 export type FilaCruda = { fila: number; valores: Record<string, string> }

@@ -89,8 +89,13 @@ export const customersService = {
     tx: Tx,
     ctx: Ctx,
     data: {
-      name: string; phone: string; email: string | null; origin: string | null; notes: string | null
-      pipelineStage: 'CONTACTADO' | 'COTIZADO' | 'SEGUIMIENTO' | 'GANADO' | 'PERDIDO'; createdAt: Date
+      name: string
+      phone: string
+      email: string | null
+      origin: string | null
+      notes: string | null
+      pipelineStage: 'CONTACTADO' | 'COTIZADO' | 'SEGUIMIENTO' | 'GANADO' | 'PERDIDO'
+      createdAt: Date
     },
     sourceKey: string,
   ): Promise<{ id: string }> {

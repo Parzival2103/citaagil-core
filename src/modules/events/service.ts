@@ -42,18 +42,39 @@ export const eventsService = {
       customerId: string
       sourceKey: string
       data: {
-        venueId: string; sellerId: string; commissionRateBps: number
+        venueId: string
+        sellerId: string
+        commissionRateBps: number
         status: 'DRAFT' | 'QUOTED' | 'HOLD' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
-        eventDate: string; startLocal: string | null; endLocal: string | null; endsNextDay: boolean
-        timeZone: string; attendees: number | null; type: string | null; notes: string | null
-        holdExpiresAt: Date | null; completedAt: Date | null; cancelledAt: Date | null
-        cancelReason: string | null; cancellationChargeAmount: bigint | null; createdAt: Date
+        eventDate: string
+        startLocal: string | null
+        endLocal: string | null
+        endsNextDay: boolean
+        timeZone: string
+        attendees: number | null
+        type: string | null
+        notes: string | null
+        holdExpiresAt: Date | null
+        completedAt: Date | null
+        cancelledAt: Date | null
+        cancelReason: string | null
+        cancellationChargeAmount: bigint | null
+        createdAt: Date
       }
-      lineas: { kind: 'BASE' | 'PACKAGE' | 'SERVICE' | 'DISCOUNT'; description: string; quantity: number; unitAmount: bigint; amount: bigint }[]
+      lineas: {
+        kind: 'BASE' | 'PACKAGE' | 'SERVICE' | 'DISCOUNT'
+        description: string
+        quantity: number
+        unitAmount: bigint
+        amount: bigint
+      }[]
     },
   ): Promise<{ id: string }> {
     authorize(ctx, 'system.import')
-    const ev = await tx.event.create({ data: { ...p.data, customerId: p.customerId }, select: { id: true } })
+    const ev = await tx.event.create({
+      data: { ...p.data, customerId: p.customerId },
+      select: { id: true },
+    })
     if (p.lineas.length > 0) {
       await tx.eventLine.createMany({
         data: p.lineas.map((l) => ({ ...l, eventId: ev.id, createdAt: p.data.createdAt })),
@@ -66,7 +87,10 @@ export const eventsService = {
       entity: 'Event',
       entityId: ev.id,
       after: {
-        sourceKey: p.sourceKey, status: p.data.status, eventDate: p.data.eventDate, venueId: p.data.venueId,
+        sourceKey: p.sourceKey,
+        status: p.data.status,
+        eventDate: p.data.eventDate,
+        venueId: p.data.venueId,
         contratado: p.lineas.reduce((s, l) => s + l.amount, 0n),
       },
     })

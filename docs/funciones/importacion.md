@@ -10,11 +10,11 @@ Esto no es una pantalla: lo hace el operador desde la terminal (D-30). Las regla
 
 ## Quién puede hacerlo
 
-| Acción                                         | Propietario | Administrador | Vendedor | Operador (terminal) |
-| ---------------------------------------------- | ----------- | ------------- | -------- | ------------------- |
-| Simular o cargar datos de un sistema anterior  | No          | No            | No       | Sí                  |
-| Ver el resultado ya cargado (clientes, eventos, abonos, gastos) | Sí, todo | Sí, solo sus salones | Sí, solo sus salones | No aplica |
-| Revisar y aceptar o rechazar un abono importado «por revisar»  | Sí | Sí | No | No aplica |
+| Acción                                                          | Propietario | Administrador        | Vendedor             | Operador (terminal) |
+| --------------------------------------------------------------- | ----------- | -------------------- | -------------------- | ------------------- |
+| Simular o cargar datos de un sistema anterior                   | No          | No                   | No                   | Sí                  |
+| Ver el resultado ya cargado (clientes, eventos, abonos, gastos) | Sí, todo    | Sí, solo sus salones | Sí, solo sus salones | No aplica           |
+| Revisar y aceptar o rechazar un abono importado «por revisar»   | Sí          | Sí                   | No                   | No aplica           |
 
 La importación usa un actor de sistema (`cli:import`) con una sola acción propia, `system.import`, que ningún rol de la aplicación tiene. La consola del operador no la lanza (D-29 no la cubre). Detalle: [permisos](../qa/permisos.md).
 
@@ -22,15 +22,15 @@ La importación usa un actor de sistema (`cli:import`) con una sola acción prop
 
 El estado que recibe cada evento depende de lo que traía el sistema anterior, de si su fecha ya pasó y de cuánto dinero tenía cobrado. Se escribe de una vez, sin recorrer los pasos intermedios.
 
-| Lo que trae el archivo                            | Fecha del evento    | Queda en Cita Ágil                                                                                   | ¿Ocupa el salón? |
-| ------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------- | ---------------- |
-| Cotizado, sin dinero cobrado                      | Cualquiera          | Cotizado si tiene alguna línea de precio; si no, Borrador                                            | No               |
-| Cotizado, con dinero cobrado                      | Cualquiera          | Se trata como activo (con aviso)                                                                     | Según activo     |
-| Activo                                            | Ya pasó             | Realizado                                                                                            | Sí               |
-| Activo                                            | Hoy o futura        | Confirmado si lo cobrado cubre el anticipo del salón; si no, Apartado                                | Sí               |
-| Completado                                        | Ya pasó             | Realizado                                                                                            | Sí               |
-| Completado                                        | Hoy o futura        | Se trata como activo (con aviso)                                                                     | Sí               |
-| Cancelado                                         | Cualquiera          | Cancelado                                                                                            | No               |
+| Lo que trae el archivo       | Fecha del evento | Queda en Cita Ágil                                                    | ¿Ocupa el salón? |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------- | ---------------- |
+| Cotizado, sin dinero cobrado | Cualquiera       | Cotizado si tiene alguna línea de precio; si no, Borrador             | No               |
+| Cotizado, con dinero cobrado | Cualquiera       | Se trata como activo (con aviso)                                      | Según activo     |
+| Activo                       | Ya pasó          | Realizado                                                             | Sí               |
+| Activo                       | Hoy o futura     | Confirmado si lo cobrado cubre el anticipo del salón; si no, Apartado | Sí               |
+| Completado                   | Ya pasó          | Realizado                                                             | Sí               |
+| Completado                   | Hoy o futura     | Se trata como activo (con aviso)                                      | Sí               |
+| Cancelado                    | Cualquiera       | Cancelado                                                             | No               |
 
 Ningún evento importado queda Vencido.
 

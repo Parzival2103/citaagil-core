@@ -11,9 +11,15 @@ describe('valores', () => {
     expect(leerImporte('12,5', ',')).toBe(1_250n)
   })
   it('con coma decimal, un punto que no agrupa miles se rechaza en vez de leer 100 veces más', () => {
-    expect(() => leerImporte('12.50', ',')).toThrow('Importe inválido para el separador decimal del mapa')
-    expect(() => leerImporte('1.25', ',')).toThrow('Importe inválido para el separador decimal del mapa')
-    expect(() => leerImporte('1.250.5', ',')).toThrow('Importe inválido para el separador decimal del mapa')
+    expect(() => leerImporte('12.50', ',')).toThrow(
+      'Importe inválido para el separador decimal del mapa',
+    )
+    expect(() => leerImporte('1.25', ',')).toThrow(
+      'Importe inválido para el separador decimal del mapa',
+    )
+    expect(() => leerImporte('1.250.5', ',')).toThrow(
+      'Importe inválido para el separador decimal del mapa',
+    )
     expect(leerImporte('800', ',')).toBe(80_000n)
     expect(leerImporte('$ 1.250.000,05', ',')).toBe(125_000_005n)
     expect(leerImporte('12.500', ',')).toBe(1_250_000n)
@@ -27,8 +33,14 @@ describe('valores', () => {
   })
   it('fechas en los tres formatos, con hora opcional', () => {
     expect(leerFecha('2025-07-19', 'AAAA-MM-DD')).toEqual({ date: '2025-07-19', time: null })
-    expect(leerFecha('19/07/2025 16:00', 'DD/MM/AAAA')).toEqual({ date: '2025-07-19', time: '16:00' })
-    expect(leerFecha('07/19/2025 16:00:59', 'MM/DD/AAAA')).toEqual({ date: '2025-07-19', time: '16:00' })
+    expect(leerFecha('19/07/2025 16:00', 'DD/MM/AAAA')).toEqual({
+      date: '2025-07-19',
+      time: '16:00',
+    })
+    expect(leerFecha('07/19/2025 16:00:59', 'MM/DD/AAAA')).toEqual({
+      date: '2025-07-19',
+      time: '16:00',
+    })
   })
   it('rechaza fechas imposibles', () => {
     for (const t of ['0000-00-00', '2025-02-31', '2025-13-01', '19-07-2025'])

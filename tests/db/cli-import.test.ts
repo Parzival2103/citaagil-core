@@ -8,7 +8,10 @@ import { resetScheduling, seedVenue, TZ } from '../helpers/scheduling-seed'
 describe('cli import', () => {
   beforeEach(async () => {
     await resetScheduling()
-    await prisma.company.update({ where: { id: 1 }, data: { onboardingConfirmedAt: new Date(), timeZone: TZ } })
+    await prisma.company.update({
+      where: { id: 1 },
+      data: { onboardingConfirmedAt: new Date(), timeZone: TZ },
+    })
     await seedVenue({ name: 'Salón Jardín' })
   })
 
@@ -27,14 +30,23 @@ describe('cli import', () => {
     const dir = await fixtureImport(instantToLocal(new Date(), TZ).date)
     expect(await importCommand(['run', '--dir', dir, '--apply'], () => {})).toBe(1)
     expect(await importCommand(['run', '--dir', dir, '--operator', 'ana'], () => {})).toBe(1)
-    expect(await importCommand(['run', '--dir', dir, '--operator', 'ana', '--dry-run', '--apply'], () => {})).toBe(1)
+    expect(
+      await importCommand(
+        ['run', '--dir', dir, '--operator', 'ana', '--dry-run', '--apply'],
+        () => {},
+      ),
+    ).toBe(1)
   })
 
   it('run --apply carga y --dry-run después dice ya importado', async () => {
     const dir = await fixtureImport(instantToLocal(new Date(), TZ).date)
-    expect(await importCommand(['run', '--dir', dir, '--operator', 'ana', '--apply'], () => {})).toBe(3)
+    expect(
+      await importCommand(['run', '--dir', dir, '--operator', 'ana', '--apply'], () => {}),
+    ).toBe(3)
     const out: string[] = []
-    await importCommand(['run', '--dir', dir, '--operator', 'ana', '--dry-run', '--json'], (s) => out.push(s))
+    await importCommand(['run', '--dir', dir, '--operator', 'ana', '--dry-run', '--json'], (s) =>
+      out.push(s),
+    )
     expect(JSON.parse(out[0]!).conteos.eventos.yaImportadas).toBe(5)
   })
 

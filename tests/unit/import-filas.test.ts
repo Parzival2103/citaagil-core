@@ -4,7 +4,8 @@ import { leerMapa } from '@/import/mapa'
 import type { TablasCrudas } from '@/import/tipos'
 
 const mapa = leerMapa({
-  sistema: 't', usuarioPorDefecto: 'p@x.test',
+  sistema: 't',
+  usuarioPorDefecto: 'p@x.test',
   formatos: { fecha: 'AAAA-MM-DD', hora: 'HH:mm', decimal: '.' },
   valores: {
     estadoEvento: { '5': 'completado', '3': 'activo', '9': 'cancelado' },
@@ -27,7 +28,9 @@ describe('normalizar', () => {
     }
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.clientes.map((c) => [c.telefono, c.telefonoInvalido])).toEqual([
-      ['6641234567', false], [null, true], [null, false],
+      ['6641234567', false],
+      [null, true],
+      [null, false],
     ])
     expect(incidencias).toEqual([])
   })
@@ -40,18 +43,31 @@ describe('normalizar', () => {
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.eventos).toEqual([])
     expect(incidencias).toEqual([
-      { nivel: 'rechazo', archivo: 'eventos', fila: 2, clave: 'E1', codigo: 'VALOR_NO_MAPEADO', motivo: 'valor no mapeado: estadoEvento=7' },
+      {
+        nivel: 'rechazo',
+        archivo: 'eventos',
+        fila: 2,
+        clave: 'E1',
+        codigo: 'VALOR_NO_MAPEADO',
+        motivo: 'valor no mapeado: estadoEvento=7',
+      },
     ])
   })
 
   it('clave repetida rechaza todas sus filas', () => {
     const t: TablasCrudas = {
-      clientes: [f(2, { clave: 'C1', nombre: 'Ana Ruiz' }), f(3, { clave: 'C1', nombre: 'Otra Ana' })],
+      clientes: [
+        f(2, { clave: 'C1', nombre: 'Ana Ruiz' }),
+        f(3, { clave: 'C1', nombre: 'Otra Ana' }),
+      ],
       eventos: [],
     }
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.clientes).toEqual([])
-    expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([[2, 'CLAVE_REPETIDA'], [3, 'CLAVE_REPETIDA']])
+    expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([
+      [2, 'CLAVE_REPETIDA'],
+      [3, 'CLAVE_REPETIDA'],
+    ])
   })
 
   it('cascada: evento sin cliente, abono sin evento; un previo cuenta como existente', () => {
@@ -82,7 +98,8 @@ describe('normalizar', () => {
     }
     const { datos } = normalizar(t, mapa, new Set())
     expect(datos.lineas.map((l) => [l.tipo, l.cantidad, l.precioUnitario])).toEqual([
-      ['BASE', 1, 1_000_000n], ['DISCOUNT', 1, -50_000n],
+      ['BASE', 1, 1_000_000n],
+      ['DISCOUNT', 1, -50_000n],
     ])
   })
 
@@ -90,7 +107,9 @@ describe('normalizar', () => {
     const t: TablasCrudas = {
       clientes: [f(2, { clave: 'C1', nombre: 'Ana Ruiz' })],
       eventos: [f(2, { clave: 'E1', cliente: 'C1', estado: '5', fecha: '2025-07-19' })],
-      abonos: [f(2, { clave: 'A1', evento: 'E1', importe: '100', fecha: '2025-07-01', estado: '12' })],
+      abonos: [
+        f(2, { clave: 'A1', evento: 'E1', importe: '100', fecha: '2025-07-01', estado: '12' }),
+      ],
     }
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.abonos).toHaveLength(1)
@@ -105,7 +124,10 @@ describe('normalizar', () => {
     }
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.clientes).toEqual([])
-    expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([[3, 'DATO_INVALIDO'], [2, 'CLAVE_REPETIDA']])
+    expect(incidencias.map((i) => [i.fila, i.codigo])).toEqual([
+      [3, 'DATO_INVALIDO'],
+      [2, 'CLAVE_REPETIDA'],
+    ])
   })
 
   it('una clave de cliente con forma de teléfono se rechaza sin repetirla en el reporte', () => {
@@ -121,8 +143,22 @@ describe('normalizar', () => {
     const { datos, incidencias } = normalizar(t, mapa, new Set())
     expect(datos.clientes.map((c) => c.clave)).toEqual(['C101', '101'])
     expect(incidencias).toEqual([
-      { nivel: 'rechazo', archivo: 'clientes', fila: 2, clave: null, codigo: 'CLAVE_PERSONAL', motivo: 'la clave parece un teléfono; usa un id del sistema anterior' },
-      { nivel: 'rechazo', archivo: 'clientes', fila: 3, clave: null, codigo: 'CLAVE_PERSONAL', motivo: 'la clave parece un teléfono; usa un id del sistema anterior' },
+      {
+        nivel: 'rechazo',
+        archivo: 'clientes',
+        fila: 2,
+        clave: null,
+        codigo: 'CLAVE_PERSONAL',
+        motivo: 'la clave parece un teléfono; usa un id del sistema anterior',
+      },
+      {
+        nivel: 'rechazo',
+        archivo: 'clientes',
+        fila: 3,
+        clave: null,
+        codigo: 'CLAVE_PERSONAL',
+        motivo: 'la clave parece un teléfono; usa un id del sistema anterior',
+      },
     ])
     expect(JSON.stringify(incidencias)).not.toMatch(/664/)
   })
@@ -130,11 +166,31 @@ describe('normalizar', () => {
   it('tipo de línea heredado del prototipo, cantidad y asistentes fuera de rango', () => {
     const t: TablasCrudas = {
       clientes: [f(2, { clave: 'C1', nombre: 'Ana Ruiz' })],
-      eventos: [f(2, { clave: 'E1', cliente: 'C1', estado: '3', fecha: '2026-12-01', asistentes: '2147483648' })],
+      eventos: [
+        f(2, {
+          clave: 'E1',
+          cliente: 'C1',
+          estado: '3',
+          fecha: '2026-12-01',
+          asistentes: '2147483648',
+        }),
+      ],
       lineas: [
         f(2, { evento: 'E1', tipo: 'constructor', descripcion: 'X', precio_unitario: '1' }),
-        f(3, { evento: 'E1', tipo: 'servicio', descripcion: 'Y', cantidad: '2147483648', precio_unitario: '1' }),
-        f(4, { evento: 'E1', tipo: 'servicio', descripcion: 'Z', cantidad: '2147483647', precio_unitario: '1' }),
+        f(3, {
+          evento: 'E1',
+          tipo: 'servicio',
+          descripcion: 'Y',
+          cantidad: '2147483648',
+          precio_unitario: '1',
+        }),
+        f(4, {
+          evento: 'E1',
+          tipo: 'servicio',
+          descripcion: 'Z',
+          cantidad: '2147483647',
+          precio_unitario: '1',
+        }),
       ],
     }
     const { datos, incidencias } = normalizar(t, mapa, new Set())

@@ -45,7 +45,11 @@ describe('módulo imports', () => {
     const manual = await seedEvent(venue.id)
     const importado = await seedEvent(venue.id)
     await withTx((tx) => importsService.record(tx, rec('E9', importado.id)))
-    expect(await importsQueries.countManual(prisma)).toEqual({ events: 1, payments: 0, expenses: 0 })
+    expect(await importsQueries.countManual(prisma)).toEqual({
+      events: 1,
+      payments: 0,
+      expenses: 0,
+    })
     expect(manual.id).not.toBe(importado.id)
   })
 
@@ -53,7 +57,9 @@ describe('módulo imports', () => {
     await withTx((tx) => importsService.record(tx, rec('E1', 'id-1')))
     await withPgClient(async (c) => {
       await expect(c.query(`DELETE FROM import_records`)).rejects.toThrow(/import_records/)
-      await expect(c.query(`UPDATE import_records SET target_id = 'x'`)).rejects.toThrow(/import_records/)
+      await expect(c.query(`UPDATE import_records SET target_id = 'x'`)).rejects.toThrow(
+        /import_records/,
+      )
     })
   })
 })

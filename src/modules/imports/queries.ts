@@ -16,7 +16,10 @@ export const importsQueries = {
       select: { entity: true, sourceKey: true, targetId: true, contentHash: true },
     })
     return new Map(
-      rows.map((r) => [`${r.entity}|${r.sourceKey}`, { targetId: r.targetId, contentHash: r.contentHash }]),
+      rows.map((r) => [
+        `${r.entity}|${r.sourceKey}`,
+        { targetId: r.targetId, contentHash: r.contentHash },
+      ]),
     )
   },
 

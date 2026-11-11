@@ -11,11 +11,18 @@ describe('parseCsv', () => {
     ])
   })
   it('quita el BOM y acepta CRLF; ignora la última línea vacía', () => {
-    expect(parseCsv('﻿a,b\r\n1,2\r\n')).toEqual([['a', 'b'], ['1', '2']])
+    expect(parseCsv('﻿a,b\r\n1,2\r\n')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ])
   })
   it('una comilla sin cerrar es un error con número de línea', () => {
     expect(() => parseCsv('a,b\n1,"abierta\n')).toThrow(CsvError)
-    try { parseCsv('a,b\n1,"abierta\n') } catch (e) { expect((e as CsvError).linea).toBe(2) }
+    try {
+      parseCsv('a,b\n1,"abierta\n')
+    } catch (e) {
+      expect((e as CsvError).linea).toBe(2)
+    }
   })
   it('basura después de una comilla de cierre es un error', () => {
     expect(() => parseCsv('a\n"x"y\n')).toThrow(CsvError)

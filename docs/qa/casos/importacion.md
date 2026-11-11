@@ -6,13 +6,13 @@ No ejecutar hasta que el importador esté en `main`: la entrega está En constru
 
 ### QA-IMP-01 — Importar el juego ficticio en una instalación nueva
 
-| Campo        | Valor                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                                                   |
+| Campo        | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Cubre        | [IMP-RN-02](../../funciones/importacion.md#reglas) · [IMP-RN-03](../../funciones/importacion.md#reglas) · [IMP-RN-04](../../funciones/importacion.md#reglas) · [IMP-RN-06](../../funciones/importacion.md#reglas) · [IMP-RN-10](../../funciones/importacion.md#reglas) · [IMP-RN-11](../../funciones/importacion.md#reglas) · [IMP-RN-13](../../funciones/importacion.md#reglas) · [IMP-RN-15](../../funciones/importacion.md#reglas) · [CLI-RN-12](../../funciones/clientes.md#reglas) · CA-28 |
-| Rol          | Operador (terminal) para los pasos 1 a 6 y 12; Propietario para el resto                                                                                    |
-| Dispositivo  | Escritorio para la terminal; Ambos (móvil 390×844 y escritorio ≥1280) para la revisión en pantalla                                                      |
-| Automatizado | parcial: `tests/db/import-run.test.ts`, `tests/db/import-writers.test.ts`, `tests/unit/import-decidir.test.ts`; la revisión en pantalla no está automatizada |
+| Rol          | Operador (terminal) para los pasos 1 a 6 y 12; Propietario para el resto                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Dispositivo  | Escritorio para la terminal; Ambos (móvil 390×844 y escritorio ≥1280) para la revisión en pantalla                                                                                                                                                                                                                                                                                                                                                                                              |
+| Automatizado | parcial: `tests/db/import-run.test.ts`, `tests/db/import-writers.test.ts`, `tests/unit/import-decidir.test.ts`; la revisión en pantalla no está automatizada                                                                                                                                                                                                                                                                                                                                    |
 
 **Precondición:** una instalación local limpia (`pnpm db:reset` o una base nueva) con el asistente de arranque terminado, «Salón Jardín Demo» creado, el Propietario y el «Vendedor Prueba» de Preparación, y **ningún** evento, abono ni gasto. «Ana Ejemplo» de Preparación puede existir: los clientes no cuentan para la guardia. Anota el correo del Propietario y el del Vendedor Prueba. Necesitas Node y las dependencias del repositorio (`pnpm install`).
 
@@ -25,6 +25,7 @@ No ejecutar hasta que el importador esté en `main`: la entrega está En constru
    ```
 
    Imprime la ruta de la carpeta. Llámala `<carpeta>`; trae cinco archivos (`clientes.csv`, `eventos.csv`, `abonos.csv`, `gastos.csv` y `mapa.json`).
+
 2. Abre `<carpeta>/mapa.json` y cambia tres valores para esta instalación: `usuarioPorDefecto` por el correo del Propietario, el correo de `vendedores` por el del Vendedor Prueba, y el nombre de `salones` por `Salón Jardín Demo`. No cambies nada más.
 3. Valida sin base de datos:
 
@@ -39,6 +40,7 @@ No ejecutar hasta que el importador esté en `main`: la entrega está En constru
    ```
 
    Después, entra como Propietario, abre Calendario y Clientes y comprueba que no apareció nada.
+
 5. Carga:
 
    ```bash

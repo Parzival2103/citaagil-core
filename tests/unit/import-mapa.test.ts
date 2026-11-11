@@ -18,14 +18,18 @@ describe('mapa', () => {
   })
   it('rechaza un sistema con mayúsculas o un estado desconocido', () => {
     expect(() => leerMapa({ ...base, sistema: 'Villa' })).toThrow(ImportFatalError)
-    expect(() =>
-      leerMapa({ ...base, valores: { estadoEvento: { '5': 'liquidado' } } }),
-    ).toThrow(ImportFatalError)
+    expect(() => leerMapa({ ...base, valores: { estadoEvento: { '5': 'liquidado' } } })).toThrow(
+      ImportFatalError,
+    )
   })
   it('una clave mal escrita en la raíz, formatos o valores hace fallar el mapa', () => {
     expect(() => leerMapa({ ...base, vendedor: { '4': 'x@x.test' } })).toThrow(ImportFatalError)
-    expect(() => leerMapa({ ...base, formatos: { ...base.formatos, decimales: ',' } })).toThrow(ImportFatalError)
-    expect(() => leerMapa({ ...base, valores: { ...base.valores, estadoAbonos: { '11': 'aceptado' } } })).toThrow(ImportFatalError)
+    expect(() => leerMapa({ ...base, formatos: { ...base.formatos, decimales: ',' } })).toThrow(
+      ImportFatalError,
+    )
+    expect(() =>
+      leerMapa({ ...base, valores: { ...base.valores, estadoAbonos: { '11': 'aceptado' } } }),
+    ).toThrow(ImportFatalError)
   })
   it('rechaza un comodín en vendedores', () => {
     expect(() => leerMapa({ ...base, vendedores: { '*': 'x@x.test' } })).toThrow(ImportFatalError)

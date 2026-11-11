@@ -8,17 +8,17 @@ Revisado: 2026-11-11 contra `dee1e1b` (importador, En construcción).
 
 ## Dónde vive cada pieza
 
-| Pieza                                                                                          | Ruta                                                                                    | ¿En la imagen? |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------- |
-| Lector de CSV (`csv.ts`), cabeceras y lectura de carpeta (`archivos.ts`), mapa (`mapa.ts`)      | `src/import/`                                                                           | Sí             |
-| Normalización de filas (`filas.ts`), valores (`valores.ts`), decisiones puras (`decidir.ts`), reporte (`reporte.ts`), tipos (`tipos.ts`) | `src/import/`                                           | Sí             |
-| Dueño de `import_records`: `service.ts` (única escritura) y `queries.ts` (únicas lecturas)      | `src/modules/imports/`                                                                  | Sí             |
-| Escrituras `import…` de los módulos: `customersService.importInTx`, `eventsService.importInTx`; y las que ya existían: `schedulingService.insertEventOccupancy`, `paymentsService.insert`, `expensesService.register` | `src/modules/{customers,events,scheduling,payments,expenses}/service.ts` | Sí |
-| Caso de uso que lee, decide, escribe y arma el reporte                                         | `src/usecases/import-run.ts`                                                            | Sí             |
-| Comando `import check` y `import run`                                                           | `src/cli/commands/import.ts`, `src/cli/index.ts`                                        | Sí             |
-| Conversión de SQL y envoltura de la Mac                                                         | `scripts/import/sql-a-csv.sh`, `scripts/import/tsv-a-csv.py`, `scripts/import/importar.sh` | No          |
-| Envoltura del servidor                                                                          | `scripts/ops/importar-remote.sh`                                                        | No             |
-| Recetas por sistema (solo consultas y valores)                                                  | `scripts/import/recetas/<sistema>/`                                                     | No             |
+| Pieza                                                                                                                                                                                                                 | Ruta                                                                                       | ¿En la imagen? |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------- |
+| Lector de CSV (`csv.ts`), cabeceras y lectura de carpeta (`archivos.ts`), mapa (`mapa.ts`)                                                                                                                            | `src/import/`                                                                              | Sí             |
+| Normalización de filas (`filas.ts`), valores (`valores.ts`), decisiones puras (`decidir.ts`), reporte (`reporte.ts`), tipos (`tipos.ts`)                                                                              | `src/import/`                                                                              | Sí             |
+| Dueño de `import_records`: `service.ts` (única escritura) y `queries.ts` (únicas lecturas)                                                                                                                            | `src/modules/imports/`                                                                     | Sí             |
+| Escrituras `import…` de los módulos: `customersService.importInTx`, `eventsService.importInTx`; y las que ya existían: `schedulingService.insertEventOccupancy`, `paymentsService.insert`, `expensesService.register` | `src/modules/{customers,events,scheduling,payments,expenses}/service.ts`                   | Sí             |
+| Caso de uso que lee, decide, escribe y arma el reporte                                                                                                                                                                | `src/usecases/import-run.ts`                                                               | Sí             |
+| Comando `import check` y `import run`                                                                                                                                                                                 | `src/cli/commands/import.ts`, `src/cli/index.ts`                                           | Sí             |
+| Conversión de SQL y envoltura de la Mac                                                                                                                                                                               | `scripts/import/sql-a-csv.sh`, `scripts/import/tsv-a-csv.py`, `scripts/import/importar.sh` | No             |
+| Envoltura del servidor                                                                                                                                                                                                | `scripts/ops/importar-remote.sh`                                                           | No             |
+| Recetas por sistema (solo consultas y valores)                                                                                                                                                                        | `scripts/import/recetas/<sistema>/`                                                        | No             |
 
 Las reglas de capas de [Arquitectura](arquitectura.md) siguen valiendo: `src/modules/<m>` no importa el `service.ts` de otro módulo y solo `src/usecases/import-run.ts` coordina varios servicios con la misma `tx`. La acción `system.import` está en la lista de acciones de sistema de `src/lib/authz.ts`; ningún rol de usuario la tiene.
 
@@ -26,13 +26,13 @@ Las reglas de capas de [Arquitectura](arquitectura.md) siguen valiendo: `src/mod
 
 Cinco CSV con nombres y columnas fijos: UTF-8 (con o sin BOM), separador coma, comillas dobles para campos con coma, comillas o saltos de línea. La primera fila es de encabezados. Solo `eventos.csv` es obligatorio. Una celda vacía es «sin valor». Un encabezado desconocido, una columna repetida o dos encabezados que chocan después de renombrarlos detienen toda la lectura con un error fatal; no se pierden columnas en silencio. Un archivo que no es UTF-8 falla con el número de línea.
 
-| Archivo        | Columnas (obligatorias en **negrita**)                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `clientes.csv` | **clave**, **nombre**, telefono, correo, origen, notas, creado                                                                                               |
+| Archivo        | Columnas (obligatorias en **negrita**)                                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clientes.csv` | **clave**, **nombre**, telefono, correo, origen, notas, creado                                                                                                                    |
 | `eventos.csv`  | **clave**, **cliente**, salon, vendedor, **estado**, **fecha**, inicio, fin, termina_dia_siguiente, tipo, asistentes, notas, total, creado, motivo_cancelacion, cargo_cancelacion |
-| `lineas.csv`   | **evento**, **tipo**, **descripcion**, cantidad, **precio_unitario**                                                                                         |
-| `abonos.csv`   | **clave**, **evento**, **importe**, metodo, **fecha**, referencia, nota, estado                                                                              |
-| `gastos.csv`   | **clave**, **importe**, **categoria**, metodo, **fecha**, **concepto**, evento, salon, proveedor, nota, estado                                               |
+| `lineas.csv`   | **evento**, **tipo**, **descripcion**, cantidad, **precio_unitario**                                                                                                              |
+| `abonos.csv`   | **clave**, **evento**, **importe**, metodo, **fecha**, referencia, nota, estado                                                                                                   |
+| `gastos.csv`   | **clave**, **importe**, **categoria**, metodo, **fecha**, **concepto**, evento, salon, proveedor, nota, estado                                                                    |
 
 - `clave` es la clave del registro en el sistema de origen. Es única por archivo: una clave repetida rechaza **todas** las filas que la llevan, aunque una de las copias fallara por otra razón. Las referencias entre archivos (`cliente`, `evento`) usan esas claves.
 - **`clave` nunca puede ser un dato personal** (teléfono, correo, nombre): va al reporte, a la bitácora (`after.sourceKey`) y a `import_records.source_key`, que un trigger congela. Usa un id del sistema anterior. Como red, una fila de `clientes.csv` cuya clave tiene forma de teléfono (10 a 13 dígitos, con `+` opcional, sin contar espacios, guiones ni paréntesis) se rechaza con `CLAVE_PERSONAL` («la clave parece un teléfono; usa un id del sistema anterior»), y esa incidencia sale **sin** la clave.
@@ -94,14 +94,14 @@ Detalles de `villanov` que conviene conocer: el sistema guarda el cliente en lí
 
 Una sola migración de la entrega crea la tabla; las de negocio no cambian.
 
-| Columna        | Nota                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `source_system` | el `sistema` del mapa                                                                          |
-| `entity`       | `customer`, `event`, `payment` o `expense`                                                     |
-| `source_key`   | la clave del archivo                                                                           |
-| `target_id`    | el id en Cita Ágil                                                                             |
-| `run_id`       | la corrida que lo creó                                                                         |
-| `content_hash` | SHA-256 de la fila canónica normalizada: detecta si la fila cambió en una corrida posterior    |
+| Columna         | Nota                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `source_system` | el `sistema` del mapa                                                                       |
+| `entity`        | `customer`, `event`, `payment` o `expense`                                                  |
+| `source_key`    | la clave del archivo                                                                        |
+| `target_id`     | el id en Cita Ágil                                                                          |
+| `run_id`        | la corrida que lo creó                                                                      |
+| `content_hash`  | SHA-256 de la fila canónica normalizada: detecta si la fila cambió en una corrida posterior |
 
 `UNIQUE (source_system, entity, source_key)` e índice en `(entity, target_id)`. Es una tabla histórica (I-10): un trigger impide `UPDATE` y `DELETE`, y solo desaparece con la instalación. Dos claves fusionadas en un cliente apuntan al mismo `target_id`. Solo `src/modules/imports/service.ts` escribe en ella.
 
@@ -143,10 +143,10 @@ Un abono o gasto que ya se había importado y ahora llega `anulado` no se cuenta
 
 ## Códigos de salida
 
-| Código | Significa                                                                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------------------- |
-| 0      | La corrida terminó sin rechazos ni avisos.                                                                          |
-| 3      | La corrida terminó, pero hay rechazos o avisos (las filas omitidas por estado no cuentan).                          |
+| Código | Significa                                                                                                                        |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | La corrida terminó sin rechazos ni avisos.                                                                                       |
+| 3      | La corrida terminó, pero hay rechazos o avisos (las filas omitidas por estado no cuentan).                                       |
 | 1      | Error: argumentos mal puestos, archivo o mapa ilegible, una guardia, o un error inesperado dentro de la transacción (revertida). |
 
 `importar.sh` conserva el código del paso remoto. `importar-remote.sh` sale con 1 si el respaldo previo falla, si no consigue el candado de la instalación en 30 minutos, o si la corrida no dejó reporte.
