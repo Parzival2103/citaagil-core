@@ -91,7 +91,7 @@ Sin código. El coordinador lo hace antes de despachar la Task 1, porque AGENTS.
   - `importsService.record(tx, r: { sourceSystem: string; entity: ImportEntity; sourceKey: string; targetId: string; runId: string; contentHash: string }): Promise<void>`
   - La acción `'system.import'` en `Action`.
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 En `tests/unit/authz.test.ts`, dentro del `describe` existente:
 
@@ -159,12 +159,12 @@ describe('módulo imports', () => {
 
 (`seedEvent(venueId)` ya existe en `tests/helpers/scheduling-seed.ts` y crea un evento `DRAFT` del cliente sembrado; si exige más argumentos, pasarlos según su firma.)
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/authz.test.ts` y `pnpm test:db -- tests/db/imports-module.test.ts`
 Expected: FAIL. `system.import` no es una acción, y `@/modules/imports/queries` no existe.
 
-- [ ] **Step 3: Modelo y migración**
+- [x] **Step 3: Modelo y migración**
 
 En `prisma/schema.prisma`, tras el modelo `AuditLog`:
 
@@ -204,11 +204,11 @@ Run: `pnpm db:migrate` (aplica) y `pnpm db:generate`.
 
 `TRUNCATE` no dispara triggers `BEFORE DELETE`, así que `truncateAll()` de las pruebas y el vaciado de la semilla (`src/seed/wipe.ts`, que trunca todas las tablas salvo su lista fija) siguen funcionando y limpian `import_records`.
 
-- [ ] **Step 4: Acción en `src/lib/authz.ts`**
+- [x] **Step 4: Acción en `src/lib/authz.ts`**
 
 Agregar `| 'system.import'` al tipo `Action` (después de `'system.postRestore'`) y `'system.import',` al final del arreglo `SYSTEM`.
 
-- [ ] **Step 5: Módulo `imports`**
+- [x] **Step 5: Módulo `imports`**
 
 `src/modules/imports/queries.ts`:
 
@@ -278,14 +278,14 @@ export const importsService = {
 }
 ```
 
-- [ ] **Step 6: Correr las pruebas**
+- [x] **Step 6: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/authz.test.ts && pnpm test:db -- tests/db/imports-module.test.ts`
 Expected: PASS.
 
 Run: `pnpm typecheck && pnpm lint` → exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add prisma/schema.prisma prisma/migrations src/lib/authz.ts src/modules/imports tests/unit/authz.test.ts tests/db/imports-module.test.ts
@@ -372,7 +372,7 @@ export class ImportFatalError extends Error {}
 - `mapaSchema` (Zod), `type Mapa`, `leerMapa(raw: unknown): Mapa` (lanza `ImportFatalError`), `traducirValor(dict: Record<string, string> | undefined, celda: string): string | null`.
 - `leerImporte(texto: string, decimal: '.' | ','): Cents`, `leerFecha(texto: string, formato: Mapa['formatos']['fecha']): FechaHora`, `leerHora(texto: string): LocalTime`, `leerSiNo(texto: string): boolean`. Todas lanzan `ValidationError` con un mensaje en español.
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-csv.test.ts`:
 
@@ -483,14 +483,14 @@ describe('valores', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/tipos.ts`** con el bloque de «Interfaces» de esta tarea tal cual.
+- [x] **Step 3: Implementar `src/import/tipos.ts`** con el bloque de «Interfaces» de esta tarea tal cual.
 
-- [ ] **Step 4: Implementar `src/import/csv.ts`**
+- [x] **Step 4: Implementar `src/import/csv.ts`**
 
 ```ts
 export class CsvError extends Error {
@@ -541,7 +541,7 @@ export function parseCsv(input: string): string[][] {
 }
 ```
 
-- [ ] **Step 5: Implementar `src/import/mapa.ts`**
+- [x] **Step 5: Implementar `src/import/mapa.ts`**
 
 ```ts
 import { z } from 'zod'
@@ -593,7 +593,7 @@ export function traducirValor(d: Record<string, string> | undefined, celda: stri
 
 Si la versión de Zod del repo no tiene `z.partialRecord`, usar `z.record(z.enum([...]), dict(z.string()))` con `.optional()` en cada clave mediante `z.object({ clientes: dict(z.string()).optional(), … })`. Comprobar con `pnpm typecheck`.
 
-- [ ] **Step 6: Implementar `src/import/valores.ts`**
+- [x] **Step 6: Implementar `src/import/valores.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -640,12 +640,12 @@ export function leerSiNo(texto: string): boolean {
 
 Comprobar que `isValidLocalDate('2025-02-31')` devuelve `false` y `isValidLocalDate('0000-00-00')` también (lo cubre la prueba). Si `0000` pasara, agregar `Number(date.slice(0, 4)) >= 1900` antes de aceptarla.
 
-- [ ] **Step 7: Correr las pruebas**
+- [x] **Step 7: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/import tests/unit/import-csv.test.ts tests/unit/import-mapa.test.ts tests/unit/import-valores.test.ts
@@ -670,7 +670,7 @@ git commit -m "feat(importador): lector CSV, mapa y lectura de importes y fechas
   - `leerCarpeta(dir: string, mapa: Mapa): Promise<TablasCrudas>`: lee `<archivo>.csv` si existe; exige `eventos.csv`.
   - `normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySet<string>): { datos: DatosCanonicos; incidencias: Incidencia[] }`. `previos` son las claves `` `${entity}|${clave}` `` ya importadas (vacío en `check`).
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-archivos.test.ts`:
 
@@ -816,12 +816,12 @@ describe('normalizar', () => {
 
 (Los abonos `rechazado`/`anulado` y los gastos `anulado` pasan como datos con su estado; `decidir` los cuenta como omitidos y suma su importe. Así `check` también los reporta.)
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/archivos.ts`**
+- [x] **Step 3: Implementar `src/import/archivos.ts`**
 
 ```ts
 import { readFile, stat } from 'node:fs/promises'
@@ -911,7 +911,7 @@ export async function leerCarpeta(dir: string, mapa: Mapa): Promise<TablasCrudas
 
 Nota: `fila` es el índice de registro + 2. Con saltos de línea dentro de comillas no coincide con la línea física; se documenta en `docs/tecnica/importacion.md` como «número de registro (la fila de encabezados es la 1)».
 
-- [ ] **Step 4: Implementar `src/import/filas.ts`**
+- [x] **Step 4: Implementar `src/import/filas.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -1075,12 +1075,12 @@ export function normalizar(tablas: TablasCrudas, mapa: Mapa, previos: ReadonlySe
 
 Ajustar el orden de las incidencias si la prueba «cascada» espera `eventos` antes que `abonos` (este código ya las emite en ese orden).
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/import/archivos.ts src/import/filas.ts tests/unit/import-archivos.test.ts tests/unit/import-filas.test.ts
@@ -1176,7 +1176,7 @@ export function resumenTexto(r: Reporte): string
 export function codigoSalida(r: Reporte): 0 | 1 | 3
 ```
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `tests/unit/import-decidir.test.ts`:
 
@@ -1381,12 +1381,12 @@ describe('reporte', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `pnpm test -- tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts`
 Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 3: Implementar `src/import/decidir.ts`**
+- [x] **Step 3: Implementar `src/import/decidir.ts`**
 
 ```ts
 import { ValidationError } from '@/lib/errors'
@@ -1626,7 +1626,7 @@ Notas para quien implementa:
 - Un evento de una corrida anterior no está en `datos.eventos`, así que su cobrado no se recalcula (diseño §5.4).
 - La guardia de `usuarioPorDefecto` (que exista) la hace el caso de uso antes de llamar `decidir` (Task 6). Aquí se puede usar `!`.
 
-- [ ] **Step 4: Implementar `src/import/reporte.ts`**
+- [x] **Step 4: Implementar `src/import/reporte.ts`**
 
 ```ts
 import type { Entidad, PlanImport, Conteo } from './decidir'
@@ -1704,12 +1704,12 @@ export function resumenTexto(r: Reporte): string {
 
 Los importes rechazados de abonos y gastos se suman en el caso de uso, cruzando las incidencias de rechazo con las filas (Task 6).
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test -- tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/import/decidir.ts src/import/reporte.ts tests/unit/import-decidir.test.ts tests/unit/import-reporte.test.ts
@@ -1733,7 +1733,7 @@ git commit -m "feat(importador): estado final, fusión, choques y reporte sin da
   - `customersService.importInTx(tx: Tx, ctx: Ctx, data: ClienteNuevo['data'], sourceKey: string): Promise<{ id: string }>`
   - `eventsService.importInTx(tx: Tx, ctx: Ctx, p: { customerId: string; data: EventoNuevo['data']; lineas: EventoNuevo['lineas']; sourceKey: string }): Promise<{ id: string }>`
 
-- [ ] **Step 1: Escribir la prueba que falla**
+- [x] **Step 1: Escribir la prueba que falla**
 
 `tests/db/import-writers.test.ts`:
 
@@ -1794,12 +1794,12 @@ describe('escrituras de importación', () => {
 })
 ```
 
-- [ ] **Step 2: Correr y ver que falla**
+- [x] **Step 2: Correr y ver que falla**
 
 Run: `pnpm test:db -- tests/db/import-writers.test.ts`
 Expected: FAIL, `importInTx is not a function`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `customersService` (`src/modules/customers/service.ts`), tras `createInTx`:
 
@@ -1874,12 +1874,12 @@ En `eventsService` (`src/modules/events/service.ts`):
 
 Agregar los imports que falten (`Tx` de `@/lib/db`) en ambos archivos.
 
-- [ ] **Step 4: Correr la prueba**
+- [x] **Step 4: Correr la prueba**
 
 Run: `pnpm test:db -- tests/db/import-writers.test.ts`
 Expected: PASS. Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/modules/customers/service.ts src/modules/events/service.ts tests/db/import-writers.test.ts
@@ -1907,7 +1907,7 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
 export class ImportGuardError extends Error {} // guardias de §5.3: el CLI sale con 1
 ```
 
-- [ ] **Step 1: Ayudante del juego ficticio**
+- [x] **Step 1: Ayudante del juego ficticio**
 
 `tests/helpers/import-fixture.ts` arma los CSV canónicos con fechas relativas a `hoy` y los escribe en una carpeta temporal:
 
@@ -1984,7 +1984,7 @@ export async function fixtureImport(hoy: string): Promise<string> {
 
 (La regla de anticipo por defecto es 20 %: E-CONF con 10 000 de contratado y 3 000 cobrados confirma; A-REV no cuenta para el cobrado, así que E-HOLD queda `HOLD` con un abono por revisar.)
 
-- [ ] **Step 2: Escribir las pruebas que fallan (CA-28)**
+- [x] **Step 2: Escribir las pruebas que fallan (CA-28)**
 
 `tests/db/import-run.test.ts`:
 
@@ -2146,12 +2146,12 @@ describe('importRun (CA-28)', () => {
 
 (Antes de escribir los pasos 6 y 7, comprobar las firmas reales de `acceptPayment` y `registerPayment` en `src/usecases/`, así como sus campos obligatorios, por ejemplo si una transferencia exige comprobante en el plan del `.env` de pruebas. Si la firma difiere, ajustar solo la llamada en la prueba, no la regla.)
 
-- [ ] **Step 3: Correr y ver que fallan**
+- [x] **Step 3: Correr y ver que fallan**
 
 Run: `pnpm test:db -- tests/db/import-run.test.ts`
 Expected: FAIL, `@/usecases/import-run` no existe.
 
-- [ ] **Step 4: Implementar `src/usecases/import-run.ts`**
+- [x] **Step 4: Implementar `src/usecases/import-run.ts`**
 
 ```ts
 import { randomUUID } from 'node:crypto'
@@ -2307,14 +2307,14 @@ export async function importRun(ctx: Ctx, input: ImportRunInput): Promise<Report
 
 Importar `leerImporte` de `@/import/valores`. `Tx` se puede tipar con `import type { Tx } from '@/lib/db'` en vez del `Parameters<…>` del ejemplo.
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test:db -- tests/db/import-run.test.ts`
 Expected: PASS. Si `repetir la carga` falla por el `import.run` de la segunda corrida, la prueba ya lo descuenta (+1).
 
 Run: `pnpm typecheck && pnpm lint && pnpm test`
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/usecases/import-run.ts tests/helpers/import-fixture.ts tests/db/import-run.test.ts
@@ -2345,7 +2345,7 @@ cli import run   --dir <carpeta> [--mapa <ruta>] (--dry-run | --apply) --operato
 
 `--mapa` por defecto es `<dir>/mapa.json`. `check` no se conecta a la base: llama `normalizar` con `previos` vacío y arma el reporte con `plan: null`; avisa en el resumen que choques, salones y correos se revisan en `run --dry-run`.
 
-- [ ] **Step 1: Escribir la prueba que falla**
+- [x] **Step 1: Escribir la prueba que falla**
 
 `tests/db/cli-import.test.ts`:
 
@@ -2403,12 +2403,12 @@ describe('cli import', () => {
 
 (La prueba de `check` vive en `tests/db` porque comparte el ayudante y la base limpia; el comando en sí no abre conexiones.)
 
-- [ ] **Step 2: Correr y ver que falla**
+- [x] **Step 2: Correr y ver que falla**
 
 Run: `pnpm test:db -- tests/db/cli-import.test.ts`
 Expected: FAIL, el módulo no existe.
 
-- [ ] **Step 3: Implementar `src/cli/commands/import.ts`**
+- [x] **Step 3: Implementar `src/cli/commands/import.ts`**
 
 ```ts
 import { readFile } from 'node:fs/promises'
@@ -2472,7 +2472,7 @@ export async function importCommand(argv: string[], out: (s: string) => void = c
 
 Si importar `ImportGuardError` de forma dinámica en el `catch` carga Prisma también en `check`, mover `ImportGuardError` a `src/import/tipos.ts` (no importa Prisma) y re-exportarla desde `import-run.ts`. Hacer ese cambio si `check` falla sin base. Para comprobarlo, correr `check` con `DATABASE_URL` apuntando a un puerto cerrado: debe responder igual.
 
-- [ ] **Step 4: Conectar en `src/cli/index.ts`**
+- [x] **Step 4: Conectar en `src/cli/index.ts`**
 
 Al inicio de `main()`, junto al caso `seed`:
 
@@ -2487,12 +2487,12 @@ Al inicio de `main()`, junto al caso `seed`:
 
 Como `main().then(() => process.exit(0))` sobrescribe el código, cambiar esa línea a `.then(() => process.exit(process.exitCode ?? 0))`. Agregar `import` a la línea de «Uso:» del `default`.
 
-- [ ] **Step 5: Correr las pruebas**
+- [x] **Step 5: Correr las pruebas**
 
 Run: `pnpm test:db -- tests/db/cli-import.test.ts tests/db/cli.test.ts`
 Expected: PASS (la prueba existente del CLI sigue verde). Luego `pnpm typecheck && pnpm lint`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/cli/commands/import.ts src/cli/index.ts tests/db/cli-import.test.ts
@@ -2513,7 +2513,7 @@ git commit -m "feat(importador): comando cli import check|run"
 **Interfaces:**
 - Produces: `export const NO_PHONE_LABEL = 'Sin teléfono'` y `export function hasPhone(p: string | null | undefined): p is string` (`true` si, tras recortar, no está vacío).
 
-- [ ] **Step 1: Prueba que falla**
+- [x] **Step 1: Prueba que falla**
 
 En `tests/unit/phone-mx.test.ts` (si existe, agregar; si no, crear):
 
@@ -2534,7 +2534,7 @@ describe('hasPhone', () => {
 
 Run: `pnpm test -- tests/unit/phone-mx.test.ts` → FAIL.
 
-- [ ] **Step 2: Implementar en `src/lib/phone-mx.ts`**
+- [x] **Step 2: Implementar en `src/lib/phone-mx.ts`**
 
 ```ts
 /** D-30: un cliente importado puede no tener teléfono; las pantallas lo dicen con texto. */
@@ -2546,7 +2546,7 @@ export function hasPhone(p: string | null | undefined): p is string {
 
 Run: `pnpm test -- tests/unit/phone-mx.test.ts` → PASS.
 
-- [ ] **Step 3: Pantallas**
+- [x] **Step 3: Pantallas**
 
 En cada sitio de la lista de archivos, donde se pinta `customer.phone`, `m.phone` o `appt.customer.phone`:
 
@@ -2560,7 +2560,7 @@ En cada sitio de la lista de archivos, donde se pinta `customer.phone`, `m.phone
 - `src/app/(app)/eventos/[id]/share-document.ts` ya omite el enlace sin teléfono (`if (p.phone)`): no cambia.
 - El formulario de edición (`customer-edit-form.tsx`) arranca con `''` y la validación de siempre exige el número: no cambia.
 
-- [ ] **Step 4: Revisión renderizada (D-25)**
+- [x] **Step 4: Revisión renderizada (D-25)**
 
 Sembrar en desarrollo un cliente con `phone = ''` (por ejemplo, correr el importador con el juego ficticio sobre `citaagil_dev` tras `pnpm wipe:local` y terminar `/empezar`, o `prisma.customer.create` en un script temporal fuera del repo). Con `pnpm dev`, revisar a 390 y 1280:
 
@@ -2571,7 +2571,7 @@ Sembrar en desarrollo un cliente con `phone = ''` (por ejemplo, correr el import
 
 Guardar capturas en `.superpowers/` (ignorado por Git) y anotar el resultado para el cierre.
 
-- [ ] **Step 5: Verificar y commit**
+- [x] **Step 5: Verificar y commit**
 
 Run: `pnpm typecheck && pnpm lint && pnpm test`
 
@@ -2597,7 +2597,7 @@ git commit -m "feat(importador): «Sin teléfono» en clientes, citas y duplicad
 - `importar.sh <instalacion> <carpeta> (--dry-run|--apply) --operator <nombre> [--host <ssh>]` (host por defecto `lebytek-vps`).
 - `importar-remote.sh <instalacion> <corrida> <modo> <operador>` (en el VPS): la carpeta ya está en `/root/importaciones/<instalacion>/<corrida>/`.
 
-- [ ] **Step 1: `sql-a-csv.sh`**
+- [x] **Step 1: `sql-a-csv.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -2653,7 +2653,7 @@ for linea in sys.stdin.read().split('\n'):
     w.writerow([campo(c) for c in linea.split('\t')])
 ```
 
-- [ ] **Step 2: Receta `villanov` (solo consultas, sin datos)**
+- [x] **Step 2: Receta `villanov` (solo consultas, sin datos)**
 
 Cada consulta produce exactamente los encabezados canónicos (alias en español) y aplica las decisiones de la muestra. Base: el esquema de `villanov_db`, del que solo se usa la estructura. Ejemplo de `eventos.sql`:
 
@@ -2709,7 +2709,7 @@ WHERE e.fecha < '2050-01-01';
 
 El operador edita `usuarioPorDefecto`, `vendedores` y `salones` por cliente. La receta es de ejemplo.
 
-- [ ] **Step 3: Mini volcado sintético y salida esperada**
+- [x] **Step 3: Mini volcado sintético y salida esperada**
 
 `scripts/import/recetas/villanov/prueba.sql`: los `CREATE TABLE` de `Eventos`, `Abonos`, `Gastos`, `Extras`, `Extraseventos`, `Horarios`, `Tipos`, `Personas` y `Proveedores` con el mismo esquema que el volcado (copiar solo las sentencias `CREATE TABLE`, nunca un `INSERT` real) y unas 3–5 filas **inventadas** por tabla. Deben cubrir:
 
@@ -2721,7 +2721,7 @@ El operador edita `usuarioPorDefecto`, `vendedores` y `salones` por cliente. La 
 
 Generar `esperado/*.csv` corriendo `sql-a-csv.sh` una vez, revisarlos a mano contra las reglas y guardarlos.
 
-- [ ] **Step 4: Prueba de shell de la conversión**
+- [x] **Step 4: Prueba de shell de la conversión**
 
 `scripts/import/tests/sql-a-csv.test.sh`:
 
@@ -2744,7 +2744,7 @@ done
 
 Además, como prueba de extremo a extremo, `pnpm cli import check --dir "$tmp/out"` sobre esa salida debe terminar con código 0 o 3, sin ser fatal. Agregarla al final del test **solo** si `node_modules` existe (`[[ -d node_modules ]]`).
 
-- [ ] **Step 5: `importar.sh` (Mac) y `importar-remote.sh` (VPS)**
+- [x] **Step 5: `importar.sh` (Mac) y `importar-remote.sh` (VPS)**
 
 `scripts/import/importar.sh`:
 
@@ -2833,7 +2833,7 @@ echo "reporte: $REPORTE"
 exit "$codigo"
 ```
 
-- [ ] **Step 6: Prueba de shell de `importar-remote.sh`**
+- [x] **Step 6: Prueba de shell de `importar-remote.sh`**
 
 `scripts/ops/tests/importar-remote.test.sh`: doble de `docker` en `PATH` (como `permisos.test.sh`) que, para `compose … run`, anota en un testigo el dueño de la carpeta montada (`stat -c %u` sobre la ruta de `-v`) y si `.ops.lock` está tomado (`flock -n` sobre él falla), imprime una línea de log de pino (`{"level":40,"msg":"aviso"}`) y luego `{"v":1,"runId":"r","conteos":{}}`, y sale con 3. Doble de `backup.sh` vía `OPS` copiado a un tmp. Comprueba:
 
@@ -2845,13 +2845,13 @@ exit "$codigo"
 
 Usar `IMPORT_ROOT="$tmp/imp"` y `CITAAGIL_ROOT="$tmp/srv"` con una instalación falsa `$tmp/srv/demo/.env`. La suite corre como root en el contenedor `bash:5`, así que `chown` funciona; sin `node` en ese contenedor, el script omite el resumen y la prueba no depende de él. El `flock` de BusyBox no tiene `-w`: en local, `docker run --rm -v "$PWD":/w -w /w bash:5 sh -c 'apk add -q util-linux && bash scripts/ops/tests/run.sh'` (en CI, Ubuntu ya trae el de util-linux).
 
-- [ ] **Step 7: `package.json`**
+- [x] **Step 7: `package.json`**
 
 ```json
 "test:ops": "node --test scripts/ops/*.test.mjs && bash scripts/ops/tests/run.sh && bash scripts/import/tests/run.sh",
 ```
 
-- [ ] **Step 8: Verificar y commit**
+- [x] **Step 8: Verificar y commit**
 
 Run: `pnpm test:ops` (en macOS, en el contenedor `bash:5` como indica `scripts/ops/tests/run.sh`; la prueba de `sql-a-csv` necesita Docker y se omite sin él). Luego, `shellcheck scripts/import/*.sh scripts/ops/importar-remote.sh` si está instalado.
 
@@ -2872,14 +2872,14 @@ git commit -m "feat(importador): conversión de SQL, subida y ejecución remota 
 - Create: `docs/funciones/importacion.md`, `docs/tecnica/importacion.md`, `docs/qa/casos/<siguiente-id>-importador.md` (seguir el formato de los casos que ya hay en `docs/qa/casos/`)
 - Modify: `docs/tecnica/operacion.md`, `docs/funciones/clientes.md`, `docs/funciones/README.md`, `docs/tecnica/README.md`, `docs/README.md`, `docs/qa/permisos.md` (acción `system.import`)
 
-- [ ] **Step 1:** `docs/funciones/importacion.md`: las reglas de §4 del diseño en lenguaje llano.
+- [x] **Step 1:** `docs/funciones/importacion.md`: las reglas de §4 del diseño en lenguaje llano.
   - Qué entra.
   - Cómo se decide el estado.
   - Qué pasa con abonos, gastos, clientes sin teléfono, choques y comisiones.
   - Qué no entra.
 
   Cita D-30 y el diseño. No copia fórmulas. Etiqueta de estado según `docs/status.md` (`En construcción` hasta el merge).
-- [ ] **Step 2:** `docs/tecnica/importacion.md`:
+- [x] **Step 2:** `docs/tecnica/importacion.md`:
   - Formato canónico (tabla de §2).
   - Mapa (ejemplo y reglas).
   - Cómo escribir una receta SQL (con `villanov` como ejemplo).
@@ -2887,15 +2887,15 @@ git commit -m "feat(importador): conversión de SQL, subida y ejecución remota 
   - `import_records` y su guardia.
   - Módulos y caso de uso.
   - Códigos de salida.
-- [ ] **Step 3:** `docs/tecnica/operacion.md`: sección «Importar datos de un sistema anterior» con:
+- [x] **Step 3:** `docs/tecnica/operacion.md`: sección «Importar datos de un sistema anterior» con:
   - el paso a paso de §1.1 con los comandos exactos;
   - dónde queda el reporte;
   - volver atrás con `restore.sh`;
   - **borrar los archivos de la Mac a los 30 días como máximo**;
   - que la consola no lo lanza.
-- [ ] **Step 4:** `docs/funciones/clientes.md`: cliente importado sin teléfono. `docs/qa/permisos.md`: `system.import` solo para `cli:import`. Caso QA: importar el juego ficticio en una instalación nueva y revisar Calendario, Cobros (incluida la cola con el abono por revisar), Reportes y la ficha del cliente sin teléfono.
-- [ ] **Step 5:** Enlaces en los README. Run: `pnpm docs:check` → `docs:check OK`.
-- [ ] **Step 6: Commit**
+- [x] **Step 4:** `docs/funciones/clientes.md`: cliente importado sin teléfono. `docs/qa/permisos.md`: `system.import` solo para `cli:import`. Caso QA: importar el juego ficticio en una instalación nueva y revisar Calendario, Cobros (incluida la cola con el abono por revisar), Reportes y la ficha del cliente sin teléfono.
+- [x] **Step 5:** Enlaces en los README. Run: `pnpm docs:check` → `docs:check OK`.
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs
@@ -2906,7 +2906,7 @@ git commit -m "docs(importador): reglas, formato, operación y caso de QA"
 
 ### Task 11: verificación final y cierre (coordinador)
 
-- [ ] **Step 1:** Puerta completa en la rama:
+- [x] **Step 1:** Puerta completa en la rama:
 
 ```bash
 pnpm check:versions
@@ -2922,14 +2922,14 @@ pnpm exec prisma migrate diff --from-migrations prisma/migrations --to-schema-da
 
 Todas en verde. Anotar comando y resultado exactos.
 
-- [ ] **Step 2:** Revisar que la revisión renderizada de la Task 8 esté hecha (390 y 1280) y que la prueba manual de la receta `villanov` se haya corrido. Del cierre solo pasan conteos, nunca datos.
-- [ ] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
+- [x] **Step 2:** Revisar que la revisión renderizada de la Task 8 esté hecha (390 y 1280) y que la prueba manual de la receta `villanov` se haya corrido. Del cierre solo pasan conteos, nunca datos.
+- [x] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
   - que el reporte y la bitácora no llevan datos personales;
   - que ninguna escritura de importación sale de su módulo;
   - que no se crea `CommissionEntry` ni `IssuedDocument`;
   - la guardia «antes de operar»;
   - el borrado de archivos en `importar-remote.sh`.
-- [ ] **Step 4:** Registrar el cierre en `docs/status.md` con la plantilla:
+- [x] **Step 4:** Registrar el cierre en `docs/status.md` con la plantilla:
   - qué está implementado y qué verificado;
   - las pruebas ejecutadas;
   - las desviaciones respecto al diseño;

@@ -1,6 +1,6 @@
 # Clientes
 
-> Estado: Disponible (V1, V2) · Revisado: 2026-10-27 contra `f610ccd` · Fuente: spec §2.1, §3.3, §4.2, §4.3, §7.2 (Clientes), D-02, D-13, D-20
+> Estado: Disponible (V1, V2; CLI-RN-12: En construcción, importador) · Revisado: 2026-11-11 contra `dee1e1b` · Fuente: spec §2.1, §3.3, §4.2, §4.3, §7.2 (Clientes), D-02, D-13, D-20
 
 ## Qué resuelve
 
@@ -52,6 +52,7 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 - **CLI-RN-09** Desde la ficha, el formulario «Nueva reserva» pide la fecha de interés y, si la persona tiene más de un salón, el salón. Crea un borrador del mismo cliente, con quien lo crea como vendedor, y un aviso al centro dice «Guardado como borrador»; la ficha dice «La fecha no está apartada.» con el botón «Completar». La fecha de interés es hoy o un día posterior; una fecha anterior se rechaza con «Elige hoy o un día posterior». Quien no tiene salones asignados ve «No tienes salones asignados para crear una reserva.». Fuente: spec §7.2 (captura rápida), §3.2; alcance V2.
 - **CLI-RN-10** En la ficha, los eventos y los abonos del cliente se limitan a los salones de la persona que mira: el Propietario ve todos; el Administrador y el Vendedor solo los de sus salones, sin conteos ni pistas de los demás. Cada evento muestra la fecha (mes, día y día de la semana), el salón y su estado. Cada abono muestra su fecha, su importe, el evento al que pertenece y las marcas «Anulado» o «Devuelto». Sin eventos dice «Sin eventos registrados»; sin abonos, «Sin pagos registrados». Fuente: spec §4.2, D-20, CA-1.
 - **CLI-RN-11** Disponible (V5): la pestaña «Citas» de la ficha lista las citas del cliente en el alcance de la persona (fecha y hora, tipo, salón o «Sin salón» y estado). Sin citas dice «Sin citas registradas» y ofrece «Nueva cita» con el cliente ya puesto. Fuente: spec §7.2; alcance de V5.
+- **CLI-RN-12** En construcción (importador): un cliente que viene de un sistema anterior puede no tener teléfono. Entra con el teléfono vacío y la nota «Importado sin teléfono» al inicio de sus notas, y nunca se fusiona con otro. Donde se muestra el teléfono (lista de Clientes, ficha, formulario y detalle de una cita, coincidencias de teléfono repetido y detalle del evento), un teléfono vacío se ve como «Sin teléfono»; no hay botón para llamar ni enlace de WhatsApp sin número. La búsqueda de teléfono repetido nunca compara un teléfono vacío. Al editar a ese cliente, la aplicación exige escribir el teléfono, como siempre (CLI-RN-01). Dar de alta un cliente a mano sigue exigiendo teléfono. Fuente: spec §5.1, D-30; [Importación](importacion.md) (IMP-RN-06).
 
 ## Límites actuales
 
@@ -70,4 +71,5 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 
 - Spec del producto §2.1, §3.2, §3.3, §4.2, §4.3, §7.2; decisiones D-02, D-13 y D-20; criterio CA-1.
 - Alcance de las entregas: [V1 clientes y calendario](../superpowers/plans/2026-10-14-v1-clientes-calendario-scope.md), [V2 ocupación y apartados](../superpowers/plans/2026-10-14-v2-ocupacion-apartados-scope.md) y [V5 citas y WhatsApp](../superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md).
+- Importación de clientes sin teléfono: [Importación desde un sistema anterior](importacion.md).
 - Pruebas: `tests/db/customers.test.ts`, `tests/db/quick-capture.test.ts`, `tests/db/payments-queries.test.ts`, `tests/db/quote-event-line.test.ts`, `tests/e2e/quick-capture.spec.ts`.

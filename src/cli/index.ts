@@ -17,6 +17,12 @@ async function main() {
     console.log('Semilla aplicada')
     return
   }
+  // `import` tiene sus propias opciones (`--dir`, `--mapa`, `--dry-run`, `--apply`); igual que `seed`.
+  if (process.argv[2] === 'import') {
+    const { importCommand } = await import('./commands/import')
+    process.exitCode = await importCommand(process.argv.slice(3))
+    return
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -95,14 +101,14 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed|import> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }
 }
 
 main()
-  .then(() => process.exit(0))
+  .then(() => process.exit(process.exitCode ?? 0))
   .catch((e) => {
     console.error(e instanceof Error ? e.message : e)
     process.exit(1)

@@ -6,7 +6,14 @@ import { ownProfileSchema, setPhoneSchema } from '@/modules/auth-access/schemas'
 import { scheduleAppointmentSchema } from '@/modules/appointments/schemas'
 import { customerInputSchema } from '@/modules/customers/schemas'
 import { newCustomerSchema } from '@/modules/events/schemas'
-import { formatMxPhone, normalizeMxPhone, samePhone, tryNormalizeMxPhone } from '@/lib/phone-mx'
+import {
+  formatMxPhone,
+  hasPhone,
+  NO_PHONE_LABEL,
+  normalizeMxPhone,
+  samePhone,
+  tryNormalizeMxPhone,
+} from '@/lib/phone-mx'
 
 describe('teléfono de México', () => {
   it('guarda 10 dígitos desde la máscara, la lada 52 y el 01', () => {
@@ -171,5 +178,16 @@ describe('teléfono opcional del personal (Equipo y Perfil)', () => {
         })
       }
     }
+  })
+})
+
+describe('hasPhone', () => {
+  it('vacío o espacios no es teléfono', () => {
+    expect(hasPhone('')).toBe(false)
+    expect(hasPhone('   ')).toBe(false)
+    expect(hasPhone(null)).toBe(false)
+    expect(hasPhone(undefined)).toBe(false)
+    expect(hasPhone('6641234567')).toBe(true)
+    expect(NO_PHONE_LABEL).toBe('Sin teléfono')
   })
 })

@@ -10,6 +10,10 @@ const seller: Ctx = {
 }
 
 describe('authz', () => {
+  it('system.import solo para el actor de sistema', () => {
+    expect(can(systemCtx('cli:import', 'ana'), 'system.import')).toBe(true)
+    expect(can(owner, 'system.import')).toBe(false)
+  })
   it('rol define acciones', () => {
     expect(can(owner, 'settings.manage')).toBe(true)
     expect(can(admin, 'settings.manage')).toBe(false)

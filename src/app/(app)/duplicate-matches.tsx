@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
 import type { DuplicateMatch } from '@/modules/customers/queries'
 
 /**
@@ -23,7 +24,12 @@ export function DuplicateMatches({
         {matches.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
             <span className="break-words">
-              {m.name} · {m.phone}
+              {m.name} ·{' '}
+              {hasPhone(m.phone) ? (
+                m.phone
+              ) : (
+                <span className="text-muted-foreground italic">{NO_PHONE_LABEL}</span>
+              )}
             </span>
             {renderAction(m)}
           </li>

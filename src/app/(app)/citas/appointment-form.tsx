@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
 import { DuplicateMatches } from '../duplicate-matches'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
@@ -56,7 +57,13 @@ export function AppointmentForm(props: {
         <div className="grid gap-1">
           <input type="hidden" name="customerId" value={customer.id} />
           <p className="font-semibold [overflow-wrap:anywhere]">Cliente: {customer.name}</p>
-          <p className="text-sm text-muted-foreground">{customer.phone}</p>
+          <p className="text-sm text-muted-foreground">
+            {hasPhone(customer.phone) ? (
+              customer.phone
+            ) : (
+              <span className="italic">{NO_PHONE_LABEL}</span>
+            )}
+          </p>
           {props.customer ? null : (
             <Button variant="link" type="button" onClick={() => setCustomer(null)}>
               Elegir otro cliente
