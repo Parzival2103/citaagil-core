@@ -1,6 +1,6 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-11-12 (página pública Tasks 1–8 en `main` por PR #45; consola reintentar/baja en `main` por PR #44; importador en `main` por PR #43). Coordinador únicamente.
+Última actualización: 2026-11-12 (notas y CHANGELOG de la 1.1.0; página pública PR #45, consola baja PR #44, importador PR #43, avisos PR #42). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. Git ya tenía V4a fusionado en `main` (`21fd5a4`). No se reescribió ese historial: la entrega de abajo es V4b, ya fusionada en `main`. El 2026-10-23 el archivo también seguía diciendo que V5.5 estaba en rama; `main` ya tenía V5.5 y V6a. El 2026-10-26 seguía diciendo que los ajustes H-01/H-02 estaban sin fusionar; Git ya los tenía en `main` (`8af25b8`). Se anota aquí, sin reescribir el historial.
 
@@ -74,7 +74,7 @@ Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migració
 
 **Cierre del importador (2026-11-11, tarde):** Tasks 1–11 hechas en `claude/importador-e4dd41`, con `main` integrado; en `main` por PR #43 (`0e0d57b`). En paralelo, **consola reintentar y baja** (plan `2026-11-08-consola-reintentar-baja-implementation.md`, rama `claude/consola-baja-65215b`, solo scripts de operación). Por decidir del importador: si `Eventos.total` del sistema viejo ya incluye extras (se confirma con un `--dry-run` sobre el volcado real) y qué hacer con los 26 gastos reales sin concepto, que hoy se rechazan. La 1.1.0 sale con importador y página pública; notas en `docs/versiones/1.1.0.md` (rama `docs/notas-version`, sin commit).
 
-**Cierre de la página pública (2026-11-12):** Tasks 1–8 en `main` por PR #45. La 1.1.0 tiene sus tres piezas (avisos, importador y página pública); notas en `docs/versiones/1.1.0.md` (rama `docs/notas-version`, sin commit). Texto de producto aprobado por el usuario el 2026-11-12. Consola reintentar/baja en `main` por PR #44. Despliegues pendientes con su OK: avisos (Task 5) y consola (Task 6, prueba en el VPS).
+**Cierre de la página pública (2026-11-12):** Tasks 1–8 en `main` por PR #45. La 1.1.0 tiene avisos, importador, página pública y consola (reintentar/baja); notas en `docs/versiones/1.1.0.md` y CHANGELOG en `## 1.1.0 — 2026-11-12`. Texto de producto aprobado el 2026-11-12. Despliegue de scripts y `vigia.php` hecho; baja de `prueba` verificada en el VPS. Falta el tag `v1.1.0` con `release.sh`.
 
 **Al 2026-11-08:** la Task 10 Steps 3–4 de seguridad está casi cerrada en staging (fila del 2026-11-08 en el registro). Falta repetir con el usuario tres acciones con el medidor con hora (subir un comprobante, generar un estado de cuenta y exportar un CSV de 12 meses) para saber qué llevó a `web` a 706 MiB de 768. Antes del alta de prueba hay que arreglar la carrera de `alta-remote.sh` y `dominio-remote.sh`, que prueban el 413 justo después de `systemctl reload nginx`, y decidir el tope de `web`. El aviso de mantenimiento en el teléfono (V9) queda para el próximo despliegue de staging, avisando al usuario antes.
 
