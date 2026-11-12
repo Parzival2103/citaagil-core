@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { ImageIcon, Users } from 'lucide-react'
 import type { LandingPublica } from '@/modules/landing/queries'
 import { cn } from 'cn'
 import { banda, contenedor, Encabezado } from './estilo'
@@ -17,12 +17,7 @@ export function Espacios({
     <section id="espacios" aria-labelledby="espacios-titulo" className={banda(alterna)}>
       <div className={contenedor}>
         <Encabezado id="espacios-titulo" titulo={unico ? 'El espacio' : 'Nuestros espacios'} />
-        <ul
-          className={cn(
-            'mt-10 grid gap-6',
-            unico ? 'md:max-w-5xl' : 'md:grid-cols-2 lg:grid-cols-3',
-          )}
-        >
+        <ul className={cn('mt-10 grid gap-6', !unico && 'md:grid-cols-2 lg:grid-cols-3')}>
           {salones.map((s) => (
             <li
               key={s.id}
@@ -38,7 +33,18 @@ export function Espacios({
                   sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                   className={cn('aspect-[4/3] w-full object-cover', unico && 'md:h-full')}
                 />
-              ) : null}
+              ) : (
+                // Sin foto: el mismo hueco con un ícono, para que la tarjeta no quede alta y vacía.
+                <div
+                  aria-hidden
+                  className={cn(
+                    'grid aspect-[4/3] w-full place-items-center bg-muted text-muted-foreground',
+                    unico && 'md:h-full',
+                  )}
+                >
+                  <ImageIcon className="size-10" />
+                </div>
+              )}
               <div className="grid gap-2 p-5">
                 <h3 className="text-xl font-semibold [overflow-wrap:anywhere]">{s.name}</h3>
                 {s.capacity > 0 ? (

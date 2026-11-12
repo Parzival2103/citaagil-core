@@ -66,6 +66,9 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
       >
         <ul
           ref={pista}
+          // Fuera del orden de Tab: los botones anterior y siguiente ya mueven la pista, y el foco del
+          // navegador sobre un contenedor desplazable quedaba recortado e invisible sobre el velo.
+          tabIndex={-1}
           className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => {
             const el = e.currentTarget
@@ -91,7 +94,8 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
         </ul>
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/70"
+          // Al menos 60 % de negro en toda la altura: blanco sobre la foto más clara queda ≥ 5:1.
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-black/60 to-black/80"
         />
       </div>
 

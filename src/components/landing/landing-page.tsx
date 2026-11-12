@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react'
+import { tryNormalizeMxPhone } from '@/lib/phone-mx'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { enlaceWhatsapp, mensajeWhatsapp } from '@/modules/landing/domain/whatsapp'
 import type { LandingPublica } from '@/modules/landing/queries'
@@ -76,7 +77,8 @@ export function LandingPage({
     ...(c.ubicacion ? [{ href: '#ubicacion', etiqueta: 'Ubicación' }] : []),
   ]
 
-  const telefono = company.phone?.replace(/\D/g, '')
+  // `Company.phone` es texto libre: si no es un teléfono de México válido, se usa el WhatsApp del contenido.
+  const telefono = company.phone ? tryNormalizeMxPhone(company.phone) : null
   const datos = {
     '@context': 'https://schema.org',
     '@type': 'EventVenue',
@@ -84,11 +86,7 @@ export function LandingPage({
     description: c.descripcion ?? c.subtitulo ?? undefined,
     url: siteUrl,
     image: new URL(srcsetFoto(c.carrusel[0]!).src, siteUrl).toString(),
-    telephone: telefono
-      ? telefono.length === 10
-        ? `+52${telefono}`
-        : telefono
-      : `+52${c.whatsapp}`,
+    telephone: `+52${telefono ?? c.whatsapp}`,
     address: company.address ?? undefined,
     email: company.email ?? undefined,
   }
@@ -101,14 +99,14 @@ export function LandingPage({
         <HeroCarrusel fotos={c.carrusel}>
           <div className={cn(contenedor, 'pt-24 pb-36 md:pt-32 md:pb-44')}>
             {c.etiqueta ? (
-              <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground ring-1 ring-white/25">
+              <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground ring-1 ring-white/50">
                 <MapPin aria-hidden className="size-4 shrink-0" />
                 <span className="[overflow-wrap:anywhere]">{c.etiqueta}</span>
               </p>
             ) : null}
             <h1
               id="hero-titulo"
-              className="mt-4 max-w-3xl text-4xl leading-[1.08] font-semibold tracking-tight text-balance text-white [overflow-wrap:anywhere] md:text-6xl"
+              className="mt-4 max-w-3xl text-4xl leading-[1.08] font-semibold tracking-tight text-balance text-white [overflow-wrap:anywhere] [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] md:text-6xl"
             >
               {c.titulo}
             </h1>
@@ -117,7 +115,7 @@ export function LandingPage({
               className="mt-5 block h-1.5 w-16 rounded-full bg-primary ring-1 ring-white/30"
             />
             {c.subtitulo ? (
-              <p className="mt-5 max-w-2xl text-lg text-pretty text-white/90 md:text-xl">
+              <p className="mt-5 max-w-2xl text-lg text-pretty text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] md:text-xl">
                 {c.subtitulo}
               </p>
             ) : null}
@@ -125,7 +123,7 @@ export function LandingPage({
               <a
                 href={general}
                 {...externo}
-                className={cn(botonPrimario, 'focus-visible:outline-white')}
+                className={cn(botonPrimario, 'ring-1 ring-white/50 focus-visible:outline-white')}
               >
                 <WhatsAppIcono />
                 Cotizar por WhatsApp

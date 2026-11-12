@@ -39,9 +39,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * D-31: con página publicada, `/` la muestra sin sesión; sin ella, `/inicio` como antes (el proxy
- * lleva a `/login`). Sin `<Suspense>`: el layout raíz ya bloquea (cookie y empresa), así que la
- * lectura termina antes de enviar nada y el `redirect` sigue siendo un 307.
+ * D-31: con página publicada, `/` la muestra sin sesión; sin ella, `redirect('/inicio')` como antes
+ * (el proxy lleva a `/login`). Con Cache Components la respuesta ya empezó a transmitirse cuando
+ * corre el `redirect`: llega como 200 con `NEXT_REDIRECT` en la carga RSC y la hace el navegador
+ * (igual que `/calendario` sin sesión), no como un 307 con `Location`.
  */
 export default async function Index() {
   await connection()

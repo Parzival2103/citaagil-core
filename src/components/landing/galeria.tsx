@@ -60,7 +60,7 @@ export function Galeria({ fotos, alterna }: { fotos: FotoGuardada[]; alterna?: b
           if (e.key === 'ArrowLeft') mover(-1)
           if (e.key === 'ArrowRight') mover(1)
         }}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-white backdrop:bg-black/90"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-white backdrop:bg-black/95"
       >
         {actual ? (
           <div
@@ -69,7 +69,7 @@ export function Galeria({ fotos, alterna }: { fotos: FotoGuardada[]; alterna?: b
               if (e.target === e.currentTarget) cerrar()
             }}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="-mx-4 -mt-4 flex items-center justify-between gap-3 bg-black px-4 py-3">
               <p id="galeria-ampliada" className="text-sm font-medium text-white/85 tabular-nums">
                 Foto {indice! + 1} de {fotos.length}
               </p>

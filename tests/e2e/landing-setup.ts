@@ -18,11 +18,14 @@ function addDays(date: string, days: number): string {
 
 /**
  * Carpeta de carga del landing: el `contenido.json` del fixture con un WhatsApp propio (la
- * empresa del e2e no tiene teléfono) y tres fotos generadas con sharp. No toca la base.
+ * empresa del e2e no tiene teléfono), sin `mensajeWhatsapp` (el mensaje por defecto lleva
+ * `{fecha}` y `{salon}`, que la prueba busca en el enlace) y tres fotos generadas con sharp.
+ * No toca la base.
  */
 export async function prepararCarpetaLanding(): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), 'citaagil-e2e-landing-'))
   const json = JSON.parse(await readFile('tests/fixtures/landing/contenido.json', 'utf8'))
+  delete json.mensajeWhatsapp
   await writeFile(
     path.join(dir, 'contenido.json'),
     JSON.stringify({ ...json, whatsapp: LANDING_TELEFONO }),

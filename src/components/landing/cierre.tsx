@@ -13,7 +13,7 @@ export function Cierre({
 }) {
   return (
     <section
-      // Sin `aria-labelledby`: el título es texto libre del contenido y no debe nombrar la región.
+      aria-labelledby="cierre-titulo"
       className="bg-primary py-16 text-primary-foreground md:py-20"
     >
       <div className={cn(contenedor, 'flex flex-col items-center text-center')}>

@@ -1,5 +1,5 @@
 import { Mail, MapPin, Phone } from 'lucide-react'
-import { formatMxPhone } from '@/lib/phone-mx'
+import { formatMxPhone, tryNormalizeMxPhone } from '@/lib/phone-mx'
 import type { LandingPublica } from '@/modules/landing/queries'
 import { cn } from 'cn'
 import { contenedor, externo } from './estilo'
@@ -9,7 +9,8 @@ const enlace =
 
 /** Diseño §2.1 (11): datos de la empresa y «Hecho con Cita Ágil». */
 export function Pie({ company }: { company: LandingPublica['company'] }) {
-  const tel = company.phone?.replace(/\D/g, '') ?? ''
+  // `Company.phone` es texto libre: solo se muestra (y se enlaza) si es un teléfono de México.
+  const tel = company.phone ? tryNormalizeMxPhone(company.phone) : null
   return (
     <footer id="pie" className="border-t border-border bg-background">
       {/* En el teléfono, espacio bajo el pie para el botón flotante de WhatsApp. */}
@@ -23,8 +24,8 @@ export function Pie({ company }: { company: LandingPublica['company'] }) {
           <p className="text-base font-semibold text-foreground [overflow-wrap:anywhere]">
             {company.name}
           </p>
-          {company.phone ? (
-            <a href={`tel:${tel.length === 10 ? `+52${tel}` : tel}`} className={enlace}>
+          {tel ? (
+            <a href={`tel:+52${tel}`} className={enlace}>
               <Phone aria-hidden className="size-4 shrink-0" />
               {formatMxPhone(tel)}
             </a>
@@ -45,7 +46,7 @@ export function Pie({ company }: { company: LandingPublica['company'] }) {
         <a
           href="https://citaagil.com"
           {...externo}
-          className={cn(enlace, 'text-sm text-muted-foreground')}
+          className={cn(enlace, 'text-sm text-muted-foreground underline underline-offset-4')}
         >
           Hecho con Cita Ágil
         </a>

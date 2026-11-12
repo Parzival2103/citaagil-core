@@ -22,7 +22,8 @@ const boton =
 
 export const botonPrimario = cn(
   boton,
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary/85',
+  // Al pasar el puntero se oscurece (no se aclara): el texto no pierde contraste.
+  'bg-primary text-primary-foreground shadow-sm hover:bg-[color-mix(in_oklch,var(--primary),black_12%)]',
 )
 
 export const botonContorno = cn(
@@ -52,7 +53,8 @@ export function Encabezado({
 }) {
   return (
     <div className={cn('max-w-2xl', className)}>
-      <span aria-hidden className="block h-1.5 w-12 rounded-full bg-primary" />
+      {/* `primary-on-page`: con una marca clara cae al texto neutro y la barra se sigue viendo. */}
+      <span aria-hidden className="block h-1.5 w-12 rounded-full bg-primary-on-page" />
       <h2
         id={id}
         className="mt-4 text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] md:text-4xl"

@@ -9,7 +9,7 @@ export function Reservas({ items, alterna }: { items: string[]; alterna?: boolea
         <ul className="mt-10 grid max-w-3xl gap-4 rounded-card bg-(--tarjeta) p-6 ring-1 ring-foreground/10 md:p-8">
           {items.map((x, i) => (
             <li key={i} className="flex items-start gap-3 text-base text-pretty">
-              <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
+              <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary-on-page" />
               <span className="[overflow-wrap:anywhere]">{x}</span>
             </li>
           ))}

@@ -1,7 +1,7 @@
 'use client'
 
-import { CalendarSearch, CircleAlert, CircleCheck, CircleX, Clock } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { CalendarSearch, CircleAlert, CircleCheck, CircleX, Clock, Loader2 } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
 import { controlClass } from '@/components/ui/field'
 import { formatLongDate } from '@/lib/calendar-format'
 import { enlaceWhatsapp, mensajeWhatsapp } from '@/modules/landing/domain/whatsapp'
@@ -14,6 +14,8 @@ type Respuesta = {
   estado: 'disponible' | 'ocupado' | 'parcial'
   sugerencias: string[]
 }
+/** La respuesta guarda el salón consultado: los enlaces de «Apartar» lo usan aunque el select cambie. */
+type Resultado = Respuesta & { salonNombre: string }
 
 const FALLA_RED = 'No pudimos consultar; intenta de nuevo'
 
@@ -55,18 +57,17 @@ export function Consulta({
 }) {
   const [salon, setSalon] = useState(salones[0]!.id)
   const [fecha, setFecha] = useState('')
-  const [estado, setEstado] = useState<'inicio' | 'cargando' | 'error' | Respuesta>('inicio')
+  const [estado, setEstado] = useState<'inicio' | 'cargando' | 'error' | Resultado>('inicio')
   const [error, setError] = useState('')
-  const nombre = salones.find((s) => s.id === salon)?.name ?? ''
-  const apartar = (f: string) =>
-    enlaceWhatsapp(
-      whatsapp,
-      mensajeWhatsapp(plantilla, { fecha: formatLongDate(f), salon: nombre }),
-    )
+  // Número de la consulta vigente: cambiar fecha o salón invalida la que siga en curso.
+  const vigente = useRef(0)
+  const cargando = estado === 'cargando'
 
   async function consultar(e: FormEvent) {
     e.preventDefault()
     if (!fecha) return
+    const n = ++vigente.current
+    const salonNombre = salones.find((s) => s.id === salon)?.name ?? ''
     setEstado('cargando')
     try {
       const r = await fetch(
@@ -74,31 +75,33 @@ export function Consulta({
         { cache: 'no-store' },
       )
       const body = (await r.json()) as Partial<Respuesta> & { mensaje?: string }
+      if (n !== vigente.current) return
       if (!r.ok) {
         setError(body.mensaje ?? FALLA_RED)
         setEstado('error')
         return
       }
-      setEstado(body as Respuesta)
+      setEstado({ ...(body as Respuesta), salonNombre })
     } catch {
+      if (n !== vigente.current) return
       setError(FALLA_RED)
       setEstado('error')
     }
   }
 
-  // Una respuesta vieja no debe quedar junto a otra fecha o salón.
+  // Una respuesta vieja (o en curso) no debe quedar junto a otra fecha o salón.
   const cambiar =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
       set(v)
-      if (estado !== 'cargando') setEstado('inicio')
+      vigente.current++
+      setEstado('inicio')
     }
 
   return (
     <section
       id="consulta"
-      // Sin `aria-labelledby`: «Consulta tu fecha» haría de la sección otro control con nombre
-      // «Fecha» y el campo dejaría de ser el único con esa etiqueta.
+      aria-labelledby="consulta-titulo"
       className={cn(contenedor, 'relative z-20 -mt-12 scroll-mt-24 md:-mt-16')}
     >
       <div className="rounded-surface bg-card p-5 text-card-foreground shadow-lg ring-1 ring-foreground/10 md:p-8">
@@ -127,6 +130,7 @@ export function Consulta({
               <select
                 value={salon}
                 onChange={(e) => cambiar(setSalon)(e.target.value)}
+                disabled={cargando}
                 className={controlClass}
               >
                 {salones.map((s) => (
@@ -151,11 +155,19 @@ export function Consulta({
           </label>
           <button
             type="submit"
-            disabled={estado === 'cargando'}
-            aria-busy={estado === 'cargando' || undefined}
-            className={cn(botonPrimario, 'disabled:cursor-wait disabled:opacity-60')}
+            disabled={cargando}
+            aria-busy={cargando || undefined}
+            // Mismo color en carga (el texto es el único aviso) y ancho fijo para que el campo no salte.
+            className={cn(botonPrimario, 'disabled:cursor-wait md:min-w-44')}
           >
-            {estado === 'cargando' ? 'Consultando…' : 'Consultar'}
+            {cargando ? (
+              <>
+                <Loader2 aria-hidden className="animate-spin" />
+                Consultando…
+              </>
+            ) : (
+              'Consultar'
+            )}
           </button>
         </form>
 
@@ -169,7 +181,9 @@ export function Consulta({
               <span>{error}</span>
             </p>
           ) : null}
-          {typeof estado === 'object' ? <Resultado r={estado} apartar={apartar} /> : null}
+          {typeof estado === 'object' ? (
+            <ResultadoConsulta r={estado} whatsapp={whatsapp} plantilla={plantilla} />
+          ) : null}
         </div>
 
         <p className="mt-5 text-sm text-muted-foreground">
@@ -180,17 +194,31 @@ export function Consulta({
   )
 }
 
-function Resultado({ r, apartar }: { r: Respuesta; apartar: (f: string) => string }) {
+function ResultadoConsulta({
+  r,
+  whatsapp,
+  plantilla,
+}: {
+  r: Resultado
+  whatsapp: string
+  plantilla: string | null
+}) {
   const e = ESTADOS[r.estado]
+  const apartar = (f: string) =>
+    enlaceWhatsapp(
+      whatsapp,
+      mensajeWhatsapp(plantilla, { fecha: formatLongDate(f), salon: r.salonNombre }),
+    )
   return (
     <div className="mt-5 grid gap-4">
       <div
         className={cn(
-          'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card p-4 ring-1',
+          // En el teléfono, el texto arriba y el botón abajo; desde `sm`, en una fila que puede partirse.
+          'flex flex-col gap-3 rounded-card p-4 ring-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4',
           e.tono,
         )}
       >
-        <div className="flex min-w-0 flex-1 items-start gap-2">
+        <div className="flex items-start gap-2 sm:min-w-56 sm:flex-1">
           <e.Icono aria-hidden className="mt-0.5 size-5 shrink-0" />
           <div className="min-w-0">
             <p className="font-semibold">{e.titulo}</p>
