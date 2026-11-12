@@ -12,6 +12,8 @@ DIR="$1"; IMAGE="$2"; APP_URL="$3"; MODE="${4:-production}"
 REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$DIR" && chmod 700 "$DIR"
 mkdir -p "$DIR/backups" && chmod 700 "$DIR/backups"
+# Hora de la alta: el healthcheck no exige respaldo en las primeras 26 h (parche 2026-11-08).
+[[ -e "$DIR/backups/INSTALADA" ]] || touch "$DIR/backups/INSTALADA"
 cp "$REPO_DIR/docker-compose.yml" "$DIR/docker-compose.yml"
 if [[ ! -f "$DIR/.env" ]]; then
   PG_PASSWORD="$(openssl rand -hex 24)"; AUTH_SECRET="$(openssl rand -base64 48 | tr -d '\n')"

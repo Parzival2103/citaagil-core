@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Única vía de alerta del operador: WhatsApp por Green API (diseño V9 §3).
 # Uso: alerta.sh "texto"   ·   Con ALERTA_ARCHIVO=<ruta> escribe ahí en lugar de enviar (pruebas).
+#      Con ALERTA_QUIEN=<instalación · dominio>, la cabecera nombra la instalación.
 set -uo pipefail
-TEXTO="[Cita Ágil] $1"
+# Avisos de una verificación: la instalación y su dominio en la cabecera (parche 2026-11-08).
+TEXTO="[Cita Ágil${ALERTA_QUIEN:+ · $ALERTA_QUIEN}] $1"
 if [[ -n "${ALERTA_ARCHIVO:-}" ]]; then
   printf '%s\t%s\n' "$(date -u +%FT%TZ)" "$TEXTO" >> "$ALERTA_ARCHIVO"; exit 0
 fi

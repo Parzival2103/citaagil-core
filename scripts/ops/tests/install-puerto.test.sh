@@ -14,6 +14,7 @@ chmod +x "$tmp/bin/"*
 export PATH="$tmp/bin:$PATH" PLAN=starter MAX_VENUES=1 MAX_USERS=3
 WEB_PORT=3107 bash "$OPS/install.sh" "$tmp/c1" ghcr.io/x/citaagil:1.2.3 https://c1.ejemplo.com > /dev/null
 grep -qx 'WEB_PORT=3107' "$tmp/c1/.env"
+[[ -f "$tmp/c1/backups/INSTALADA" ]] || { echo "install.sh no escribió backups/INSTALADA" >&2; exit 1; }
 # Sin WEB_PORT y con :puerto en la URL, se conserva lo de hoy.
 bash "$OPS/install.sh" "$tmp/c2" ghcr.io/x/citaagil:1.2.3 http://127.0.0.1:3999 > /dev/null
 grep -qx 'WEB_PORT=3999' "$tmp/c2/.env"

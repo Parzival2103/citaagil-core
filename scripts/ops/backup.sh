@@ -55,17 +55,17 @@ diario() { # dir
   set -a; # shellcheck source=/dev/null
   . ./.env; set +a
   exec 9>"$dir/.ops.lock"
-  flock -w 1800 9 || { "$OPS/alerta.sh" "FALLA $et: el respaldo no obtuvo el candado en 30 min"; return 1; }
+  flock -w 1800 9 || { ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo no obtuvo el candado en 30 min"; return 1; }
   ts="$(date -u +%Y%m%dT%H%M%SZ)"; d="$dir/backups/diarios"; mkdir -p "$d"
   if ! dump_verificado "$d/db-$ts.dump" || ! dc exec -T web tar -czf - -C /app files > "$d/files-$ts.tgz"; then
-    "$OPS/alerta.sh" "FALLA $et: el respaldo local falló"; exec 9>&-; return 1
+    ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo local falló"; exec 9>&-; return 1
   fi
   touch "$dir/backups/ULTIMO_LOCAL"
   find "$d" -maxdepth 1 -type f -name 'db-*.dump' | sobrantes 3 | xargs -r rm -f
   find "$d" -maxdepth 1 -type f -name 'files-*.tgz' | sobrantes 3 | xargs -r rm -f
   if [[ -r "$RCLONE_CONFIG" ]]; then
     if subir "$dir" "$nombre" "$ts"; then touch "$dir/backups/ULTIMA_SUBIDA"
-    else "$OPS/alerta.sh" "FALLA $et: la subida del respaldo al hosting falló"; fi
+    else ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: la subida del respaldo al hosting falló"; fi
   fi
   exec 9>&-
   echo "respaldo $ts de $et listo"
@@ -77,9 +77,9 @@ ficha_consola() {
   local f="${CONSOLA_FICHAS:-/etc/citaagil/consola/clientes.json}"
   [[ -f "$f" && -r "$RCLONE_CONFIG" ]] || return 0
   if rclone copyto "$f" "cifrado:_consola/clientes.json"; then
-    marcar _consola.ficha ok "FALLA consola: no se pudo subir la ficha de clientes" "OK consola: ficha de clientes en el hosting"
+    marcar _consola.ficha ok
   else
-    marcar _consola.ficha falla "FALLA consola: no se pudo subir la ficha de clientes" "OK consola: ficha de clientes en el hosting"
+    marcar _consola.ficha falla "FALLA consola: no se pudo subir la ficha de clientes"
     return 1
   fi
 }

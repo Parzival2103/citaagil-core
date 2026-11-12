@@ -3,6 +3,12 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## Sin publicar
+
+### Para el operador
+
+- Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio (`[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`), y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting (además de `subir-ops.sh`).
+
 ## 1.0.0 — 2026-11-08
 
 ### Para el operador
