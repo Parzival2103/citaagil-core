@@ -22,7 +22,7 @@ REMOTO="/root/importaciones/$INST/$CORRIDA"
 # (datos personales) quedarían en el VPS: se borran desde aquí (diseño §6). Si el paso remoto terminó,
 # su `trap` ya los borró.
 TERMINO=0
-# shellcheck disable=SC2329 # la llama el trap EXIT
+# shellcheck disable=SC2317,SC2329 # la llama el trap EXIT
 limpiar_remoto() {
   [[ $TERMINO == 1 ]] && return 0
   # shellcheck disable=SC2029 # la ruta se expande aquí a propósito: %q ya la citó
