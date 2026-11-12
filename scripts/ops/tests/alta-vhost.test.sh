@@ -136,6 +136,18 @@ if command -v rclone > /dev/null; then
   vigia_poner c2 https://c2.mx > /dev/null
   [[ "$(find "$tmp/hosting/vigia" -name 'vigia.ini.bak-*' | sort)" == "$antes" ]]
   [[ "$(grep -c '^c2 ' "$tmp/hosting/vigia/vigia.ini")" == 1 ]]
+  # vigia_quitar: quita la línea, deja .bak, conserva el resto; sin la clave no escribe.
+  find "$tmp/hosting/vigia" -name 'vigia.ini.bak-*' -delete
+  for d in 01 02 03 04 05; do touch "$tmp/hosting/vigia/vigia.ini.bak-202501${d}T000000Z"; done
+  vigia_quitar c2 > /dev/null
+  [[ -z "$(ini_valor instalaciones c2 < "$tmp/hosting/vigia/vigia.ini")" ]]
+  [[ "$(ini_valor instalaciones salonpedro < "$tmp/hosting/vigia/vigia.ini")" == https://salonpedro.com ]]
+  [[ "$(ini_valor vigia token_latido < "$tmp/hosting/vigia/vigia.ini")" == x ]]
+  [[ "$(respaldos)" == 3 ]]
+  grep -q '^c2 = ' "$(find "$tmp/hosting/vigia" -name 'vigia.ini.bak-*' | sort | tail -n 1)"   # el respaldo más nuevo conserva la línea
+  antes="$(find "$tmp/hosting/vigia" -name 'vigia.ini.bak-*' | sort)"
+  vigia_quitar c2 > /dev/null                                                                   # ya no estaba
+  [[ "$(find "$tmp/hosting/vigia" -name 'vigia.ini.bak-*' | sort)" == "$antes" ]]
 else
   echo "sin rclone: se omite el caso de vigia.ini"
 fi

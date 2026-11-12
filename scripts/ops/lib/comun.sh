@@ -15,11 +15,11 @@ envset() {
   else printf '%s=%s\n' "$1" "$2" >> .env; fi
 }
 # Directorio de cada instalación, uno por línea: los clientes y staging. Omite `_ensayo-*` y carpetas
-# sin `.env`. Es la única lista: backup, healthcheck y el ensayo recorren las mismas instalaciones.
+# sin `.env` ni las dadas de baja (`.baja`; su `.env` se queda para bajar los contenedores). Es la única lista: backup, healthcheck y el ensayo recorren las mismas instalaciones.
 instalaciones() {
   local d
   for d in "$CITAAGIL_ROOT"/* "$CITAAGIL_EXTRA"; do
-    [[ -f "$d/.env" && "$(basename "$d")" != _ensayo-* ]] && printf '%s\n' "$d"
+    [[ -f "$d/.env" && ! -e "$d/.baja" && "$(basename "$d")" != _ensayo-* ]] && printf '%s\n' "$d"
   done
   return 0
 }

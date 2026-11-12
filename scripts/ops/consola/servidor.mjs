@@ -1,6 +1,7 @@
 // Servidor de la consola (diseño §2, §3 y §6). Antes de cualquier ruta: `Host` en lista cerrada y,
 // en POST, `Origin` propio y el token. Las acciones se validan otra vez al ejecutar.
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import * as accionesReales from './acciones.mjs'
 import { avisosFicha, guardarFichas, hoyEn, leerFichas, validarFicha } from './fichas.mjs'
@@ -78,6 +79,8 @@ export function crearServidor({
   const ctx = () => ({
     ops: cfg.ops,
     registro: cfg.registro,
+    raiz: cfg.raiz,
+    existe: existsSync,
     instalaciones: metricas.ultima().instalaciones ?? [],
   })
 
@@ -135,14 +138,21 @@ export function crearServidor({
 
   async function revisar(res, campos) {
     const accion = String(campos.accion ?? '')
-    const r = acciones.armar(accion, campos, ctx())
+    // La confirmación de la baja se escribe en la pantalla de revisión: aquí solo se muestra el
+    // comando que correría, y `ejecutar` la exige de verdad.
+    const r = acciones.armar(
+      accion,
+      accion === 'baja' ? { ...campos, confirmacion: String(campos.cliente ?? '').trim() } : campos,
+      ctx(),
+    )
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
     let simulacion = null
-    if (accion === 'alta') {
-      const sim = acciones.armar('alta-simular', campos, ctx())
+    if (accion === 'alta' || accion === 'baja') {
+      const sim = acciones.armar(`${accion}-simular`, campos, ctx())
+      if (!sim.ok) return principal(res, { status: 400, error: sim.error, campos })
       try {
         const s = await trabajos.simular(sim.pasos[0])
-        // En la simulación, 0 no es «lista»: es que el alta pasaría las revisiones previas.
+        // En la simulación, 0 no es «lista»: es que pasaría las revisiones previas.
         const que =
           s.code === 0
             ? 'pasaría las revisiones; nada cambió'
@@ -176,25 +186,31 @@ export function crearServidor({
     const accion = String(campos.accion ?? '')
     // No confía en la revisión: vuelve a validar todo.
     const r =
-      accion === 'alta-simular'
+      accion === 'alta-simular' || accion === 'baja-simular'
         ? { ok: false, error: 'acción desconocida' }
         : acciones.armar(accion, campos, ctx())
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
     let t
     try {
-      t = await trabajos.lanzar(accion, r.cliente, r.pasos)
+      // Los datos del formulario (sin el token) quedan para «Reintentar con los mismos datos».
+      const guardar = Object.fromEntries(
+        (paginas.CAMPOS[accion] ?? []).filter((k) => k in campos).map((k) => [k, campos[k]]),
+      )
+      t = await trabajos.lanzar(accion, r.cliente, r.pasos, accion === 'enlace' ? null : guardar)
     } catch (e) {
       if (e.message !== 'ocupado') throw e
       return ocupado(res, await trabajos.enCurso())
     }
     if (accion === 'alta') {
-      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca.
+      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca
+      // (salvo quitarle `bajaEl` al cerrar el alta en 0).
       try {
         const todas = await almacen.leer()
         if (!Object.hasOwn(todas, r.cliente)) {
           const f = validarFicha({ nombre: campos.nombre, correo: campos.correo })
           if (f.ok) await almacen.guardar({ ...todas, [r.cliente]: f.ficha })
         }
+        // Un alta sobre un cliente dado de baja lo reactiva, pero al cerrar en 0 (ver `alCerrar`).
       } catch {
         // Una ficha ilegible no detiene el alta; la página principal avisa.
       }
@@ -246,6 +262,43 @@ export function crearServidor({
     redirigir(res, '/')
   }
 
+  // Al terminar una baja en 0 (`Trabajos` avisa una sola vez, al cerrar el trabajo), la ficha
+  // recibe `bajaEl`; si el cliente no tenía ficha, nace solo con ese dato. Una ficha ilegible no
+  // rompe nada: la página principal ya avisa.
+  async function marcarBaja(cliente) {
+    try {
+      const todas = await almacen.leer()
+      const previa = Object.hasOwn(todas, cliente) ? todas[cliente] : {}
+      if (previa.bajaEl) return
+      const bajaEl = hoyEn(zona, new Date(ahora()))
+      const f = Object.hasOwn(todas, cliente)
+        ? { ok: true, ficha: { ...previa, bajaEl } }
+        : validarFicha({ bajaEl })
+      if (f.ok) await almacen.guardar({ ...todas, [cliente]: f.ficha })
+    } catch {
+      // Ver arriba.
+    }
+  }
+  // Un alta que cierra en 0 reactiva al cliente dado de baja: sin `bajaEl` vuelven sus avisos. Si falla,
+  // la ficha conserva `bajaEl` para no reactivar avisos de una instalación que no existe.
+  async function quitarBaja(cliente) {
+    try {
+      const todas = await almacen.leer()
+      if (!Object.hasOwn(todas, cliente) || !todas[cliente].bajaEl) return
+      const resto = { ...todas[cliente] }
+      delete resto.bajaEl
+      await almacen.guardar({ ...todas, [cliente]: resto })
+    } catch {
+      // Ver arriba.
+    }
+  }
+  const previo = trabajos.alCerrar // el que ya hubiera sigue corriendo
+  trabajos.alCerrar = (t, code) => {
+    previo?.(t, code)
+    if (t.accion === 'baja' && code === 0) marcarBaja(t.cliente)
+    if (t.accion === 'alta' && code === 0) quitarBaja(t.cliente)
+  }
+
   const srv = createServer(async (req, res) => {
     try {
       const puerto = srv.address()?.port
@@ -278,6 +331,8 @@ export function crearServidor({
       }
       if (ruta === '/revisar') return await revisar(res, campos)
       if (ruta === '/ejecutar') return await ejecutar(res, campos)
+      // Vuelve al formulario del alta con lo escrito; no corre nada.
+      if (ruta === '/corregir') return await principal(res, { campos })
       const e = /^\/trabajo\/([^/]+)\/enlace$/.exec(ruta)
       if (e) return await verEnlace(res, decodeURIComponent(e[1]))
       const f = /^\/ficha\/([^/]+)$/.exec(ruta)

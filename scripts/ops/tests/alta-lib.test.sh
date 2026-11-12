@@ -74,6 +74,21 @@ n2="$(ini_poner instalaciones salonpedro https://pedro.mx <<< "$n")"
 n3="$(ini_poner instalaciones c1 https://c1.mx <<< '[vigia]
 a = b')"
 [[ "$(ini_valor instalaciones c1 <<< "$n3")" == https://c1.mx ]]
+# ini_quitar: solo esa línea, en esa sección
+ini2='[vigia]
+prueba = no-tocar
+[instalaciones]
+; comentario
+prueba = https://prueba.mx
+otro = https://otro.mx
+[otra]
+a = b'
+q="$(ini_quitar instalaciones prueba <<< "$ini2")"
+[[ -z "$(ini_valor instalaciones prueba <<< "$q")" && "$(ini_valor instalaciones otro <<< "$q")" == https://otro.mx ]]
+[[ "$(ini_valor vigia prueba <<< "$q")" == no-tocar && "$(ini_valor otra a <<< "$q")" == b ]]   # otra sección intacta
+[[ "$q" == "$(grep -vxF 'prueba = https://prueba.mx' <<< "$ini2")" ]]                          # orden y resto iguales
+[[ "$(ini_quitar instalaciones nada <<< "$ini2")" == "$ini2" ]]                                # no estaba: igual
+[[ "$(ini_quitar instalaciones prueba <<< "$q")" == "$q" ]]                                    # idempotente
 # vhost
 vh='server {
   server_name viejo.com;

@@ -11,6 +11,8 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ### Para el operador
 
+- La consola reintenta un trabajo fallido con los mismos datos («Reintentar con los mismos datos»), vuelve al formulario lleno si la simulación del alta no pasa («Corregir los datos») y genera otro enlace del Propietario si el primero ya se vio («Generar otro enlace»).
+- La consola da de baja una instalación («Dar de baja», salvo staging): simulación, confirmación escribiendo el nombre del cliente, respaldo final, y borra sitio, contenedores, carpeta y vigía. Nuevo `baja-remote.sh` (hay que subirlo con `subir-ops.sh`). No borra los respaldos del hosting. La ficha queda marcada con la fecha de baja y deja de dar avisos de prueba y cobro.
 - Importador del sistema anterior (D-30): `scripts/import/importar.sh` sube los CSV canónicos, corre la simulación (`--dry-run`) o la carga (`--apply`, con respaldo previo) en el VPS y deja un reporte sin datos personales; solo en una instalación sin datos capturados a mano. Receta `villanov` para convertir su volcado SQL a CSV. Ver `docs/tecnica/operacion.md` → «Importar datos de un sistema anterior».
 - Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio (`[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`), y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting (además de `subir-ops.sh`).
 

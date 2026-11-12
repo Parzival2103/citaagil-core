@@ -40,13 +40,19 @@ export const CAMPOS = {
   actualizar: ['cliente', 'version'],
   enlace: ['cliente', 'correo'],
   dominio: ['cliente', 'dominio', 'alias'],
+  // La confirmación no se guarda: el reintento vuelve a pedirla.
+  baja: ['cliente'],
 }
+
+// Acciones que se reintentan con los datos guardados.
+const REINTENTABLES = ['alta', 'actualizar', 'dominio', 'baja']
 
 const NOMBRE_ACCION = {
   alta: 'Alta de cliente',
   actualizar: 'Actualizar versión',
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
+  baja: 'Dar de baja',
 }
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
@@ -189,6 +195,16 @@ function accionesDe(token, fila, ficha) {
         'Revisar',
       ),
     )
+    partes.push(
+      '<h4>Dar de baja</h4>',
+      '<p>Borra la instalación, sus contenedores, sus datos y su sitio. Los respaldos del hosting se conservan.</p>',
+      formulario(
+        '/revisar',
+        token,
+        [oculto('accion', 'baja'), oculto('cliente', c)].join('\n'),
+        'Revisar',
+      ),
+    )
   }
   return partes.join('\n')
 }
@@ -286,8 +302,22 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   )
   if (simulacion && simulacion.code !== 0) {
     out.push(
-      '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>',
+      accion === 'alta'
+        ? '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>'
+        : '<p><strong>La simulación no terminó bien. No se puede ejecutar: revisa la salida de la simulación.</strong></p>',
     )
+    if (accion === 'alta') {
+      out.push(
+        formulario(
+          '/corregir',
+          token,
+          [oculto('accion', 'alta'), ...CAMPOS.alta.map((k) => oculto(k, campos[k] ?? ''))].join(
+            '\n',
+          ),
+          'Corregir los datos',
+        ),
+      )
+    }
   } else {
     out.push(
       formulario(
@@ -296,6 +326,17 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
         [
           oculto('accion', accion),
           ...(CAMPOS[accion] ?? []).map((k) => oculto(k, campos[k] ?? '')),
+          // La baja es irreversible: se escribe el nombre del cliente para poder ejecutar.
+          ...(accion === 'baja'
+            ? [
+                entrada(
+                  `Escribe «${String(campos.cliente ?? '').trim()}» para confirmar`,
+                  'confirmacion',
+                  '',
+                  ' required autocomplete="off"',
+                ),
+              ]
+            : []),
         ].join('\n'),
         'Ejecutar',
       ),
@@ -314,6 +355,46 @@ export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'Ameri
     `<h1>${esc(NOMBRE_ACCION[info.accion] ?? info.accion)}: ${esc(info.cliente)}</h1>`,
     `<p>Desde ${esc(deSello(info.fecha, zona))}. ${info.corriendo ? `En curso${info.tarde ? ', sin terminar a tiempo' : ''}; esta página se recarga sola.` : `Terminó: ${esc(info.code === null ? 'sin código' : `código ${info.code}`)}, ${esc(info.significado)}.`}</p>`,
   ]
+  const datos = info.datos
+  if (!info.corriendo && info.code !== 0 && datos && REINTENTABLES.includes(info.accion)) {
+    out.push(
+      '<h2>Reintentar</h2>',
+      '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>',
+      formulario(
+        '/revisar',
+        token,
+        [
+          oculto('accion', info.accion),
+          ...(CAMPOS[info.accion] ?? []).map((k) => oculto(k, datos.campos?.[k] ?? '')),
+        ].join('\n'),
+        'Reintentar con los mismos datos',
+      ),
+    )
+  }
+  // Alta lista pero sin enlace a la mano (ya se mostró o la consola se reinició): otro enlace.
+  if (
+    !info.corriendo &&
+    info.code === 0 &&
+    info.accion === 'alta' &&
+    !hayEnlace &&
+    (secreto === null || secreto === undefined) &&
+    datos?.campos
+  ) {
+    out.push(
+      '<h2>Otro enlace de acceso</h2>',
+      '<p>El enlace del Propietario ya no está a la mano; revisa y genera otro.</p>',
+      formulario(
+        '/revisar',
+        token,
+        [
+          oculto('accion', 'enlace'),
+          oculto('cliente', datos.campos.cliente ?? ''),
+          oculto('correo', datos.campos.correo ?? ''),
+        ].join('\n'),
+        'Generar otro enlace',
+      ),
+    )
+  }
   if (hayEnlace && (secreto === null || secreto === undefined)) {
     out.push(
       '<h2>Enlace de acceso del Propietario</h2>',
