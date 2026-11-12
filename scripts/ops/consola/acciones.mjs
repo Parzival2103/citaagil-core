@@ -217,6 +217,31 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (
+    accion === 'landing-simular' ||
+    accion === 'landing-publicar' ||
+    accion === 'landing-publicar-simular'
+  ) {
+    const cliente = campo(campos, 'cliente')
+    // staging sí puede: solo exige estar en la lista (CLIENTE, no errorCliente).
+    if (!CLIENTE.test(cliente) || !dirDe(ctx, cliente))
+      return mal(`no existe la instalación «${cliente}»`)
+    const modo = accion === 'landing-publicar' ? 'apply' : 'dry-run'
+    return {
+      ok: true,
+      cliente,
+      pasos: [
+        {
+          script: s('landing-work-remote.sh'),
+          args: [cliente, modo, 'consola'],
+          // apply es largo; dry-run (simular o revisión) también puede tardar minutos.
+          largo: true,
+          secreto: false,
+        },
+      ],
+    }
+  }
+
   return mal(`acción desconocida: «${accion}»`)
 }
 
@@ -256,6 +281,18 @@ const SIGNIFICADOS = {
     5: 'se volvió al .env anterior',
   },
   'enlace-propietario.sh': { 0: 'listo', 2: 'no existe la instalación' },
+  'landing-work-remote.sh': {
+    0: 'lista',
+    1: 'error de contenido o candado',
+    2: 'uso',
+    3: 'lista con avisos',
+  },
+  'landing-remote.sh': {
+    0: 'lista',
+    1: 'error de contenido o candado',
+    2: 'uso',
+    3: 'lista con avisos',
+  },
 }
 
 /** Qué quiere decir el código de salida de un script. */

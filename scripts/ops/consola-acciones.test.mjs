@@ -437,3 +437,22 @@ test('leerTrabajo rechaza ids que no son de una bitácora', () => {
   assert.equal(tr.leerTrabajo('../../etc/passwd'), null)
   assert.equal(tr.leerTrabajo('20261106T000000Z-alta-nadie'), null)
 })
+
+test('armar landing-simular y landing-publicar', () => {
+  const { tmp, ops } = preparar()
+  try {
+    writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo ok'), { mode: 0o755 })
+    const ctx = ctxDe(ops)
+    const s = armar('landing-simular', { cliente: 'c1' }, ctx)
+    assert.equal(s.ok, true)
+    assert.equal(s.pasos[0].script, join(ops, 'landing-work-remote.sh'))
+    assert.deepEqual(s.pasos[0].args, ['c1', 'dry-run', 'consola'])
+    const p = armar('landing-publicar', { cliente: 'c1' }, ctx)
+    assert.deepEqual(p.pasos[0].args, ['c1', 'apply', 'consola'])
+    const bad = armar('landing-simular', { cliente: 'nope' }, ctx)
+    assert.equal(bad.ok, false)
+    assert.equal(significado(join(ops, 'landing-work-remote.sh'), 3), 'lista con avisos')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

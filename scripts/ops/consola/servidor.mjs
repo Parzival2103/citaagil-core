@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import * as accionesReales from './acciones.mjs'
 import { avisosFicha, guardarFichas, hoyEn, leerFichas, validarFicha } from './fichas.mjs'
 import { hostPermitido, origenPermitido } from './html.mjs'
-import { escribirContenidoJson, escribirFotos } from './landing-work.mjs'
+import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-work.mjs'
 import { boundaryDe, parseMultipart } from './multipart.mjs'
 import * as paginas from './paginas.mjs'
 
@@ -148,6 +148,14 @@ export function crearServidor({
     }
     const hoy = hoyEn(zona, new Date(ahora()))
     for (const c of Object.keys(todas).sort()) avisos.push(...avisosFicha(c, todas[c], hoy))
+    const landingPorCliente = Object.create(null)
+    for (const f of toma.filas) {
+      try {
+        landingPorCliente[f.etiqueta] = estadoTrabajo(landingWork, f.etiqueta)
+      } catch {
+        landingPorCliente[f.etiqueta] = { tieneJson: false, fotos: [], error: 'sin dato' }
+      }
+    }
     const html = paginas.principal({
       token,
       toma,
@@ -155,6 +163,7 @@ export function crearServidor({
       enCurso,
       historial: trabajos.historial(20),
       fichas: todas,
+      landingWork: landingPorCliente,
       zona,
       error,
       campos,
@@ -199,15 +208,19 @@ export function crearServidor({
     )
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
     let simulacion = null
-    if (accion === 'alta' || accion === 'baja') {
-      const sim = acciones.armar(`${accion}-simular`, campos, ctx())
+    if (accion === 'alta' || accion === 'baja' || accion === 'landing-publicar') {
+      const simAccion =
+        accion === 'landing-publicar' ? 'landing-publicar-simular' : `${accion}-simular`
+      const sim = acciones.armar(simAccion, campos, ctx())
       if (!sim.ok) return principal(res, { status: 400, error: sim.error, campos })
       try {
         const s = await trabajos.simular(sim.pasos[0])
         // En la simulación, 0 no es «lista»: es que pasaría las revisiones previas.
         const que =
           s.code === 0
-            ? 'pasaría las revisiones; nada cambió'
+            ? accion === 'landing-publicar'
+              ? 'pasaría la carga; nada cambió'
+              : 'pasaría las revisiones; nada cambió'
             : acciones.significado(sim.pasos[0].script, s.code)
         simulacion = { ...s, significado: que }
       } catch (e) {
@@ -238,7 +251,9 @@ export function crearServidor({
     const accion = String(campos.accion ?? '')
     // No confía en la revisión: vuelve a validar todo.
     const r =
-      accion === 'alta-simular' || accion === 'baja-simular'
+      accion === 'alta-simular' ||
+      accion === 'baja-simular' ||
+      accion === 'landing-publicar-simular'
         ? { ok: false, error: 'acción desconocida' }
         : acciones.armar(accion, campos, ctx())
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })

@@ -23,7 +23,8 @@ import {
 import { basename, dirname, join } from 'node:path'
 import { comoTexto, significado } from './acciones.mjs'
 
-const ID = /^(\d{8}T\d{6}Z)-([a-z]+)-([a-z0-9-]+)$/
+// Acción puede llevar guiones (`landing-simular`); el cliente es el resto tras la acción.
+const ID = /^(\d{8}T\d{6}Z)-([a-z]+(?:-[a-z]+)*)-([a-z0-9-]+)$/
 const TOPE_MEMORIA_MS = 120_000
 
 /** `AAAAMMDDTHHMMSSZ` en UTC. */
@@ -216,7 +217,8 @@ export class Trabajos {
    */
   async lanzar(accion, cliente, pasos, campos = null) {
     if (await this.enCurso()) throw new Error('ocupado')
-    if (!/^[a-z]+$/.test(accion) || !/^[a-z0-9-]+$/.test(cliente))
+    // Acciones con guion (`landing-simular`, `landing-publicar`).
+    if (!/^[a-z]+(-[a-z]+)*$/.test(accion) || !/^[a-z0-9-]+$/.test(cliente))
       throw new Error('acción o cliente inválido')
     const inicio = this.ahora()
     const id = `${sello(inicio)}-${accion}-${cliente}`

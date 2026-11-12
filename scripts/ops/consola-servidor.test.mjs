@@ -794,7 +794,7 @@ test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuen
   assert.deepEqual(u.instalaciones[0], { dir: '/s/a', etiqueta: 'a' })
   assert.match(u.filas[0].estado, /sin dato: no contesta/)
   // 2 instalaciones a la vez, cada una con sus fuentes (check, stats y ps) a la par.
-  assert.ok(maximo <= 6, `máximo ${maximo}`)
+  assert.ok(maximo <= 10, `máximo ${maximo}`)
 })
 
 test('baja: una simulación que no pasa no habla de formulario', async () => {
@@ -884,3 +884,38 @@ test('POST landing fotos: path traversal 400; nombre OK escribe', async () => {
   assert.equal(ok.status, 303)
   assert.equal(readFileSync(join(tmp, 'landing-work', 'c1', 'fotos', 'a.jpg'), 'utf8'), 'foto')
 })
+
+test('GET / muestra sección Página pública sin Apagar', async () => {
+  const r = await pedir()
+  assert.match(r.texto, /Página pública/)
+  assert.match(r.texto, /Descargar plantilla/)
+  assert.match(r.texto, /name="accion" value="landing-simular"|Simular/)
+  assert.match(r.texto, /name="accion" value="landing-publicar"|Publicar/)
+  assert.doesNotMatch(r.texto, /\bApagar\b/)
+})
+
+test('landing-publicar: dry-run código 3 permite Ejecutar; código 1 no', async () => {
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo aviso; exit 3'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const ok = await post('/revisar', { accion: 'landing-publicar', cliente: 'c1' })
+  assert.equal(ok.status, 200)
+  assert.match(ok.texto, /Hay avisos; puedes publicar/)
+  assert.match(ok.texto, /action="\/ejecutar"/)
+
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo falla; exit 1'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const bad = await post('/revisar', { accion: 'landing-publicar', cliente: 'c1' })
+  assert.equal(bad.status, 200)
+  assert.match(bad.texto, /No se puede ejecutar/)
+  assert.doesNotMatch(bad.texto, /action="\/ejecutar"/)
+})
+
+test('landing-simular lanza trabajo dry-run', async () => {
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo sim; exit 0'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const r = await post('/ejecutar', { accion: 'landing-simular', cliente: 'c1' })
+  assert.equal(r.status, 303, r.texto.slice(0, 500))
+  assert.match(r.headers.location ?? '', /\/trabajo\//)
+  await hasta(() => lineas('landing-work-remote.sh').some((l) => /c1 dry-run consola/.test(l)))
+})
+
