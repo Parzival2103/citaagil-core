@@ -1,7 +1,8 @@
+import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { NoticeView } from '@/components/ui/floating-dialog'
+import { ConfirmDialog, ConfirmDialogBody, NoticeView } from '@/components/ui/floating-dialog'
 
 const hex = /#[0-9a-fA-F]{3,8}\b/
 
@@ -49,5 +50,85 @@ describe('NoticeView (modo aviso)', () => {
     expect(html).not.toContain('<p')
     expect(html).not.toContain('bg-foreground')
     expect(html).not.toContain('border-border-control')
+  })
+})
+
+describe('ConfirmDialog (modo confirmación)', () => {
+  const base = {
+    open: true,
+    onOpenChange: () => {},
+    title: '¿Archivar Salón Hoja?',
+    confirmLabel: 'Sí, archivar',
+    pendingLabel: 'Archivando…',
+    cancelLabel: 'No, conservar',
+    onConfirm: () => {},
+  }
+  // El portal de Base UI no pinta en el servidor: se prueba el cuerpo (título, botones, error) y el
+  // `role="alertdialog"` y el cierre por Esc/fondo se comprueban en e2e (`dialogo-central.spec.ts`).
+  const body = (props: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(
+      createElement(
+        AlertDialog.Root,
+        { open: true },
+        createElement(ConfirmDialogBody, { ...base, ...props }),
+      ),
+    )
+
+  it('cerrado no pinta nada', () => {
+    const html = renderToStaticMarkup(createElement(ConfirmDialog, { ...base, open: false }))
+    expect(html).toBe('')
+  })
+
+  it('lleva el título, la descripción y los dos botones con sus nombres exactos', () => {
+    const html = body({ description: 'No se puede deshacer.' })
+    expect(html).toContain('¿Archivar Salón Hoja?')
+    expect(html).toContain('No se puede deshacer.')
+    expect(html).toContain('Sí, archivar')
+    expect(html).toContain('No, conservar')
+    expect(html).toContain('[overflow-wrap:anywhere]')
+    expect(html).not.toMatch(hex)
+  })
+
+  it('el botón de cancelar va antes que el de confirmar (foco inicial seguro)', () => {
+    const html = body()
+    expect(html.indexOf('No, conservar')).toBeLessThan(html.indexOf('Sí, archivar'))
+  })
+
+  it('sin error no pinta alerta; con error, un role="alert" dentro', () => {
+    expect(body()).not.toContain('role="alert"')
+    const html = body({ error: 'No se pudo archivar.' })
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('No se pudo archivar.')
+  })
+
+  it('destructive usa el estilo destructivo; sin él, el primario', () => {
+    expect(body({ destructive: true })).toContain('text-destructive')
+    expect(body()).not.toContain('text-destructive')
+    expect(body()).toContain('bg-primary')
+  })
+
+  it('pending muestra su rótulo y desactiva los dos botones', () => {
+    const html = body({ pending: true })
+    expect(html).toContain('Archivando…')
+    expect(html).not.toContain('Sí, archivar')
+    expect(html.match(/disabled/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(html).toContain('aria-busy="true"')
+  })
+
+  it('con onSubmit y children envuelve en un form y el botón es submit', () => {
+    const html = body({
+      onConfirm: undefined,
+      onSubmit: () => {},
+      children: createElement('input', { name: 'reason' }),
+    })
+    expect(html).toContain('<form')
+    expect(html).toContain('name="reason"')
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>[^<]*(<[^>]+>)*Sí, archivar/)
+  })
+
+  it('sin onSubmit el botón de confirmar es type="button" y no hay form', () => {
+    const html = body()
+    expect(html).not.toContain('<form')
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*>(<[^>]+>)*Sí, archivar/)
   })
 })
