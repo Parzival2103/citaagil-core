@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   avisosFicha,
+  camposDeAlta,
   diasEntre,
   guardarFichas,
   hoyEn,
@@ -46,10 +47,41 @@ test('validarFicha conserva bajaEl (AAAA-MM-DD) y solo lo guarda si viene', () =
   assert.equal(validarFicha({ bajaEl: 'ayer' }).ok, false)
 })
 
-test('avisosFicha: una ficha con bajaEl no genera avisos de prueba ni de cobro', () => {
+test('avisosFicha: una ficha con bajaEl no genera avisos de prueba', () => {
   const vencida = { pruebaHasta: '2026-11-05', cobro: { pagadoHasta: '2026-10-01' } }
-  assert.equal(avisosFicha('c1', vencida, '2026-11-11').length, 2)
+  assert.deepEqual(avisosFicha('c1', vencida, '2026-11-11'), [
+    'La prueba de c1 venció el 2026-11-05',
+  ])
   assert.deepEqual(avisosFicha('c1', { ...vencida, bajaEl: '2026-11-01' }, '2026-11-11'), [])
+})
+
+test('camposDeAlta: plan, precio fijo, prueba +31 d y día de cobro (tope 28)', () => {
+  assert.deepEqual(camposDeAlta('starter', '2026-11-12'), {
+    plan: 'starter',
+    precio: '700',
+    pruebaHasta: '2026-12-13',
+    dia: '13',
+  })
+  assert.deepEqual(camposDeAlta('plus', '2026-01-01'), {
+    plan: 'plus',
+    precio: '1400',
+    pruebaHasta: '2026-02-01',
+    dia: '1',
+  })
+  assert.deepEqual(camposDeAlta('max', '2026-01-15'), {
+    plan: 'max',
+    precio: '2100',
+    pruebaHasta: '2026-02-15',
+    dia: '15',
+  })
+  // 31 días desde el 1 ene → 1 feb; desde 31 ene → 3 mar (ene 31+31).
+  assert.equal(camposDeAlta('starter', '2026-01-31').pruebaHasta, '2026-03-03')
+  // Día 31 del mes de prueba → cobro 28.
+  assert.equal(camposDeAlta('starter', '2026-01-01').dia, '1')
+  assert.equal(camposDeAlta('starter', '2025-12-31').pruebaHasta, '2026-01-31')
+  assert.equal(camposDeAlta('starter', '2025-12-31').dia, '28')
+  assert.equal(camposDeAlta('otro', '2026-11-12'), null)
+  assert.equal(camposDeAlta('', '2026-11-12'), null)
 })
 
 test('validarFicha: vacía queda en blanco y el día en null', () => {
@@ -97,10 +129,8 @@ test('avisosFicha con hoy fijo 2026-11-06', () => {
   assert.deepEqual(prueba('2026-11-14'), [])
   assert.deepEqual(prueba('2026-11-05'), ['La prueba de c1 venció el 2026-11-05'])
   assert.deepEqual(prueba(''), [])
-  assert.deepEqual(avisosFicha('c1', { cobro: { pagadoHasta: '2026-11-05' } }, hoy), [
-    'Cobro de c1 vencido desde el 2026-11-05',
-  ])
-  assert.deepEqual(avisosFicha('c1', { cobro: { pagadoHasta: '2026-11-06' } }, hoy), [])
+  // pagadoHasta ya no genera avisos (oculto en la ficha).
+  assert.deepEqual(avisosFicha('c1', { cobro: { pagadoHasta: '2026-11-05' } }, hoy), [])
   assert.deepEqual(avisosFicha('c1', undefined, hoy), [])
 })
 

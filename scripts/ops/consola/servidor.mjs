@@ -5,7 +5,14 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import * as accionesReales from './acciones.mjs'
-import { avisosFicha, guardarFichas, hoyEn, leerFichas, validarFicha } from './fichas.mjs'
+import {
+  avisosFicha,
+  camposDeAlta,
+  guardarFichas,
+  hoyEn,
+  leerFichas,
+  validarFicha,
+} from './fichas.mjs'
 import { hostPermitido, origenPermitido } from './html.mjs'
 import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-work.mjs'
 import { boundaryDe, parseMultipart } from './multipart.mjs'
@@ -16,7 +23,8 @@ const TOPE_MULTIPART = 40 * 1024 * 1024
 const ENCABEZADOS = {
   'Cache-Control': 'no-store',
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   'Content-Type': 'text/html; charset=utf-8',
 }
 
@@ -269,12 +277,17 @@ export function crearServidor({
       return ocupado(res, await trabajos.enCurso())
     }
     if (accion === 'alta') {
-      // La ficha nace con el nombre y el correo del Propietario; si ya había una, no se toca
-      // (salvo quitarle `bajaEl` al cerrar el alta en 0).
+      // La ficha nace con contacto del Propietario, plan/precio del select y prueba/cobro por defecto;
+      // si ya había una, no se toca (salvo quitarle `bajaEl` al cerrar el alta en 0).
       try {
         const todas = await almacen.leer()
         if (!Object.hasOwn(todas, r.cliente)) {
-          const f = validarFicha({ nombre: campos.nombre, correo: campos.correo })
+          const trato = camposDeAlta(campos.plan, hoyEn(zona, new Date(ahora()))) ?? {}
+          const f = validarFicha({
+            nombre: campos.nombre,
+            correo: campos.correo,
+            ...trato,
+          })
           if (f.ok) await almacen.guardar({ ...todas, [r.cliente]: f.ficha })
         }
         // Un alta sobre un cliente dado de baja lo reactiva, pero al cerrar en 0 (ver `alCerrar`).

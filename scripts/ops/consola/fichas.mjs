@@ -19,9 +19,31 @@ const CAMPOS = [
 export const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DIA_MS = 86_400_000
 
+/** Precio acordado por plan al nacer la ficha con el alta (texto en la ficha). */
+export const PRECIO_PLAN = { starter: '700', plus: '1400', max: '2100' }
+
 const utc = (s) => {
   const [y, m, d] = s.split('-').map(Number)
   return Date.UTC(y, m - 1, d)
+}
+
+const ymd = (ms) => {
+  const t = new Date(ms)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}`
+}
+
+/**
+ * Campos de trato/prueba/cobro al crear la ficha con un alta: plan, precio fijo,
+ * prueba hasta = hoy + 31 días, día de cobro = día de esa fecha (tope 28).
+ * `null` si el plan no es starter/plus/max.
+ */
+export function camposDeAlta(plan, hoy) {
+  const precio = PRECIO_PLAN[plan]
+  if (!precio || !esFecha(hoy)) return null
+  const pruebaHasta = ymd(utc(hoy) + 31 * DIA_MS)
+  const diaMes = Number(pruebaHasta.slice(8, 10))
+  return { plan, precio, pruebaHasta, dia: String(Math.min(diaMes, 28)) }
 }
 
 /** `AAAA-MM-DD` que existe en el calendario (`2026-02-30` no). */
@@ -89,10 +111,7 @@ export function avisosFicha(cliente, ficha, hoy) {
     else if (n <= 7)
       out.push(`La prueba de ${cliente} vence en ${n} ${n === 1 ? 'día' : 'días'} (${prueba})`)
   }
-  const pagado = ficha?.cobro?.pagadoHasta
-  if (pagado && esFecha(pagado) && diasEntre(hoy, pagado) < 0) {
-    out.push(`Cobro de ${cliente} vencido desde el ${pagado}`)
-  }
+  // `pagadoHasta` ya no se muestra ni genera avisos; se conserva en JSON por si había datos viejos.
   return out
 }
 
