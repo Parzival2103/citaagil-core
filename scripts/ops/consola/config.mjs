@@ -30,6 +30,9 @@ export function config(env = process.env) {
     // Donde viven las instalaciones (CITAAGIL_ROOT de lib/comun.sh).
     raiz: env.CITAAGIL_ROOT ?? '/srv/citaagil',
     registro: env.CITAAGIL_REGISTRO ?? 'ghcr.io/parzival2103/citaagil',
+    // Página pública: carpeta de trabajo y corridas (diseño consola-landing §2).
+    landingWork: env.LANDING_WORK_ROOT ?? '/root/landing-work',
+    landingRoot: env.LANDING_ROOT ?? '/root/landing',
     zona: 'America/Monterrey',
     cadaMs,
   }
