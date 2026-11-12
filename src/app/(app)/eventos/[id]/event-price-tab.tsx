@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { FormError } from '@/components/ui/form-alert'
 import { listStackClass, raisedStackClass } from '@/components/ui/surface'
 import { formatMoney } from '@/lib/money'
@@ -47,6 +48,8 @@ export function EventPriceTab({
   const addKeyRef = useRef<string | null>(null)
   /** Una clave por línea a quitar; se conserva si falla y se borra al tener éxito (Task 7). */
   const removeKeys = useRef(new Map<string, string>())
+  // Se conserva la última línea mientras el diálogo se cierra, para que el título no parpadee.
+  const confirmLine = event.lines.find((l) => l.id === confirmId) ?? null
   const contracted = event.lines.reduce((sum, l) => sum + BigInt(l.amount), 0n)
   const noCatalogAtAll = packages.length === 0 && services.length === 0
   const noOptionsForKind =
@@ -107,7 +110,7 @@ export function EventPriceTab({
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <Amount value={line.amount} className="whitespace-nowrap" />
-                  {canRemove && confirmId !== line.id ? (
+                  {canRemove ? (
                     <Button
                       type="button"
                       variant="destructive"
@@ -123,40 +126,30 @@ export function EventPriceTab({
                   ) : null}
                 </span>
               </div>
-              {canRemove && confirmId === line.id ? (
-                <div
-                  role="alertdialog"
-                  aria-label="Confirmar quitar línea"
-                  className="mt-2 grid gap-2 rounded-md border border-destructive p-3"
-                >
-                  <p className="font-semibold">¿Quitar esta línea?</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      loading={removingId === line.id}
-                      onClick={() => handleRemove(line.id)}
-                    >
-                      {removingId === line.id ? 'Quitando…' : 'Sí, quitar'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={removingId !== null}
-                      onClick={() => setConfirmId(null)}
-                    >
-                      No, conservar
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
             </li>
           ))}
           {event.lines.length === 0 ? (
             <li className={cn(raisedStackClass, 'text-muted-foreground')}>Sin líneas todavía</li>
           ) : null}
         </ul>
-        <FormError message={removeError} />
+        {confirmLine ? null : <FormError message={removeError} />}
+        <ConfirmDialog
+          open={confirmLine !== null}
+          onOpenChange={(open) => {
+            if (!open) setConfirmId(null)
+          }}
+          title="¿Quitar esta línea?"
+          description={confirmLine?.description}
+          confirmLabel="Sí, quitar"
+          pendingLabel="Quitando…"
+          cancelLabel="No, conservar"
+          destructive
+          pending={removingId !== null}
+          error={removeError}
+          onConfirm={() => {
+            if (confirmLine) void handleRemove(confirmLine.id)
+          }}
+        />
         <p className="mt-2 text-lg font-semibold tabular-nums">
           Contratado: {formatMoney(contracted)}
         </p>

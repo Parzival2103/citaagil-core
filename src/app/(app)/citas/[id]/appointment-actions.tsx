@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ArrowLeftRight, CalendarDays, Check, Pencil, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../../use-submit'
 import {
@@ -63,9 +64,11 @@ export function AppointmentActions(props: {
   })
   const done = useSubmit((fd) => closeAppointmentAction(props.appointmentId, 'DONE', fd), {
     idempotent: true,
+    onSuccess: () => setClosing(null),
   })
   const noShow = useSubmit((fd) => closeAppointmentAction(props.appointmentId, 'NO_SHOW', fd), {
     idempotent: true,
+    onSuccess: () => setClosing(null),
   })
 
   // Un solo `pending` compartido deshabilita los dos botones de cierre mientras uno está en vuelo (M-5).
@@ -83,6 +86,11 @@ export function AppointmentActions(props: {
     setOpen(null)
     setOverlap(false)
     clearErrors()
+  }
+  function openClosing(kind: 'DONE' | 'NO_SHOW') {
+    done.clearError()
+    noShow.clearError()
+    setClosing(kind)
   }
   function openForm(form: 'reschedule' | 'edit' | 'seller' | 'cancel') {
     setOverlap(false)
@@ -154,7 +162,7 @@ export function AppointmentActions(props: {
               type="button"
               className="w-full @min-[32rem]:w-auto"
               disabled={closePending}
-              onClick={() => setClosing('DONE')}
+              onClick={() => openClosing('DONE')}
             >
               <Check aria-hidden="true" />
               Marcar realizada
@@ -164,43 +172,26 @@ export function AppointmentActions(props: {
               variant="outline"
               className="w-full @min-[32rem]:w-auto"
               disabled={closePending}
-              onClick={() => setClosing('NO_SHOW')}
+              onClick={() => openClosing('NO_SHOW')}
             >
               <X aria-hidden="true" />
               No asistió
             </Button>
           </div>
-          {closing ? (
-            <form
-              role="alertdialog"
-              aria-label="Confirmar cierre de la cita"
-              onSubmit={closing === 'DONE' ? done.onSubmit : noShow.onSubmit}
-              className="grid gap-2 rounded-md border border-border p-3"
-            >
-              <p className="font-semibold [overflow-wrap:anywhere]">
-                ¿Marcar {props.summary} como {closing === 'DONE' ? 'realizada' : 'no asistió'}?
-              </p>
-              <p className="text-sm text-muted-foreground">No se puede deshacer.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" loading={closePending}>
-                  {closePending
-                    ? 'Guardando…'
-                    : closing === 'DONE'
-                      ? 'Sí, marcar realizada'
-                      : 'Sí, no asistió'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={closePending}
-                  onClick={() => setClosing(null)}
-                >
-                  No, volver
-                </Button>
-              </div>
-            </form>
-          ) : null}
-          <FormError message={done.error ?? noShow.error} />
+          <ConfirmDialog
+            open={closing !== null}
+            onOpenChange={(next) => {
+              if (!next) setClosing(null)
+            }}
+            title={`¿Marcar ${props.summary} como ${closing === 'NO_SHOW' ? 'no asistió' : 'realizada'}?`}
+            description="No se puede deshacer."
+            confirmLabel={closing === 'NO_SHOW' ? 'Sí, no asistió' : 'Sí, marcar realizada'}
+            pendingLabel="Guardando…"
+            cancelLabel="No, volver"
+            pending={closePending}
+            error={closing === 'NO_SHOW' ? noShow.error : done.error}
+            onSubmit={closing === 'NO_SHOW' ? noShow.onSubmit : done.onSubmit}
+          />
         </div>
       ) : null}
 
@@ -363,29 +354,25 @@ export function AppointmentActions(props: {
         </Button>
       </div>
 
-      {open === 'cancel' ? (
-        <form
-          onSubmit={cancel.onSubmit}
-          className="grid max-w-md gap-2 rounded-md border border-destructive p-3"
-        >
-          <p className="font-semibold">Cancelar la cita</p>
-          <p className="text-sm [overflow-wrap:anywhere]">
-            Se cancela {props.summary}. Los avisos pendientes no se enviarán.
-          </p>
-          <Field label="Motivo de la cancelación" htmlFor="cita-11">
-            <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
-          </Field>
-          <FormError message={cancel.error} />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="destructive" loading={cancel.pending} type="submit">
-              {cancel.pending ? 'Cancelando…' : 'Sí, cancelar la cita'}
-            </Button>
-            <Button variant="ghost" type="button" onClick={close}>
-              No cancelar
-            </Button>
-          </div>
-        </form>
-      ) : null}
+      <ConfirmDialog
+        open={open === 'cancel'}
+        onOpenChange={(next) => {
+          if (!next) close()
+        }}
+        title="¿Cancelar la cita?"
+        description={`Se cancela ${props.summary}. Los avisos pendientes no se enviarán.`}
+        confirmLabel="Sí, cancelar la cita"
+        pendingLabel="Cancelando…"
+        cancelLabel="No cancelar"
+        destructive
+        pending={cancel.pending}
+        error={cancel.error}
+        onSubmit={cancel.onSubmit}
+      >
+        <Field label="Motivo de la cancelación" htmlFor="cita-11">
+          <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+        </Field>
+      </ConfirmDialog>
     </div>
   )
 }
