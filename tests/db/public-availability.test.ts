@@ -1,11 +1,10 @@
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import sharp from 'sharp'
 import { GET as getDisponibilidad } from '@/app/api/disponibilidad/route'
 import { GET as getFoto } from '@/app/api/publico/fotos/[nombre]/route'
 import { systemCtx } from '@/lib/authz'
-import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { LANDING_DIR, escribirFotos, prepararFoto } from '@/modules/landing/photos'
@@ -17,6 +16,16 @@ import {
   resetPublicAvailabilityLimits,
 } from '@/usecases/public-availability'
 import { resetScheduling, seedHeldEvent, seedVenue, TZ } from '../helpers/scheduling-seed'
+
+// Las fotos de la prueba van a una carpeta temporal: `./files` es la de desarrollo y no se toca.
+const tmp = vi.hoisted(() => ({ dir: '' }))
+vi.mock('@/lib/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/config')>()
+  tmp.dir = await (
+    await import('node:fs/promises')
+  ).mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'landing-fotos-'))
+  return { ...actual, env: { ...actual.env, FILES_DIR: tmp.dir } }
+})
 
 const sys = systemCtx('cli:landing', 'ana')
 const hoy = () => instantToLocal(new Date(), TZ).date
@@ -145,10 +154,10 @@ describe('rutas públicas', () => {
     await resetScheduling()
     await prisma.company.update({ where: { id: 1 }, data: { timeZone: TZ } })
     resetPublicAvailabilityLimits()
-    await rm(path.join(env.FILES_DIR, LANDING_DIR), { recursive: true, force: true })
+    await rm(path.join(tmp.dir, LANDING_DIR), { recursive: true, force: true })
   })
   afterAll(async () => {
-    await rm(path.join(env.FILES_DIR, LANDING_DIR), { recursive: true, force: true })
+    await rm(tmp.dir, { recursive: true, force: true })
   })
 
   it('GET /api/disponibilidad: 200 con no-store', async () => {
@@ -175,7 +184,7 @@ describe('rutas públicas', () => {
       .png()
       .toBuffer()
     const prep = await prepararFoto(png, 'f.png')
-    await escribirFotos(env.FILES_DIR, [prep])
+    await escribirFotos(tmp.dir, [prep])
     await publicar(v.id, prep.id)
     expect((await getFoto(req, params('..%2Fsecreto'))).status).toBe(404)
     expect((await getFoto(req, params('../../.env'))).status).toBe(404)
