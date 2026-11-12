@@ -42,10 +42,12 @@ export const CAMPOS = {
   dominio: ['cliente', 'dominio', 'alias'],
   // La confirmación no se guarda: el reintento vuelve a pedirla.
   baja: ['cliente'],
+  'landing-simular': ['cliente'],
+  'landing-publicar': ['cliente'],
 }
 
 // Acciones que se reintentan con los datos guardados.
-const REINTENTABLES = ['alta', 'actualizar', 'dominio', 'baja']
+const REINTENTABLES = ['alta', 'actualizar', 'dominio', 'baja', 'landing-publicar', 'landing-simular']
 
 const NOMBRE_ACCION = {
   alta: 'Alta de cliente',
@@ -53,6 +55,8 @@ const NOMBRE_ACCION = {
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
   baja: 'Dar de baja',
+  'landing-simular': 'Simular página pública',
+  'landing-publicar': 'Publicar página pública',
 }
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
@@ -94,6 +98,8 @@ const tokenOculto = (token) => `<input type="hidden" name="token" value="${esc(t
 const oculto = (n, v) => `<input type="hidden" name="${esc(n)}" value="${esc(v)}">`
 const formulario = (accion, token, dentro, boton) =>
   `<form method="post" action="${esc(accion)}">\n${tokenOculto(token)}\n${dentro}\n<p><button type="submit">${esc(boton)}</button></p>\n</form>`
+const formularioMulti = (accion, token, dentro, boton) =>
+  `<form method="post" action="${esc(accion)}" enctype="multipart/form-data">\n${tokenOculto(token)}\n${dentro}\n<p><button type="submit">${esc(boton)}</button></p>\n</form>`
 const entrada = (etq, nombre, valor = '', extra = '') =>
   `<p><label>${esc(etq)}<br><input name="${esc(nombre)}" value="${esc(valor)}"${extra}></label></p>`
 const enlaceTrabajo = (t) =>
@@ -147,9 +153,64 @@ function formFicha(token, cliente, f = {}) {
   )
 }
 
-function accionesDe(token, fila, ficha) {
+function landingDe(token, fila, work, enCurso) {
+  const c = fila.etiqueta
+  const w = work ?? { tieneJson: false, fotos: [] }
+  const fotos =
+    Array.isArray(w.fotos) && w.fotos.length
+      ? `<ul>${w.fotos.map((n) => `<li><code>${esc(n)}</code></li>`).join('')}</ul>`
+      : '<p class="muted">Sin fotos en la carpeta de trabajo.</p>'
+  const pub = fila.landing
+  let estadoPub = '—'
+  if (pub && !pub.error) {
+    estadoPub = pub.publicado
+      ? `publicado${pub.actualizado ? ` (${esc(String(pub.actualizado))})` : ''}`
+      : 'no publicado'
+  } else if (pub?.error) estadoPub = '—'
+  const ocupado = enCurso
+    ? `<p class="muted">Hay un trabajo en curso: no se puede simular ni publicar ahora.</p>`
+    : ''
+  return [
+    '<h4>Página pública</h4>',
+    `<p>Contenido en trabajo: ${w.tieneJson ? 'sí' : 'no'}. Publicado: ${estadoPub}.</p>`,
+    fotos,
+    `<p><a href="/landing/plantilla">Descargar plantilla</a></p>`,
+    formularioMulti(
+      `/landing/${encodeURIComponent(c)}/contenido`,
+      token,
+      '<p class="campo"><label>contenido.json<br><input type="file" name="contenido" accept=".json,application/json" required></label></p>',
+      'Subir contenido.json',
+    ),
+    formularioMulti(
+      `/landing/${encodeURIComponent(c)}/fotos`,
+      token,
+      '<p class="campo"><label>Fotos<br><input type="file" name="fotos" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple required></label></p>',
+      'Subir fotos',
+    ),
+    ocupado,
+    enCurso
+      ? ''
+      : formulario(
+          '/ejecutar',
+          token,
+          [oculto('accion', 'landing-simular'), oculto('cliente', c)].join('\n'),
+          'Simular',
+        ),
+    enCurso
+      ? ''
+      : formulario(
+          '/revisar',
+          token,
+          [oculto('accion', 'landing-publicar'), oculto('cliente', c)].join('\n'),
+          'Publicar',
+        ),
+  ].join('\n')
+}
+
+function accionesDe(token, fila, ficha, { work, enCurso } = {}) {
   const c = fila.etiqueta
   const partes = [
+    landingDe(token, fila, work, enCurso),
     '<h4>Actualizar versión</h4>',
     formulario(
       '/revisar',
@@ -217,6 +278,7 @@ export function principal({
   enCurso,
   historial,
   fichas,
+  landingWork = {},
   zona,
   error,
   campos,
@@ -260,7 +322,10 @@ export function principal({
         formFicha(token, f.etiqueta, ficha),
         '<h3>Acciones</h3>',
         enCurso ? `<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>` : '',
-        accionesDe(token, f, ficha),
+        accionesDe(token, f, ficha, {
+          work: landingWork[f.etiqueta],
+          enCurso,
+        }),
         '</details>',
       )
     }
@@ -300,7 +365,13 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
     '<h2>Se va a correr</h2>',
     `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}</li>`).join('\n')}\n</ol>`,
   )
-  if (simulacion && simulacion.code !== 0) {
+  const simBloquea =
+    simulacion &&
+    !(
+      simulacion.code === 0 ||
+      (accion === 'landing-publicar' && simulacion.code === 3)
+    )
+  if (simBloquea) {
     out.push(
       accion === 'alta'
         ? '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>'
@@ -319,6 +390,9 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
       )
     }
   } else {
+    if (accion === 'landing-publicar' && simulacion?.code === 3) {
+      out.push('<p><strong>Hay avisos; puedes publicar de todos modos.</strong></p>')
+    }
     out.push(
       formulario(
         '/ejecutar',
@@ -357,11 +431,14 @@ export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'Ameri
   ]
   const datos = info.datos
   if (!info.corriendo && info.code !== 0 && datos && REINTENTABLES.includes(info.accion)) {
+    const rutaReintento = info.accion === 'landing-simular' ? '/ejecutar' : '/revisar'
     out.push(
       '<h2>Reintentar</h2>',
-      '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>',
+      info.accion === 'landing-simular'
+        ? '<p>Vuelve a simular con la carpeta de trabajo actual.</p>'
+        : '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>',
       formulario(
-        '/revisar',
+        rutaReintento,
         token,
         [
           oculto('accion', info.accion),

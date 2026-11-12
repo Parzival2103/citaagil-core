@@ -186,7 +186,7 @@ Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.
 | `pnpm cli landing unpublish --operator <nombre>`                                 | Apaga la página; conserva el contenido y las fotos                                                                                                                                                                                                                               |
 | `pnpm cli landing status`                                                        | Imprime `{ publicado, actualizado, fotos, salones }` (`publicado` sí o no; `actualizado` es la fecha y hora de la última escritura; `fotos` es carrusel más galería, sin las de los salones y contando las repetidas; `salones`, el número de salones; no necesita `--operator`) |
 
-Detalle de scripts, candado y cómo correrlos en un servidor: [operación](operacion.md#página-pública-de-un-cliente). La consola del operador no los lanza (D-29 no lo cubre).
+Detalle de scripts, candado y cómo correrlos en un servidor: [operación](operacion.md#página-pública-de-un-cliente). La consola del operador (D-29 r18) simula y publica desde `/root/landing-work/<cliente>/`; Apagar sigue por CLI / `landing.sh`.
 
 ## Pruebas que lo cubren
 
