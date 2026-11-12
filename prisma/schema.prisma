@@ -144,6 +144,17 @@ model Settings {
   @@map("settings")
 }
 
+// ---------- Página pública (D-31): una fila; contenido validado por `modules/landing/schemas.ts` ----------
+model Landing {
+  id            Int       @id @default(1)
+  schemaVersion Int       @map("schema_version")
+  content       Json
+  publishedAt   DateTime? @map("published_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("landing")
+}
+
 // ---------- Salones ----------
 enum OccupancyMode {
   FULL_DAY
