@@ -3,6 +3,12 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## Sin publicar
+
+### Para el cliente
+
+- Los avisos y las preguntas de confirmación («¿Archivar…?», «¿Quitar…?») ahora salen en una ventana al centro de la pantalla, con el fondo atenuado; el aviso se desvanece solo y la pregunta espera tu respuesta.
+
 ## 1.1.0 — 2026-11-12
 
 ### Para el cliente
