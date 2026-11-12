@@ -13,6 +13,7 @@ Para que nadie prometa lo que el producto no incluye. Las exclusiones vienen del
 - Una sola empresa por instalación (otra empresa usa otra instalación del mismo programa).
 - Sin marketplace, sin panel central de muchas instalaciones y sin panel de suscripciones: el plan (Starter, Plus o Max) lo fija quien opera el servidor. El propietario no enciende áreas ni paga la suscripción dentro de la aplicación.
 - Sin automatizador genérico ni inventario avanzado.
+- Sin reservas ni pagos en línea desde la página pública: el visitante consulta y escribe por WhatsApp.
 
 ## Para más adelante
 
@@ -27,6 +28,7 @@ Una línea por entrega posterior del spec (no forman parte del lanzamiento actua
 - Gráficas.
 - Portales de clientes y de proveedores.
 - Crédito a favor transferible entre eventos.
+- Editar la página pública desde la aplicación (hoy la carga el operador).
 - Penalizaciones automáticas por cancelación (hoy el cargo se fija a mano).
 - Que el PDF copie al detalle cualquier página web que se quiera.
 - Cierre de caja con apertura, arqueo y bloqueo de periodos.
