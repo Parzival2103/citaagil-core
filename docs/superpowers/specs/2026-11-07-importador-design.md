@@ -264,7 +264,7 @@ Códigos de salida: 0 sin rechazos, 3 con rechazos o avisos (la corrida terminó
 
 ### 5.7 Volver atrás
 
-No hay comando de deshacer. `importar-remote.sh` corre el respaldo de la instalación antes de `--apply`. Si el cliente no está conforme, se restaura con `restore.sh` y se vuelve a importar.
+No hay comando de deshacer. `importar-remote.sh` corre el respaldo de la instalación antes de `--apply`. Si el cliente no está conforme, ese respaldo se recupera en una instalación limpia por el procedimiento «Desastre» de `docs/tecnica/operacion.md` (`restore.sh` y `post-restore`), y se vuelve a importar. Restaurar encima de la misma instalación queda fuera del contrato de `restore.sh` (ajuste del cierre, 2026-11-11).
 
 ## 6. Privacidad
 

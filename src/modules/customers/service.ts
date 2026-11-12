@@ -84,6 +84,34 @@ export const customersService = {
     })
     return { id: c.id }
   },
+  /** D-30: alta desde el importador. Sin validación de captura: el teléfono puede venir vacío. */
+  async importInTx(
+    tx: Tx,
+    ctx: Ctx,
+    data: {
+      name: string
+      phone: string
+      email: string | null
+      origin: string | null
+      notes: string | null
+      pipelineStage: 'CONTACTADO' | 'COTIZADO' | 'SEGUIMIENTO' | 'GANADO' | 'PERDIDO'
+      createdAt: Date
+    },
+    sourceKey: string,
+  ): Promise<{ id: string }> {
+    authorize(ctx, 'system.import')
+    const c = await tx.customer.create({ data, select: { id: true } })
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'import.customer',
+      entity: 'Customer',
+      entityId: c.id,
+      // Sin nombre ni teléfono (diseño §5.5).
+      after: { sourceKey, pipelineStage: data.pipelineStage, sinTelefono: data.phone === '' },
+    })
+    return c
+  },
   async create(
     ctx: Ctx,
     raw: CustomerInput,

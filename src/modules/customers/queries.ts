@@ -7,6 +7,8 @@ export type DuplicateMatch = { id: string; name: string; phone: string }
 export const customersQueries = {
   findDuplicatesByPhone(ctx: Ctx, phone: string): Promise<DuplicateMatch[]> {
     authorize(ctx, 'customer.write')
+    // §7: nunca se compara con un teléfono vacío (clientes importados sin teléfono).
+    if (phone.trim() === '') return Promise.resolve([])
     return prisma.customer.findMany({
       where: { phone, archivedAt: null },
       select: { id: true, name: true, phone: true },

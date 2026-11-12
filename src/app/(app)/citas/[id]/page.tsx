@@ -24,6 +24,7 @@ import { can } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatLongDate } from '@/lib/calendar-format'
 import { isAppError } from '@/lib/errors'
+import { hasPhone, NO_PHONE_LABEL } from '@/lib/phone-mx'
 import { areaOn, currentPlan } from '@/lib/plan'
 import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
@@ -182,7 +183,7 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
                   <UserRound aria-hidden="true" />
                   Ver ficha del cliente
                 </Link>
-                {phone ? (
+                {hasPhone(phone) ? (
                   <a
                     href={`tel:${phone}`}
                     aria-label={`Llamar al ${phone}`}
@@ -191,7 +192,12 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
                     <Phone aria-hidden="true" />
                     {phone}
                   </a>
-                ) : null}
+                ) : (
+                  <p className="flex items-center gap-2 text-sm italic text-muted-foreground">
+                    <Phone className="size-4 shrink-0" aria-hidden="true" />
+                    {NO_PHONE_LABEL}
+                  </p>
+                )}
               </div>
             </Card>
             {actions}

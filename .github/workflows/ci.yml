@@ -30,8 +30,9 @@ jobs:
       - run: pnpm test
       - run: node --test scripts/ops/*.test.mjs
       - run: sudo apt-get install -y shellcheck rclone php-cli
-      - run: shellcheck scripts/ops/*.sh scripts/ops/lib/*.sh scripts/ops/tests/*.sh scripts/ops/hosting/*.sh
+      - run: shellcheck scripts/ops/*.sh scripts/ops/lib/*.sh scripts/ops/tests/*.sh scripts/ops/hosting/*.sh scripts/import/*.sh scripts/import/tests/*.sh
       - run: bash scripts/ops/tests/run.sh
+      - run: bash scripts/import/tests/run.sh
       - run: php -l scripts/ops/hosting/vigia.php
       - run: bash scripts/ops/hosting/vigia.test.sh
   db:

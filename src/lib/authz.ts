@@ -52,6 +52,7 @@ export type Action =
   | 'system.resetAccess'
   | 'system.verifyRestore'
   | 'system.postRestore'
+  | 'system.import'
 
 const OWNER_ONLY: Action[] = [
   'settings.manage',
@@ -101,6 +102,7 @@ const SYSTEM: Action[] = [
   'system.resetAccess',
   'system.verifyRestore',
   'system.postRestore',
+  'system.import',
 ]
 
 const MATRIX: Record<Role, ReadonlySet<Action>> = {

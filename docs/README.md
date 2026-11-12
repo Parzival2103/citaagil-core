@@ -23,6 +23,10 @@ Cada función del catálogo, del manual y de QA lleva una de tres etiquetas de d
 
 Si un término no te suena, búscalo en el [glosario](glosario.md).
 
+## Importar datos de un sistema anterior
+
+Para cargar en una instalación nueva los clientes, eventos, abonos y gastos de otro sistema: las reglas están en [Importación desde un sistema anterior](funciones/importacion.md), el formato y las recetas en [Importación (técnica)](tecnica/importacion.md), el paso a paso del operador en [Importar datos de un sistema anterior](tecnica/operacion.md#importar-datos-de-un-sistema-anterior) y el caso de QA en [QA-IMP-01](qa/casos/importacion.md#qa-imp-01--importar-el-juego-ficticio-en-una-instalación-nueva). Es una entrega **En construcción**.
+
 ## Documentos de coordinación
 
 Estos documentos los mantiene el coordinador de cada entrega; no se reorganizan aquí.

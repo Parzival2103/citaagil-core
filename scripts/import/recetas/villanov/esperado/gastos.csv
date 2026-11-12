@@ -1,0 +1,5 @@
+clave,importe,categoria,fecha,concepto,evento,proveedor,estado
+301,"3,200.00",Nomina,2025-03-16 19:00,Meseros del evento,101,Nomina,1
+302,"1,850.75",CFE,2025-04-05 00:00,"Recibo de luz, abril",,CFE,1
+304,450.00,Florería Prueba,2025-05-10 12:00,Arreglo de mesa,,Florería Prueba,9
+305,"1,200.00",Servicios Externos,2026-01-20 15:30,Sonido,103,Servicios Externos,1
