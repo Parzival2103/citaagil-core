@@ -3,7 +3,7 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
-## Sin publicar
+## 1.1.0 — 2026-11-12
 
 ### Para el cliente
 

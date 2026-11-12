@@ -39,3 +39,4 @@ Estos documentos los mantiene el coordinador de cada entrega; no se reorganizan 
 - [`status.md`](status.md): estado actual, pendientes, siguiente tarea y registro de cierres.
 - [`decisions.md`](decisions.md): índice de decisiones aprobadas y su motivo.
 - [Plan maestro](superpowers/plans/2026-10-12-cita-agil-master-plan.md): índice de entregas y sus dependencias.
+- [Notas de la 1.1.0](versiones/1.1.0.md): qué hay de nuevo para el salón y notas técnicas del operador.
