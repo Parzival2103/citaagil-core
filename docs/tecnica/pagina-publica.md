@@ -131,12 +131,12 @@ No se acepta HTML ni Markdown: React escapa el texto al pintarlo.
 
 ### `GET /api/disponibilidad`
 
-| Caso                                                                          | Respuesta                                                                                             |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Sin página publicada, o `salon` que no está en el contenido (o archivado)     | 404 `{ "mensaje": "No encontrado" }`                                                                  |
-| `fecha` ilegible, anterior a hoy o posterior a hoy + 548 días (unos 18 meses) | 400 `{ "mensaje": "Elige una fecha entre hoy y el <fecha larga>" }`                                   |
-| Más de 20 consultas por minuto o 200 por día desde la misma IP                | 429 con `Retry-After` y `{ "mensaje": "Hiciste muchas consultas; intenta en un momento" }`            |
-| Normal                                                                        | 200 `{ "fecha", "estado": "disponible" \| "ocupado" \| "parcial", "sugerencias": ["AAAA-MM-DD", …] }` |
+| Caso                                                                                                                                                   | Respuesta                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Más de 20 consultas por minuto o 200 por día desde la misma IP, **antes de cualquier otra comprobación** (con la página apagada también puede dar 429) | 429 con `Retry-After` y `{ "mensaje": "Hiciste muchas consultas; intenta en un momento" }`            |
+| Sin página publicada, o `salon` que no está en el contenido (o archivado)                                                                              | 404 `{ "mensaje": "No encontrado" }`                                                                  |
+| `fecha` ilegible, anterior a hoy o posterior a hoy + 548 días (unos 18 meses)                                                                          | 400 `{ "mensaje": "Elige una fecha entre hoy y el <fecha larga>" }`                                   |
+| Normal                                                                                                                                                 | 200 `{ "fecha", "estado": "disponible" \| "ocupado" \| "parcial", "sugerencias": ["AAAA-MM-DD", …] }` |
 
 - `Cache-Control: no-store`. Solo `GET`. Durante el mantenimiento (`isMaintenance`) la consulta sigue, porque es lectura.
 - «Hoy» se calcula en la zona horaria de la empresa (`src/lib/time`). Una sola lectura de la base por consulta para el salón: el rango de `fecha ± 7·semanas`.
@@ -148,7 +148,7 @@ No se acepta HTML ni Markdown: React escapa el texto al pintarlo.
 Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.ts`. La página y sus dos rutas son la **única** lectura sin sesión (D-31, spec §6.4), y quedan acotadas así:
 
 - No reciben `ctx`. `landingQueries.getPublished()` solo lee: (a) el contenido publicado; (b) de cada salón listado en el contenido, `id`, nombre, capacidad y modo de ocupación; (c) de la empresa, nombre, logo, teléfono, correo y dirección, y la zona horaria y el color (los lee el diseño de la aplicación); (d) el estado de un día por salón.
-- **Lista permitida de claves.** La respuesta de `/api/disponibilidad` solo puede llevar `fecha`, `estado` y `sugerencias` (`CLAVES_PUBLICAS_DISPONIBILIDAD` en `public-availability.ts`). Una prueba de base de datos recorre las respuestas (200, 400, 404 y 429) y falla si aparece otra clave. Al navegador de la página llegan, además, `id` y nombre de cada salón, las fechas de hoy y del tope, el WhatsApp y la plantilla del mensaje.
+- **Lista permitida de claves.** La respuesta de `/api/disponibilidad` solo puede llevar `fecha`, `estado` y `sugerencias` (`CLAVES_PUBLICAS_DISPONIBILIDAD` en `public-availability.ts`). Una prueba de base de datos comprueba que la respuesta 200 lleve exactamente esas claves; las respuestas de error (400, 404 y 429) llevan solo `mensaje`. Al navegador de la página llegan, además, `id` y nombre de cada salón, las fechas de hoy y del tope, el WhatsApp y la plantilla del mensaje.
 - Ninguna respuesta pública contiene clientes, eventos, importes, usuarios, estados de evento ni conteos.
 - No hay cookies, analítica ni registro de visitantes. La página solo mira si existe la cookie de sesión (no la valida) para cambiar un enlace de la cabecera.
 - Al tratarse de una lectura sin ctx, el límite por IP y la lista de claves son los únicos controles. Quien cambie estas rutas debe correr `pnpm test:db -- tests/db/public-availability.test.ts`.
@@ -180,18 +180,18 @@ Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.
 
 ## Comando y scripts
 
-| Comando                                                                          | Qué hace                                                                                 |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm cli landing load --dir <carpeta> (--dry-run\|--apply) --operator <nombre>` | Simula o publica el contenido de la carpeta                                              |
-| `pnpm cli landing unpublish --operator <nombre>`                                 | Apaga la página; conserva el contenido y las fotos                                       |
-| `pnpm cli landing status`                                                        | Imprime `{ publicado, actualizado, fotos, salones }` (conteos; no necesita `--operator`) |
+| Comando                                                                          | Qué hace                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm cli landing load --dir <carpeta> (--dry-run\|--apply) --operator <nombre>` | Simula o publica el contenido de la carpeta                                                                                                                                                                                                                                      |
+| `pnpm cli landing unpublish --operator <nombre>`                                 | Apaga la página; conserva el contenido y las fotos                                                                                                                                                                                                                               |
+| `pnpm cli landing status`                                                        | Imprime `{ publicado, actualizado, fotos, salones }` (`publicado` sí o no; `actualizado` es la fecha y hora de la última escritura; `fotos` es carrusel más galería, sin las de los salones y contando las repetidas; `salones`, el número de salones; no necesita `--operator`) |
 
 Detalle de scripts, candado y cómo correrlos en un servidor: [operación](operacion.md#página-pública-de-un-cliente). La consola del operador no los lanza (D-29 no lo cubre).
 
 ## Pruebas que lo cubren
 
 - Unidad: `tests/unit/landing-schemas.test.ts`, `tests/unit/landing-whatsapp.test.ts`, `tests/unit/sugerencias.test.ts`, `tests/unit/landing-foto.test.ts`, `tests/unit/limits.test.ts`, `tests/unit/authz.test.ts`.
-- Base de datos: `tests/db/landing-module.test.ts`, `tests/db/landing-load.test.ts`, `tests/db/public-availability.test.ts` (estados de día, sugerencias, límites, lista de claves, ruta de fotos).
+- Base de datos: `tests/db/landing-module.test.ts`, `tests/db/landing-load.test.ts`, `tests/db/public-availability.test.ts` (estados de día, sugerencias, límites, claves de la respuesta 200, ruta de fotos).
 - E2E: `tests/e2e/landing.spec.ts`, en 390 y 1280 px.
 - Scripts: `scripts/ops/tests/landing-remote.test.sh`.
 - La revisión renderizada (D-25) es manual: [QA-PUB-01](../qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas).
