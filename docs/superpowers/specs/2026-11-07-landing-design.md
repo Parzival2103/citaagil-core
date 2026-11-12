@@ -269,7 +269,7 @@ Un tramo entre corchetes con un marcador sin valor se quita entero; un marcador 
    El servicio `web` ya monta el volumen `files`, así que el contenedor de `run` escribe las fotos donde `web` las lee.
 3. **Publicar.** El mismo comando con `--apply`. La página cambia en la siguiente visita.
 4. **Apagar.** `landing-remote.sh <instalacion> --unpublish --operator <nombre>` → `cli landing unpublish`. `/` vuelve a llevar al login y las fotos se conservan.
-5. **Ver el estado.** `cli landing status` imprime JSON con `publicado`, `actualizado`, `fotos` y `salones` (conteos). Si la consola del operador lo mostrara algún día, sería ampliación de D-29.
+5. **Ver el estado.** `cli landing status` imprime JSON con `publicado`, `actualizado`, `fotos` y `salones` (conteos). La consola del operador (D-29, r18) muestra ese estado cuando la instalación lo soporta, y además simula/publica desde `/root/landing-work/<cliente>/` (diseño `2026-11-12-consola-landing-design.md`); Apagar sigue por CLI.
 
 ### 6.2 `landing load`
 
@@ -375,7 +375,7 @@ Los aplica el coordinador como la siguiente revisión libre (r17, o la que siga 
 - Paquetes tomados del catálogo.
 - Calendario público con días tachados (la consulta es fecha por fecha).
 - Analítica de visitas.
-- Lanzar la carga desde la consola del operador (ampliación de D-29).
+- Apagar la página pública desde la consola (simular/publicar sí están; D-29 r18).
 - Reservar o pagar en línea (§2.3).
 
 ## 11. Riesgos
