@@ -79,6 +79,14 @@ ini_poner() { # sección clave valor (INI en stdin → stdout)
     END { if (dentro) poner(); else if (!visto) { print ""; print s; poner() } }'
 }
 
+ini_quitar() { # sección clave (INI en stdin → stdout): quita solo esa línea, en esa sección
+  awk -v s="[$1]" -v k="$2" '
+    { t = $0; gsub(/^[ \t]+|[ \t]+$/, "", t) }
+    t ~ /^\[.*\]$/ { d = (t == s); print; next }
+    d && t !~ /^;/ { c = t; sub(/[ \t]*=.*/, "", c); if (c == k) next }
+    { print }'
+}
+
 vhost_redireccion() { # canónico (vhost en stdin → stdout); sale 3 si no hay bloque «location /»
   awk -v dest="$1" '
     /^[ \t]*location \/ \{[ \t]*$/ { print; ind = $0; sub(/location.*/, "", ind); print ind "  return 301 https://" dest "$request_uri;"; salta = 1; hubo = 1; next }
@@ -167,6 +175,15 @@ asegurar_sitio() { # dominio puerto cliente
   [[ "$(sitio_proxy "$1")" == "$url" ]] || { echo "clpctl no creó el proxy de $1"; return 1; }
 }
 
+# Borra el sitio de CloudPanel (la baja de una instalación). La opción --force, que evita la pregunta
+# interactiva, se confirma en el VPS con `clpctl site:delete --help` (pendiente del coordinador).
+sitio_borrar() { # dominio
+  sitio_existe "$1" || return 0
+  clpctl site:delete --domainName="$1" --force > /dev/null 2>&1
+  nginx_asentar
+  ! sitio_existe "$1" || { echo "clpctl no borró el sitio $1"; return 1; }
+}
+
 cert_valido() { # dominio
   # Sin -f: cualquier código HTTP sirve; lo que importa es que curl confíe en el certificado para ese nombre.
   curl -sS -o /dev/null --max-time 10 --resolve "$1:443:127.0.0.1" "https://$1/.well-known/citaagil" 2>/dev/null || return 1
@@ -252,5 +269,21 @@ vigia_poner() { # nombre url
   [[ $rc == 0 && "$(rclone cat "$VIGIA_REMOTO" 2>/dev/null | ini_valor instalaciones "$1")" == "$2" ]] || rc=1
   rm -rf "$tmp"
   (( rc == 0 )) || echo "vigia.ini no quedó con $1 = $2"
+  return "$rc"
+}
+
+vigia_quitar() { # nombre: espejo de vigia_poner; si la clave no estaba, sale 0 sin escribir
+  local tmp rc=0 dir="${VIGIA_REMOTO%/*}"
+  tmp="$(mktemp -d)"
+  if ! rclone cat "$VIGIA_REMOTO" > "$tmp/ini" 2>/dev/null || [[ ! -s "$tmp/ini" ]]; then rm -rf "$tmp"; echo "no se pudo leer $VIGIA_REMOTO"; return 1; fi
+  if [[ -n "$(ini_valor instalaciones "$1" < "$tmp/ini")" ]]; then
+    { ini_quitar instalaciones "$1" < "$tmp/ini" > "$tmp/nuevo" &&
+      rclone copyto "$tmp/ini" "$VIGIA_REMOTO.bak-$(date -u +%Y%m%dT%H%M%SZ)" &&
+      rclone copyto "$tmp/nuevo" "$VIGIA_REMOTO"; } || rc=1
+    rclone lsf "$dir" --include 'vigia.ini.bak-*' 2>/dev/null | sobrantes 3 | while read -r b; do rclone deletefile "$dir/$b" || true; done
+  fi
+  [[ $rc == 0 && -z "$(rclone cat "$VIGIA_REMOTO" 2>/dev/null | ini_valor instalaciones "$1")" ]] || rc=1
+  rm -rf "$tmp"
+  (( rc == 0 )) || echo "vigia.ini sigue con $1"
   return "$rc"
 }

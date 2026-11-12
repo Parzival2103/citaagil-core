@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -207,7 +208,51 @@ test('armar actualizar, enlace y dominio: el dir sale de la lista, nunca del for
   assert.equal(armar('dominio', { cliente: 'nadie', dominio: 'x.com' }, ctx).ok, false)
 })
 
+test('armar baja-simular y baja: comando exacto, confirmación escrita y directorio nunca del formulario', () => {
+  // `prueba` no está en la lista pero su carpeta está en disco (el doble de `existe`): baja a medias.
+  const enDisco = new Set(['/srv/citaagil/prueba/.baja', '/srv/citaagil/medias/.env'])
+  const ctx = { ...ctxDe('/opt/ops'), raiz: '/srv/citaagil', existe: (r) => enDisco.has(r) }
+  const comando = (extra) => [...extra, '--operador', 'consola', '--confirmar', 'prueba', 'prueba']
+  assert.deepEqual(armar('baja-simular', { cliente: 'prueba' }, ctx), {
+    ok: true,
+    cliente: 'prueba',
+    pasos: [
+      {
+        script: '/opt/ops/baja-remote.sh',
+        args: comando(['--dry-run']),
+        largo: false,
+        secreto: false,
+      },
+    ],
+  })
+  assert.deepEqual(armar('baja', { cliente: 'prueba', confirmacion: 'prueba' }, ctx), {
+    ok: true,
+    cliente: 'prueba',
+    pasos: [{ script: '/opt/ops/baja-remote.sh', args: comando([]), largo: true, secreto: false }],
+  })
+  for (const confirmacion of ['Prueba', '', ' prueba', 'prueba ', undefined]) {
+    const r = armar('baja', { cliente: 'prueba', confirmacion }, ctx)
+    assert.equal(r.ok, false, String(confirmacion))
+    assert.match(r.error, /escribe «prueba» para confirmar/)
+  }
+  // Una lista de la consola o una carpeta con .env también valen; staging y desconocidos, no.
+  assert.equal(armar('baja', { cliente: 'c1', confirmacion: 'c1' }, ctx).ok, true)
+  assert.equal(armar('baja', { cliente: 'medias', confirmacion: 'medias' }, ctx).ok, true)
+  assert.equal(armar('baja', { cliente: 'staging', confirmacion: 'staging' }, ctx).ok, false)
+  assert.equal(armar('baja-simular', { cliente: 'staging' }, ctx).ok, false)
+  assert.equal(armar('baja', { cliente: 'nadie', confirmacion: 'nadie' }, ctx).ok, false)
+  assert.equal(armar('baja', { cliente: '../etc', confirmacion: '../etc' }, ctx).ok, false)
+  // Sin `existe` (ctx de otras pruebas) solo vale la lista.
+  assert.equal(armar('baja', { cliente: 'prueba', confirmacion: 'prueba' }, ctxDe('/o')).ok, false)
+  // La simulación no pide confirmación.
+  assert.equal(armar('baja-simular', { cliente: 'c1' }, ctx).ok, true)
+})
+
 test('significado según la cabecera de cada script', () => {
+  assert.equal(significado('/o/baja-remote.sh', 4), 'falló a medias, volver a correr')
+  assert.equal(significado('baja-remote.sh', 0), 'lista')
+  assert.equal(significado('baja-remote.sh', 2), 'uso o confirmación distinta')
+  assert.match(significado('baja-remote.sh', 3), /se detuvo sin cambiar nada/)
   assert.equal(significado('/o/alta-remote.sh', 4), 'falló a medias, volver a correr')
   assert.equal(significado('/o/upgrade-remote.sh', 3), 'sin cambios')
   assert.equal(significado('dominio-remote.sh', 5), 'se volvió al .env anterior')
@@ -311,6 +356,34 @@ test('un paso largo que sale 4 no corre el enlace', async () => {
     assert.equal(h.code, 4)
     assert.equal(h.significado, 'falló a medias, volver a correr')
     assert.equal(significado('alta-remote.sh', 4), 'falló a medias, volver a correr')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('lanzar con campos deja datos.json (modo 600) antes del primer paso y leerTrabajo lo devuelve', async () => {
+  const { tmp, ops } = preparar()
+  try {
+    const tr = nuevos(tmp, { env: { DORMIR: '1' } })
+    const r = armar('alta', alta, ctxDe(ops))
+    const campos = { cliente: 'salonpedro', version: '1.2.3' }
+    const t = await tr.lanzar('alta', r.cliente, r.pasos, campos)
+    const archivo = join(tmp, 'logs', `${t.id}.datos.json`)
+    // El paso largo sigue corriendo (DORMIR): el archivo ya está.
+    assert.equal(statSync(archivo).mode & 0o777, 0o600)
+    assert.deepEqual(JSON.parse(readFileSync(archivo, 'utf8')), { accion: 'alta', campos })
+    assert.deepEqual(tr.leerTrabajo(t.id).datos, { accion: 'alta', campos })
+    await hasta(async () => (await tr.enCurso()) === null)
+    // El historial solo lista bitácoras.
+    assert.deepEqual(
+      tr.historial().map((h) => h.id),
+      [t.id],
+    )
+    // Sin campos no hay archivo; con JSON roto, `datos` es null y no se cae.
+    writeFileSync(archivo, '{roto')
+    assert.equal(tr.leerTrabajo(t.id).datos, null)
+    rmSync(archivo)
+    assert.equal(tr.leerTrabajo(t.id).datos, null)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

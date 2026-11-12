@@ -41,3 +41,15 @@ grep -qE '^_consola\.ficha [0-9]+ [0-9]+$' "$CITAAGIL_ESTADO/recuperadas.log"
 rm "$RCLONE_CONFIG"
 todos
 [[ $rc == 0 && ! -s "$LLAMADAS" ]]
+
+# 6. Un respaldo diario que esperaba el candado mientras una baja marcaba (o borraba) la instalación no hace nada
+# ni recrea la carpeta. La espera se simula: la baja ya marcó antes de que `diario` obtenga el candado.
+(
+  d="$CITAAGIL_ROOT/dada-de-baja"; mkdir -p "$d"; echo 'X=1' > "$d/.env"; touch "$d/.baja"
+  bash "$OPS/backup.sh" "$d" > "$tmp/diario.out" 2>&1 || { cat "$tmp/diario.out"; exit 1; }
+  grep -q 'dada-de-baja dada de baja; se omite' "$tmp/diario.out" || { cat "$tmp/diario.out"; exit 1; }
+  [[ ! -d "$d/backups" ]]
+  rm -f "$d/.baja" "$d/.env"   # y sin .env (carpeta ya borrada por rm a medias) tampoco
+  bash "$OPS/backup.sh" "$d" > "$tmp/diario.out" 2>&1 || true
+  [[ ! -d "$d/backups" ]]
+)

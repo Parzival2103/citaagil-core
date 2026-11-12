@@ -56,6 +56,8 @@ diario() { # dir
   . ./.env; set +a
   exec 9>"$dir/.ops.lock"
   flock -w 1800 9 || { ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo no obtuvo el candado en 30 min"; return 1; }
+  # Si esperó el candado mientras una baja borraba la instalación, no vuelve a crear la carpeta.
+  if [[ ! -f "$dir/.env" || -e "$dir/.baja" ]]; then echo "backup: $nombre dada de baja; se omite"; exec 9>&-; return 0; fi
   ts="$(date -u +%Y%m%dT%H%M%SZ)"; d="$dir/backups/diarios"; mkdir -p "$d"
   if ! dump_verificado "$d/db-$ts.dump" || ! dc exec -T web tar -czf - -C /app files > "$d/files-$ts.tgz"; then
     ALERTA_QUIEN="$(quien "$dir")" "$OPS/alerta.sh" "FALLA: el respaldo local falló"; exec 9>&-; return 1

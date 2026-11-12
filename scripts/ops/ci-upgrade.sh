@@ -71,10 +71,13 @@ export CITAAGIL_ROOT="$WORK/inst" CITAAGIL_EXTRA=/nonexistent
 mkdir -p "$I/backups"; touch "$I/backups/ULTIMO_LOCAL" "$I/backups/ULTIMA_SUBIDA"
 "$ROOT/scripts/ops/healthcheck.sh"; [[ ! -s "$ALERTA_ARCHIVO" ]]          # sana: nada
 ( cd "$I" && docker compose --profile prod stop web )
-"$ROOT/scripts/ops/healthcheck.sh"; grep -q 'FALLA cliente' "$ALERTA_ARCHIVO"
-"$ROOT/scripts/ops/healthcheck.sh"; [[ "$(grep -c 'FALLA cliente' "$ALERTA_ARCHIVO")" == 1 ]]   # sin ruido
+# Cabecera por instalación desde los avisos sin ruido: «[Cita Ágil · cliente · <dominio>] FALLA: …».
+"$ROOT/scripts/ops/healthcheck.sh"; grep -q '· cliente · .*\] FALLA' "$ALERTA_ARCHIVO"
+"$ROOT/scripts/ops/healthcheck.sh"; [[ "$(grep -c '· cliente · .*\] FALLA' "$ALERTA_ARCHIVO")" == 1 ]]   # sin ruido
 ( cd "$I" && docker compose --profile prod start web ); sleep 20
-"$ROOT/scripts/ops/healthcheck.sh"; grep -q 'OK cliente' "$ALERTA_ARCHIVO"
+# La recuperación no manda aviso: queda en recuperadas.log para el resumen diario del vigía.
+"$ROOT/scripts/ops/healthcheck.sh"; grep -q '^cliente\.' "$CITAAGIL_ESTADO/recuperadas.log"
+[[ "$(wc -l < "$ALERTA_ARCHIVO")" -eq 1 ]]
 
 ( cd "$I" && docker compose --profile prod down -v )
 echo "ci-upgrade OK"

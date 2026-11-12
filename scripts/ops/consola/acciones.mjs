@@ -2,7 +2,7 @@
 // como arreglo para `spawn`, nunca una cadena de shell. La consola no reimplementa los scripts:
 // las reglas de aquí son copia de `lib/alta.sh` y de la cabecera de cada script; si difieren, manda
 // el script, que vuelve a validar todo.
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import { CORREO } from './fichas.mjs'
 
 // validar_cliente (lib/alta.sh).
@@ -64,6 +64,17 @@ function dirDe(ctx, cliente) {
   return (ctx.instalaciones ?? []).find((i) => i.etiqueta === cliente)?.dir ?? null
 }
 
+/**
+ * ¿Existe la instalación a dar de baja? Está en la lista, o su carpeta `<raíz>/<cliente>` sigue en
+ * disco con `.env` o con `.baja` (una baja a medias ya no sale en la lista). Nunca del formulario.
+ */
+function hayParaBaja(ctx, cliente) {
+  if (dirDe(ctx, cliente)) return true
+  if (!ctx.raiz || typeof ctx.existe !== 'function') return false
+  const dir = join(ctx.raiz, cliente)
+  return ctx.existe(join(dir, '.env')) || ctx.existe(join(dir, '.baja'))
+}
+
 function validarAlta(campos) {
   const v = {
     cliente: campo(campos, 'cliente'),
@@ -102,7 +113,8 @@ function validarAlta(campos) {
 
 /**
  * Arma los pasos de una acción.
- * `ctx = { ops, registro, instalaciones: [{ dir, etiqueta }] }`.
+ * `ctx = { ops, registro, instalaciones: [{ dir, etiqueta }], raiz, existe }` (`existe(ruta)` es
+ * `existsSync` en producción; solo la baja lo usa).
  * → `{ ok: true, cliente, pasos: [{ script, args, largo, secreto }] }` o `{ ok: false, error }`.
  */
 export function armar(accion, campos, ctx) {
@@ -181,6 +193,30 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (accion === 'baja-simular' || accion === 'baja') {
+    const cliente = campo(campos, 'cliente')
+    // staging no pasa validar_cliente: baja-remote.sh tampoco lo aceptaría.
+    const e = errorCliente(cliente)
+    if (e) return mal(e)
+    if (!hayParaBaja(ctx, cliente)) return mal(`no existe la instalación «${cliente}»`)
+    // La confirmación es exacta (sin recortar) y solo se exige al ejecutar.
+    if (accion === 'baja' && String(campos?.confirmacion ?? '') !== cliente)
+      return mal(`escribe «${cliente}» para confirmar la baja`)
+    const args = [
+      ...(accion === 'baja-simular' ? ['--dry-run'] : []),
+      '--operador',
+      'consola',
+      '--confirmar',
+      cliente,
+      cliente,
+    ]
+    return {
+      ok: true,
+      cliente,
+      pasos: [{ script: s('baja-remote.sh'), args, largo: accion === 'baja', secreto: false }],
+    }
+  }
+
   return mal(`acción desconocida: «${accion}»`)
 }
 
@@ -197,6 +233,12 @@ const SIGNIFICADOS = {
     0: 'lista',
     2: 'uso',
     3: 'se detuvo sin cambiar nada',
+    4: 'falló a medias, volver a correr',
+  },
+  'baja-remote.sh': {
+    0: 'lista',
+    2: 'uso o confirmación distinta',
+    3: 'se detuvo sin cambiar nada (no existe u otra operación en curso)',
     4: 'falló a medias, volver a correr',
   },
   'upgrade-remote.sh': {

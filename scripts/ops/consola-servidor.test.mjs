@@ -9,12 +9,15 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crearToma, fila } from './consola/metricas.mjs'
 import { hoyEn } from './consola/fichas.mjs'
+import { esc } from './consola/html.mjs'
+import { CAMPOS } from './consola/paginas.mjs'
 import { crearServidor } from './consola/servidor.mjs'
 import { Trabajos } from './consola/trabajos.mjs'
 
@@ -74,15 +77,30 @@ before(async () => {
   }
   escribir(
     'alta-remote.sh',
-    'if [[ "$1" == --dry-run ]]; then echo "simulación: nada cambió; puerto 3102"; exit 0; fi; sleep "${DORMIR:-0}"; echo "RESULTADO: lista"',
+    'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "simulación: puerto ocupado"; exit 3; }; echo "simulación: nada cambió; puerto 3102"; exit 0; fi; sleep "${DORMIR:-0}"; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
   )
   escribir(
     'enlace-propietario.sh',
     'echo "Enlace de un solo uso (30 min): https://x/restablecer?token=SECRETO123"',
   )
-  escribir('upgrade-remote.sh', 'sleep 2; echo "RESULTADO: actualizado"')
-  escribir('dominio-remote.sh', 'echo listo')
+  escribir(
+    'upgrade-remote.sh',
+    'sleep "${DORMIR_UP:-2}"; [[ -f "$LLAMADAS/falla" ]] && exit 4; echo "RESULTADO: actualizado"',
+  )
+  escribir(
+    'baja-remote.sh',
+    'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "sin cambios (sitio ajeno)"; exit 3; }; echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
+  )
+  escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
   fichasRuta = join(tmp, 'consola', 'clientes.json')
+  // `prueba` no está en la lista de la toma: su carpeta en disco basta (o `.baja`, si quedó a medias).
+  for (const [c, marca] of [
+    ['prueba', '.env'],
+    ['medias', '.baja'],
+  ]) {
+    mkdirSync(join(tmp, 'raiz', c), { recursive: true })
+    writeFileSync(join(tmp, 'raiz', c, marca), '')
+  }
   const trabajos = new Trabajos({
     rutaEstado: join(tmp, 'trabajo.json'),
     dirLogs: join(tmp, 'logs'),
@@ -91,6 +109,7 @@ before(async () => {
   srv = crearServidor({
     cfg: {
       ops,
+      raiz: join(tmp, 'raiz'),
       registro: 'ghcr.io/parzival2103/citaagil',
       fichas: fichasRuta,
       zona: 'America/Monterrey',
@@ -334,6 +353,355 @@ test('rutas desconocidas → 404', async () => {
   assert.equal((await post('/borrar', {})).status, 404)
 })
 
+/** Espera a que el trabajo de `ruta` termine y devuelve su página. */
+const terminado = (ruta) =>
+  hasta(async () => {
+    const r = await pedir({ ruta })
+    return /http-equiv="refresh"/.test(r.texto) ? null : r
+  })
+const formDe = (texto, accion) =>
+  texto.match(new RegExp(`<form method="post" action="${accion}">[^]*?</form>`))?.[0]
+
+test('un alta que falla (código 4) deja datos.json sin token y ofrece reintentar con los mismos datos', async () => {
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', { ...alta, cliente: 'salonrosa', token: TOKEN, extra: 'x' })
+    assert.equal(ej.status, 303)
+    const ruta = ej.headers.location
+    const id = ruta.split('/').pop()
+    const fin = await terminado(ruta)
+    // datos.json: modo 600, solo {accion, campos}, solo los campos del alta y nunca el token.
+    const archivo = join(tmp, 'logs', `${id}.datos.json`)
+    assert.equal(statSync(archivo).mode & 0o777, 0o600)
+    const dat = JSON.parse(readFileSync(archivo, 'utf8'))
+    assert.deepEqual(Object.keys(dat).sort(), ['accion', 'campos'])
+    assert.deepEqual(Object.keys(dat.campos).sort(), [...CAMPOS.alta].sort())
+    assert.equal(dat.campos.cliente, 'salonrosa')
+    assert.doesNotMatch(readFileSync(archivo, 'utf8'), new RegExp(TOKEN))
+    // La página: formulario de /revisar con token, accion y los mismos campos ocultos.
+    assert.match(
+      fin.texto,
+      /Vuelve a revisar y a simular con estos datos; el script sigue donde quedó/,
+    )
+    const f = formDe(fin.texto, '/revisar')
+    assert.ok(f, 'hay formulario /revisar')
+    assert.match(f, new RegExp(`name="token" value="${TOKEN}"`))
+    assert.match(f, /name="accion" value="alta"/)
+    for (const [k, v] of Object.entries(dat.campos))
+      assert.ok(f.includes(`name="${k}" value="${esc(v)}"`), k)
+    assert.match(f, />Reintentar con los mismos datos</)
+    assert.doesNotMatch(f, /name="extra"/)
+    // El historial no confunde el .datos.json con una bitácora.
+    assert.match((await pedir()).texto, /alta salonrosa<\/a> · código 4/)
+    // Reintentar pasa por la revisión como un alta cualquiera.
+    const rev = await post('/revisar', { ...dat.campos, accion: dat.accion })
+    assert.equal(rev.status, 200)
+    assert.match(rev.texto, /Simulación/)
+  } finally {
+    rmSync(marca, { force: true })
+  }
+})
+
+test('una terminada en 0, o sin datos.json, no ofrece reintentar', async () => {
+  const ej = await post('/ejecutar', { ...alta, cliente: 'salonluz' })
+  const fin = await terminado(ej.headers.location)
+  assert.doesNotMatch(fin.texto, /Reintentar con los mismos datos/)
+  // Un trabajo de antes de este cambio: bitácora con código 4 y sin datos.json.
+  const viejo = '20250101T000000Z-alta-viejo'
+  writeFileSync(join(tmp, 'logs', `${viejo}.log`), '# alta viejo\n$ alta-remote.sh\nSALIDA 4\n')
+  const r = await pedir({ ruta: `/trabajo/${viejo}` })
+  assert.equal(r.status, 200)
+  assert.match(r.texto, /código 4/)
+  assert.doesNotMatch(r.texto, /Reintentar con los mismos datos/)
+  // Un datos.json roto no tumba la página.
+  writeFileSync(join(tmp, 'logs', `${viejo}.datos.json`), '{roto')
+  assert.equal((await pedir({ ruta: `/trabajo/${viejo}` })).status, 200)
+})
+
+test('actualizar y dominio fallidos ofrecen reintentar; enlace no deja datos', async () => {
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    for (const [campos, esperado] of [
+      [{ accion: 'actualizar', cliente: 'c1', version: '1.2.9' }, ['cliente', 'version']],
+      [
+        { accion: 'dominio', cliente: 'c1', dominio: 'nuevo.mx', alias: '1' },
+        ['cliente', 'dominio', 'alias'],
+      ],
+    ]) {
+      const ej = await post('/ejecutar', campos)
+      assert.equal(ej.status, 303, campos.accion)
+      const id = ej.headers.location.split('/').pop()
+      const fin = await terminado(ej.headers.location)
+      const dat = JSON.parse(readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8'))
+      assert.equal(dat.accion, campos.accion)
+      assert.deepEqual(Object.keys(dat.campos).sort(), esperado.sort())
+      const f = formDe(fin.texto, '/revisar')
+      assert.match(f, new RegExp(`name="accion" value="${campos.accion}"`))
+      assert.match(f, />Reintentar con los mismos datos</)
+    }
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  const ej = await post('/ejecutar', { accion: 'enlace', cliente: 'c1', correo: 'a@b.mx' })
+  const id = ej.headers.location.split('/').pop()
+  const fin = await terminado(ej.headers.location)
+  assert.equal(existsSync(join(tmp, 'logs', `${id}.datos.json`)), false)
+  assert.doesNotMatch(fin.texto, /Reintentar con los mismos datos/)
+})
+
+test('una simulación que no pasa ofrece corregir; /corregir llena el formulario escapado', async () => {
+  const marca = join(ll, 'simfalla')
+  writeFileSync(marca, '')
+  try {
+    const campos = { ...alta, nombre: '<i>Pedro</i> "P"' }
+    const rev = await post('/revisar', campos)
+    assert.equal(rev.status, 200)
+    assert.match(rev.texto, /La simulación no terminó bien/)
+    assert.match(rev.texto, /corrige el formulario/)
+    assert.doesNotMatch(rev.texto, /action="\/ejecutar"/)
+    const f = formDe(rev.texto, '/corregir')
+    assert.ok(f, 'hay formulario /corregir')
+    assert.match(f, new RegExp(`name="token" value="${TOKEN}"`))
+    assert.match(f, />Corregir los datos</)
+    const c = await post('/corregir', campos)
+    assert.equal(c.status, 200)
+    const form = c.texto.slice(c.texto.indexOf('<h2>Alta de cliente</h2>'))
+    assert.match(form, /name="cliente" value="salonpedro"/)
+    assert.match(form, /name="dominio" value="salonpedro.com"/)
+    assert.match(form, /name="correo" value="pedro@salon.mx"/)
+    assert.match(c.texto, /value="&lt;i&gt;Pedro&lt;\/i&gt; &quot;P&quot;"/)
+    assert.doesNotMatch(c.texto, /<i>Pedro/)
+    // No corrió nada: solo la simulación de /revisar.
+    assert.ok(
+      lineas('alta-remote.sh')
+        .filter((l) => !l.startsWith('--dry-run'))
+        .every((l) => !l.includes('<i>')),
+    )
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  assert.equal((await post('/corregir', alta, { origen: 'https://evil.com' })).status, 403)
+  const sinToken = await pedir({ metodo: 'POST', ruta: '/corregir', cuerpo: alta })
+  assert.equal(sinToken.status, 403)
+  assert.doesNotMatch(sinToken.texto, /salonpedro/)
+})
+
+test('un alta lista sin enlace en memoria ofrece generar otro enlace', async () => {
+  const ej = await post('/ejecutar', { ...alta, cliente: 'salonana', correo: 'ana@salon.mx' })
+  const ruta = ej.headers.location
+  const fin = await terminado(ruta)
+  // Con el enlace aún en memoria se ofrece mostrarlo, no generar otro.
+  assert.match(fin.texto, /Mostrar el enlace/)
+  assert.doesNotMatch(fin.texto, /Generar otro enlace/)
+  assert.equal((await post(`${ruta}/enlace`, {})).status, 200)
+  const sin = await pedir({ ruta })
+  const f = formDe(sin.texto, '/revisar')
+  assert.ok(f, 'hay formulario /revisar')
+  assert.match(f, /name="accion" value="enlace"/)
+  assert.match(f, /name="cliente" value="salonana"/)
+  assert.match(f, /name="correo" value="ana@salon.mx"/)
+  assert.match(f, />Generar otro enlace</)
+  assert.doesNotMatch(sin.texto, /Reintentar con los mismos datos/)
+})
+
+test('baja: solo para clientes, la revisión simula y pide escribir el nombre', async () => {
+  const r = await pedir()
+  // c1 sí; staging no.
+  assert.equal((r.texto.match(/name="accion" value="baja"/g) ?? []).length, 1)
+  assert.match(r.texto, /Dar de baja/)
+  assert.match(
+    r.texto,
+    /Borra la instalación, sus contenedores, sus datos y su sitio\. Los respaldos del hosting se conservan\./,
+  )
+  const rev = await post('/revisar', { accion: 'baja', cliente: 'prueba' })
+  assert.equal(rev.status, 200)
+  assert.match(rev.texto, /simulación: se borraría todo/)
+  assert.match(
+    rev.texto,
+    /<code>[^<]*baja-remote\.sh --operador consola --confirmar prueba prueba<\/code>/,
+  )
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.match(f, /name="accion" value="baja"/)
+  assert.match(f, /name="cliente" value="prueba"/)
+  assert.match(f, /Escribe «prueba» para confirmar/)
+  assert.match(f, /name="confirmacion"[^>]*required/)
+  assert.deepEqual(lineas('baja-remote.sh'), [
+    '--dry-run --operador consola --confirmar prueba prueba',
+  ])
+  // Staging se rechaza aun escrito a mano.
+  assert.equal((await post('/revisar', { accion: 'baja', cliente: 'staging' })).status, 400)
+})
+
+test('baja: confirmación mal escrita → 400 y nada corre; /ejecutar con baja-simular → 400', async () => {
+  const antes = lineas('baja-remote.sh').length
+  for (const confirmacion of ['Prueba', '', 'prueb']) {
+    const r = await post('/ejecutar', { accion: 'baja', cliente: 'prueba', confirmacion })
+    assert.equal(r.status, 400)
+    assert.match(r.texto, /escribe «prueba» para confirmar/)
+  }
+  assert.equal((await post('/ejecutar', { accion: 'baja-simular', cliente: 'prueba' })).status, 400)
+  assert.equal(lineas('baja-remote.sh').length, antes)
+})
+
+test('baja: con la confirmación correcta corre y, al terminar en 0, la ficha recibe bajaEl una sola vez', async () => {
+  const ej = await post('/ejecutar', { accion: 'baja', cliente: 'prueba', confirmacion: 'prueba' })
+  assert.equal(ej.status, 303)
+  const id = ej.headers.location.split('/').pop()
+  // La confirmación no se guarda: el reintento la vuelve a pedir.
+  const dat = JSON.parse(readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8'))
+  assert.deepEqual(dat.campos, { cliente: 'prueba' })
+  const fin = await terminado(ej.headers.location)
+  assert.match(fin.texto, /Terminó: código 0/)
+  assert.ok(lineas('baja-remote.sh').includes('--operador consola --confirmar prueba prueba'))
+  const hoy = hoyEn('America/Monterrey')
+  const ficha = await hasta(() => {
+    const t = JSON.parse(readFileSync(fichasRuta, 'utf8'))
+    return t.prueba?.bajaEl ? t.prueba : null
+  })
+  assert.equal(ficha.bajaEl, hoy)
+  // Ver la página otra vez no la cambia.
+  writeFileSync(
+    fichasRuta,
+    JSON.stringify({ prueba: { ...ficha, bajaEl: '2026-01-01', notas: 'n' } }),
+  )
+  await pedir({ ruta: ej.headers.location })
+  assert.equal(JSON.parse(readFileSync(fichasRuta, 'utf8')).prueba.bajaEl, '2026-01-01')
+})
+
+test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no recibe bajaEl y ofrece reintentar', async () => {
+  const previa = { contacto: { nombre: 'Ana', telefono: '', correo: '' }, notas: 'cliente viejo' }
+  mkdirSync(join(tmp, 'consola'), { recursive: true })
+  writeFileSync(fichasRuta, JSON.stringify({ medias: previa }))
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', {
+      accion: 'baja',
+      cliente: 'medias',
+      confirmacion: 'medias',
+    })
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /Terminó: código 4, falló a medias, volver a correr/)
+    const f = formDe(fin.texto, '/revisar')
+    assert.match(f, /name="accion" value="baja"/)
+    assert.match(f, /name="cliente" value="medias"/)
+    assert.doesNotMatch(f, /confirmacion/)
+    assert.match(f, />Reintentar con los mismos datos</)
+    assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { medias: previa })
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  // El reintento llega a la revisión, que vuelve a pedir la confirmación. (El id lleva el segundo.)
+  await new Promise((r) => setTimeout(r, 1100))
+  const rev = await post('/revisar', { accion: 'baja', cliente: 'medias' })
+  assert.match(rev.texto, /Escribe «medias» para confirmar/)
+  const ej = await post('/ejecutar', { accion: 'baja', cliente: 'medias', confirmacion: 'medias' })
+  await terminado(ej.headers.location)
+  const t = await hasta(() => {
+    const x = JSON.parse(readFileSync(fichasRuta, 'utf8'))
+    return x.medias?.bajaEl ? x : null
+  })
+  assert.equal(t.medias.bajaEl, hoyEn('America/Monterrey'))
+  assert.deepEqual({ ...t.medias, bajaEl: undefined }, { ...previa, bajaEl: undefined })
+})
+
+test('un alta sobre una ficha dada de baja le quita bajaEl solo al terminar en 0 y conserva lo demás', async () => {
+  const previa = {
+    contacto: { nombre: 'Ana', telefono: '', correo: '' },
+    notas: 'x',
+    bajaEl: '2026-01-01',
+  }
+  mkdirSync(join(tmp, 'consola'), { recursive: true })
+  writeFileSync(fichasRuta, JSON.stringify({ salonreactivado: previa }))
+  const ej = await post('/ejecutar', { ...alta, cliente: 'salonreactivado' })
+  assert.equal(ej.status, 303)
+  // Recién lanzada (el doble duerme 1 s) la ficha sigue dada de baja.
+  assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonreactivado: previa })
+  await terminado(ej.headers.location)
+  const resto = { ...previa }
+  delete resto.bajaEl
+  await hasta(() => !JSON.parse(readFileSync(fichasRuta, 'utf8')).salonreactivado.bajaEl)
+  assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonreactivado: resto })
+})
+
+test('un alta que falla (4) sobre una ficha dada de baja conserva bajaEl', async () => {
+  const previa = { contacto: { nombre: 'Ana', telefono: '', correo: '' }, bajaEl: '2026-01-01' }
+  writeFileSync(fichasRuta, JSON.stringify({ salonfallido: previa }))
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', { ...alta, cliente: 'salonfallido' })
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /Terminó: código 4/)
+    await new Promise((r) => setTimeout(r, 200))
+    assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonfallido: previa })
+  } finally {
+    rmSync(marca, { force: true })
+  }
+})
+
+test('baja: cliente con espacios no da un 400 confuso en la revisión', async () => {
+  const r = await post('/revisar', { accion: 'baja', cliente: ' prueba ' })
+  assert.equal(r.status, 200)
+  assert.match(r.texto, /Escribe «prueba» para confirmar/)
+})
+
+test('baja: si la consola se reinicia, la nueva cierra el trabajo y la ficha recibe bajaEl una vez', async () => {
+  const tmp2 = mkdtempSync(join(tmpdir(), 'consola-reinicio-'))
+  try {
+    const dirLogs = join(tmp2, 'logs')
+    mkdirSync(dirLogs, { recursive: true })
+    const id = '20261111T120000Z-baja-prueba'
+    const bitacora = join(dirLogs, `${id}.log`)
+    writeFileSync(bitacora, '# baja prueba\nRESULTADO: lista\nSALIDA 0\n')
+    const rutaEstado = join(tmp2, 'trabajo.json')
+    // Un trabajo de una consola anterior: su proceso ya no existe (pid muerto) y terminó en 0.
+    writeFileSync(
+      rutaEstado,
+      JSON.stringify({
+        id,
+        accion: 'baja',
+        cliente: 'prueba',
+        pid: 2 ** 22 - 3,
+        bitacora,
+        inicio: new Date().toISOString(),
+        script: join(ops, 'baja-remote.sh'),
+        pendientes: [],
+        enMemoria: false,
+      }),
+    )
+    const fichas2 = join(tmp2, 'clientes.json')
+    const nuevos = new Trabajos({ rutaEstado, dirLogs, env: process.env })
+    crearServidor({
+      cfg: {
+        ops,
+        raiz: join(tmp, 'raiz'),
+        registro: 'r',
+        fichas: fichas2,
+        zona: 'America/Monterrey',
+      },
+      metricas,
+      trabajos: nuevos,
+      token: TOKEN,
+    })
+    assert.equal(await nuevos.enCurso(), null)
+    const ficha = await hasta(() => {
+      try {
+        return JSON.parse(readFileSync(fichas2, 'utf8')).prueba
+      } catch {
+        return null
+      }
+    })
+    assert.equal(ficha.bajaEl, hoyEn('America/Monterrey'))
+    assert.equal(await nuevos.enCurso(), null)
+    assert.equal(existsSync(rutaEstado), false)
+  } finally {
+    rmSync(tmp2, { recursive: true, force: true })
+  }
+})
+
 test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuente', async () => {
   const insts = [
     ['/s/a', 'a'],
@@ -377,4 +745,18 @@ test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuen
   assert.match(u.filas[0].estado, /sin dato: no contesta/)
   // 2 instalaciones a la vez, cada una con sus fuentes (check, stats y ps) a la par.
   assert.ok(maximo <= 6, `máximo ${maximo}`)
+})
+
+test('baja: una simulación que no pasa no habla de formulario', async () => {
+  const marca = join(ll, 'simfalla')
+  writeFileSync(marca, '')
+  try {
+    const r = await post('/revisar', { accion: 'baja', cliente: 'prueba' })
+    assert.match(r.texto, /La simulación no terminó bien/)
+    assert.match(r.texto, /No se puede ejecutar: revisa la salida de la simulación\./)
+    assert.doesNotMatch(r.texto, /corrige el formulario/)
+    assert.doesNotMatch(r.texto, /action="\/ejecutar"/)
+  } finally {
+    rmSync(marca, { force: true })
+  }
 })

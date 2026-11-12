@@ -208,7 +208,7 @@ Requisitos: diseño §3 (tabla), §3.2; criterios 11 y 12.
 
 ### Task 6: Puerta, PR y prueba en el VPS
 
-- [ ] **Step 1: puerta en la rama:**
+- [x] **Step 1: puerta en la rama:**
   - `node --test scripts/ops/*.test.mjs`;
   - suite de shell en `bash:5`;
   - `shellcheck` con el comando de CI;

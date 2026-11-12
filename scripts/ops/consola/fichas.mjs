@@ -14,6 +14,7 @@ const CAMPOS = [
   'dia',
   'pagadoHasta',
   'notas',
+  'bajaEl',
 ]
 export const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DIA_MS = 86_400_000
@@ -39,7 +40,7 @@ export function validarFicha(campos) {
     if (v[k].length > tope) return { ok: false, error: `«${k}» admite hasta ${tope} caracteres` }
   }
   if (v.correo && !CORREO.test(v.correo)) return { ok: false, error: 'el correo no es válido' }
-  for (const k of ['pruebaHasta', 'pagadoHasta']) {
+  for (const k of ['pruebaHasta', 'pagadoHasta', 'bajaEl']) {
     if (v[k] && !esFecha(v[k]))
       return { ok: false, error: `«${k}» no es una fecha AAAA-MM-DD válida` }
   }
@@ -56,6 +57,8 @@ export function validarFicha(campos) {
       pruebaHasta: v.pruebaHasta,
       cobro: { dia, pagadoHasta: v.pagadoHasta },
       notas: v.notas,
+      // Solo la pone la consola al terminar una baja; el formulario de la ficha no la manda.
+      ...(v.bajaEl ? { bajaEl: v.bajaEl } : {}),
     },
   }
 }
@@ -76,6 +79,8 @@ export const diasEntre = (a, b) => Math.round((utc(b) - utc(a)) / DIA_MS)
 /** Avisos de prueba y cobro de una ficha, con `hoy` en `AAAA-MM-DD`. */
 export function avisosFicha(cliente, ficha, hoy) {
   const out = []
+  // Una instalación dada de baja ya no tiene prueba ni cobro que vigilar (diseño §3.2).
+  if (ficha?.bajaEl) return out
   const prueba = ficha?.pruebaHasta
   if (prueba && esFecha(prueba)) {
     const n = diasEntre(hoy, prueba)

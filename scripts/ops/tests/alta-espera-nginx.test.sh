@@ -61,3 +61,23 @@ printf '%s\n' "$vh" > "$NGINX_SITIOS/prueba.com.conf"
 printf '%s\n' "$vh" > "$tmp/plantilla"
 asegurar_limites prueba.com > /dev/null || falla "asegurar_limites falló"
 espera_tras 'systemctl reload nginx' 7 || falla "sin espera tras recargar nginx"
+
+# 4. Baja del sitio: clpctl site:delete sin pregunta, espera a nginx y comprueba que ya no exista.
+export NGINX_ESPERA=3
+: > "$tmp/llamadas"
+# Existe hasta que clpctl lo borra y nginx ya tuvo su espera.
+sitio_existe() { ! ya_espero; }
+sitio_borrar prueba.com > /dev/null || falla "sitio_borrar falló"
+grep -qxF 'clpctl site:delete --domainName=prueba.com --force' "$tmp/llamadas" || falla "no corrió clpctl site:delete --force"
+espera_tras 'clpctl site:delete' 3 || falla "sin espera tras borrar el sitio"
+
+# 5. Sitio que ya no existe: sale 0 sin llamar a clpctl.
+: > "$tmp/llamadas"
+sitio_existe() { return 1; }
+sitio_borrar prueba.com > /dev/null || falla "sitio_borrar sin sitio debe salir 0"
+[[ ! -s "$tmp/llamadas" ]] || falla "llamó a algo sin que el sitio existiera"
+
+# 6. clpctl no lo borra: falla con motivo.
+sitio_existe() { return 0; }
+if out="$(sitio_borrar prueba.com)"; then falla "debió fallar si el sitio sigue"; fi
+[[ "$out" == *prueba.com* ]] || falla "el motivo no nombra el dominio"
