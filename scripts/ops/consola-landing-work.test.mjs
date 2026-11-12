@@ -55,7 +55,9 @@ test('escribirFotos reemplaza, topes y lote atómico', () => {
     assert.equal(readFileSync(join(raiz, 'c1', 'fotos', 'a.jpg'), 'utf8'), 'dos')
 
     assert.throws(() =>
-      escribirFotos(raiz, 'c1', [{ nombre: 'grande.jpg', cuerpo: Buffer.alloc(10 * 1024 * 1024 + 1) }]),
+      escribirFotos(raiz, 'c1', [
+        { nombre: 'grande.jpg', cuerpo: Buffer.alloc(10 * 1024 * 1024 + 1) },
+      ]),
     )
     assert.ok(!existsSync(join(raiz, 'c1', 'fotos', 'grande.jpg')))
 

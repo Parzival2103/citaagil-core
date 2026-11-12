@@ -47,7 +47,14 @@ export const CAMPOS = {
 }
 
 // Acciones que se reintentan con los datos guardados.
-const REINTENTABLES = ['alta', 'actualizar', 'dominio', 'baja', 'landing-publicar', 'landing-simular']
+const REINTENTABLES = [
+  'alta',
+  'actualizar',
+  'dominio',
+  'baja',
+  'landing-publicar',
+  'landing-simular',
+]
 
 const NOMBRE_ACCION = {
   alta: 'Alta de cliente',
@@ -367,10 +374,7 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   )
   const simBloquea =
     simulacion &&
-    !(
-      simulacion.code === 0 ||
-      (accion === 'landing-publicar' && simulacion.code === 3)
-    )
+    !(simulacion.code === 0 || (accion === 'landing-publicar' && simulacion.code === 3))
   if (simBloquea) {
     out.push(
       accion === 'alta'

@@ -35,14 +35,16 @@ export function nombreFotoSeguro(nombre) {
 function exigirCliente(cliente) {
   const c = String(cliente ?? '').trim()
   // Misma forma que validar_cliente; staging sí puede tener landing (no usa errorCliente).
-  if (!CLIENTE.test(c)) throw new Error(`nombre inválido: «${c}» (minúsculas, números y guiones; 2 a 24)`)
+  if (!CLIENTE.test(c))
+    throw new Error(`nombre inválido: «${c}» (minúsculas, números y guiones; 2 a 24)`)
   return c
 }
 
 function bajo(raiz, ...partes) {
   const base = resolve(raiz)
   const full = resolve(base, ...partes)
-  if (full !== base && !full.startsWith(base + sep)) throw new Error('ruta fuera de la carpeta de trabajo')
+  if (full !== base && !full.startsWith(base + sep))
+    throw new Error('ruta fuera de la carpeta de trabajo')
   return full
 }
 

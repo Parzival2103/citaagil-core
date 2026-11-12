@@ -195,7 +195,10 @@ function multipart(boundary, parts) {
       )
     } else {
       chunks.push(
-        Buffer.from(`Content-Disposition: form-data; name="${p.name}"\r\n\r\n${p.data}\r\n`, 'utf8'),
+        Buffer.from(
+          `Content-Disposition: form-data; name="${p.name}"\r\n\r\n${p.data}\r\n`,
+          'utf8',
+        ),
       )
     }
   }
@@ -815,7 +818,10 @@ test('GET /landing/plantilla descarga el JSON', async () => {
   const r = await pedir({ ruta: '/landing/plantilla', origen: null, binario: true })
   assert.equal(r.status, 200)
   assert.match(r.headers['content-disposition'] ?? '', /contenido\.json/)
-  assert.equal(r.buf.toString('utf8'), readFileSync(join(ops, 'consola/plantilla-landing-contenido.json'), 'utf8'))
+  assert.equal(
+    r.buf.toString('utf8'),
+    readFileSync(join(ops, 'consola/plantilla-landing-contenido.json'), 'utf8'),
+  )
 })
 
 test('POST landing contenido: 403 sin token; OK escribe; JSON inválido 400', async () => {
@@ -842,10 +848,7 @@ test('POST landing contenido: 403 sin token; OK escribe; JSON inválido 400', as
     ]),
   })
   assert.equal(ok.status, 303)
-  assert.equal(
-    readFileSync(join(tmp, 'landing-work', 'c1', 'contenido.json'), 'utf8'),
-    '{"ok":1}',
-  )
+  assert.equal(readFileSync(join(tmp, 'landing-work', 'c1', 'contenido.json'), 'utf8'), '{"ok":1}')
 
   const bad = await pedir({
     metodo: 'POST',
@@ -918,4 +921,3 @@ test('landing-simular lanza trabajo dry-run', async () => {
   assert.match(r.headers.location ?? '', /\/trabajo\//)
   await hasta(() => lineas('landing-work-remote.sh').some((l) => /c1 dry-run consola/.test(l)))
 })
-
