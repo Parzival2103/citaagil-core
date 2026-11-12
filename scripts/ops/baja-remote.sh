@@ -48,6 +48,15 @@ if [[ -z "$CANONICO" && -f "$DIR/.env" ]]; then # sin dominios.txt: el host de A
 fi
 mapfile -t DOMINIOS < <({ echo "$CANONICO"; dominios_alias "$DIR"; } | grep .)
 PROYECTO=""; [[ -f "$DIR/.env" ]] && PROYECTO="$(cd "$DIR" && envget COMPOSE_PROJECT_NAME)"; PROYECTO="${PROYECTO:-$CLIENTE}"
+# Antes de cualquier efecto: lo que se borra debe ser de este cliente (sin .env ya no hay con qué comprobarlo).
+if (( ! YA_BAJADA )); then
+  for d in "${DOMINIOS[@]}"; do m="$(validar_dominio "$d")" || alto "$m"; done
+  PUERTO="$(cd "$DIR" && envget WEB_PORT)"
+  for d in "${DOMINIOS[@]}"; do
+    if sitio_existe "$d" && [[ "$(sitio_proxy "$d")" != "http://127.0.0.1:$PUERTO" ]]; then alto "$d es un sitio de CloudPanel que no es de $CLIENTE"; fi
+  done
+  [[ "$PROYECTO" == "$CLIENTE" ]] || alto "el proyecto de Docker de $DIR es $PROYECTO, no $CLIENTE"
+fi
 ultimo=nunca
 for f in ULTIMO_LOCAL ULTIMA_SUBIDA; do
   [[ -e "$DIR/backups/$f" ]] && ultimo="$(date -r "$DIR/backups/$f" '+%F %T' 2>/dev/null || echo "con marca")"
@@ -70,14 +79,19 @@ else log "ya hay respaldo final de la baja anterior"; fi
 log "3/7 candado"
 exec 9>"$DIR/.ops.lock"
 flock -n 9 || alto "otra operación en curso"
+exec 8>"$CITAAGIL_ESTADO/.alta.lock" # con el que se ordenan alta y dominio (ambos tocan vigia.ini y CloudPanel)
+flock -n 8 || alto "otra alta o cambio de dominio en curso"
 log "4/7 marca de baja"; touch "$DIR/.baja"
-log "5/7 vigía externo"; m="$(vigia_quitar "$CLIENTE")" || falla "${m:-quitar del vigía}"
-log "6/7 sitios de CloudPanel"
-for d in "${DOMINIOS[@]}"; do m="$(sitio_borrar "$d")" || falla "${m:-borrar el sitio $d}"; done
+if (( YA_BAJADA )); then log "5/7 y 6/7 vigía y sitios ya quitados en la baja anterior"
+else
+  log "5/7 vigía externo"; m="$(vigia_quitar "$CLIENTE")" || falla "${m:-quitar del vigía}"
+  log "6/7 sitios de CloudPanel"
+  for d in "${DOMINIOS[@]}"; do m="$(sitio_borrar "$d")" || falla "${m:-borrar el sitio $d}"; done
+fi
 log "7/7 contenedores, volúmenes y carpeta"
 if (( YA_BAJADA )); then log "contenedores y volúmenes ya bajados"
 else ( cd "$DIR" && dc down -v --remove-orphans ) || falla "bajar los contenedores"; fi
-exec 9>&-  # suelta el candado antes de borrar la carpeta que lo contiene
+exec 8>&- 9>&-  # suelta el candado antes de borrar la carpeta que lo contiene
 if [[ "$DIR" == "$CITAAGIL_ROOT/"?* && -n "$CLIENTE" ]]; then rm -rf -- "$DIR"; else falla "ruta de borrado inesperada"; fi
 [[ ! -e "$DIR" ]] || falla "borrar la carpeta $DIR"
 rm -f "$CITAAGIL_ESTADO/$CLIENTE".*

@@ -302,7 +302,9 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   )
   if (simulacion && simulacion.code !== 0) {
     out.push(
-      '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>',
+      accion === 'alta'
+        ? '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>'
+        : '<p><strong>La simulación no terminó bien. No se puede ejecutar: revisa la salida de la simulación.</strong></p>',
     )
     if (accion === 'alta') {
       out.push(

@@ -89,7 +89,7 @@ before(async () => {
   )
   escribir(
     'baja-remote.sh',
-    'if [[ "$1" == --dry-run ]]; then echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
+    'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "sin cambios (sitio ajeno)"; exit 3; }; echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
   )
   escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
   fichasRuta = join(tmp, 'consola', 'clientes.json')
@@ -459,6 +459,7 @@ test('una simulación que no pasa ofrece corregir; /corregir llena el formulario
     const rev = await post('/revisar', campos)
     assert.equal(rev.status, 200)
     assert.match(rev.texto, /La simulación no terminó bien/)
+    assert.match(rev.texto, /corrige el formulario/)
     assert.doesNotMatch(rev.texto, /action="\/ejecutar"/)
     const f = formDe(rev.texto, '/corregir')
     assert.ok(f, 'hay formulario /corregir')
@@ -606,7 +607,7 @@ test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no rec
   assert.deepEqual({ ...t.medias, bajaEl: undefined }, { ...previa, bajaEl: undefined })
 })
 
-test('un alta sobre una ficha dada de baja le quita bajaEl y conserva lo demás', async () => {
+test('un alta sobre una ficha dada de baja le quita bajaEl solo al terminar en 0 y conserva lo demás', async () => {
   const previa = {
     contacto: { nombre: 'Ana', telefono: '', correo: '' },
     notas: 'x',
@@ -616,10 +617,29 @@ test('un alta sobre una ficha dada de baja le quita bajaEl y conserva lo demás'
   writeFileSync(fichasRuta, JSON.stringify({ salonreactivado: previa }))
   const ej = await post('/ejecutar', { ...alta, cliente: 'salonreactivado' })
   assert.equal(ej.status, 303)
+  // Recién lanzada (el doble duerme 1 s) la ficha sigue dada de baja.
+  assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonreactivado: previa })
   await terminado(ej.headers.location)
   const resto = { ...previa }
   delete resto.bajaEl
+  await hasta(() => !JSON.parse(readFileSync(fichasRuta, 'utf8')).salonreactivado.bajaEl)
   assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonreactivado: resto })
+})
+
+test('un alta que falla (4) sobre una ficha dada de baja conserva bajaEl', async () => {
+  const previa = { contacto: { nombre: 'Ana', telefono: '', correo: '' }, bajaEl: '2026-01-01' }
+  writeFileSync(fichasRuta, JSON.stringify({ salonfallido: previa }))
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', { ...alta, cliente: 'salonfallido' })
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /Terminó: código 4/)
+    await new Promise((r) => setTimeout(r, 200))
+    assert.deepEqual(JSON.parse(readFileSync(fichasRuta, 'utf8')), { salonfallido: previa })
+  } finally {
+    rmSync(marca, { force: true })
+  }
 })
 
 test('baja: cliente con espacios no da un 400 confuso en la revisión', async () => {
@@ -725,4 +745,18 @@ test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuen
   assert.match(u.filas[0].estado, /sin dato: no contesta/)
   // 2 instalaciones a la vez, cada una con sus fuentes (check, stats y ps) a la par.
   assert.ok(maximo <= 6, `máximo ${maximo}`)
+})
+
+test('baja: una simulación que no pasa no habla de formulario', async () => {
+  const marca = join(ll, 'simfalla')
+  writeFileSync(marca, '')
+  try {
+    const r = await post('/revisar', { accion: 'baja', cliente: 'prueba' })
+    assert.match(r.texto, /La simulación no terminó bien/)
+    assert.match(r.texto, /No se puede ejecutar: revisa la salida de la simulación\./)
+    assert.doesNotMatch(r.texto, /corrige el formulario/)
+    assert.doesNotMatch(r.texto, /action="\/ejecutar"/)
+  } finally {
+    rmSync(marca, { force: true })
+  }
 })

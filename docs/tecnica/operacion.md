@@ -516,9 +516,9 @@ Es irreversible. Se hace desde la consola («Dar de baja» en la instalación; e
 /opt/citaagil/ops/scripts/ops/baja-remote.sh [--dry-run] --confirmar <cliente> <cliente>
 ```
 
-`--dry-run` solo muestra lo que haría. Rechaza staging y cualquier nombre `citaagil*`, aunque la consola ya lo haya hecho. Salidas: 0 lista · 2 uso o confirmación distinta · 3 se detuvo sin cambiar nada (no existe u otra operación en curso) · 4 falló a medias, volver a correr.
+`--dry-run` solo muestra lo que haría. Rechaza staging y cualquier nombre `citaagil*`, aunque la consola ya lo haya hecho. Salidas: 0 lista · 2 uso o confirmación distinta · 3 se detuvo sin cambiar nada (no existe, otra operación o una alta o cambio de dominio en curso, o algo no es de ese cliente) · 4 falló a medias, volver a correr.
 
-**Qué hace, en orden.**
+**Qué hace, en orden.** Antes de cualquier efecto, también en `--dry-run`, comprueba que lo que borra es del cliente: cada dominio es válido, ningún sitio de CloudPanel apunta a otro puerto que el `WEB_PORT` del `.env` y `COMPOSE_PROJECT_NAME` (si está) es el nombre de la carpeta; si no, sale con 3. Toma `.alta.lock` junto al candado de la carpeta. Una baja a medias sin `.env` solo termina el borrado.
 
 1. Respaldo final con `backup.sh`, antes del candado y solo si aún no hay marca `.baja`. Si la instalación ya tenía respaldos, el respaldo final debe llegar al hosting (marca `ULTIMA_SUBIDA` nueva); si no llega, la baja se detiene sin borrar nada y sale con 4. Si nunca tuvo respaldos, lo intenta y, si no puede, sigue con un aviso en la bitácora.
 2. Toma el candado `.ops.lock` y pone la marca `.baja`: desde ahí `instalaciones` la salta (vigía, respaldos, ensayo y consola ya no la ven).
