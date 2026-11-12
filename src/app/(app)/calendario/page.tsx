@@ -161,7 +161,9 @@ export default async function CalendarioPage({
       title="Calendario"
       description="Mes y agenda de tus salones"
       actions={
-        <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
+        // `flex-wrap` + `min-w-max`: si el botón no cabe junto a la vista, baja a su propia fila
+        // a todo lo ancho en vez de recortar «Nueva reserva» (a 390 px no cabe al lado).
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto md:flex-nowrap">
           <SegmentedControl
             label="Vista"
             appearance="soft"
@@ -183,7 +185,10 @@ export default async function CalendarioPage({
           />
           <Link
             href={reserveHref}
-            className={cn(buttonVariants(), 'min-w-0 flex-1 justify-center shadow-sm md:flex-none')}
+            className={cn(
+              buttonVariants(),
+              'min-w-max flex-1 justify-center shadow-sm md:flex-none',
+            )}
           >
             <Plus aria-hidden="true" />
             Nueva reserva
@@ -205,13 +210,16 @@ export default async function CalendarioPage({
       selected={monthStart}
       className="mb-3"
     >
-      <Link
-        href={withQuery(PATH, { salon: viewQuery.salon, vista: viewQuery.vista })}
-        aria-label={`Ir a hoy, ${formatLongDate(today)}`}
-        className={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}
-      >
-        Hoy
-      </Link>
+      {/* En el mes en curso «Hoy» no lleva a otro mes; sin él, el nombre del mes cabe a 390 px. */}
+      {monthStart !== monthStartOf(today) ? (
+        <Link
+          href={withQuery(PATH, { salon: viewQuery.salon, vista: viewQuery.vista })}
+          aria-label={`Ir a hoy, ${formatLongDate(today)}`}
+          className={cn(buttonVariants({ variant: 'outline' }), 'ml-auto')}
+        >
+          Hoy
+        </Link>
+      ) : null}
     </MonthSwitch>
   )
 
