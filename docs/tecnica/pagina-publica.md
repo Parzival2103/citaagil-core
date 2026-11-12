@@ -125,7 +125,7 @@ No se acepta HTML ni Markdown: React escapa el texto al pintarlo.
 
 `src/proxy.ts` no cambia: `/`, `/robots.txt` y las dos rutas públicas no están en las rutas que exigen sesión.
 
-**Desviación respecto al diseño.** El diseño decía que, sin contenido, `/` respondería con una redirección 307. Con Cache Components, el `redirect('/inicio')` de la página dinámica ocurre cuando la respuesta ya se está transmitiendo: llega como 200 y es el navegador el que redirige (igual que `/calendario` sin sesión). Un cliente sin JavaScript no la sigue. Mantener el 307 exigiría que el proxy consultara la base. Queda así.
+**Desviación respecto al diseño.** El diseño decía que, sin contenido, `/` respondería con una redirección 307. Con Cache Components, el `redirect('/inicio')` de la página dinámica ocurre cuando la respuesta ya se está transmitiendo: llega como 200 y es el navegador el que redirige (igual que `/calendario` sin sesión). La redirección va solo en la carga RSC de la página (`NEXT_REDIRECT`, comprobado con `curl` contra `next start`: el HTML no trae `<meta http-equiv="refresh">`), así que un cliente sin JavaScript se queda en una página vacía y no llega al login. Mantener el 307 exigiría que el proxy consultara la base. Queda así.
 
 **Las fotos.** La ruta solo acepta nombres que cumplen `^[a-f0-9]{16}-(800|1600)\.webp$` y lee solo dentro de `FILES_DIR/landing/`; cualquier otra cosa da 404. Sirve **cualquier** foto con nombre válido que exista en esa carpeta mientras haya algo publicado, no solo las del contenido actual: no hay una lista de fotos autorizadas (el nombre es un hash de 64 bits y las fotos son las que ya van en la página). Apagada la página, las fotos dan 404 aunque sigan en disco.
 
@@ -148,7 +148,7 @@ No se acepta HTML ni Markdown: React escapa el texto al pintarlo.
 Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.ts`. La página y sus dos rutas son la **única** lectura sin sesión (D-31, spec §6.4), y quedan acotadas así:
 
 - No reciben `ctx`. `landingQueries.getPublished()` solo lee: (a) el contenido publicado; (b) de cada salón listado en el contenido, `id`, nombre, capacidad y modo de ocupación; (c) de la empresa, nombre, logo, teléfono, correo y dirección, y la zona horaria y el color (los lee el diseño de la aplicación); (d) el estado de un día por salón.
-- **Lista permitida de claves.** La respuesta de `/api/disponibilidad` solo puede llevar `fecha`, `estado` y `sugerencias` (`CLAVES_PUBLICAS_DISPONIBILIDAD` en `public-availability.ts`). Una prueba de base de datos comprueba que la respuesta 200 lleve exactamente esas claves; las respuestas de error (400, 404 y 429) llevan solo `mensaje`. Al navegador de la página llegan, además, `id` y nombre de cada salón, las fechas de hoy y del tope, el WhatsApp y la plantilla del mensaje.
+- **Lista permitida de claves.** La respuesta de `/api/disponibilidad` solo puede llevar `fecha`, `estado` y `sugerencias` (`CLAVES_PUBLICAS_DISPONIBILIDAD` en `public-availability.ts`). Una prueba de base de datos comprueba que la respuesta 200 lleve exactamente esas claves; las respuestas de error (400, 404 y 429) llevan solo `mensaje`, y lo mismo por la ruta HTTP. Una prueba E2E (`tests/e2e/landing.spec.ts`) siembra un cliente y un evento con nombre, teléfono e ids únicos y comprueba que no aparecen en el HTML de `/`, en su carga RSC (`RSC: 1`) ni en `/api/disponibilidad`. Al navegador de la página llegan, además, `id` y nombre de cada salón, las fechas de hoy y del tope, el WhatsApp y la plantilla del mensaje.
 - Ninguna respuesta pública contiene clientes, eventos, importes, usuarios, estados de evento ni conteos.
 - No hay cookies, analítica ni registro de visitantes. La página solo mira si existe la cookie de sesión (no la valida) para cambiar un enlace de la cabecera.
 - Al tratarse de una lectura sin ctx, el límite por IP y la lista de claves son los únicos controles. Quien cambie estas rutas debe correr `pnpm test:db -- tests/db/public-availability.test.ts`.
@@ -167,14 +167,14 @@ Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.
 
 `landing load` imprime un JSON en la salida estándar y un código de salida. Con `--dry-run` valida y prepara todo (incluidas las fotos en memoria) sin escribir; con `--apply` escribe las fotos, publica en una transacción con su bitácora y poda las fotos sobrantes.
 
-| Campo                    | Contenido                                                                                                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `modo`                   | `dry-run` o `apply`                                                                                                               |
-| `salones`                | Por salón: nombre, capacidad y la regla de anticipo real (`20 %` o `$1,000.00`), para compararla con el texto de `reservas`       |
-| `fotos`                  | Fotos distintas (una repetida cuenta una vez)                                                                                     |
-| `paquetes`, `amenidades` | Cuántos hay                                                                                                                       |
-| `reservas`               | Los renglones tal cual, junto a `salones[].anticipo`                                                                              |
-| `avisos`                 | Un salón con capacidad 0 (la página no mostrará cupo); `disponibilidad.dias` vacío (no habrá sugerencias); un paquete sin `desde` |
+| Campo                    | Contenido                                                                                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modo`                   | `dry-run` o `apply`                                                                                                                                                                                              |
+| `salones`                | Por salón: nombre, capacidad y la regla de anticipo real (`20 %` o `$1,000.00`), para compararla con el texto de `reservas`                                                                                      |
+| `fotos`                  | Fotos distintas (una repetida cuenta una vez)                                                                                                                                                                    |
+| `paquetes`, `amenidades` | Cuántos hay                                                                                                                                                                                                      |
+| `reservas`               | Los renglones tal cual, junto a `salones[].anticipo`                                                                                                                                                             |
+| `avisos`                 | Un salón con capacidad 0 (la página no mostrará cupo); `disponibilidad.dias` vacío (no habrá sugerencias); un paquete sin `desde`; un `mensajeWhatsapp` sin `{fecha}` (el botón no llevaría la fecha consultada) |
 
 **Códigos de salida.** 0: bien. 3: bien, con avisos. 1: error (contenido inválido con el campo exacto, salón inexistente o archivado, WhatsApp inválido, foto inválida, falta `--operator`). Los errores se detectan antes de escribir cualquier cosa. El orden de las validaciones es: lectura del JSON, esquema, salones, WhatsApp, fotos.
 

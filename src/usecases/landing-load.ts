@@ -127,6 +127,11 @@ export async function landingLoad(
   for (const it of content.paquetes.items) {
     if (!it.desde) avisos.push(`Paquete «${it.titulo}» sin precio «desde»`)
   }
+  if (content.mensajeWhatsapp && !content.mensajeWhatsapp.includes('{fecha}')) {
+    avisos.push(
+      'mensajeWhatsapp sin {fecha}: «Apartar por WhatsApp» no llevará la fecha consultada',
+    )
+  }
   if (p.modo === 'dry-run') return reporte
   await escribirFotos(p.filesDir, [...preparadas.values()])
   await landingService.publish(ctx, content)

@@ -9,6 +9,8 @@ import { E2E_TIME_ZONE, resolveE2eToday } from './dates'
 export const LANDING_SALON = 'Salón Jardín'
 /** Teléfonos 66455507xx: no los usa ningún otro e2e. */
 const LANDING_TELEFONO = '6645550700'
+/** Datos del cliente sembrado: canarios, distintos del WhatsApp, que nunca deben salir en público. */
+export const CLIENTE_CANARIO = { nombre: 'Cliente Canario Zorzal', telefono: '6645550733' }
 
 /** Hoy + `days` (aritmética UTC sobre la fecha ISO, sin zona local). */
 function addDays(date: string, days: number): string {
@@ -18,14 +20,13 @@ function addDays(date: string, days: number): string {
 
 /**
  * Carpeta de carga del landing: el `contenido.json` del fixture con un WhatsApp propio (la
- * empresa del e2e no tiene teléfono), sin `mensajeWhatsapp` (el mensaje por defecto lleva
- * `{fecha}` y `{salon}`, que la prueba busca en el enlace) y tres fotos generadas con sharp.
+ * empresa del e2e no tiene teléfono), con el `mensajeWhatsapp` del fixture (lleva `{fecha}` y
+ * `{salon}`, que la prueba busca en el enlace) y tres fotos generadas con sharp.
  * No toca la base.
  */
 export async function prepararCarpetaLanding(): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), 'citaagil-e2e-landing-'))
   const json = JSON.parse(await readFile('tests/fixtures/landing/contenido.json', 'utf8'))
-  delete json.mensajeWhatsapp
   await writeFile(
     path.join(dir, 'contenido.json'),
     JSON.stringify({ ...json, whatsapp: LANDING_TELEFONO }),
@@ -57,9 +58,10 @@ export function diaOcupadoLanding(): string {
  * Vive solo durante la suite del landing: con un segundo salón activo, las demás suites
  * (que asumen la única sede «Salón E2E») verían el selector de salón. `limpiar` lo borra.
  */
-export async function sembrarSalonLanding(
-  fecha: string,
-): Promise<{ limpiar: () => Promise<void> }> {
+export async function sembrarSalonLanding(fecha: string): Promise<{
+  limpiar: () => Promise<void>
+  ids: { venueId: string; customerId: string; eventId: string }
+}> {
   const ids = await withPgClient(async (c) => {
     await c.query('BEGIN')
     try {
@@ -71,8 +73,8 @@ export async function sembrarSalonLanding(
       const venueId = venue.rows[0]!.id
       const customer = await c.query<{ id: string }>(
         `INSERT INTO customers (id, name, phone, created_at, updated_at)
-         VALUES (gen_random_uuid()::text, 'Cliente Landing', $1, now(), now()) RETURNING id`,
-        [LANDING_TELEFONO],
+         VALUES (gen_random_uuid()::text, $1, $2, now(), now()) RETURNING id`,
+        [CLIENTE_CANARIO.nombre, CLIENTE_CANARIO.telefono],
       )
       const customerId = customer.rows[0]!.id
       const event = await c.query<{ id: string }>(
@@ -98,6 +100,7 @@ export async function sembrarSalonLanding(
     }
   })
   return {
+    ids,
     limpiar: () =>
       withPgClient(async (c) => {
         await c.query('DELETE FROM occupancies WHERE venue_id = $1', [ids.venueId])

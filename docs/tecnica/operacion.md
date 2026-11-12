@@ -606,11 +606,11 @@ Publica, actualiza o apaga la página que una instalación muestra en `/` a quie
    docker compose --profile prod exec -T web sh -c 'pnpm -s cli landing status'
    ```
 
-   Imprime `{ "publicado": …, "actualizado": …, "fotos": …, "salones": … }` (`actualizado` es la fecha de la última escritura; `fotos` es carrusel más galería, sin las de los salones y contando las repetidas).
+   Imprime `{ "publicado": …, "actualizado": …, "fotos": …, "salones": … }` (`actualizado` es la fecha y hora (UTC) de la última escritura; `fotos` es carrusel más galería, sin las de los salones y contando las repetidas).
 
 6. **Revisar** la página en el dominio del cliente a 390 y a 1280 px ([QA-PUB-01](../qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas) es el recorrido) y mandar al cliente el enlace.
 
-**Códigos de salida de `landing.sh`:** 0 sin avisos; 3 la carga terminó pero hay avisos (capacidad 0, `disponibilidad.dias` vacío o un paquete sin `desde`); 1 error de contenido, de fotos o de salón, o candado ocupado más de 30 minutos; 2 argumentos mal puestos (instalación inválida, modo desconocido o falta `--operator`, `contenido.json` o `--unpublish`).
+**Códigos de salida de `landing.sh`:** 0 sin avisos; 3 la carga terminó pero hay avisos (capacidad 0, `disponibilidad.dias` vacío, un paquete sin `desde` o un `mensajeWhatsapp` sin `{fecha}`); 1 error de contenido, de fotos o de salón, o candado ocupado más de 30 minutos; 2 argumentos mal puestos (instalación inválida, modo desconocido o falta `--operator`, `contenido.json` o `--unpublish`).
 
 **Quién escribe qué.** El contenido y las fotos son del operador; la carga usa el actor `cli:landing (<operador>)` y la acción `system.landing`, que ningún rol de la aplicación tiene. Una vez cargada, nadie en la aplicación puede editar la página: cualquier cambio es una carga nueva de la carpeta completa. Conserva la carpeta de cada cliente en tu Mac para poder repetirla.
 

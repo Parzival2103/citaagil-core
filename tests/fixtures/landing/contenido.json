@@ -3,7 +3,7 @@
   "titulo": "Salón Jardín",
   "subtitulo": "Eventos al aire libre en Tijuana",
   "etiqueta": "Bodas, XV años y más",
-  "mensajeWhatsapp": "Hola, quiero cotizar un evento.",
+  "mensajeWhatsapp": "Hola, me gustaría información[ para el {fecha}][ en {salon}].",
   "carrusel": [
     { "archivo": "fotos/uno.jpg", "alt": "Jardín al atardecer" },
     { "archivo": "fotos/dos.jpg", "alt": "Pista de baile iluminada" }

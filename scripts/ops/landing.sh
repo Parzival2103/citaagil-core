@@ -2,7 +2,7 @@
 # Sube el contenido de la página pública y lo carga, o la apaga (diseño §6). Corre EN LA MAC.
 # Uso: landing.sh <instalacion> <carpeta> (--dry-run|--apply|--unpublish) --operator <nombre> [--host <ssh>]
 set -euo pipefail
-[[ $# -ge 3 ]] || { sed -n '4p' "$0" >&2; exit 2; }
+[[ $# -ge 3 ]] || { sed -n '3p' "$0" >&2; exit 2; }
 INST="$1"; DIR="$2"; MODO="$3"; shift 3
 HOST=lebytek-vps; OPERADOR=""
 while [[ $# -gt 0 ]]; do

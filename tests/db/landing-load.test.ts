@@ -60,6 +60,26 @@ describe('landingLoad', () => {
     expect(await prisma.auditLog.count({ where: { action: 'landing.publish' } })).toBe(2)
   })
 
+  it('el fixture, tal cual, no da aviso; un mensajeWhatsapp sin {fecha} sí', async () => {
+    const dir = await carpeta()
+    const sinAviso = async () =>
+      (await landingLoad(sys, { dir, modo: 'dry-run', filesDir: files })).avisos.filter((a) =>
+        a.includes('mensajeWhatsapp'),
+      )
+    expect(await sinAviso()).toEqual([])
+    const json = JSON.parse(await readFile(path.join(dir, 'contenido.json'), 'utf8'))
+    await writeFile(
+      path.join(dir, 'contenido.json'),
+      JSON.stringify({ ...json, mensajeWhatsapp: 'Hola, quiero cotizar un evento.' }),
+    )
+    expect(await sinAviso()).toEqual([expect.stringMatching(/mensajeWhatsapp sin \{fecha\}/)])
+    const sinMensaje = { ...json }
+    delete sinMensaje.mensajeWhatsapp
+    // Sin plantilla se usa la de por defecto, que ya lleva la fecha.
+    await writeFile(path.join(dir, 'contenido.json'), JSON.stringify(sinMensaje))
+    expect(await sinAviso()).toEqual([])
+  })
+
   it('salón inexistente, foto rota o sin WhatsApp: rechaza sin escribir', async () => {
     const dir = await carpeta()
     await writeFile(path.join(dir, 'fotos', 'uno.jpg'), 'no es imagen')
