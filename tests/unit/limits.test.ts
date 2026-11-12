@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSemaphore, createUserRateLimit } from '@/lib/limits'
+import { createSemaphore, createUserRateLimit, ipKey } from '@/lib/limits'
 
 function diferido() {
   let resolve!: () => void
@@ -108,5 +108,12 @@ describe('createUserRateLimit', () => {
     r.avanza(60_000)
     lim.hit('nuevo')
     expect(lim.size()).toBe(1)
+  })
+})
+
+describe('ipKey', () => {
+  it('usa x-real-ip y, sin ella, local', () => {
+    expect(ipKey(new Headers({ 'x-real-ip': '1.2.3.4' }))).toBe('1.2.3.4')
+    expect(ipKey(new Headers())).toBe('local')
   })
 })
