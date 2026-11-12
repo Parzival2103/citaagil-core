@@ -78,3 +78,8 @@ export function minutosParaVolver(ms: number): string {
   const m = Math.max(1, Math.ceil(ms / 60_000))
   return m === 1 ? '1 minuto' : `${m} minutos`
 }
+
+/** IP del visitante detrás de nginx (la misma cabecera que usa el login en `auth.ts`). */
+export function ipKey(h: Headers): string {
+  return h.get('x-real-ip')?.trim() || 'local'
+}

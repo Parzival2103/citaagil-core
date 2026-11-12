@@ -136,6 +136,21 @@ Detalle: [Comisiones](../funciones/comisiones.md).
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md).
 
+## Página pública
+
+**Etiqueta:** Próximamente
+
+- Tu salón tiene su propia página en la dirección de tu instalación, con tu logo y tu color: fotos, espacios, paquetes con precio «desde», amenidades, reglas de reserva y ubicación con mapa.
+- Quien te visita escribe una fecha y la página le dice si está libre. Si no lo está, le sugiere otras fechas cercanas que sí.
+- Para cotizar o apartar, el visitante te escribe por WhatsApp con el mensaje ya escrito, con la fecha y el salón que consultó.
+- La página nunca muestra quién tiene reservado, ni qué evento es, ni cuánto pagó: solo dice si la fecha está libre.
+- Consultar una fecha no la aparta; tú confirmas por WhatsApp y apartas en la aplicación.
+- No pide datos al visitante ni guarda nada de él.
+- Por ahora la armamos contigo: nos das las fotos y los textos y la dejamos publicada. Más adelante podrás cambiarla tú desde la aplicación.
+- Está en todos los planes.
+
+Detalle: [Página pública](../funciones/pagina-publica.md).
+
 ## Panel y reportes
 
 **Etiqueta:** Disponible · reportes y CSV; lista de primeros pasos desde esta versión
@@ -167,4 +182,4 @@ Quien opera el servidor elige el plan. Dentro de la aplicación no se cambia ni 
 - **Plus.** Tres salones y ocho usuarios. Lo de Starter, más catálogo, cotización, anticipo que confirma solo, documentos, citas y Cobros, sin gastos.
 - **Max.** Cinco salones y veinte usuarios. Lo de Plus, más comisiones, gastos, reportes y avisos de WhatsApp.
 
-Por encima de Max, cada paso suma un salón y seis usuarios, con las mismas áreas. Si el plan baja, lo guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Los asientos de comisión se anotan en los tres planes; las pantallas de comisión son de Max.
+Por encima de Max, cada paso suma un salón y seis usuarios, con las mismas áreas. Si el plan baja, lo guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Los asientos de comisión se anotan en los tres planes; las pantallas de comisión son de Max. La página pública está en los tres planes.

@@ -27,6 +27,10 @@ Si un término no te suena, búscalo en el [glosario](glosario.md).
 
 Para cargar en una instalación nueva los clientes, eventos, abonos y gastos de otro sistema: las reglas están en [Importación desde un sistema anterior](funciones/importacion.md), el formato y las recetas en [Importación (técnica)](tecnica/importacion.md), el paso a paso del operador en [Importar datos de un sistema anterior](tecnica/operacion.md#importar-datos-de-un-sistema-anterior) y el caso de QA en [QA-IMP-01](qa/casos/importacion.md#qa-imp-01--importar-el-juego-ficticio-en-una-instalación-nueva). Es una entrega **En construcción**.
 
+## Página pública de la instalación
+
+Para mostrar a quien aún no es cliente las fotos, los espacios y los paquetes del salón y dejarle consultar una fecha: las reglas están en [Página pública](funciones/pagina-publica.md), el formato, las rutas y los límites en [Página pública (técnica)](tecnica/pagina-publica.md), el paso a paso del operador en [Página pública de un cliente](tecnica/operacion.md#página-pública-de-un-cliente) y el caso de QA en [QA-PUB-01](qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas). Es una entrega **En construcción**.
+
 ## Documentos de coordinación
 
 Estos documentos los mantiene el coordinador de cada entrega; no se reorganizan aquí.

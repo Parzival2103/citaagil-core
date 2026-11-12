@@ -10,6 +10,10 @@ const seller: Ctx = {
 }
 
 describe('authz', () => {
+  it('system.landing solo para el actor de sistema', () => {
+    expect(can(systemCtx('cli:landing', 'ana'), 'system.landing')).toBe(true)
+    expect(can(owner, 'system.landing')).toBe(false)
+  })
   it('system.import solo para el actor de sistema', () => {
     expect(can(systemCtx('cli:import', 'ana'), 'system.import')).toBe(true)
     expect(can(owner, 'system.import')).toBe(false)

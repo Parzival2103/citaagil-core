@@ -1675,7 +1675,7 @@ git commit -m "feat(landing): página pública con consulta de fechas, paquetes,
 
 ### Task 8: verificación final y cierre (coordinador)
 
-- [ ] **Step 1:** Puerta completa en la rama:
+- [x] **Step 1:** Puerta completa en la rama:
   - `pnpm check:versions`
   - `pnpm typecheck`
   - `pnpm lint`
@@ -1688,12 +1688,12 @@ git commit -m "feat(landing): página pública con consulta de fechas, paquetes,
   - `prisma migrate diff … --exit-code`, como en el cierre de V9
 
   Anotar el comando y el resultado exactos de cada uno.
-- [ ] **Step 2:** Comprobar que la revisión renderizada de la Task 6 está hecha y anotada.
-- [ ] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
+- [x] **Step 2:** Comprobar que la revisión renderizada de la Task 6 está hecha y anotada.
+- [x] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
   - que ninguna respuesta pública trae claves fuera de la lista;
   - el límite por IP;
   - la ruta de fotos (sin `..`);
   - que nada de `src/app/(app)` quedó público;
   - que `/` sin contenido redirige.
-- [ ] **Step 4:** Registrar el cierre en `docs/status.md`: implementado y verificado, pruebas ejecutadas, desviaciones y versión MENOR (1.1.0 o 1.2.0 según el orden con el importador).
+- [x] **Step 4:** Registrar el cierre en `docs/status.md`: implementado y verificado, pruebas ejecutadas, desviaciones y versión MENOR (1.1.0 o 1.2.0 según el orden con el importador).
 - [ ] **Step 5:** Commit, PR y merge solo cuando el usuario lo pida.

@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { truncateAll, withPgClient } from '../helpers/db'
 import { todayInE2eZone } from './dates'
+import { diaOcupadoLanding, prepararCarpetaLanding } from './landing-setup'
 
 export const E2E_EMAIL = 'e2e@citaagil.local'
 export const E2E_PASSWORD = 'ContraseñaE2E123456'
@@ -19,6 +20,10 @@ export default async function globalSetup(): Promise<void> {
   // `process.env` del proceso principal, así que todos (también los que reinicia tras un
   // fallo) leen este valor en tests/e2e/dates.ts aunque la corrida cruce la medianoche.
   process.env.E2E_TODAY ??= todayInE2eZone()
+  // Página pública (landing.spec.ts): carpeta de carga y día ocupado. Los workers los heredan;
+  // el salón y su evento los siembra la suite y los borra al terminar.
+  process.env.E2E_LANDING_DIR ??= await prepararCarpetaLanding()
+  process.env.E2E_LANDING_OCUPADO ??= diaOcupadoLanding()
   const url = process.env.TEST_DATABASE_URL
   if (!url) throw new Error('TEST_DATABASE_URL no definida')
   const env = { ...process.env, DATABASE_URL: url }

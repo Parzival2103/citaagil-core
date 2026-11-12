@@ -53,6 +53,7 @@ export type Action =
   | 'system.verifyRestore'
   | 'system.postRestore'
   | 'system.import'
+  | 'system.landing'
 
 const OWNER_ONLY: Action[] = [
   'settings.manage',
@@ -103,6 +104,7 @@ const SYSTEM: Action[] = [
   'system.verifyRestore',
   'system.postRestore',
   'system.import',
+  'system.landing',
 ]
 
 const MATRIX: Record<Role, ReadonlySet<Action>> = {

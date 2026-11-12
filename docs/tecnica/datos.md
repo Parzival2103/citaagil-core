@@ -6,7 +6,7 @@ Revisado: 2026-10-24 contra `4bf9087` (V6b). Marcas del asistente de arranque y 
 
 ## Diagrama
 
-Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`) se declaran sueltas.
+Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Landing`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`) se declaran sueltas.
 
 ```mermaid
 erDiagram
@@ -55,6 +55,7 @@ erDiagram
     WorkerHeartbeat
     MessageTemplate
     FakeWhatsAppMessage
+    Landing
 ```
 
 ## Entidades
@@ -72,6 +73,8 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`Company`**: la empresa de la instalación (una sola fila, `id = 1`): datos fiscales y de contacto, logo, color (de fábrica `#366EDD`), esquema de menú, zona horaria y moneda, y la marca `onboardingConfirmedAt` del asistente (ver abajo).
 - **`Settings`**: políticas de la instalación (una sola fila): horas de apartado, regla de anticipo, plazo de liquidación, tope de descuento del vendedor, contrato automático, la marca `policiesConfirmedAt` del asistente y la columna `enabledModules`. Valores de fábrica de una fila nueva: 48 horas, anticipo `PERCENT` de 2000 (20 %), 14 días y tope de 500 (5 %). Esa columna sigue en la fila y ya no autoriza: el plan del `.env` enciende las áreas (`src/lib/plan.ts`, D-24).
 - **`Venue`**: un salón, con capacidad, modo de ocupación, montaje y limpieza, y regla de anticipo propia opcional. Se archiva, no se borra.
+
+- **`Landing`**: la página pública de la instalación (D-31). Una sola fila (`id = 1`): `content` (JSON validado con las fotos por su identificador), `schemaVersion`, `publishedAt` (nulo = apagada) y `updatedAt`. Tabla `landing`, migración `20261112041056_landing`. La escribe solo `landingService`, con el actor `cli:landing`. Detalle: [Página pública (técnica)](pagina-publica.md#la-tabla-landing).
 
 ### Clientes, catálogo y eventos
 

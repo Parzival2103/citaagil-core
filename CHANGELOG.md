@@ -7,6 +7,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ### Para el cliente
 
+- Una instalación puede mostrar una página pública en su dirección principal, con la marca del salón: fotos, espacios, paquetes con precio «desde», amenidades, ubicación y botones de WhatsApp, y una consulta de «¿está libre esta fecha?» que sugiere fechas cercanas sin revelar qué hay en las ocupadas. La carga el operador; mientras no haya contenido publicado, la dirección principal sigue llevando a la entrada.
 - Los clientes traídos de un sistema anterior pueden no tener teléfono: se muestran como «Sin teléfono» en la lista, la ficha, las citas y los duplicados.
 
 ### Para el operador
@@ -15,10 +16,12 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - La consola da de baja una instalación («Dar de baja», salvo staging): simulación, confirmación escribiendo el nombre del cliente, respaldo final, y borra sitio, contenedores, carpeta y vigía. Nuevo `baja-remote.sh` (hay que subirlo con `subir-ops.sh`). No borra los respaldos del hosting. La ficha queda marcada con la fecha de baja y deja de dar avisos de prueba y cobro.
 - Importador del sistema anterior (D-30): `scripts/import/importar.sh` sube los CSV canónicos, corre la simulación (`--dry-run`) o la carga (`--apply`, con respaldo previo) en el VPS y deja un reporte sin datos personales; solo en una instalación sin datos capturados a mano. Receta `villanov` para convertir su volcado SQL a CSV. Ver `docs/tecnica/operacion.md` → «Importar datos de un sistema anterior».
 - Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio (`[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`), y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting (además de `subir-ops.sh`).
+- Página pública (D-31): `scripts/ops/landing.sh <instalación> <carpeta> (--dry-run|--apply|--unpublish) --operator <nombre>` sube la carpeta con `contenido.json` y las fotos, simula o publica en el VPS y la borra al terminar; `pnpm cli landing status` dice si está publicada. Para que «Apartar por WhatsApp» lleve la fecha, el `mensajeWhatsapp` debe incluir `[ para el {fecha}]`. Hay que subir los scripts (`subir-ops.sh`). Ver `docs/tecnica/operacion.md` → «Página pública de un cliente».
 
 ### Migraciones
 
 - `20261111161655_import_records`: tabla `import_records` (sin paso manual).
+- `20261112041056_landing`: tabla `landing` (sin paso manual).
 
 ## 1.0.0 — 2026-11-08
 

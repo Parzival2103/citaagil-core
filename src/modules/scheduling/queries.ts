@@ -2,7 +2,8 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, inScope, type Ctx } from '@/lib/authz'
 import { Prisma, prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
-import { startOfLocalDay, type LocalDate } from '@/lib/time'
+import { addLocalDays, startOfLocalDay, type LocalDate } from '@/lib/time'
+import { estadosDelDia } from './domain/sugerencias'
 import { localDatesCovered, type Period } from './period'
 
 export type BlockRow = {
@@ -41,6 +42,32 @@ function venueClause(ctx: Ctx, venueId: string | 'todos'): Prisma.Sql {
 const isoRange = (p: Period) => [p.start.toISOString(), p.end.toISOString()] as const
 
 export const schedulingQueries = {
+  /** D-31: estado de cada día del rango para la página pública. Sin ctx ni datos del evento. */
+  async publicDayStates(p: {
+    venueId: string
+    modo: 'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE'
+    desde: LocalDate
+    hasta: LocalDate
+    timeZone: string
+  }) {
+    const eventos = await prisma.event.findMany({
+      where: {
+        venueId: p.venueId,
+        status: { in: ['HOLD', 'CONFIRMED', 'COMPLETED'] },
+        eventDate: { gte: p.desde, lte: p.hasta },
+      },
+      select: { eventDate: true },
+    })
+    const ini = startOfLocalDay(p.desde, p.timeZone)
+    const fin = startOfLocalDay(addLocalDays(p.hasta, 1), p.timeZone)
+    const periodos = await prisma.$queryRaw<
+      { start: Date; end: Date; kind: 'EVENT' | 'ADMIN_BLOCK' }[]
+    >`
+      SELECT lower(period) AS start, upper(period) AS "end", kind::text AS kind FROM occupancies
+      WHERE venue_id = ${p.venueId}
+        AND period && tstzrange(${ini}::timestamptz, ${fin}::timestamptz, '[)')`
+    return estadosDelDia({ ...p, eventos, periodos })
+  },
   /** Bloqueos administrativos que tocan las fechas locales `[from, toExclusive)`. */
   async listBlocks(
     ctx: Ctx,

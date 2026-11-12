@@ -23,6 +23,12 @@ async function main() {
     process.exitCode = await importCommand(process.argv.slice(3))
     return
   }
+  // `landing` tiene sus propias opciones (`--dir`, `--dry-run`, `--apply`); igual que `import`.
+  if (process.argv[2] === 'landing') {
+    const { landingCommand } = await import('./commands/landing')
+    process.exitCode = await landingCommand(process.argv.slice(3))
+    return
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -101,7 +107,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed|import> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed|import|landing> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }

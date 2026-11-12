@@ -72,3 +72,9 @@ export function daysInMonth(monthStart: LocalDate): number {
   const { year, month } = parts(monthStart)
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
+
+/** 0 = domingo … 6 = sábado, de una fecha local. */
+export function weekdayIndex(date: LocalDate): number {
+  const { year, month, day } = parts(date)
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
