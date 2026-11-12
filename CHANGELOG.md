@@ -5,9 +5,18 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ## Sin publicar
 
+### Para el cliente
+
+- Los clientes traídos de un sistema anterior pueden no tener teléfono: se muestran como «Sin teléfono» en la lista, la ficha, las citas y los duplicados.
+
 ### Para el operador
 
+- Importador del sistema anterior (D-30): `scripts/import/importar.sh` sube los CSV canónicos, corre la simulación (`--dry-run`) o la carga (`--apply`, con respaldo previo) en el VPS y deja un reporte sin datos personales; solo en una instalación sin datos capturados a mano. Receta `villanov` para convertir su volcado SQL a CSV. Ver `docs/tecnica/operacion.md` → «Importar datos de un sistema anterior».
 - Los avisos de WhatsApp ya no mandan OK al recuperarse: llegan las fallas, con la instalación y su dominio (`[Cita Ágil · prueba · vns.citaagil.com] FALLA: …`), y un solo resumen diario. Las altas nuevas no avisan de respaldos en sus primeras 26 h. Hay que subir `vigia.php` al hosting (además de `subir-ops.sh`).
+
+### Migraciones
+
+- `20261111161655_import_records`: tabla `import_records` (sin paso manual).
 
 ## 1.0.0 — 2026-11-08
 

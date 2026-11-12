@@ -2906,7 +2906,7 @@ git commit -m "docs(importador): reglas, formato, operación y caso de QA"
 
 ### Task 11: verificación final y cierre (coordinador)
 
-- [ ] **Step 1:** Puerta completa en la rama:
+- [x] **Step 1:** Puerta completa en la rama:
 
 ```bash
 pnpm check:versions
@@ -2922,14 +2922,14 @@ pnpm exec prisma migrate diff --from-migrations prisma/migrations --to-schema-da
 
 Todas en verde. Anotar comando y resultado exactos.
 
-- [ ] **Step 2:** Revisar que la revisión renderizada de la Task 8 esté hecha (390 y 1280) y que la prueba manual de la receta `villanov` se haya corrido. Del cierre solo pasan conteos, nunca datos.
-- [ ] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
+- [x] **Step 2:** Revisar que la revisión renderizada de la Task 8 esté hecha (390 y 1280) y que la prueba manual de la receta `villanov` se haya corrido. Del cierre solo pasan conteos, nunca datos.
+- [x] **Step 3:** Revisión de rama (`requesting-code-review`) con foco en:
   - que el reporte y la bitácora no llevan datos personales;
   - que ninguna escritura de importación sale de su módulo;
   - que no se crea `CommissionEntry` ni `IssuedDocument`;
   - la guardia «antes de operar»;
   - el borrado de archivos en `importar-remote.sh`.
-- [ ] **Step 4:** Registrar el cierre en `docs/status.md` con la plantilla:
+- [x] **Step 4:** Registrar el cierre en `docs/status.md` con la plantilla:
   - qué está implementado y qué verificado;
   - las pruebas ejecutadas;
   - las desviaciones respecto al diseño;
