@@ -91,9 +91,9 @@ fi
 log "7/7 contenedores, volúmenes y carpeta"
 if (( YA_BAJADA )); then log "contenedores y volúmenes ya bajados"
 else ( cd "$DIR" && dc down -v --remove-orphans ) || falla "bajar los contenedores"; fi
-exec 8>&- 9>&-  # suelta el candado antes de borrar la carpeta que lo contiene
 if [[ "$DIR" == "$CITAAGIL_ROOT/"?* && -n "$CLIENTE" ]]; then rm -rf -- "$DIR"; else falla "ruta de borrado inesperada"; fi
 [[ ! -e "$DIR" ]] || falla "borrar la carpeta $DIR"
 rm -f "$CITAAGIL_ESTADO/$CLIENTE".*
+exec 8>&- 9>&-  # suelta los candados cuando ya no queda nada que otra operación pueda ver a medias
 "$OPS/alerta.sh" "BAJA $CLIENTE: instalación borrada; sus respaldos del hosting se conservan" || true
 fin "baja lista: $CLIENTE (respaldos del hosting intactos)" 0
