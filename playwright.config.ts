@@ -1,9 +1,16 @@
 import 'dotenv/config'
+import os from 'node:os'
+import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 3100
 const STARTER_PORT = 3101
 const baseURL = `http://127.0.0.1:${PORT}`
+// `landing load --apply` escribe y poda fotos en FILES_DIR: el e2e usa su propia carpeta y nunca
+// toca ./files de desarrollo. Va en `process.env` para que la CLI de los specs (render-pending,
+// landing) y los dos servidores lean la misma carpeta.
+const FILES_DIR = path.join(os.tmpdir(), 'citaagil-e2e-files')
+process.env.FILES_DIR = FILES_DIR
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -31,6 +38,7 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+        FILES_DIR,
         APP_MODE: 'dev',
         PLAN: 'max',
         MAX_VENUES: '5',
@@ -49,6 +57,7 @@ export default defineConfig({
       timeout: 240_000,
       env: {
         DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+        FILES_DIR,
         APP_MODE: 'dev',
         PLAN: 'starter',
         MAX_VENUES: '1',
