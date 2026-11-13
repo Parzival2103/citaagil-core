@@ -4,7 +4,7 @@
 
 Casos que cruzan todas las pantallas: lo que ve la persona cuando el sistema avisa que algo salió bien (un aviso que se va solo) o le pregunta «¿seguro?» (una ventana al centro que espera su respuesta). Las reglas de negocio de cada acción están en el [catálogo de funciones](../../funciones/README.md); aquí solo se comprueba cómo se presentan.
 
-### QA-UI-01 — Avisos y confirmaciones
+### QA-INT-01 — Avisos y confirmaciones
 
 | Campo        | Valor                                                                                                                                                                                                                                                                                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -35,7 +35,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Importación](casos/importacion.md)                                 | En construcción (importador)     | 1 (`QA-IMP`)  |
 | [Página pública](casos/pagina-publica.md)                           | En construcción (página pública) | 1 (`QA-PUB`)  |
 | [Comisiones](casos/comisiones.md)                                   | Disponible (V6b)                 | 9 (`QA-COM`)  |
-| [Interfaz](casos/interfaz.md)                                       | Disponible                       | 1 (`QA-UI`)   |
+| [Interfaz](casos/interfaz.md)                                       | Disponible                       | 1 (`QA-INT`)  |
 
 ## Cómo usar los casos
 
