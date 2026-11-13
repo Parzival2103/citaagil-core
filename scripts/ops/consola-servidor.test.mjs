@@ -125,6 +125,7 @@ before(async () => {
     metricas,
     trabajos,
     token: TOKEN,
+    ahora: () => HORA,
   })
   await new Promise((r) => srv.listen(0, '127.0.0.1', r))
   p = srv.address().port
@@ -233,7 +234,7 @@ const alta = {
   nombre: 'Pedro Pérez',
 }
 
-test('GET /: filas, hora de la toma, encabezados y sin estilos ni scripts', async () => {
+test('GET /: filas, hora de la toma, encabezados, CSS propio y sin scripts', async () => {
   const r = await pedir()
   assert.equal(r.status, 200)
   assert.match(r.texto, /<td>c1<\/td>/)
@@ -245,10 +246,13 @@ test('GET /: filas, hora de la toma, encabezados y sin estilos ni scripts', asyn
   assert.equal(r.headers['x-frame-options'], 'DENY')
   assert.equal(
     r.headers['content-security-policy'],
-    "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   )
   assert.equal(r.headers['content-type'], 'text/html; charset=utf-8')
-  assert.doesNotMatch(r.texto, /<style|<script|style=/)
+  assert.match(r.texto, /<style>/)
+  assert.match(r.texto, /class="card"/)
+  assert.doesNotMatch(r.texto, /<script|style=/)
+  assert.doesNotMatch(r.texto, /pagadoHasta|Pagado hasta/)
   // Cada formulario POST lleva el token.
   const forms = r.texto.match(/<form method="post"[^]*?<\/form>/g)
   assert.ok(forms.length >= 5)
@@ -358,16 +362,20 @@ test('alta: la revisión simula, ejecutar lanza, el enlace se ve una vez y no qu
   assert.equal(lineas('enlace-propietario.sh').length, 1)
   for (const f of readdirSync(join(tmp, 'logs')))
     assert.doesNotMatch(readFileSync(join(tmp, 'logs', f), 'utf8'), /SECRETO123/)
-  // La ficha nace con el nombre y el correo del Propietario.
+  // La ficha nace con contacto, plan/precio del alta y prueba/cobro por defecto.
   const fichas = JSON.parse(readFileSync(fichasRuta, 'utf8'))
   assert.equal(fichas.salonpedro.contacto.nombre, 'Pedro Pérez')
   assert.equal(fichas.salonpedro.contacto.correo, 'pedro@salon.mx')
+  assert.equal(fichas.salonpedro.trato.plan, 'starter')
+  assert.equal(fichas.salonpedro.trato.precio, '700')
+  assert.equal(fichas.salonpedro.pruebaHasta, '2026-12-07') // hoy fijo del test 2026-11-06 + 31
+  assert.equal(fichas.salonpedro.cobro.dia, 7)
   // Y aparece en los últimos trabajos.
   assert.match((await pedir()).texto, /alta salonpedro<\/a> · código 0: listo/)
 })
 
 test('ficha: guarda, avisa la prueba y pinta escapado', async () => {
-  const hoy = hoyEn('America/Monterrey')
+  const hoy = hoyEn('America/Monterrey', new Date(HORA))
   const en3 = new Date(Date.parse(`${hoy}T00:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10)
   const r = await post('/ficha/c1', {
     nombre: 'Ana',
@@ -608,7 +616,7 @@ test('baja: con la confirmación correcta corre y, al terminar en 0, la ficha re
   const fin = await terminado(ej.headers.location)
   assert.match(fin.texto, /Terminó: código 0/)
   assert.ok(lineas('baja-remote.sh').includes('--operador consola --confirmar prueba prueba'))
-  const hoy = hoyEn('America/Monterrey')
+  const hoy = hoyEn('America/Monterrey', new Date(HORA))
   const ficha = await hasta(() => {
     const t = JSON.parse(readFileSync(fichasRuta, 'utf8'))
     return t.prueba?.bajaEl ? t.prueba : null
@@ -656,7 +664,7 @@ test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no rec
     const x = JSON.parse(readFileSync(fichasRuta, 'utf8'))
     return x.medias?.bajaEl ? x : null
   })
-  assert.equal(t.medias.bajaEl, hoyEn('America/Monterrey'))
+  assert.equal(t.medias.bajaEl, hoyEn('America/Monterrey', new Date(HORA)))
   assert.deepEqual({ ...t.medias, bajaEl: undefined }, { ...previa, bajaEl: undefined })
 })
 

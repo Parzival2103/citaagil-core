@@ -1,6 +1,124 @@
-// Páginas de la consola (diseño §2): HTML plano, sin CSS, sin JavaScript y sin atributos `style`.
-// Todo valor pasa por `esc`; cada formulario POST lleva el token.
+// Páginas de la consola (diseño §2): HTML + CSS propio (tokens de la app), sin JavaScript
+// y sin atributos `style`. Todo valor pasa por `esc`; cada formulario POST lleva el token.
 import { esc } from './html.mjs'
+
+/** Misma paleta clara de `src/lib/theme/tokens.ts` (PRODUCT_LIGHT + primario de fábrica). */
+const ESTILOS = `
+:root {
+  --background: #EEF1F4;
+  --foreground: #1B2430;
+  --card: #F8F9FB;
+  --muted: #E2E7EC;
+  --muted-foreground: #4E5966;
+  --border: #D5DCE3;
+  --border-control: #7E8A96;
+  --primary: #366EDD;
+  --primary-foreground: #FFFFFF;
+  --danger: #8C2F2F;
+  --success: #145C38;
+  --warning: #6E4A12;
+  --radius: 0.625rem;
+  --content-max: 72rem;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--foreground);
+  background: var(--background);
+}
+a { color: var(--primary); }
+main {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+h3, h4 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+p, ul, ol { margin: 0.5rem 0; }
+.muted { color: var(--muted-foreground); }
+.aviso { color: var(--warning); }
+.error { color: var(--danger); font-weight: 600; }
+.ok { color: var(--success); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  display: block;
+  overflow-x: auto;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  white-space: nowrap;
+}
+th { background: var(--muted); font-weight: 600; }
+details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+label { display: block; font-weight: 500; margin-bottom: 0.25rem; }
+input, select, textarea, button {
+  font: inherit;
+  color: inherit;
+}
+input, select, textarea {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: #fff;
+}
+textarea { min-height: 6rem; }
+button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { filter: brightness(0.95); }
+.campo { margin: 0.75rem 0; }
+pre {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+code { font-size: 0.9em; }
+.fila-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+`.replace(/\n/g, '')
 
 export const COLUMNAS = [
   ['etiqueta', 'Cliente'],
@@ -62,8 +180,6 @@ const NOMBRE_ACCION = {
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
   baja: 'Dar de baja',
-  'landing-simular': 'Simular página pública',
-  'landing-publicar': 'Publicar página pública',
 }
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
@@ -93,24 +209,36 @@ export function deSello(s, zona) {
 export function documento(cuerpo, { refrescar = false } = {}) {
   return (
     '<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n' +
-    '<meta name="viewport" content="width=device-width">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     (refrescar ? '<meta http-equiv="refresh" content="2">\n' : '') +
-    '<title>Consola Cita Ágil</title>\n</head>\n<body>\n' +
+    '<title>Consola Cita Ágil</title>\n' +
+    `<style>${ESTILOS}</style>\n` +
+    '</head>\n<body>\n<main>\n' +
     cuerpo +
-    '\n</body>\n</html>\n'
+    '\n</main>\n</body>\n</html>\n'
   )
 }
 
 const tokenOculto = (token) => `<input type="hidden" name="token" value="${esc(token)}">`
 const oculto = (n, v) => `<input type="hidden" name="${esc(n)}" value="${esc(v)}">`
 const formulario = (accion, token, dentro, boton) =>
-  `<form method="post" action="${esc(accion)}">\n${tokenOculto(token)}\n${dentro}\n<p><button type="submit">${esc(boton)}</button></p>\n</form>`
+  `<form method="post" action="${esc(accion)}">
+${tokenOculto(token)}
+${dentro}
+<p class="fila-acciones"><button type="submit">${esc(boton)}</button></p>
+</form>`
 const formularioMulti = (accion, token, dentro, boton) =>
-  `<form method="post" action="${esc(accion)}" enctype="multipart/form-data">\n${tokenOculto(token)}\n${dentro}\n<p><button type="submit">${esc(boton)}</button></p>\n</form>`
+  `<form method="post" action="${esc(accion)}" enctype="multipart/form-data">
+${tokenOculto(token)}
+${dentro}
+<p class="fila-acciones"><button type="submit">${esc(boton)}</button></p>
+</form>`
 const entrada = (etq, nombre, valor = '', extra = '') =>
-  `<p><label>${esc(etq)}<br><input name="${esc(nombre)}" value="${esc(valor)}"${extra}></label></p>`
+  `<p class="campo"><label>${esc(etq)}<br><input name="${esc(nombre)}" value="${esc(valor)}"${extra}></label></p>`
 const enlaceTrabajo = (t) =>
   `<a href="/trabajo/${esc(t.id)}">${esc(t.accion)} ${esc(t.cliente)}</a>`
+const tarjeta = (titulo, cuerpo) =>
+  `<section class="card">\n<h2>${esc(titulo)}</h2>\n${cuerpo}\n</section>`
 
 function formAlta(token, v = {}) {
   return formulario(
@@ -125,9 +253,9 @@ function formAlta(token, v = {}) {
         ' required',
       ),
       entrada('Dominio (sin https://)', 'dominio', v.dominio, ' required'),
-      `<p><label>Alias (uno por línea, opcional)<br><textarea name="alias" rows="3" cols="40">${esc(v.alias)}</textarea></label></p>`,
+      `<p class="campo"><label>Alias (uno por línea, opcional)<br><textarea name="alias" rows="3">${esc(v.alias)}</textarea></label></p>`,
       entrada('Versión (X.Y.Z o main-sha7)', 'version', v.version, ' required'),
-      `<p><label>Plan<br><select name="plan">${['starter', 'plus', 'max']
+      `<p class="campo"><label>Plan<br><select name="plan">${['starter', 'plus', 'max']
         .map((p) => `<option${p === v.plan ? ' selected' : ''}>${p}</option>`)
         .join('')}</select></label></p>`,
       entrada('Salones (vacío: los del plan)', 'salones', v.salones, ' inputmode="numeric"'),
@@ -151,10 +279,9 @@ function formFicha(token, cliente, f = {}) {
       entrada('Correo', 'correo', c.correo, ' type="email"'),
       entrada('Plan acordado', 'plan', t.plan),
       entrada('Precio', 'precio', t.precio),
-      entrada('Prueba hasta (AAAA-MM-DD)', 'pruebaHasta', f.pruebaHasta, ' type="date"'),
+      entrada('Prueba hasta', 'pruebaHasta', f.pruebaHasta, ' type="date"'),
       entrada('Día de cobro (1 a 28)', 'dia', cobro.dia ?? '', ' inputmode="numeric"'),
-      entrada('Pagado hasta (AAAA-MM-DD)', 'pagadoHasta', cobro.pagadoHasta, ' type="date"'),
-      `<p><label>Notas<br><textarea name="notas" rows="4" cols="60">${esc(f.notas)}</textarea></label></p>`,
+      `<p class="campo"><label>Notas<br><textarea name="notas" rows="4">${esc(f.notas)}</textarea></label></p>`,
     ].join('\n'),
     'Guardar ficha',
   )
@@ -290,31 +417,37 @@ export function principal({
   error,
   campos,
 }) {
-  const out = ['<h1>Consola Cita Ágil</h1>']
+  const out = []
   out.push(
-    `<p>Última toma: ${toma.hora ? esc(fechaHora(toma.hora, zona)) : 'todavía no hay'}${toma.tomando ? ' (tomando otra…)' : ''}${toma.error ? `. La última falló: ${esc(toma.error)}` : ''}</p>`,
+    `<header class="card"><h1>Consola Cita Ágil</h1>`,
+    `<p class="muted">Última toma: ${toma.hora ? esc(fechaHora(toma.hora, zona)) : 'todavía no hay'}${toma.tomando ? ' (tomando otra…)' : ''}${toma.error ? `. La última falló: ${esc(toma.error)}` : ''}</p>`,
     formulario('/actualizar', token, '', 'Actualizar ahora'),
+    error ? `<p class="error">No se pudo: ${esc(error)}</p>` : '',
+    `</header>`,
   )
-  if (error) out.push(`<p><strong>No se pudo: ${esc(error)}</strong></p>`)
 
-  out.push('<h2>Avisos</h2>')
   out.push(
-    avisos.length
-      ? `<ul>\n${avisos.map((a) => `<li>${esc(a)}</li>`).join('\n')}\n</ul>`
-      : '<p>Sin avisos.</p>',
+    tarjeta(
+      'Avisos',
+      avisos.length
+        ? `<ul class="aviso">\n${avisos.map((a) => `<li>${esc(a)}</li>`).join('\n')}\n</ul>`
+        : '<p class="muted">Sin avisos.</p>',
+    ),
   )
 
-  out.push('<h2>Trabajo en curso</h2>')
   out.push(
-    enCurso
-      ? `<p>${enlaceTrabajo(enCurso)} desde ${esc(fechaHora(Date.parse(enCurso.inicio), zona))}${enCurso.tarde ? ' (sin terminar a tiempo)' : ''}. Mientras corre no se puede lanzar otro.</p>`
-      : '<p>Ninguno.</p>',
+    tarjeta(
+      'Trabajo en curso',
+      enCurso
+        ? `<p>${enlaceTrabajo(enCurso)} desde ${esc(fechaHora(Date.parse(enCurso.inicio), zona))}${enCurso.tarde ? ' (sin terminar a tiempo)' : ''}. Mientras corre no se puede lanzar otro.</p>`
+        : '<p class="muted">Ninguno.</p>',
+    ),
   )
 
-  out.push('<h2>Instalaciones</h2>')
+  const instalaciones = []
   if (toma.filas.length) {
-    out.push(
-      '<table border="1">',
+    instalaciones.push(
+      '<table>',
       `<tr>${COLUMNAS.map(([, t]) => `<th>${esc(t)}</th>`).join('')}</tr>`,
       ...toma.filas.map(
         (f) => `<tr>${COLUMNAS.map(([k]) => `<td>${esc(f[k])}</td>`).join('')}</tr>`,
@@ -323,7 +456,7 @@ export function principal({
     )
     for (const f of toma.filas) {
       const ficha = Object.hasOwn(fichas, f.etiqueta) ? fichas[f.etiqueta] : undefined
-      out.push(
+      instalaciones.push(
         `<details>\n<summary>${esc(f.etiqueta)}: ficha y acciones</summary>`,
         '<h3>Ficha</h3>',
         formFicha(token, f.etiqueta, ficha),
@@ -337,52 +470,67 @@ export function principal({
       )
     }
   } else {
-    out.push('<p>Sin datos todavía.</p>')
+    instalaciones.push('<p class="muted">Sin datos todavía.</p>')
   }
+  out.push(tarjeta('Instalaciones', instalaciones.join('\n')))
 
-  out.push('<h2>Últimos trabajos</h2>')
   out.push(
-    historial.length
-      ? `<ul>\n${historial
-          .map(
-            (t) =>
-              `<li>${esc(deSello(t.fecha, zona))} · ${enlaceTrabajo(t)} · ${esc(t.corriendo ? 'en curso' : t.code === null ? 'sin código' : `código ${t.code}`)}: ${esc(t.significado)}</li>`,
-          )
-          .join('\n')}\n</ul>`
-      : '<p>Ninguno todavía.</p>',
+    tarjeta(
+      'Últimos trabajos',
+      historial.length
+        ? `<ul>\n${historial
+            .map(
+              (t) =>
+                `<li>${esc(deSello(t.fecha, zona))} · ${enlaceTrabajo(t)} · ${esc(t.corriendo ? 'en curso' : t.code === null ? 'sin código' : `código ${t.code}`)}: ${esc(t.significado)}</li>`,
+            )
+            .join('\n')}\n</ul>`
+        : '<p class="muted">Ninguno todavía.</p>',
+    ),
   )
 
-  out.push('<h2>Alta de cliente</h2>')
-  if (enCurso) out.push(`<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>`)
-  out.push(formAlta(token, campos?.accion === 'alta' ? campos : {}))
+  out.push(
+    tarjeta(
+      'Alta de cliente',
+      (enCurso ? `<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>` : '') +
+        formAlta(token, campos?.accion === 'alta' ? campos : {}),
+    ),
+  )
   return documento(out.join('\n'))
 }
 
 /** La pantalla de revisión: el comando exacto y, para el alta, la simulación. */
 export function revision({ token, accion, campos, pasos, comoTexto, simulacion, actual }) {
-  const out = [`<h1>Revisar: ${esc(NOMBRE_ACCION[accion] ?? accion)}</h1>`]
-  if (actual) out.push(`<p>Versión actual → nueva: ${esc(actual)} → ${esc(campos.version)}</p>`)
+  const bloques = [
+    `<header class="card"><h1>Revisar: ${esc(NOMBRE_ACCION[accion] ?? accion)}</h1>`,
+    actual ? `<p>Versión actual → nueva: ${esc(actual)} → ${esc(campos.version)}</p>` : '',
+    `</header>`,
+  ]
   if (simulacion) {
-    out.push(
-      `<h2>Simulación (--dry-run): ${esc(simulacion.significado)}</h2>`,
-      `<pre>${esc(simulacion.salida)}</pre>`,
+    bloques.push(
+      tarjeta(
+        `Simulación (--dry-run): ${simulacion.significado}`,
+        `<pre>${esc(simulacion.salida)}</pre>`,
+      ),
     )
   }
-  out.push(
-    '<h2>Se va a correr</h2>',
-    `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}</li>`).join('\n')}\n</ol>`,
+  bloques.push(
+    tarjeta(
+      'Se va a correr',
+      `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}</li>`).join('\n')}\n</ol>`,
+    ),
   )
+  const acciones = []
   const simBloquea =
     simulacion &&
     !(simulacion.code === 0 || (accion === 'landing-publicar' && simulacion.code === 3))
   if (simBloquea) {
-    out.push(
+    acciones.push(
       accion === 'alta'
-        ? '<p><strong>La simulación no terminó bien: corrige el formulario antes de ejecutar.</strong></p>'
-        : '<p><strong>La simulación no terminó bien. No se puede ejecutar: revisa la salida de la simulación.</strong></p>',
+        ? '<p class="error">La simulación no terminó bien: corrige el formulario antes de ejecutar.</p>'
+        : '<p class="error">La simulación no terminó bien. No se puede ejecutar: revisa la salida de la simulación.</p>',
     )
     if (accion === 'alta') {
-      out.push(
+      acciones.push(
         formulario(
           '/corregir',
           token,
@@ -395,9 +543,9 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
     }
   } else {
     if (accion === 'landing-publicar' && simulacion?.code === 3) {
-      out.push('<p><strong>Hay avisos; puedes publicar de todos modos.</strong></p>')
+      acciones.push('<p class="error">Hay avisos; puedes publicar de todos modos.</p>')
     }
-    out.push(
+    acciones.push(
       formulario(
         '/ejecutar',
         token,
@@ -420,8 +568,9 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
       ),
     )
   }
-  out.push('<p><a href="/">Volver sin ejecutar</a></p>')
-  return documento(out.join('\n'))
+  acciones.push('<p><a href="/">Volver sin ejecutar</a></p>')
+  bloques.push(tarjeta('Acción', acciones.join('\n')))
+  return documento(bloques.join('\n'))
 }
 
 /**
@@ -430,25 +579,27 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
  */
 export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'America/Monterrey' }) {
   const out = [
-    `<h1>${esc(NOMBRE_ACCION[info.accion] ?? info.accion)}: ${esc(info.cliente)}</h1>`,
-    `<p>Desde ${esc(deSello(info.fecha, zona))}. ${info.corriendo ? `En curso${info.tarde ? ', sin terminar a tiempo' : ''}; esta página se recarga sola.` : `Terminó: ${esc(info.code === null ? 'sin código' : `código ${info.code}`)}, ${esc(info.significado)}.`}</p>`,
+    `<header class="card"><h1>${esc(NOMBRE_ACCION[info.accion] ?? info.accion)}: ${esc(info.cliente)}</h1>`,
+    `<p>Desde ${esc(deSello(info.fecha, zona))}. ${info.corriendo ? `En curso${info.tarde ? ', sin terminar a tiempo' : ''}; esta página se recarga sola.` : `Terminó: ${esc(info.code === null ? 'sin código' : `código ${info.code}`)}, ${esc(info.significado)}.`}</p></header>`,
   ]
   const datos = info.datos
   if (!info.corriendo && info.code !== 0 && datos && REINTENTABLES.includes(info.accion)) {
     const rutaReintento = info.accion === 'landing-simular' ? '/ejecutar' : '/revisar'
     out.push(
-      '<h2>Reintentar</h2>',
-      info.accion === 'landing-simular'
-        ? '<p>Vuelve a simular con la carpeta de trabajo actual.</p>'
-        : '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>',
-      formulario(
-        rutaReintento,
-        token,
-        [
-          oculto('accion', info.accion),
-          ...(CAMPOS[info.accion] ?? []).map((k) => oculto(k, datos.campos?.[k] ?? '')),
-        ].join('\n'),
-        'Reintentar con los mismos datos',
+      tarjeta(
+        'Reintentar',
+        (info.accion === 'landing-simular'
+          ? '<p>Vuelve a simular con la carpeta de trabajo actual.</p>'
+          : '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>') +
+          formulario(
+            rutaReintento,
+            token,
+            [
+              oculto('accion', info.accion),
+              ...(CAMPOS[info.accion] ?? []).map((k) => oculto(k, datos.campos?.[k] ?? '')),
+            ].join('\n'),
+            'Reintentar con los mismos datos',
+          ),
       ),
     )
   }
@@ -462,46 +613,54 @@ export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'Ameri
     datos?.campos
   ) {
     out.push(
-      '<h2>Otro enlace de acceso</h2>',
-      '<p>El enlace del Propietario ya no está a la mano; revisa y genera otro.</p>',
-      formulario(
-        '/revisar',
-        token,
-        [
-          oculto('accion', 'enlace'),
-          oculto('cliente', datos.campos.cliente ?? ''),
-          oculto('correo', datos.campos.correo ?? ''),
-        ].join('\n'),
-        'Generar otro enlace',
+      tarjeta(
+        'Otro enlace de acceso',
+        '<p>El enlace del Propietario ya no está a la mano; revisa y genera otro.</p>' +
+          formulario(
+            '/revisar',
+            token,
+            [
+              oculto('accion', 'enlace'),
+              oculto('cliente', datos.campos.cliente ?? ''),
+              oculto('correo', datos.campos.correo ?? ''),
+            ].join('\n'),
+            'Generar otro enlace',
+          ),
       ),
     )
   }
   if (hayEnlace && (secreto === null || secreto === undefined)) {
     out.push(
-      '<h2>Enlace de acceso del Propietario</h2>',
-      '<p>Se muestra una sola vez y no se guarda: tenlo listo para copiarlo.</p>',
-      formulario(`/trabajo/${info.id}/enlace`, token, '', 'Mostrar el enlace'),
+      tarjeta(
+        'Enlace de acceso del Propietario',
+        '<p>Se muestra una sola vez y no se guarda: tenlo listo para copiarlo.</p>' +
+          formulario(`/trabajo/${info.id}/enlace`, token, '', 'Mostrar el enlace'),
+      ),
     )
   }
   if (secreto !== null && secreto !== undefined) {
     out.push(
-      '<h2>Cópialo ahora: no se guarda</h2>',
-      `<pre>${esc(secreto)}</pre>`,
-      '<p>Si cierras esta página se pierde; genera otro con «Enlace de acceso del Propietario».</p>',
+      tarjeta(
+        'Cópialo ahora: no se guarda',
+        `<pre>${esc(secreto)}</pre>` +
+          '<p>Si cierras esta página se pierde; genera otro con «Enlace de acceso del Propietario».</p>',
+      ),
     )
   }
-  out.push('<h2>Bitácora</h2>', `<pre>${esc(info.texto)}</pre>`, '<p><a href="/">Volver</a></p>')
+  out.push(tarjeta('Bitácora', `<pre>${esc(info.texto)}</pre><p><a href="/">Volver</a></p>`))
   return documento(out.join('\n'), { refrescar: info.corriendo })
 }
 
 /** Una página corta con un mensaje (ocupado, no existe, error). */
 export function mensaje({ titulo, texto, enlace }) {
   return documento(
-    [
-      `<h1>${esc(titulo)}</h1>`,
-      `<p>${esc(texto)}</p>`,
-      enlace ? `<p><a href="${esc(enlace.href)}">${esc(enlace.texto)}</a></p>` : '',
-      '<p><a href="/">Volver</a></p>',
-    ].join('\n'),
+    tarjeta(
+      titulo,
+      [
+        `<p>${esc(texto)}</p>`,
+        enlace ? `<p><a href="${esc(enlace.href)}">${esc(enlace.texto)}</a></p>` : '',
+        '<p><a href="/">Volver</a></p>',
+      ].join('\n'),
+    ),
   )
 }

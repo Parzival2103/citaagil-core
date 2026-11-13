@@ -12,6 +12,8 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 ### Para el operador
 
 - La consola simula y publica la página pública desde la ficha: carpeta `/root/landing-work/<cliente>/`, plantilla descargable, subida de `contenido.json` y fotos, **Simular** y **Publicar** (dry-run en revisión; código 3 permite Ejecutar). Apagar sigue por `landing.sh` / CLI. Hay que subir los scripts con `subir-ops.sh` (`landing-work-remote.sh` y consola). Ver `docs/tecnica/operacion.md` → «Página pública de un cliente».
+- La consola tiene estilos propios, con los colores de la app, en lugar de HTML plano; sigue sin JavaScript. Su política de contenido ahora permite estilos en la página (`style-src 'unsafe-inline'`).
+- La ficha de un cliente nuevo nace con el plan elegido en el alta, su precio fijo (starter 700, plus 1400, max 2100), la prueba hasta hoy + 31 días y el día de cobro de esa fecha (tope 28). El cobro vencido (`pagadoHasta`) ya no se muestra ni genera avisos.
 
 ## 1.1.0 — 2026-11-12
 

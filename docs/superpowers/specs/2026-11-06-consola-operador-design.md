@@ -11,7 +11,7 @@
 | ¿La consola ejecuta o solo arma el comando? | **Ejecuta.** |
 | ¿Qué acciones? | Alta de cliente, actualizar versión, acceso del Propietario, cambiar dominio. Respaldo y ensayo **no**: siguen por cron. |
 | ¿Qué guarda la ficha? | Contacto, trato y prueba, fechas de cobro, notas. |
-| ¿Estilos? | Ninguno. Una página de HTML plano. |
+| ¿Estilos? | CSS propio con tokens de la app (tarjeta, tipografía, botones ≥ 44 px); sin JavaScript. (Actualizado 2026-11-12.) |
 | ¿Reintentar? (2026-11-08) | Un trabajo fallido ofrece reintentarse con los mismos datos, y una simulación fallida ofrece corregir el formulario sin volver a escribirlo. |
 | ¿Baja? (2026-11-08) | **Sí**, desde la consola, con confirmación escrita (el nombre de la instalación). Respaldo final si ya tenía respaldos; los respaldos del hosting nunca se borran. |
 | ¿Enlace del Propietario vencido? (2026-11-08) | Se genera otro desde la página del alta o desde la instalación, cuantas veces haga falta. |
@@ -26,7 +26,7 @@
 
 ## 2. La página
 
-Una sola página, sin CSS ni JavaScript. Se recarga con un botón; las vistas de un trabajo en curso se recargan solas con `<meta http-equiv="refresh">`.
+Una sola página con CSS propio (tokens claros de la app: fondo, tarjeta, primario `#366EDD`) y sin JavaScript. Se recarga con un botón; las vistas de un trabajo en curso se recargan solas con `<meta http-equiv="refresh">`.
 
 1. **Avisos** arriba: prueba que vence en 7 días o menos, prueba vencida, cobro vencido, instalación caída o degradada, falla abierta de respaldo, documentos o WhatsApp, último ensayo fallido.
 2. **Tabla de instalaciones**, una fila por cada carpeta que da `instalaciones` (`scripts/ops/lib/comun.sh`, la misma lista que usan respaldos, vigilancia y ensayos; staging incluido con la etiqueta `staging`):
@@ -133,10 +133,10 @@ El único cambio a la app. Comando de solo lectura que imprime una línea de JSO
   | `contacto` | `nombre`, `telefono`, `correo` |
   | `trato` | `plan` acordado (texto: puede no coincidir con `PLAN` del `.env`, por ejemplo durante una prueba), `precio` (texto tal como se acordó, p. ej. `1500 MXN/mes`) |
   | `pruebaHasta` | fecha `AAAA-MM-DD` o vacío |
-  | `cobro` | `dia` (1–28) y `pagadoHasta` (`AAAA-MM-DD`) |
+  | `cobro` | `dia` (1–28); `pagadoHasta` puede existir en JSON viejo pero ya no se muestra ni genera avisos |
   | `notas` | texto libre |
 
-- El formulario de alta crea la ficha con el nombre y el correo del Propietario. Las demás se llenan después.
+- El formulario de alta crea la ficha con el nombre y el correo del Propietario, el **plan** del select, el **precio** fijo (`starter` 700, `plus` 1400, `max` 2100), **prueba hasta** = hoy + 31 días (zona de la consola) y **día de cobro** = día de esa fecha (tope 28).
 - **Es solo un registro.** La consola no cobra, no bloquea y no avisa al cliente. La app no lo lee (D-24).
 - Las fechas de los avisos se calculan en `America/Monterrey`, la misma zona del resumen diario del vigía.
 - **Respaldo:** `backup.sh --todos` sube la ficha cifrada a `cifrado:_consola/clientes.json` cada noche, si existe. Si la subida falla, se marca y avisa como los demás respaldos (`_consola.ficha`: empieza con `_` para que no se confunda con el estado de un cliente).
@@ -147,7 +147,7 @@ La consola no tiene usuario y contraseña porque solo se alcanza por el túnel s
 
 - **Otra página del navegador del operador** podría enviar un formulario a `http://localhost:3099` mientras el túnel está abierto. Toda petición `POST` exige: un token aleatorio que el servidor genera al arrancar y pone en sus propios formularios, y un encabezado `Origin` igual a `http://localhost:3099` o `http://127.0.0.1:3099`. Si falta cualquiera, responde 403 sin hacer nada.
 - **Rebinding de DNS:** cualquier petición cuyo `Host` no sea `localhost:3099` ni `127.0.0.1:3099` recibe 403.
-- Encabezados en todas las respuestas: `Cache-Control: no-store`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'`. La página no necesita estilos ni scripts, así que la política puede cerrarlo todo.
+- Encabezados en todas las respuestas: `Cache-Control: no-store`, `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'`. Permite el CSS embebido; sigue sin scripts.
 - **Sin secretos en pantalla:** del `.env` solo se leen las claves de una lista cerrada (`APP_URL`, `WEB_PORT`, `APP_VERSION`, `APP_MODE`, `PLAN`, `MAX_VENUES`, `MAX_USERS`). Todo valor que llega a la página se escapa como HTML.
 - **Entradas validadas** antes de armar un comando: nombre de cliente con la misma regla que `alta-remote.sh`, dominio, versión (`X.Y.Z` o `main-<sha7>`), plan, correo. Los argumentos van como arreglo a `spawn`, nunca dentro de una cadena de shell.
 - Si el servicio se configura para escuchar en una dirección que no sea `127.0.0.1` ni `localhost`, no arranca.
