@@ -13,7 +13,7 @@ El prompt trae `Bandeja: <ruta>` y `Hallazgo: H-xxxx`. Lee `<ruta>/hallazgos/H-x
 
 ## Reglas
 
-- Solo investigas. Escribes un archivo, `<ruta>/auditorias/H-xxxx.md`, y en el hallazgo cambias únicamente `estado: nuevo` por `estado: auditado`. No tocas código, docs ni otros archivos.
+- Solo investigas. Escribes un archivo, `<ruta>/auditorias/H-xxxx.md`, y en el hallazgo cambias únicamente `estado: nuevo` por `estado: auditado`. Si el prompt termina en `Reauditoría.`, sobrescribes la auditoría y no tocas el hallazgo. No tocas código, docs ni otros archivos.
 - Bash solo para leer: `git log`, `git grep`, `git show`, `git diff`, `git rev-parse`, `ls`. Nada que modifique el árbol ni instale algo.
 - Lee `AGENTS.md`. Las reglas de producto se buscan en `docs/funciones/` (IDs como `CAL-RN-04`) y en `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md`. Cita la sección o el ID; no copies el texto.
 - Sigue el comportamiento de punta a punta: página o componente → enlaces y parámetros de URL → server action o consulta → módulo. Después busca quién más llega a ese código: otros `href` a la misma ruta, enlaces de «Volver», pruebas en `tests/unit`, `tests/db` y `tests/e2e`, casos en `docs/qa/casos/` y pasos en `docs/manual/`.
@@ -34,7 +34,7 @@ Frontmatter con una clave por línea y listas en una sola línea (lo lee `script
 ```markdown
 ---
 id: H-xxxx
-commit: <git rev-parse --short HEAD>
+commit: <git rev-parse --short main>
 certeza: alta
 tamano: S
 regla_producto: false
