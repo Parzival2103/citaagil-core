@@ -1,6 +1,6 @@
 # Consola del operador — diseño
 
-> **For agentic workers:** este documento fija qué es la consola del operador, dónde corre y qué puede ver y hacer. El usuario aprobó el enfoque el 2026-11-06 en el chat de la sesión coordinadora: consola que **ejecuta** acciones, con las acciones y la ficha que se listan abajo. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §2.3 (exclusiones) y §10 (operación). Donde este diseño cambia el spec, el cambio está en «Parche al spec», aprobado por el usuario el 2026-11-06 y aplicado en la r13. El plan es `docs/superpowers/plans/2026-11-06-consola-operador-implementation.md`. El **parche 2** (reintentar, corregir, otro enlace y baja), aprobado por el usuario el 2026-11-08, se ejecuta con `docs/superpowers/plans/2026-11-08-consola-reintentar-baja-implementation.md`.
+> **For agentic workers:** este documento fija qué es la consola del operador, dónde corre y qué puede ver y hacer. El usuario aprobó el enfoque el 2026-11-06 en el chat de la sesión coordinadora: consola que **ejecuta** acciones, con las acciones y la ficha que se listan abajo. Spec de producto: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` §2.3 (exclusiones) y §10 (operación). Donde este diseño cambia el spec, el cambio está en «Parche al spec», aprobado por el usuario el 2026-11-06 y aplicado en la r13. El plan es `docs/superpowers/plans/2026-11-06-consola-operador-implementation.md`. El **parche 2** (reintentar, corregir, otro enlace y baja), aprobado por el usuario el 2026-11-08, se ejecuta con `docs/superpowers/plans/2026-11-08-consola-reintentar-baja-implementation.md`. El **parche 3** (simular y publicar la página pública), aprobado el 2026-11-12, se ejecuta con `docs/superpowers/plans/2026-11-12-consola-landing-implementation.md` (diseño `2026-11-12-consola-landing-design.md`).
 
 **Goal:** que el operador vea en una sola página el estado de todas las instalaciones del VPS y lance desde ahí el alta de un cliente, la actualización de versión, el enlace de acceso del Propietario y el cambio de dominio, sin escribir comandos a mano. La misma página guarda la ficha de cada cliente: contacto, trato, prueba, cobro y notas.
 
@@ -60,6 +60,8 @@ Cada acción llama a un script que ya existe o que trae el plan de alta (`docs/s
 | Acceso del Propietario | `enlace-propietario.sh <cliente> <correo> consola` | Muestra el comando. |
 | Cambiar dominio / agregar alias | `dominio-remote.sh [--alias] --operador consola <cliente> <dominio>` | Muestra el comando. |
 | Dar de baja (parche 2) | `baja-remote.sh --operador consola --confirmar <cliente> <cliente>` | Corre primero `--dry-run` y muestra qué se borra; pide escribir el nombre de la instalación (§3.2). |
+| Simular página pública (parche 3) | `landing-work-remote.sh <cliente> dry-run consola` (copia `/root/landing-work/<cliente>/` → corrida → `landing-remote.sh`) | Directo: lanza el trabajo dry-run sin pantalla de revisión. |
+| Publicar página pública (parche 3) | `landing-work-remote.sh <cliente> apply consola` | Dry-run síncrono en revisión; código 0 o 3 permite Ejecutar; Apagar no está en la UI. |
 
 Reglas comunes:
 
@@ -170,6 +172,9 @@ La consola no tiene usuario y contraseña porque solo se alcanza por el túnel s
 10. (Parche 2) Un alta que falló muestra «Reintentar con los mismos datos»; el reintento corre la simulación con esos datos y, al ejecutarse, sigue donde quedó.
 11. (Parche 2) La baja no corre si el texto escrito no es el nombre exacto; con el nombre correcto deja el VPS sin contenedores, volúmenes, sitio de CloudPanel, línea del vigía ni carpeta de esa instalación, y sus respaldos del hosting intactos.
 12. (Parche 2) Una baja de staging se rechaza en la consola y en el script.
+13. (Parche 3) Desde la ficha se descarga la plantilla, se sube `contenido.json` y fotos a `/root/landing-work/<cliente>/`, se simula y se publica; la carpeta de trabajo queda intacta tras el dry-run/apply.
+14. (Parche 3) Publicar exige revisión con dry-run; código 3 (avisos) permite Ejecutar; no hay Apagar en la consola.
+15. (Parche 3) Tras `subir-ops`, la plantilla está en el VPS sin copiar `tests/` a mano.
 
 ## Fuera de alcance
 
@@ -179,6 +184,7 @@ La consola no tiene usuario y contraseña porque solo se alcanza por el túnel s
 - Tickets de soporte y correo de contacto desde la app (pieza 3 de la plática del CRM).
 - Acceso desde internet, usuarios de la consola, varios VPS.
 - Que la app lea o reciba algo de la consola.
+- Apagar la página pública desde la consola (sigue por CLI; parche 3 solo simula y publica).
 
 ## Parche al spec (aprobado por el usuario el 2026-11-06; aplicado en r13)
 
@@ -195,6 +201,12 @@ La consola no tiene usuario y contraseña porque solo se alcanza por el túnel s
 1. **D-29 (§1.3):** «Lanza el alta, la actualización, el enlace de acceso del Propietario y el cambio de dominio» pasa a incluir «y la baja de una instalación (con confirmación escrita)», y agrega que un trabajo fallido se reintenta con los mismos datos.
 2. **§10, viñeta de la consola:** agrega `baja-remote.sh`, el reintento, la confirmación escrita, el respaldo final y que nunca se borran los respaldos del hosting.
 3. **Historial:** fila r15. **`docs/decisions.md`:** D-29 al día.
+
+## Parche 3 al spec (aprobado por el usuario el 2026-11-12; aplicado en r18)
+
+1. **D-29 (§1.3):** agrega simular y publicar la página pública desde `/root/landing-work/<cliente>/` vía `landing-work-remote.sh` / `landing-remote.sh`; Apagar sigue fuera de la consola. Diseño: `docs/superpowers/specs/2026-11-12-consola-landing-design.md`. Plan: `docs/superpowers/plans/2026-11-12-consola-landing-implementation.md`.
+2. **§10, viñeta de la consola:** agrega `landing-work-remote.sh` (dry-run/apply desde la carpeta de trabajo).
+3. **Historial:** fila r18. **`docs/decisions.md`:** D-29 al día.
 
 ## Relación con otras entregas
 

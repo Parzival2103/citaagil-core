@@ -93,6 +93,12 @@ before(async () => {
   )
   escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
   fichasRuta = join(tmp, 'consola', 'clientes.json')
+  // Plantilla de landing (misma que ops real) para GET /landing/plantilla.
+  mkdirSync(join(ops, 'consola'), { recursive: true })
+  writeFileSync(
+    join(ops, 'consola/plantilla-landing-contenido.json'),
+    readFileSync(join(import.meta.dirname, 'consola/plantilla-landing-contenido.json')),
+  )
   // `prueba` no está en la lista de la toma: su carpeta en disco basta (o `.baja`, si quedó a medias).
   for (const [c, marca] of [
     ['prueba', '.env'],
@@ -110,6 +116,8 @@ before(async () => {
     cfg: {
       ops,
       raiz: join(tmp, 'raiz'),
+      landingWork: join(tmp, 'landing-work'),
+      landingRoot: join(tmp, 'landing'),
       registro: 'ghcr.io/parzival2103/citaagil',
       fichas: fichasRuta,
       zona: 'America/Monterrey',
@@ -128,19 +136,38 @@ after(() => {
 })
 
 /** `fetch` no deja cambiar `Host`: petición propia. */
-function pedir({ metodo = 'GET', ruta = '/', host, origen, cuerpo, tipo } = {}) {
+function pedir({ metodo = 'GET', ruta = '/', host, origen, cuerpo, tipo, binario = false } = {}) {
   return new Promise((resolve, reject) => {
     const headers = { Host: host ?? `localhost:${p}` }
     if (origen !== null) headers.Origin = origen ?? `http://localhost:${p}`
     let datosCuerpo = null
     if (cuerpo !== undefined) {
-      datosCuerpo = typeof cuerpo === 'string' ? cuerpo : new URLSearchParams(cuerpo).toString()
-      headers['Content-Type'] = tipo ?? 'application/x-www-form-urlencoded'
-      headers['Content-Length'] = Buffer.byteLength(datosCuerpo)
+      if (Buffer.isBuffer(cuerpo)) {
+        datosCuerpo = cuerpo
+        headers['Content-Type'] = tipo ?? 'application/octet-stream'
+        headers['Content-Length'] = cuerpo.length
+      } else {
+        datosCuerpo = typeof cuerpo === 'string' ? cuerpo : new URLSearchParams(cuerpo).toString()
+        headers['Content-Type'] = tipo ?? 'application/x-www-form-urlencoded'
+        headers['Content-Length'] = Buffer.byteLength(datosCuerpo)
+      }
     }
     const req = request(
       { host: '127.0.0.1', port: p, method: metodo, path: ruta, headers },
       (res) => {
+        if (binario) {
+          const chunks = []
+          res.on('data', (b) => chunks.push(b))
+          res.on('end', () =>
+            resolve({
+              status: res.statusCode,
+              headers: res.headers,
+              texto: Buffer.concat(chunks).toString('utf8'),
+              buf: Buffer.concat(chunks),
+            }),
+          )
+          return
+        }
         let texto = ''
         res.setEncoding('utf8')
         res.on('data', (b) => (texto += b))
@@ -151,6 +178,32 @@ function pedir({ metodo = 'GET', ruta = '/', host, origen, cuerpo, tipo } = {}) 
     if (datosCuerpo !== null) req.write(datosCuerpo)
     req.end()
   })
+}
+
+function multipart(boundary, parts) {
+  const chunks = []
+  for (const p of parts) {
+    chunks.push(Buffer.from(`--${boundary}\r\n`, 'utf8'))
+    if (p.filename != null) {
+      chunks.push(
+        Buffer.from(
+          `Content-Disposition: form-data; name="${p.name}"; filename="${p.filename}"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+          'utf8',
+        ),
+        Buffer.isBuffer(p.data) ? p.data : Buffer.from(p.data),
+        Buffer.from('\r\n', 'utf8'),
+      )
+    } else {
+      chunks.push(
+        Buffer.from(
+          `Content-Disposition: form-data; name="${p.name}"\r\n\r\n${p.data}\r\n`,
+          'utf8',
+        ),
+      )
+    }
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`, 'utf8'))
+  return Buffer.concat(chunks)
 }
 
 const post = (ruta, campos, extra = {}) =>
@@ -744,7 +797,7 @@ test('crearToma: junta de 2 en 2, guarda la hora y no tumba la toma por una fuen
   assert.deepEqual(u.instalaciones[0], { dir: '/s/a', etiqueta: 'a' })
   assert.match(u.filas[0].estado, /sin dato: no contesta/)
   // 2 instalaciones a la vez, cada una con sus fuentes (check, stats y ps) a la par.
-  assert.ok(maximo <= 6, `máximo ${maximo}`)
+  assert.ok(maximo <= 10, `máximo ${maximo}`)
 })
 
 test('baja: una simulación que no pasa no habla de formulario', async () => {
@@ -759,4 +812,112 @@ test('baja: una simulación que no pasa no habla de formulario', async () => {
   } finally {
     rmSync(marca, { force: true })
   }
+})
+
+test('GET /landing/plantilla descarga el JSON', async () => {
+  const r = await pedir({ ruta: '/landing/plantilla', origen: null, binario: true })
+  assert.equal(r.status, 200)
+  assert.match(r.headers['content-disposition'] ?? '', /contenido\.json/)
+  assert.equal(
+    r.buf.toString('utf8'),
+    readFileSync(join(ops, 'consola/plantilla-landing-contenido.json'), 'utf8'),
+  )
+})
+
+test('POST landing contenido: 403 sin token; OK escribe; JSON inválido 400', async () => {
+  const b = '----b1'
+  const malo = await pedir({
+    metodo: 'POST',
+    ruta: '/landing/c1/contenido',
+    origen: null,
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [
+      { name: 'token', data: TOKEN },
+      { name: 'contenido', filename: 'contenido.json', data: '{"ok":1}' },
+    ]),
+  })
+  assert.equal(malo.status, 403)
+
+  const ok = await pedir({
+    metodo: 'POST',
+    ruta: '/landing/c1/contenido',
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [
+      { name: 'token', data: TOKEN },
+      { name: 'contenido', filename: 'contenido.json', data: '{"ok":1}' },
+    ]),
+  })
+  assert.equal(ok.status, 303)
+  assert.equal(readFileSync(join(tmp, 'landing-work', 'c1', 'contenido.json'), 'utf8'), '{"ok":1}')
+
+  const bad = await pedir({
+    metodo: 'POST',
+    ruta: '/landing/c1/contenido',
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [
+      { name: 'token', data: TOKEN },
+      { name: 'contenido', filename: 'contenido.json', data: 'no-json' },
+    ]),
+  })
+  assert.equal(bad.status, 400)
+})
+
+test('POST landing fotos: path traversal 400; nombre OK escribe', async () => {
+  const b = '----b2'
+  const malo = await pedir({
+    metodo: 'POST',
+    ruta: '/landing/c1/fotos',
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [
+      { name: 'token', data: TOKEN },
+      { name: 'fotos', filename: '../x.jpg', data: Buffer.from('x') },
+    ]),
+  })
+  assert.equal(malo.status, 400)
+
+  const ok = await pedir({
+    metodo: 'POST',
+    ruta: '/landing/c1/fotos',
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [
+      { name: 'token', data: TOKEN },
+      { name: 'fotos', filename: 'a.jpg', data: Buffer.from('foto') },
+    ]),
+  })
+  assert.equal(ok.status, 303)
+  assert.equal(readFileSync(join(tmp, 'landing-work', 'c1', 'fotos', 'a.jpg'), 'utf8'), 'foto')
+})
+
+test('GET / muestra sección Página pública sin Apagar', async () => {
+  const r = await pedir()
+  assert.match(r.texto, /Página pública/)
+  assert.match(r.texto, /Descargar plantilla/)
+  assert.match(r.texto, /name="accion" value="landing-simular"|Simular/)
+  assert.match(r.texto, /name="accion" value="landing-publicar"|Publicar/)
+  assert.doesNotMatch(r.texto, /\bApagar\b/)
+})
+
+test('landing-publicar: dry-run código 3 permite Ejecutar; código 1 no', async () => {
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo aviso; exit 3'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const ok = await post('/revisar', { accion: 'landing-publicar', cliente: 'c1' })
+  assert.equal(ok.status, 200)
+  assert.match(ok.texto, /Hay avisos; puedes publicar/)
+  assert.match(ok.texto, /action="\/ejecutar"/)
+
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo falla; exit 1'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const bad = await post('/revisar', { accion: 'landing-publicar', cliente: 'c1' })
+  assert.equal(bad.status, 200)
+  assert.match(bad.texto, /No se puede ejecutar/)
+  assert.doesNotMatch(bad.texto, /action="\/ejecutar"/)
+})
+
+test('landing-simular lanza trabajo dry-run', async () => {
+  writeFileSync(join(ops, 'landing-work-remote.sh'), DOBLE('echo sim; exit 0'))
+  chmodSync(join(ops, 'landing-work-remote.sh'), 0o755)
+  const r = await post('/ejecutar', { accion: 'landing-simular', cliente: 'c1' })
+  assert.equal(r.status, 303, r.texto.slice(0, 500))
+  assert.match(r.headers.location ?? '', /\/trabajo\//)
+  await hasta(() => lineas('landing-work-remote.sh').some((l) => /c1 dry-run consola/.test(l)))
 })

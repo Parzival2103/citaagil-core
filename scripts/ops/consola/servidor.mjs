@@ -1,14 +1,18 @@
 // Servidor de la consola (diseño §2, §3 y §6). Antes de cualquier ruta: `Host` en lista cerrada y,
 // en POST, `Origin` propio y el token. Las acciones se validan otra vez al ejecutar.
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { join } from 'node:path'
 import * as accionesReales from './acciones.mjs'
 import { avisosFicha, guardarFichas, hoyEn, leerFichas, validarFicha } from './fichas.mjs'
 import { hostPermitido, origenPermitido } from './html.mjs'
+import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-work.mjs'
+import { boundaryDe, parseMultipart } from './multipart.mjs'
 import * as paginas from './paginas.mjs'
 
 const TOPE_CUERPO = 64 * 1024
+const TOPE_MULTIPART = 40 * 1024 * 1024
 const ENCABEZADOS = {
   'Cache-Control': 'no-store',
   'X-Frame-Options': 'DENY',
@@ -23,28 +27,68 @@ class Corte extends Error {
   }
 }
 
+/** Campos + archivos opcionales; iterable como pares [k,v] para `plano`. */
+function cuerpoDe(fields, files = []) {
+  return {
+    get(k) {
+      return Object.hasOwn(fields, k) ? fields[k] : null
+    },
+    files,
+    *[Symbol.iterator]() {
+      for (const k of Object.keys(fields)) yield [k, fields[k]]
+    },
+  }
+}
+
 function leerCuerpo(req) {
   return new Promise((resolve, reject) => {
-    const tipo = String(req.headers['content-type'] ?? '')
-      .split(';')[0]
-      .trim()
-    if (tipo !== 'application/x-www-form-urlencoded') {
-      reject(new Corte(415, 'el formulario debe llegar como application/x-www-form-urlencoded'))
+    const ct = String(req.headers['content-type'] ?? '')
+    const tipo = ct.split(';')[0].trim().toLowerCase()
+    const esUrl = tipo === 'application/x-www-form-urlencoded'
+    const esMulti = tipo === 'multipart/form-data'
+    if (!esUrl && !esMulti) {
+      reject(
+        new Corte(
+          415,
+          'el formulario debe llegar como application/x-www-form-urlencoded o multipart/form-data',
+        ),
+      )
       return
     }
+    const tope = esMulti ? TOPE_MULTIPART : TOPE_CUERPO
     const partes = []
     let largo = 0
     req.on('data', (b) => {
       largo += b.length
-      if (largo > TOPE_CUERPO) {
+      if (largo > tope) {
         req.removeAllListeners('data')
         req.resume()
-        reject(new Corte(413, 'el formulario pasa de 64 KB'))
+        reject(
+          new Corte(413, esMulti ? 'el formulario pasa de 40 MiB' : 'el formulario pasa de 64 KB'),
+        )
         return
       }
       partes.push(b)
     })
-    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(partes).toString('utf8'))))
+    req.on('end', () => {
+      try {
+        const buf = Buffer.concat(partes)
+        if (esUrl) {
+          const params = new URLSearchParams(buf.toString('utf8'))
+          const fields = Object.create(null)
+          for (const [k, v] of params) if (!(k in fields)) fields[k] = v
+          resolve(cuerpoDe(fields))
+          return
+        }
+        const boundary = boundaryDe(ct)
+        if (!boundary) throw new Corte(400, 'falta el boundary del multipart')
+        const { fields, files } = parseMultipart(buf, boundary, { maxBytes: TOPE_MULTIPART })
+        resolve(cuerpoDe(fields, files))
+      } catch (e) {
+        if (e instanceof Corte) reject(e)
+        else reject(new Corte(400, e?.message ?? String(e)))
+      }
+    })
     req.on('error', reject)
   })
 }
@@ -83,6 +127,14 @@ export function crearServidor({
     existe: existsSync,
     instalaciones: metricas.ultima().instalaciones ?? [],
   })
+  const landingWork = cfg.landingWork ?? '/root/landing-work'
+
+  /** Etiqueta de una instalación de la lista actual (nunca un path del formulario). */
+  function clienteDeLista(raw) {
+    const c = String(raw ?? '').trim()
+    if (!accionesReales.CLIENTE.test(c)) return null
+    return (metricas.ultima().instalaciones ?? []).some((i) => i.etiqueta === c) ? c : null
+  }
 
   async function principal(res, { status = 200, error = null, campos = null } = {}) {
     const toma = metricas.ultima()
@@ -96,6 +148,14 @@ export function crearServidor({
     }
     const hoy = hoyEn(zona, new Date(ahora()))
     for (const c of Object.keys(todas).sort()) avisos.push(...avisosFicha(c, todas[c], hoy))
+    const landingPorCliente = Object.create(null)
+    for (const f of toma.filas) {
+      try {
+        landingPorCliente[f.etiqueta] = estadoTrabajo(landingWork, f.etiqueta)
+      } catch {
+        landingPorCliente[f.etiqueta] = { tieneJson: false, fotos: [], error: 'sin dato' }
+      }
+    }
     const html = paginas.principal({
       token,
       toma,
@@ -103,6 +163,7 @@ export function crearServidor({
       enCurso,
       historial: trabajos.historial(20),
       fichas: todas,
+      landingWork: landingPorCliente,
       zona,
       error,
       campos,
@@ -147,15 +208,19 @@ export function crearServidor({
     )
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
     let simulacion = null
-    if (accion === 'alta' || accion === 'baja') {
-      const sim = acciones.armar(`${accion}-simular`, campos, ctx())
+    if (accion === 'alta' || accion === 'baja' || accion === 'landing-publicar') {
+      const simAccion =
+        accion === 'landing-publicar' ? 'landing-publicar-simular' : `${accion}-simular`
+      const sim = acciones.armar(simAccion, campos, ctx())
       if (!sim.ok) return principal(res, { status: 400, error: sim.error, campos })
       try {
         const s = await trabajos.simular(sim.pasos[0])
         // En la simulación, 0 no es «lista»: es que pasaría las revisiones previas.
         const que =
           s.code === 0
-            ? 'pasaría las revisiones; nada cambió'
+            ? accion === 'landing-publicar'
+              ? 'pasaría la carga; nada cambió'
+              : 'pasaría las revisiones; nada cambió'
             : acciones.significado(sim.pasos[0].script, s.code)
         simulacion = { ...s, significado: que }
       } catch (e) {
@@ -186,7 +251,9 @@ export function crearServidor({
     const accion = String(campos.accion ?? '')
     // No confía en la revisión: vuelve a validar todo.
     const r =
-      accion === 'alta-simular' || accion === 'baja-simular'
+      accion === 'alta-simular' ||
+      accion === 'baja-simular' ||
+      accion === 'landing-publicar-simular'
         ? { ok: false, error: 'acción desconocida' }
         : acciones.armar(accion, campos, ctx())
     if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
@@ -309,6 +376,19 @@ export function crearServidor({
 
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (ruta === '/') return await principal(res)
+        if (ruta === '/landing/plantilla') {
+          const archivo = join(cfg.ops, 'consola/plantilla-landing-contenido.json')
+          if (!existsSync(archivo))
+            return pagina(res, 404, 'No existe', 'Falta la plantilla en el despliegue de ops.')
+          const bytes = readFileSync(archivo)
+          res.writeHead(200, {
+            ...ENCABEZADOS,
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="contenido.json"',
+            'Content-Length': bytes.length,
+          })
+          return res.end(req.method === 'HEAD' ? undefined : bytes)
+        }
         const m = /^\/trabajo\/([^/]+)$/.exec(ruta)
         if (m) return await verTrabajo(res, decodeURIComponent(m[1]))
         return pagina(res, 404, 'No existe', 'Esa página no existe.')
@@ -337,6 +417,37 @@ export function crearServidor({
       if (e) return await verEnlace(res, decodeURIComponent(e[1]))
       const f = /^\/ficha\/([^/]+)$/.exec(ruta)
       if (f) return await guardarFicha(res, decodeURIComponent(f[1]), campos)
+
+      const upJson = /^\/landing\/([^/]+)\/contenido$/.exec(ruta)
+      if (upJson) {
+        const cliente = clienteDeLista(decodeURIComponent(upJson[1]))
+        if (!cliente) return pagina(res, 400, 'No se pudo', 'instalación desconocida')
+        const file = (params.files ?? []).find((x) => x.field === 'contenido')
+        if (!file) return pagina(res, 400, 'No se pudo', 'falta el archivo contenido')
+        try {
+          escribirContenidoJson(landingWork, cliente, file.data)
+        } catch (err) {
+          return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
+        }
+        return redirigir(res, '/')
+      }
+      const upFotos = /^\/landing\/([^/]+)\/fotos$/.exec(ruta)
+      if (upFotos) {
+        const cliente = clienteDeLista(decodeURIComponent(upFotos[1]))
+        if (!cliente) return pagina(res, 400, 'No se pudo', 'instalación desconocida')
+        const files = (params.files ?? []).filter((x) => x.field === 'fotos')
+        if (files.length === 0) return pagina(res, 400, 'No se pudo', 'falta al menos una foto')
+        try {
+          escribirFotos(
+            landingWork,
+            cliente,
+            files.map((x) => ({ nombre: x.filename, cuerpo: x.data })),
+          )
+        } catch (err) {
+          return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
+        }
+        return redirigir(res, '/')
+      }
       return pagina(res, 404, 'No existe', 'Esa ruta no existe.')
     } catch (e) {
       if (res.headersSent) return res.end()

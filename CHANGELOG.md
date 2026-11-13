@@ -9,6 +9,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 - Los avisos y las preguntas de confirmación («¿Archivar…?», «¿Quitar…?») ahora salen en una ventana al centro de la pantalla, con el fondo atenuado; el aviso se desvanece solo y la pregunta espera tu respuesta.
 
+### Para el operador
+
+- La consola simula y publica la página pública desde la ficha: carpeta `/root/landing-work/<cliente>/`, plantilla descargable, subida de `contenido.json` y fotos, **Simular** y **Publicar** (dry-run en revisión; código 3 permite Ejecutar). Apagar sigue por `landing.sh` / CLI. Hay que subir los scripts con `subir-ops.sh` (`landing-work-remote.sh` y consola). Ver `docs/tecnica/operacion.md` → «Página pública de un cliente».
+
 ## 1.1.0 — 2026-11-12
 
 ### Para el cliente
