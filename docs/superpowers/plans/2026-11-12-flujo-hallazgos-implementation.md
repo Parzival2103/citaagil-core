@@ -12,9 +12,25 @@
 
 **Requisitos y criterios:** diseño §§1–10 y CA-H1 a CA-H7. Herramienta de desarrollo: no cambia la app, el schema, `docs/funciones/` ni el spec del producto.
 
+> **Estado (2026-11-12):** Tasks 1 a 5 ejecutadas en la rama `cursor/flujo-hallazgos` (worktree `.claude/worktrees/flujo-hallazgos-f56443` del checkout principal). Los bloques de código de esas tareas son el texto original. Los archivos del repo traen además las correcciones de las revisiones, y en caso de diferencia mandan los archivos y el diseño (ya alineado):
+> - `bandeja.mjs`: una lista escrita como valor suelto va a `errores`; `commit_auditoria` debe ser un hash; `choques` y `vigente` salen con 2 si hay briefs rotos. Hay 8 pruebas en vez de 7.
+> - `auditor.md`: `commit` sale de `main` y existe el modo `Reauditoría.`.
+> - `clasificador.md`: si se separan lotes que comparten archivos, el posterior depende del anterior.
+> - `planificador.md`: no fija la rama.
+> - `/hallazgo` y `/orquestar`: rutas literales en vez de variables de shell.
+> - `/orquestar`:
+>   - la reauditoría refresca `commit_auditoria`, `archivos`, `tamano`, `migracion`, `nucleo` y `regla_producto`;
+>   - las dependencias se cumplen con `publicado`;
+>   - `start_session` lleva `prompt` y `background`, y `branch_name` es solo el slug;
+>   - el reporte se lee con `list_events`;
+>   - `opus` solo aplica si `/orquestar` corre en Opus;
+>   - `simular` cuenta sus propios lanzamientos y no actualiza `main`.
+>
+> Task 6 sigue pendiente.
+
 ## Global Constraints
 
-- **Rama** desde `main` actualizado:
+- **Rama** desde `main` actualizado (en la ejecución se usó el worktree que creó la app y se renombró la rama a `cursor/flujo-hallazgos`; ver «Estado»):
 
   ```bash
   git fetch origin && git worktree add .worktrees/flujo-hallazgos -b cursor/flujo-hallazgos origin/main
@@ -1079,14 +1095,16 @@ git commit -m "docs(agent): flujo de hallazgos en el playbook"
 
 ### Task 6: Prueba de aceptación con el usuario
 
-Esta tarea la corre el coordinador con el usuario en la app de escritorio, desde una sesión **nueva** abierta en el worktree `.worktrees/flujo-hallazgos` (los skills y subagentes se cargan al abrir la sesión). Cuesta tokens reales: comprueba el uso antes de empezar. Los hallazgos de prueba se descartan al final.
+Esta tarea la corre el coordinador con el usuario en la app de escritorio, desde una sesión **nueva** abierta en el worktree `/Users/ingbrandonmtz/Documents/citaagil-single/.claude/worktrees/flujo-hallazgos-f56443` (rama `cursor/flujo-hallazgos`). Los skills y subagentes se cargan al abrir la sesión. Cuesta tokens reales: comprueba el uso antes de empezar. Los hallazgos de prueba se descartan al final.
+
+`.bandeja/` vive en la raíz del checkout principal, fuera de ese worktree. Es probable que la app pida permiso en cada escritura ahí; acéptalo, o agrega esa carpeta a la sesión. Para que `opus` aplique a lotes M/L, la sesión tiene que estar en Opus.
 
 **Files:** ninguno del repo; solo `.bandeja/`.
 
 - [ ] **Step 1: CA-H7**
 
 Run: `pnpm test:agent`
-Expected: `ℹ pass 7`, `ℹ fail 0`.
+Expected: `ℹ pass 8`, `ℹ fail 0`.
 
 - [ ] **Step 2: CA-H1 — entrada**
 
@@ -1129,7 +1147,7 @@ Revisa los lotes que dejó el clasificador:
 
 - [ ] **Step 6: CA-H6 — una ejecución real (con permiso del usuario)**
 
-Si el usuario lo aprueba, `/orquestar` con un lote XS real: se abre la sesión del lote con su rama, al terminar el lote queda `listo` con su rama y el resumen lista los archivos fuera de alcance, si hay. Si el usuario no quiere gastar en esto ahora, anótalo como pendiente en el cierre.
+Hazlo **después** de fusionar esta rama en `main`. La sesión del lote parte de `main`, y antes del merge no encuentra ahí el diseño ni `scripts/agent/bandeja.mjs`. Si el usuario lo aprueba, `/orquestar` con un lote XS real: se abre la sesión del lote con su rama, al terminar el lote queda `listo` con su rama y el resumen lista los archivos fuera de alcance, si hay. Si el usuario no quiere gastar en esto ahora, anótalo como pendiente en el cierre.
 
 - [ ] **Step 7: Limpieza y cierre**
 
