@@ -1,13 +1,14 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import { useActionState, useId, useRef, useState } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { MoneyField } from '@/components/money-field'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { useToast, withToast } from '@/components/toast'
 import { FormAlert } from '@/components/ui/form-alert'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { Sheet } from '@/components/ui/sheet'
 import type { Cents } from '@/lib/money'
 import {
@@ -124,13 +125,20 @@ export function CatalogItemActions({
     null,
   )
   const [confirmingArchive, setConfirmingArchive] = useState(false)
-  const archiveTitleId = useId()
   const [updateSeen, setUpdateSeen] = useState(updateState)
+  const [archiveSeen, setArchiveSeen] = useState(archiveState)
+  // El error de un intento anterior no reaparece al volver a abrir la confirmación.
+  const [archiveErrorFresh, setArchiveErrorFresh] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
 
   if (updateState !== updateSeen) {
     setUpdateSeen(updateState)
     if (updateState?.ok) setEditOpen(false)
+  }
+  if (archiveState !== archiveSeen) {
+    setArchiveSeen(archiveState)
+    setArchiveErrorFresh(true)
+    if (archiveState?.ok) setConfirmingArchive(false)
   }
 
   return (
@@ -139,16 +147,17 @@ export function CatalogItemActions({
         <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
           Editar
         </Button>
-        {confirmingArchive ? null : (
-          <Button
-            type="button"
-            variant="destructive"
-            className="ml-auto"
-            onClick={() => setConfirmingArchive(true)}
-          >
-            Archivar
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="destructive"
+          className="ml-auto"
+          onClick={() => {
+            setArchiveErrorFresh(false)
+            setConfirmingArchive(true)
+          }}
+        >
+          Archivar
+        </Button>
       </div>
       <Sheet open={editOpen} onOpenChange={setEditOpen} title={name} initialFocus={nameRef}>
         <form onSubmit={submitWithoutReset(updateAction)} className="grid gap-4">
@@ -181,38 +190,23 @@ export function CatalogItemActions({
           </Button>
         </form>
       </Sheet>
-      {confirmingArchive ? (
-        <div
-          role="alertdialog"
-          aria-labelledby={archiveTitleId}
-          className="grid gap-2 rounded-md border border-destructive bg-card p-3"
-        >
-          <p id={archiveTitleId} className="font-semibold [overflow-wrap:anywhere]">
-            ¿Archivar {name}?
-          </p>
-          <form onSubmit={submitWithoutReset(archiveAction)} className="grid gap-2">
-            <input type="hidden" name="kind" value={kind} />
-            <input type="hidden" name="id" value={id} />
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" variant="destructive" loading={archivePending}>
-                {archivePending ? 'Archivando…' : 'Sí, archivar'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={archivePending}
-                onClick={() => setConfirmingArchive(false)}
-              >
-                No, conservar
-              </Button>
-            </div>
-            <FormAlert
-              tone="error"
-              message={archiveState && !archiveState.ok ? archiveState.error.message : null}
-            />
-          </form>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={confirmingArchive}
+        onOpenChange={setConfirmingArchive}
+        title={`¿Archivar ${name}?`}
+        confirmLabel="Sí, archivar"
+        pendingLabel="Archivando…"
+        cancelLabel="No, conservar"
+        destructive
+        pending={archivePending}
+        error={
+          archiveErrorFresh && archiveState && !archiveState.ok ? archiveState.error.message : null
+        }
+        onSubmit={submitWithoutReset(archiveAction)}
+      >
+        <input type="hidden" name="kind" value={kind} />
+        <input type="hidden" name="id" value={id} />
+      </ConfirmDialog>
     </div>
   )
 }

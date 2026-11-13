@@ -1,14 +1,13 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { Button } from '@/components/ui/button'
-import { FormError } from '@/components/ui/form-alert'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { archiveVenueAction } from './actions'
 
-/** Archivar vive en la hoja de edición, debajo de guardar. Pide confirmación antes de enviar. */
+/** Archivar vive en la hoja de edición, debajo de guardar. Pide confirmación en una ventana al centro. */
 export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
-  const titleId = useId()
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,47 +26,31 @@ export function ArchiveVenueButton({ id, name }: { id: string; name: string }) {
     }
   }
 
-  if (!confirming) {
-    return (
+  return (
+    <>
       <Button
         type="button"
         variant="destructive"
         className="mt-2 w-full"
-        onClick={() => setConfirming(true)}
+        onClick={() => {
+          setError(null)
+          setConfirming(true)
+        }}
       >
         Archivar
       </Button>
-    )
-  }
-
-  return (
-    <div
-      role="alertdialog"
-      aria-labelledby={titleId}
-      className="mt-2 grid gap-2 rounded-md border border-destructive bg-card p-3"
-    >
-      <p id={titleId} className="font-semibold [overflow-wrap:anywhere]">
-        ¿Archivar {name}?
-      </p>
-      <Button
-        type="button"
-        variant="destructive"
-        className="w-full"
-        loading={pending}
-        onClick={archive}
-      >
-        {pending ? 'Archivando…' : 'Sí, archivar'}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        disabled={pending}
-        onClick={() => setConfirming(false)}
-      >
-        No, conservar
-      </Button>
-      <FormError message={error} />
-    </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`¿Archivar ${name}?`}
+        confirmLabel="Sí, archivar"
+        pendingLabel="Archivando…"
+        cancelLabel="No, conservar"
+        destructive
+        pending={pending}
+        error={error}
+        onConfirm={archive}
+      />
+    </>
   )
 }

@@ -1,12 +1,13 @@
 'use client'
 
-import { useActionState, useId, useRef, useState } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { submitWithoutReset } from '@/app/(app)/submit-without-reset'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { PhoneField } from '@/components/phone-field'
 import { useToast, withToast } from '@/components/toast'
 import { FormAlert, FormError } from '@/components/ui/form-alert'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { Sheet } from '@/components/ui/sheet'
 import type { Role } from '@/lib/authz'
 import { archiveUserAction, resetLinkAction, updateMemberAction } from './actions'
@@ -44,6 +45,8 @@ export function UserAccessActions({
   )
   const [updateSeen, setUpdateSeen] = useState(updateState)
   const [archiveSeen, setArchiveSeen] = useState(archiveState)
+  // El error de un intento anterior no reaparece al volver a abrir la confirmación.
+  const [archiveErrorFresh, setArchiveErrorFresh] = useState(false)
   const [selectedRole, setSelectedRole] = useState<Role>(role)
   const [confirmingArchive, setConfirmingArchive] = useState(false)
   const [resetUrl, setResetUrl] = useState<string | null>(null)
@@ -51,7 +54,6 @@ export function UserAccessActions({
   const [resetPending, setResetPending] = useState(false)
   const [copied, setCopied] = useState(false)
   const roleRef = useRef<HTMLSelectElement>(null)
-  const archiveTitleId = useId()
 
   if (updateState !== updateSeen) {
     setUpdateSeen(updateState)
@@ -60,6 +62,7 @@ export function UserAccessActions({
 
   if (archiveState !== archiveSeen) {
     setArchiveSeen(archiveState)
+    setArchiveErrorFresh(true)
     if (archiveState?.ok) setConfirmingArchive(false)
   }
 
@@ -216,49 +219,38 @@ export function UserAccessActions({
           ) : null}
           <FormError message={resetError} />
         </div>
-        {canArchive && !confirmingArchive ? (
-          <Button
-            type="button"
-            variant="destructive"
-            className="mt-2 w-full"
-            onClick={() => setConfirmingArchive(true)}
-          >
-            Archivar
-          </Button>
-        ) : null}
-        {canArchive && confirmingArchive ? (
-          <div
-            role="alertdialog"
-            aria-labelledby={archiveTitleId}
-            className="mt-2 grid gap-2 rounded-md border border-destructive bg-card p-3"
-          >
-            <p id={archiveTitleId} className="font-semibold [overflow-wrap:anywhere]">
-              Archivar a {name}
-            </p>
-            <form onSubmit={submitWithoutReset(archiveAction)} className="grid gap-2">
+        {canArchive ? (
+          <>
+            <Button
+              type="button"
+              variant="destructive"
+              className="mt-2 w-full"
+              onClick={() => {
+                setArchiveErrorFresh(false)
+                setConfirmingArchive(true)
+              }}
+            >
+              Archivar
+            </Button>
+            <ConfirmDialog
+              open={confirmingArchive}
+              onOpenChange={setConfirmingArchive}
+              title={`¿Archivar a ${name}?`}
+              confirmLabel="Sí, archivar"
+              pendingLabel="Archivando…"
+              cancelLabel="No, conservar"
+              destructive
+              pending={archivePending}
+              error={
+                archiveErrorFresh && archiveState && !archiveState.ok
+                  ? archiveState.error.message
+                  : null
+              }
+              onSubmit={submitWithoutReset(archiveAction)}
+            >
               <input type="hidden" name="userId" value={userId} />
-              <Button
-                type="submit"
-                variant="destructive"
-                className="w-full"
-                loading={archivePending}
-              >
-                {archivePending ? 'Archivando…' : 'Sí, archivar'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                disabled={archivePending}
-                onClick={() => setConfirmingArchive(false)}
-              >
-                No, conservar
-              </Button>
-              <FormError
-                message={archiveState && !archiveState.ok ? archiveState.error.message : null}
-              />
-            </form>
-          </div>
+            </ConfirmDialog>
+          </>
         ) : null}
       </Sheet>
     </div>

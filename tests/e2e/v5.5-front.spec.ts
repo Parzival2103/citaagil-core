@@ -534,8 +534,9 @@ test('citas: Día/Semana con activo visible (M-8) y confirmación al cerrar (M-5
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('Cliente Cierre')
   await confirm.getByRole('button', { name: 'No, volver' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await expect(page.getByText('Programada', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Marcar realizada' }).click()
+  await page.getByRole('button', { name: 'Marcar realizada', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, marcar realizada' }).click()
   await expect(page.getByText('Realizada', { exact: true })).toBeVisible()
 

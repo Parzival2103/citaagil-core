@@ -2,31 +2,43 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { submitFailedResult } from '@/app/(app)/submit-failure'
+import { NoticeView } from '@/components/ui/floating-dialog'
 import type { Result } from '@/lib/result'
 
-/** Un aviso dura 4 s o hasta que llega el siguiente (Hallazgos 15, 18 y 23). */
+/** Un aviso dura 4 s en total o hasta que llega el siguiente (Hallazgos 15, 18 y 23). */
 export const TOAST_MS = 4000
+/** Los últimos 700 ms de esos 4 s son el desvanecido. */
+export const TOAST_FADE_MS = 700
 
-export type Toast = { id: number; message: string }
+export type Toast = { id: number; message: string; leaving: boolean }
 
 /**
  * Lógica del aviso sin React: un solo aviso a la vez; el siguiente sustituye al anterior y
- * reinicia su plazo. `dispose` limpia el temporizador al desmontar el proveedor.
+ * reinicia sus dos fases (en pantalla y desvanecido). `dispose` limpia los temporizadores al
+ * desmontar el proveedor.
  */
 export function createToastController(onChange: (toast: Toast | null) => void) {
-  let timer: ReturnType<typeof setTimeout> | null = null
+  let fadeTimer: ReturnType<typeof setTimeout> | null = null
+  let removeTimer: ReturnType<typeof setTimeout> | null = null
   let seq = 0
   const clear = () => {
-    if (timer !== null) clearTimeout(timer)
-    timer = null
+    if (fadeTimer !== null) clearTimeout(fadeTimer)
+    if (removeTimer !== null) clearTimeout(removeTimer)
+    fadeTimer = null
+    removeTimer = null
   }
   return {
     show(message: string) {
       clear()
       seq += 1
-      onChange({ id: seq, message })
-      timer = setTimeout(() => {
-        timer = null
+      const id = seq
+      onChange({ id, message, leaving: false })
+      fadeTimer = setTimeout(() => {
+        fadeTimer = null
+        onChange({ id, message, leaving: true })
+      }, TOAST_MS - TOAST_FADE_MS)
+      removeTimer = setTimeout(() => {
+        removeTimer = null
         onChange(null)
       }, TOAST_MS)
     },
@@ -53,24 +65,9 @@ export function useToast(): (message: string) => void {
   return useContext(ToastContext)
 }
 
-/** Región viva fija al centro; la pastilla cambia de `key` para que el mismo texto se anuncie otra vez. */
+/** Pinta el aviso en el contenedor central (`NoticeView`): región viva fija, tenue y sin bloquear. */
 export function ToastView({ toast }: { toast: Toast | null }) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center px-4"
-    >
-      {toast ? (
-        <p
-          key={toast.id}
-          className="pointer-events-auto max-w-sm rounded-tile bg-card px-4 py-3 text-foreground shadow ring-1 ring-foreground/10"
-        >
-          {toast.message}
-        </p>
-      ) : null}
-    </div>
-  )
+  return <NoticeView notice={toast} />
 }
 
 /**
