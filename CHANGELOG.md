@@ -3,11 +3,12 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
-## Sin publicar
+## 1.1.1 — 2026-11-13
 
 ### Para el cliente
 
 - Los avisos y las preguntas de confirmación («¿Archivar…?», «¿Quitar…?») ahora salen en una ventana al centro de la pantalla, con el fondo atenuado; el aviso se desvanece solo y la pregunta espera tu respuesta.
+- Calendario: en el celular, «Nueva reserva» baja a otra fila en lugar de recortarse, y el botón «Hoy» solo aparece cuando estás viendo otro mes.
 
 ### Para el operador
 

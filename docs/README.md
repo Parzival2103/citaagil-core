@@ -40,3 +40,4 @@ Estos documentos los mantiene el coordinador de cada entrega; no se reorganizan 
 - [`decisions.md`](decisions.md): índice de decisiones aprobadas y su motivo.
 - [Plan maestro](superpowers/plans/2026-10-12-cita-agil-master-plan.md): índice de entregas y sus dependencias.
 - [Notas de la 1.1.0](versiones/1.1.0.md): qué hay de nuevo para el salón y notas técnicas del operador.
+- [Notas de la 1.1.1](versiones/1.1.1.md): avisos al centro, ajustes del calendario y la página pública desde la consola.
