@@ -451,12 +451,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 1. En «Calendario», toca el día bloqueado.
 2. Junto al bloqueo, toca «Quitar bloqueo».
-3. Toca «No, conservar».
+3. Toca «No, conservar». Repite pulsando Esc y tocando el fondo atenuado.
 4. Toca otra vez «Quitar bloqueo». Pon la red en «Sin conexión» y toca «Sí, quitar bloqueo».
 5. Restablece la red y toca «Sí, quitar bloqueo».
 6. Abre el evento Cotizado de esa fecha y toca «Apartar».
 
-**Resultado esperado:** Paso 2: aparece «¿Quitar este bloqueo?» con un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra el aviso y el bloqueo sigue. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el bloqueo desaparece de la hoja del día, que sigue abierta con el evento Cotizado («Interés · Salón Jardín Demo»), porque ese día ya no está bloqueado pero tampoco está libre (si no hubiera ningún evento ese día, se abriría «Nueva reserva»). El evento Apartado no se toca. Paso 6: el Cotizado se aparta sin choque.
+**Resultado esperado:** Paso 2: aparece una ventana al centro, con el fondo atenuado, con «¿Quitar este bloqueo?» y un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra la ventana y el bloqueo sigue; la hoja del día sigue abierta, también con Esc y con el toque en el fondo. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el bloqueo desaparece de la hoja del día, que sigue abierta con el evento Cotizado («Interés · Salón Jardín Demo»), porque ese día ya no está bloqueado pero tampoco está libre (si no hubiera ningún evento ese día, se abriría «Nueva reserva»). El evento Apartado no se toca. Paso 6: el Cotizado se aparta sin choque.
 
 ### QA-CAL-20 — Un bloqueo no libera un apartado vencido que el worker no ha liberado
 

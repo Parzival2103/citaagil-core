@@ -164,11 +164,11 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 **Pasos:**
 
-1. En «Salones», toca «Editar» en «Salón Archivable Demo» y luego «Archivar». Confirma con «Sí, archivar».
+1. En «Salones», toca «Editar» en «Salón Archivable Demo» y luego «Archivar». Aparece una ventana al centro, con el fondo atenuado; confirma con «Sí, archivar».
 2. Abre «Calendario» y mira el selector «Salón». Abre la ficha de «Ana Ejemplo» y mira el formulario «Nueva reserva».
 3. Abre el borrador de ese salón desde la ficha de Ana Ejemplo.
 
-**Resultado esperado:** Antes de confirmar, el salón sigue en la lista. Tras «Sí, archivar», sale de la lista. Ya no aparece en el selector «Salón» ni en el de «Nueva reserva». El borrador no se borra: sigue en la ficha y abre normalmente.
+**Resultado esperado:** Al tocar «Archivar» aparece una ventana al centro que pregunta «¿Archivar Salón Archivable Demo?» con «Sí, archivar» y «No, conservar»; el botón «Archivar» sigue en su lugar y no se mueve nada debajo. Antes de confirmar, el salón sigue en la lista. Tras «Sí, archivar», sale de la lista. Ya no aparece en el selector «Salón» ni en el de «Nueva reserva». El borrador no se borra: sigue en la ficha y abre normalmente.
 
 ### QA-CFG-08 — No se archiva un salón con reservas apartadas o confirmadas
 
@@ -184,7 +184,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 
 **Pasos:**
 
-1. Con un solo evento apartado, toca «Editar» en «Salón Ocupado Demo», luego «Archivar» y «Sí, archivar».
+1. Con un solo evento apartado, toca «Editar» en «Salón Ocupado Demo», luego «Archivar» y, en la ventana que aparece al centro, «Sí, archivar».
 2. Aparta también el segundo evento y repite «Editar» → «Archivar» → «Sí, archivar».
 3. Cancela los dos eventos (pestaña «Acciones» → «Cancelar evento») y archiva otra vez desde «Editar».
 

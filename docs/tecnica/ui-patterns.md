@@ -2,7 +2,7 @@
 
 Cuándo usar las piezas que ya existen. Los valores de color, tipo y espacio están en [identidad visual](visual-identity.md). Lo que solo aplica a una pantalla está en [guías por pantalla](screen-guidelines.md) y no se copia aquí como regla del producto.
 
-Revisado: 2026-10-28 contra los componentes de `src/components/ui`.
+Revisado: 2026-11-12 contra los componentes de `src/components/ui`.
 
 ## Listas, tarjetas y tablas
 
@@ -99,7 +99,7 @@ Una vista tiene una acción primaria: botón `default` (fondo primario, texto `-
 
 El campo usa `controlClass`: alto mínimo 44 px, `rounded-control`, borde de 1.5 px `--border-control`, fondo de tarjeta, texto `text-base`. `Field` pone la etiqueta, la ayuda y el error (`role="alert"`, `text-destructive`). El `<select>` trae su chevron en el CSS global. Casillas y radios usan `accent-color: var(--primary-on-page)`.
 
-`FormAlert` muestra el resultado en texto: error en `destructive` con `role="alert"`, éxito en el color de texto con `role="status"`. El éxito solo después de que el servidor confirmó.
+`FormAlert` muestra el resultado en texto: error en `destructive` con `role="alert"`, éxito en el color de texto con `role="status"`. El éxito solo después de que el servidor confirmó. El aviso de «hecho» no va aquí: sale en el aviso central (ver [Aviso y confirmación](#aviso-y-confirmación)).
 
 ## Hover, foco, deshabilitado y carga
 
@@ -107,3 +107,34 @@ El campo usa `controlClass`: alto mínimo 44 px, `rounded-control`, borde de 1.5
 - **Foco.** Contorno global de 2 px. El campo añade borde y anillo, descritos en la identidad. El foco no se quita.
 - **Deshabilitado.** Botón: `opacity-50` y sin puntero. Campo: `cursor-not-allowed`, fondo `muted`, texto muted.
 - **Carga.** `Button` con `loading` pone `aria-busy`, se deshabilita y muestra el icono que gira. El esqueleto de página (`PageSkeleton`) es decorativo (`aria-hidden`): barras `bg-muted` con `animate-pulse`, sin encabezados que parezcan una región vacía.
+
+## Aviso y confirmación
+
+Dos modos de un mismo contenedor flotante, `FloatingDialog` (`src/components/ui/floating-dialog.tsx`): un panel centrado sobre la pantalla, con el fondo atenuado (`bg-foreground/…`), borde `border-border-control`, `bg-card` y `shadow-lg`, por encima de las hojas (`z-[60]`; `Sheet` usa `z-40` y `z-50`). Solo tokens, sin hex (D-25).
+
+- **Aviso (`NoticeView`).** Para decir que algo salió bien. Dura 4 s en total (`TOAST_MS`); los últimos 700 ms (`TOAST_FADE_MS`) son el desvanecido. Sin botones, `role="status"` y `aria-live="polite"`, no bloquea clics (`pointer-events-none`) y su fondo (`bg-foreground/15`) es más tenue que el de la confirmación. Cambia de `key` con cada aviso para que el lector de pantalla lo anuncie otra vez aunque el texto se repita. Con «reducir movimiento» desaparece sin animación. **No cambió la API:** se sigue usando `useToast()` y `withToast()` con la misma firma.
+- **Confirmación (`ConfirmDialog`).** Para una pregunta «¿seguro?» antes de una acción irreversible o destructiva. Sobre `AlertDialog` de Base UI: modal, `role="alertdialog"`, foco atrapado, foco inicial en el botón de cancelar y devuelto al botón de origen al cerrar. Esc y el toque en el fondo cancelan. Mientras envía no se puede cerrar; si el servidor responde con error, el diálogo sigue abierto y lo muestra dentro (`FormError`). El botón que la abre no se reemplaza: se queda donde estaba.
+
+```tsx
+<ConfirmDialog
+  open={open}
+  onOpenChange={setOpen}
+  title="¿Archivar Salón Hoja?"
+  description="…" // opcional: el resumen
+  confirmLabel="Sí, archivar"
+  pendingLabel="Archivando…"
+  cancelLabel="No, conservar"
+  destructive
+  pending={pending}
+  error={error}
+  onConfirm={archive} // o `onSubmit` si lleva campos (children)
+>
+  {/* p. ej. el campo «Motivo» de cancelar cita */}
+</ConfirmDialog>
+```
+
+Sin `children`, `onConfirm` se llama al pulsar el botón. Con `children` y `onSubmit`, el contenido se envuelve en un `<form>` y el botón es `submit` (sirve `useSubmit` tal cual). Quien llama pone `open=false` al tener éxito; si el elemento sale de la lista, se cierra antes de desmontarse.
+
+**Regla:** no se pintan confirmaciones «¿seguro?» en línea reemplazando el botón (empujan el contenido y pueden quedar fuera de la vista). Siempre `ConfirmDialog`. Las confirmaciones que necesitan una nota escrita larga (reintentar o reenviar un mensaje) se quedan en línea hasta que se decida otra cosa.
+
+Dentro de una `Sheet`, cerrar la confirmación no cierra la hoja y Esc cierra solo lo de arriba. El panel del día del calendario ignora Esc con un `[role="alertdialog"]` abierto (`PanelEscape`).
