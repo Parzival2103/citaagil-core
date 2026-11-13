@@ -70,7 +70,7 @@ Lo que cambia para ti respecto al vendedor:
 2. Para moverla: toca «Reprogramar», cambia «Nueva fecha» (hoy o un día posterior), «Nueva hora» o «Duración (minutos)» y toca «Guardar nueva hora» (o «No cambiar»).
 3. Para corregir tipo, salón, fecha de interés o notas: toca «Editar datos» y «Guardar datos».
 4. Para pasar la cita a otra persona: toca «Cambiar vendedor», elige el «Vendedor», escribe el «Motivo del cambio» y toca «Cambiar vendedor».
-5. Para darla de baja: toca «Cancelar cita», escribe el «Motivo de la cancelación» y confirma con «Sí, cancelar la cita» (o «No cancelar»).
+5. Para darla de baja: toca «Cancelar cita». Se abre una ventana al centro de la pantalla, con el fondo atenuado. Escribe el «Motivo de la cancelación» y confirma con «Sí, cancelar la cita». Para volver sin cancelar, toca «No cancelar», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** la cita actualizada. Al reprogramar o cancelar, los avisos pendientes se cancelan; al reprogramar se programan otros para la nueva hora.
 **Si algo sale mal:** «Elige hoy o un día posterior» significa que la nueva fecha ya pasó. Antes de la hora de inicio no aparecen «Marcar realizada» ni «No asistió». Fuera de tu alcance ves página no encontrada o «Esta cita está fuera de tu alcance» ([regla CIT-RN-10](../funciones/citas.md#reglas) y [regla CIT-RN-15](../funciones/citas.md#reglas)).
@@ -81,7 +81,8 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario; el vendedor, en las suyas.
 
 1. Abre la cita Programada **después** de su hora de inicio.
-2. Toca «Marcar realizada» o «No asistió».
+2. Toca «Marcar realizada» o «No asistió». Se abre una ventana al centro con la pregunta y «No se puede deshacer.».
+3. Confirma con «Sí, marcar realizada» o «Sí, no asistió». Para volver, toca «No, volver», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** el estado Realizada o No asistió. Los avisos pendientes se cancelan.
 **Si algo sale mal:** antes de la hora de inicio esos botones no aparecen ([regla CIT-RN-12](../funciones/citas.md#reglas)).
@@ -218,7 +219,7 @@ Lo que cambia para ti respecto al vendedor:
 
 1. Abre el evento y toca «Precio».
 2. Escribe el «Motivo del cambio». La pantalla lo pide cuando el evento tiene abonos o está confirmado.
-3. Agrega una línea («Agregar línea») o quita una con «Quitar».
+3. Agrega una línea («Agregar línea») o quita una con «Quitar»; «Quitar» abre una ventana al centro que pregunta «¿Quitar esta línea?» y se confirma con «Sí, quitar».
 
 **Al terminar ves:** el nuevo «Contratado:». El motivo queda en el historial. Los abonos no se tocan: si lo contratado queda por debajo de lo cobrado, la diferencia es saldo a favor.
 **Si algo sale mal:**
@@ -327,7 +328,7 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador y Propietario. El vendedor no ve el botón.
 
 1. Abre la ficha del cliente.
-2. Toca «Archivar». No pide confirmación ni motivo.
+2. Toca «Archivar». Se abre una ventana al centro de la pantalla, con el fondo atenuado, que pregunta «¿Archivar a …?». Confirma con «Sí, archivar»; para volver, toca «No, conservar», toca el fondo o pulsa Esc. No pide motivo.
 
 **Al terminar ves:** el cliente sale de la lista, de las búsquedas y de los avisos de teléfono repetido. Sus eventos, abonos e historial se conservan.
 **Si algo sale mal:** no hay botón para desarchivar. Piénsalo antes de tocar «Archivar» ([regla CLI-RN-08](../funciones/clientes.md#reglas)).
@@ -403,8 +404,8 @@ Lo que cambia para ti respecto al vendedor:
 
 1. En «Calendario», toca el día bloqueado para abrir la hoja del día.
 2. Junto al bloqueo, toca «Quitar bloqueo».
-3. Lee la pregunta «¿Quitar este bloqueo?» y el resumen, que termina con «La fecha queda libre para apartar.».
-4. Toca «Sí, quitar bloqueo». Si cambias de idea, toca «No, conservar».
+3. Se abre una ventana al centro de la pantalla, con el fondo atenuado. Lee la pregunta «¿Quitar este bloqueo?» y el resumen, que termina con «La fecha queda libre para apartar.».
+4. Toca «Sí, quitar bloqueo». Si cambias de idea, toca «No, conservar», toca el fondo o pulsa Esc; la hoja del día sigue abierta.
 
 **Al terminar ves:** la hoja del día sin el bloqueo. Queda constancia de quién y cuándo lo quitó. No se toca ninguna reserva.
 **Si algo sale mal:** «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión; repite el paso 4 ([regla CAL-RN-21](../funciones/calendario-y-disponibilidad.md#reglas)).

@@ -90,6 +90,8 @@ export const E2E_SLOTS = {
   v6aDobleRevision: { month: 5, day: 23 },
   v6aPdf: { month: 5, day: 24 },
   v6aImagenRota: { month: 5, day: 25 },
+  /** dialogo-central: el bloqueo que se quita con la confirmación al centro. */
+  dcBloqueo: { month: 5, day: 26 },
 
   /** v5.5-front: un mes que nunca contiene «hoy» y ningún otro uso de esta tabla. */
   mesLejano: { month: 36, day: 1 },

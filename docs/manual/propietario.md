@@ -94,7 +94,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Revisa la «Zona horaria». Viene de fábrica en America/Tijuana. Si tu salón está en otra zona, cámbiala **antes de apartar o bloquear la primera fecha**; escríbela como el nombre de la zona, por ejemplo America/Mexico_City. Debajo dice «Se fija al crear la primera reserva.»: después de esa primera fecha ya no se puede cambiar.
 4. Toca «Guardar».
 
-**Al terminar ves:** un aviso al centro de la pantalla, «Guardado», que se va solo a los 4 segundos. El nombre comercial se ve en el menú y en los documentos.
+**Al terminar ves:** un aviso al centro de la pantalla, «Guardado», que se va solo: se desvanece y desaparece a los 4 segundos, sin botones y sin tapar lo que haces. El nombre comercial se ve en el menú y en los documentos.
 **Si algo sale mal:**
 
 - «El nombre debe tener al menos 2 caracteres.» y «El correo no es válido.» te dicen qué campo corregir ([regla CFG-RN-02](../funciones/configuracion.md#reglas)).
@@ -137,7 +137,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 3. Escribe «Nombre» (de 2 a 120 caracteres) y «Precio» en pesos.
 4. Toca «Crear paquete» o «Crear servicio».
 
-**Al terminar ves:** un aviso al centro, «Paquete creado» o «Servicio creado», que se va solo a los 4 segundos, y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda (el aviso dice «Paquete guardado» o «Servicio guardado»). Para dar de baja, toca «Archivar», confirma con «Sí, archivar» y el ítem sale de la lista.
+**Al terminar ves:** un aviso al centro, «Paquete creado» o «Servicio creado», que se va solo a los 4 segundos, y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda (el aviso dice «Paquete guardado» o «Servicio guardado»). Para dar de baja, toca «Archivar»; se abre una ventana al centro que pregunta «¿Archivar …?». Confirma con «Sí, archivar» y el ítem sale de la lista (con «No, conservar» o Esc vuelves sin cambios).
 **Si algo sale mal:** una lista vacía dice «Aún no hay paquetes. Crea el primero.» (o lo mismo para servicios). Un ítem archivado ya no aparece aquí ni al cotizar ([regla CFG-RN-22](../funciones/configuracion.md#reglas)).
 
 ### Crear un salón
@@ -174,7 +174,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 **Quién:** Propietario.
 
 1. En «Salones», toca «Editar» en la tarjeta del salón.
-2. Toca «Archivar», debajo de «Guardar», y confirma con «Sí, archivar».
+2. Toca «Archivar», debajo de «Guardar». Se abre una ventana al centro de la pantalla, con el fondo atenuado, que pregunta «¿Archivar …?». Confirma con «Sí, archivar»; para volver, toca «No, conservar», toca el fondo o pulsa Esc (la hoja de edición sigue abierta).
 
 **Al terminar ves:** el salón sale de la lista y de los selectores, y ya no recibe borradores nuevos. Sus eventos no se borran ni se mueven.
 **Si algo sale mal:** «No puedes archivar este salón: tiene 1 reserva apartada o confirmada. Reprográmalas a otro salón o cancélalas primero.» (o «…tiene 3 reservas…» en plural) significa que antes debes reprogramar o cancelar esas reservas ([regla CFG-RN-08](../funciones/configuracion.md#reglas); ver [Reprogramar](administrador.md#reprogramar) y [Cancelar un evento](administrador.md#cancelar-un-evento)).
@@ -276,7 +276,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 **Quién:** Propietario.
 
 1. En «Equipo», toca «Archivar» en la tarjeta de la persona (no aparece en la tuya).
-2. Confirma con su nombre.
+2. Se abre una ventana al centro de la pantalla, con el fondo atenuado, que pregunta «¿Archivar a …?» con su nombre. Confirma con «Sí, archivar»; para volver, toca «No, conservar», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** esa persona sale de la lista y no puede volver a entrar; su historial se conserva.
 **Si algo sale mal:** «No puedes archivar tu propio usuario» ([regla ACC-RN-13](../funciones/acceso-y-equipo.md#reglas)).

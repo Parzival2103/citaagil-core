@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONNECTION_MESSAGE } from '@/app/(app)/submit-failure'
 import {
+  TOAST_FADE_MS,
   TOAST_MS,
   ToastProvider,
   ToastView,
@@ -58,48 +59,62 @@ describe('createToastController', () => {
     expect(ids[0]).not.toBe(ids[1])
   })
 
-  it('al desmontar se limpia el temporizador', () => {
+  it('al desmontar se limpian los dos temporizadores', () => {
     const onChange = vi.fn()
     const toasts = createToastController(onChange)
     toasts.show('Guardado')
+    expect(vi.getTimerCount()).toBe(2)
     toasts.dispose()
     vi.advanceTimersByTime(TOAST_MS * 2)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it('el desvanecido ocupa el final de los 4 segundos: el aviso sigue en pantalla hasta TOAST_MS', () => {
+    const seen: ({ message: string; leaving: boolean } | null)[] = []
+    const toasts = createToastController((t) =>
+      seen.push(t ? { message: t.message, leaving: t.leaving } : null),
+    )
+    toasts.show('Guardado como borrador')
+    expect(seen.at(-1)).toEqual({ message: 'Guardado como borrador', leaving: false })
+    vi.advanceTimersByTime(TOAST_MS - TOAST_FADE_MS - 1)
+    expect(seen.at(-1)).toEqual({ message: 'Guardado como borrador', leaving: false })
+    vi.advanceTimersByTime(1)
+    expect(seen.at(-1)).toEqual({ message: 'Guardado como borrador', leaving: true })
+    vi.advanceTimersByTime(TOAST_FADE_MS - 1)
+    expect(seen.at(-1)).toEqual({ message: 'Guardado como borrador', leaving: true })
+    vi.advanceTimersByTime(1)
+    expect(seen.at(-1)).toBeNull()
+    expect(TOAST_FADE_MS).toBeLessThan(TOAST_MS)
+  })
+
+  it('un aviso nuevo en pleno desvanecido reinicia las dos fases', () => {
+    const seen: ({ message: string; leaving: boolean } | null)[] = []
+    const toasts = createToastController((t) =>
+      seen.push(t ? { message: t.message, leaving: t.leaving } : null),
+    )
+    toasts.show('Primero')
+    vi.advanceTimersByTime(TOAST_MS - 100)
+    expect(seen.at(-1)).toEqual({ message: 'Primero', leaving: true })
+    toasts.show('Segundo')
+    expect(seen.at(-1)).toEqual({ message: 'Segundo', leaving: false })
+    vi.advanceTimersByTime(TOAST_MS - TOAST_FADE_MS - 1)
+    expect(seen.at(-1)).toEqual({ message: 'Segundo', leaving: false })
+    vi.advanceTimersByTime(1)
+    expect(seen.at(-1)).toEqual({ message: 'Segundo', leaving: true })
+    vi.advanceTimersByTime(TOAST_FADE_MS)
+    expect(seen.at(-1)).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
 
 describe('ToastView', () => {
-  it('pinta el aviso al centro, flotante, con role="status" y tokens', () => {
+  it('delega en el aviso central: región viva, tokens y sin hex', () => {
     const html = renderToStaticMarkup(
-      createElement(ToastView, { toast: { id: 1, message: 'Cliente creado.' } }),
+      createElement(ToastView, { toast: { id: 1, message: 'Cliente creado.', leaving: false } }),
     )
     expect(html).toContain('role="status"')
     expect(html).toContain('Cliente creado.')
-    for (const cls of [
-      'fixed',
-      'inset-x-0',
-      'top-1/3',
-      'z-50',
-      'flex',
-      'justify-center',
-      'pointer-events-none',
-    ]) {
-      expect(html).toMatch(
-        new RegExp(`class="[^"]*(?<![\\w-])${cls.replace('/', '\\/')}(?![\\w-])`),
-      )
-    }
-    for (const cls of [
-      'pointer-events-auto',
-      'max-w-sm',
-      'rounded-tile',
-      'px-4',
-      'py-3',
-      'shadow',
-      'text-foreground',
-    ]) {
-      expect(html).toContain(cls)
-    }
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
   })
 

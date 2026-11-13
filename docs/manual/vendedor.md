@@ -133,7 +133,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 2. En «Tipo de línea» elige «Paquete del catálogo» o «Servicio del catálogo».
 3. Elige el «Paquete» o el «Servicio» (cada uno trae su precio) y escribe la «Cantidad».
 4. Toca «Agregar línea». Repite para cada renglón.
-5. Para quitar un renglón, toca «Quitar» junto a él.
+5. Para quitar un renglón, toca «Quitar» junto a él. Se abre una ventana al centro que pregunta «¿Quitar esta línea?»: confirma con «Sí, quitar» o vuelve con «No, conservar», tocando el fondo o con Esc.
 
 **Al terminar ves:** la línea con su importe y «Contratado:» con el total. La primera línea con importe mayor a cero pasa el evento de Borrador a Cotizado. Quitar una línea no la borra: queda anulada en el historial.
 **Si algo sale mal:**
@@ -190,8 +190,8 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor (solo las suyas).
 
 1. Abre la cita desde «Citas», desde Inicio o desde la ficha del cliente.
-2. «Reprogramar» → «Guardar nueva hora»; «Editar datos» → «Guardar datos»; «Cancelar cita» → «Sí, cancelar la cita» con motivo.
-3. Desde la hora de inicio: «Marcar realizada» o «No asistió».
+2. «Reprogramar» → «Guardar nueva hora»; «Editar datos» → «Guardar datos»; «Cancelar cita» → una ventana al centro pide el motivo y se confirma con «Sí, cancelar la cita».
+3. Desde la hora de inicio: «Marcar realizada» o «No asistió»; una ventana al centro pide confirmar («Sí, marcar realizada» o «Sí, no asistió») porque no se puede deshacer. En ambas ventanas, «No cancelar» o «No, volver», el fondo o Esc te regresan sin cambiar nada.
 
 **Al terminar ves:** la cita actualizada. No ves «Cambiar vendedor» ni la pantalla «Mensajes» (eso lo hace un administrador).
 **Si algo sale mal:** si abres la dirección de una cita de otro vendedor, la página responde como si no existiera ([regla CIT-RN-15](../funciones/citas.md#reglas)).
