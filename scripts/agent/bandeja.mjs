@@ -106,6 +106,13 @@ export function leerBandeja(dir) {
       if (!existsSync(file)) continue
       try {
         const { data } = parseFrontmatter(readFileSync(file, 'utf8'), file)
+        const noLista = ['archivos', 'depende_de', 'hallazgos'].filter(
+          (campo) => data[campo] != null && !Array.isArray(data[campo]),
+        )
+        if (noLista.length) {
+          for (const campo of noLista) errores.push(`${file}: ${campo} debe ser una lista [a, b]`)
+          continue
+        }
         lotes.push({ ...data, archivos: data.archivos ?? [], depende_de: data.depende_de ?? [] })
       } catch (error) {
         errores.push(error.message)
@@ -138,6 +145,8 @@ export function choques(lotes) {
 /** Archivos del lote que cambiaron en `ref` desde `commit_auditoria`. */
 export function vigente(lote, { cwd = process.cwd(), ref = 'main' } = {}) {
   if (!lote.commit_auditoria) throw new Error(`${lote.id}: falta commit_auditoria`)
+  if (!/^[0-9a-f]{4,40}$/.test(lote.commit_auditoria))
+    throw new Error(`${lote.id}: commit_auditoria no válido: ${lote.commit_auditoria}`)
   if (lote.archivos.length === 0) return []
   const out = execFileSync(
     'git',
@@ -163,6 +172,11 @@ export function tablaEstado({ hallazgos, lotes, errores }) {
     for (const e of errores) lines.push(`  ${e}`)
   }
   return lines.join('\n')
+}
+
+function abortarPorErrores(errores) {
+  for (const e of errores) console.error(e)
+  return 2
 }
 
 function main(argv) {
@@ -191,6 +205,7 @@ function main(argv) {
     }
     case 'choques': {
       const b = leerBandeja(dir)
+      if (b.errores.length) return abortarPorErrores(b.errores)
       const elegidos = rest.length
         ? rest.map((id) => {
             const l = b.lotes.find((x) => x.id === id)
@@ -205,6 +220,7 @@ function main(argv) {
     }
     case 'vigente': {
       const b = leerBandeja(dir)
+      if (b.errores.length) return abortarPorErrores(b.errores)
       const l = b.lotes.find((x) => x.id === rest[0])
       if (!l) throw new Error(`no existe el lote ${rest[0]}`)
       const changed = vigente(l)

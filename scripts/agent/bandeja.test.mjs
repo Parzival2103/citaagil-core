@@ -115,6 +115,25 @@ test('leerBandeja: lee hallazgos y lotes; un archivo roto va a errores sin deten
   }
 })
 
+test('leerBandeja: archivos y depende_de que no son listas van a errores y el lote se omite', () => {
+  const dir = tmp()
+  try {
+    brief(dir, 'L-0001', { estado: 'aprobado', archivos: 'a.ts' })
+    brief(dir, 'L-0002', { estado: 'aprobado', archivos: ['b.ts'], depende_de: 'L-0001' })
+    brief(dir, 'L-0003', { estado: 'aprobado', archivos: ['c.ts'], depende_de: ['L-0001'] })
+    const b = leerBandeja(dir)
+    assert.deepEqual(
+      b.lotes.map((l) => l.id),
+      ['L-0003'],
+    )
+    assert.equal(b.errores.length, 2)
+    assert.match(b.errores[0], /L-0001[\\/]brief\.md: archivos debe ser una lista \[a, b\]/)
+    assert.match(b.errores[1], /L-0002[\\/]brief\.md: depende_de debe ser una lista \[a, b\]/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('choques: archivos en común, migración y núcleo; sin choque si no comparten nada', () => {
   const base = { migracion: false, nucleo: false, depende_de: [] }
   const a = { ...base, id: 'L-0001', archivos: ['x.ts', 'y.ts'] }
@@ -153,6 +172,14 @@ test('vigente: lista los archivos del lote que cambiaron en main desde la audito
     assert.throws(
       () => vigente({ id: 'L-0002', archivos: ['a.ts'] }, { cwd: repo }),
       /falta commit_auditoria/,
+    )
+    assert.throws(
+      () =>
+        vigente(
+          { id: 'L-0003', commit_auditoria: '--output=/tmp/x', archivos: ['a.ts'] },
+          { cwd: repo },
+        ),
+      /commit_auditoria no válido/,
     )
   } finally {
     rmSync(repo, { recursive: true, force: true })
