@@ -20,13 +20,15 @@ $ARGUMENTS
 3. Prepara:
 
    ```bash
-   B="$(node scripts/agent/bandeja.mjs ruta)"
-   mkdir -p "$B/hallazgos"
+   node scripts/agent/bandeja.mjs ruta
+   mkdir -p <ruta impresa>/hallazgos
    git rev-parse --short main
    date +%F
    ```
 
-4. Para cada hallazgo, en orden: pide el ID con `node scripts/agent/bandeja.mjs nuevo-id hallazgo` y crea `$B/hallazgos/<ID>.md` con Write **antes** de pedir el siguiente ID:
+   La ruta absoluta que imprime la primera línea es `<B>`: escríbela literal en las rutas de Write (las variables de shell no sobreviven entre llamadas a Bash).
+
+4. Para cada hallazgo, en orden: pide el ID con `node scripts/agent/bandeja.mjs nuevo-id hallazgo` y crea `<B>/hallazgos/<ID>.md` con Write **antes** de pedir el siguiente ID:
 
    ```markdown
    ---

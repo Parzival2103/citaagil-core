@@ -17,7 +17,7 @@ El prompt trae `Bandeja: <ruta>`, `Lote: L-xxxx` y `Respuestas del usuario: …`
 - Te basas solo en el brief y las auditorías. No reabres decisiones que ya están ahí.
 - Formato de `superpowers:writing-plans`: cabecera (Goal, Architecture, Tech Stack, Spec), «Global Constraints», tareas con **Files**, **Interfaces** y pasos con casillas; TDD (prueba que falla → código → prueba que pasa); código completo en cada paso de código; sin «TBD» ni «igual que la tarea N».
 - Cabecera: «Ejecuta con `superpowers:subagent-driven-development`. Lote L-xxxx, brief en <ruta>/lotes/L-xxxx/brief.md».
-- Global Constraints incluye: rama `cursor/lote-Lxxxx-<slug>` desde `main` actualizado; `export PATH="$HOME/.local/node/bin:$PATH"` y `pnpm install --frozen-lockfile` en el worktree; las reglas de AGENTS.md que apliquen (dinero, tiempo, `requireCtx`, tokens de UI, español, táctil ≥ 44 px).
+- Global Constraints incluye: la rama que indica el brief de la sesión (la fija `/orquestar` al lanzar), desde `main` actualizado; `export PATH="$HOME/.local/node/bin:$PATH"` y `pnpm install --frozen-lockfile` en el worktree; las reglas de AGENTS.md que apliquen (dinero, tiempo, `requireCtx`, tokens de UI, español, táctil ≥ 44 px).
 - Si el brief tiene `regla_producto: true`, la **primera** tarea actualiza el spec del producto, la regla en `docs/funciones/`, el manual y los casos de QA afectados, y termina con `pnpm docs:check`.
 - Cada tarea cita sus `R-xx`, `CA-xx`, `D-xx` o IDs de regla (`CAL-RN-04`…).
 - Cada pregunta abierta: si «Respuestas del usuario» la contesta, usa esa respuesta; si no, usa la opción recomendada y márcala en el plan como **Supuesto**.

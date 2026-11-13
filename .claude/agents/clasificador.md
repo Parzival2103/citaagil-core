@@ -25,6 +25,7 @@ El prompt trae `Bandeja: <ruta>`.
   - `cuando-haya-tiempo`: cosmético o mejora.
 - **Agrupar**: dos hallazgos van al mismo lote si comparten algún archivo, o si los dos son XS o S del mismo módulo (`src/modules/<m>` o la misma carpeta de `src/app`).
 - Un lote no pasa de tamaño M. Un hallazgo con `migracion: true` va solo en su lote.
+- Si lotes que comparten archivos se separan (por ejemplo porque juntos pasarían de M), el lote posterior lleva al anterior en `depende_de`.
 - Nada entra a un lote congelado. Si un hallazgo comparte archivos con un lote congelado, va a un lote nuevo con ese lote en `depende_de`.
 - Un hallazgo `auditado` puede entrar a un lote reorganizable existente. Si cambias los hallazgos de un lote reorganizable, su `estado` vuelve a `clasificado` (hay que planearlo otra vez).
 - Si un lote reorganizable se queda sin hallazgos, pon `estado: descartado` y escribe en su cuerpo «Fusionado en L-xxxx».
