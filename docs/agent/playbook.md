@@ -57,6 +57,17 @@ Cuando el usuario avisa que esa sección ya quedó:
 
 Antes del primero: la sección «Documentar una entrega» y `pnpm docs:check` en verde. El mensaje del commit es el título del pull request.
 
+## Hallazgos
+
+Errores o cambios que aparecen al usar la app, fuera de una entrega.
+
+1. `/hallazgo <párrafo>` guarda el texto tal cual en `.bandeja/` (fuera de Git). No investiga.
+2. `/orquestar` audita, clasifica en lotes, planea y pide aprobación. Cada lote aprobado corre en su sesión, con rama `cursor/lote-…` y sin PR. `/orquestar simular` muestra qué lanzaría sin lanzar.
+3. Estado rápido: `node scripts/agent/bandeja.mjs estado`.
+4. Una rama en `listo` se prueba en local y se publica con «Publicar y desplegar» cuando el usuario lo dice.
+
+Reglas y estados: `docs/superpowers/specs/2026-11-12-flujo-hallazgos-design.md`. Topes de tokens: `.claude/skills/orquestar/costos.md`.
+
 ## Compactar
 
 Hazlo cuando el chat pese, antes de que se resuma solo, o cuando el usuario diga «compila» o «cierra la sesión».
