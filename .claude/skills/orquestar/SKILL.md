@@ -1,7 +1,7 @@
 ---
 name: orquestar
 description: Procesa la bandeja de hallazgos de Cita Ágil — audita, clasifica, planea, pide aprobación y lanza ejecuciones en paralelo o en cola según choques de archivos y la ventana de tokens. Úsalo solo cuando el usuario escriba /orquestar.
-argument-hint: "[simular | retoma L-xxxx]"
+argument-hint: '[simular | retoma L-xxxx]'
 disable-model-invocation: true
 ---
 
