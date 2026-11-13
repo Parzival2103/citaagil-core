@@ -1,6 +1,6 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-11-12 (notas y CHANGELOG de la 1.1.0; página pública PR #45, consola baja PR #44, importador PR #43, avisos PR #42). Coordinador únicamente.
+Última actualización: 2026-11-13 (notas y CHANGELOG de la 1.1.1: diálogo central PR #50, calendario PR #47, consola PR #49 y #51). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. Git ya tenía V4a fusionado en `main` (`21fd5a4`). No se reescribió ese historial: la entrega de abajo es V4b, ya fusionada en `main`. El 2026-10-23 el archivo también seguía diciendo que V5.5 estaba en rama; `main` ya tenía V5.5 y V6a. El 2026-10-26 seguía diciendo que los ajustes H-01/H-02 estaban sin fusionar; Git ya los tenía en `main` (`8af25b8`). Se anota aquí, sin reescribir el historial.
 
