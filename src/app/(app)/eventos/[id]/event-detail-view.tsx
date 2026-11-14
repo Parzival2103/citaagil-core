@@ -95,7 +95,7 @@ export function EventDetailView({
     editable: boolean
     canRemove: boolean
     catalogOnly: boolean
-    reasonRequired: boolean
+    reasonToRemove: boolean
     message: string | null
   }
   dataFields: { editable: boolean; date: boolean; type: boolean }
@@ -173,7 +173,7 @@ export function EventDetailView({
             editable={pricePolicy.editable}
             canRemove={pricePolicy.canRemove}
             catalogOnly={pricePolicy.catalogOnly}
-            reasonRequired={pricePolicy.reasonRequired}
+            reasonToRemove={pricePolicy.reasonToRemove}
             lockedMessage={pricePolicy.message}
             singlePrice={singlePrice}
           />

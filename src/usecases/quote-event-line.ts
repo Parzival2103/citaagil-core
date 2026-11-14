@@ -94,14 +94,13 @@ function parseLineKey(key: string | undefined): string | undefined {
 
 export type LineChangeOpts = { reason?: string; idempotencyKey?: string }
 
-/** §4.3 y D-26: quién agrega o quita líneas, y cuándo hace falta motivo. */
+/** §4.3 y D-26: quién agrega o quita líneas, y si quitar pide motivo. */
 async function assertLineChange(
   tx: Tx,
   ctx: Ctx,
   locked: { id: string; status: EventStatus },
-  opts: LineChangeOpts,
   action: 'add' | 'remove',
-): Promise<{ reason: string | null; catalogOnly: boolean }> {
+): Promise<{ reasonToRemove: boolean; catalogOnly: boolean }> {
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const policy = lineChangePolicy({
     role: ctx.actor.role,
@@ -113,12 +112,16 @@ async function assertLineChange(
     if (policy.code === 'FORBIDDEN') throw new ForbiddenError(policy.message)
     throw new ValidationError(policy.message)
   }
-  if (!policy.reasonRequired) return { reason: null, catalogOnly: policy.catalogOnly }
+  return { reasonToRemove: policy.reasonToRemove, catalogOnly: policy.catalogOnly }
+}
+
+/** El motivo que exige quitar una línea con abonos o confirmado (EVT-RN-13). */
+function requireReason(opts: LineChangeOpts): string {
   const parsed = reasonSchema.safeParse(opts.reason ?? '')
   if (!parsed.success) {
     throw new AppError('LINE_CHANGE_REASON_REQUIRED', 'Escribe el motivo del cambio', 422, 'reason')
   }
-  return { reason: parsed.data, catalogOnly: policy.catalogOnly }
+  return parsed.data
 }
 
 export async function quoteEventLine(
@@ -140,7 +143,7 @@ export async function quoteEventLine(
     // §5.4 / §5.5: candado y alcance antes de la idempotencia (la repetición se re-autoriza).
     const locked = await lockEventInScope(tx, ctx, eventId)
     const run = async (): Promise<{ lineId: string }> => {
-      const gate = await assertLineChange(tx, ctx, locked, opts, 'add')
+      const gate = await assertLineChange(tx, ctx, locked, 'add')
       if (gate.catalogOnly && input.kind !== 'PACKAGE' && input.kind !== 'SERVICE') {
         // Starter no tiene catálogo: el vendedor no puede sustituir el precio con abono cobrado.
         throw new ForbiddenError(
@@ -149,7 +152,6 @@ export async function quoteEventLine(
             : 'Con abonos solo puedes agregar paquetes y servicios del catálogo.',
         )
       }
-      const reason = gate.reason
       const resolved = await resolveLine(tx, input)
       if (currentPlan().name === 'starter' && resolved.kind === 'BASE') {
         resolved.description = 'Precio del evento'
@@ -161,28 +163,34 @@ export async function quoteEventLine(
         include: { lines: { where: { removedAt: null } } },
       })
       let lines = event.lines
-      if (currentPlan().name === 'starter') {
-        const retired = lines.filter((line) => line.kind === 'BASE')
-        if (retired.length > 0) {
-          // Con cobrado 0 se sustituye el precio. Con cobrado > 0, `assertLineChange` ya aplicó
-          // `lineChangePolicy` (motivo de P/A); si no pasó, no llegamos aquí. Nunca dos BASE vigentes.
-          await tx.eventLine.updateMany({
-            where: { id: { in: retired.map((line) => line.id) } },
-            data: { removedAt: new Date(), removedById: actorId(ctx) },
+      // Starter sustituye su único importe: la línea BASE vigente se retira al guardar el nuevo.
+      const retired =
+        currentPlan().name === 'starter' ? lines.filter((line) => line.kind === 'BASE') : []
+      const retiredTotal = retired.reduce((sum, line) => sum + line.amount, 0n)
+      // Agregar una línea (paquete, servicio, importe libre o descuento) no pide motivo; solo
+      // quitar (cambio aprobado por el usuario, 2026-11-14). En Starter, sustituir el precio por
+      // uno menor quita parte del precio vigente: pide motivo; subirlo, no.
+      const lowersPrice = retired.length > 0 && resolved.amount < retiredTotal
+      const reason = gate.reasonToRemove && lowersPrice ? requireReason(opts) : null
+      if (retired.length > 0) {
+        // Con cobrado 0 se sustituye el precio. Con cobrado > 0, `assertLineChange` ya aplicó
+        // `lineChangePolicy` y, si baja el precio, el motivo de P/A. Nunca dos BASE vigentes.
+        await tx.eventLine.updateMany({
+          where: { id: { in: retired.map((line) => line.id) } },
+          data: { removedAt: new Date(), removedById: actorId(ctx) },
+        })
+        for (const line of retired) {
+          await audit.record(tx, {
+            actorId: actorId(ctx),
+            actorLabel: actorLabel(ctx),
+            action: 'event.removeLine',
+            entity: 'Event',
+            entityId: eventId,
+            before: { lineId: line.id, amount: line.amount.toString() },
+            ...(reason ? { reason } : {}),
           })
-          for (const line of retired) {
-            await audit.record(tx, {
-              actorId: actorId(ctx),
-              actorLabel: actorLabel(ctx),
-              action: 'event.removeLine',
-              entity: 'Event',
-              entityId: eventId,
-              before: { lineId: line.id, amount: line.amount.toString() },
-              ...(reason ? { reason } : {}),
-            })
-          }
-          lines = lines.filter((line) => line.kind !== 'BASE')
         }
+        lines = lines.filter((line) => line.kind !== 'BASE')
       }
 
       if (
@@ -278,7 +286,8 @@ export async function removeEventLine(
   return withTx(async (tx) => {
     const locked = await lockEventInScope(tx, ctx, eventId)
     const run = async (): Promise<{ lineId: string }> => {
-      const reason = (await assertLineChange(tx, ctx, locked, opts, 'remove')).reason
+      const gate = await assertLineChange(tx, ctx, locked, 'remove')
+      const reason = gate.reasonToRemove ? requireReason(opts) : null
       const line = await tx.eventLine.findUnique({ where: { id: lineId } })
       if (!line || line.eventId !== eventId || line.removedAt) throw new NotFoundError('Línea')
       const rest = await tx.eventLine.findMany({

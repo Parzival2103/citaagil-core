@@ -139,26 +139,26 @@ describe('cambiar líneas según §4.3 y D-26', () => {
       for (const action of ['add', 'remove'] as const) {
         expect(lineChangePolicy({ role: 'SELLER', status, collected: 0n, action })).toEqual({
           allowed: true,
-          reasonRequired: false,
+          reasonToRemove: false,
           catalogOnly: false,
         })
       }
     }
   })
 
-  it('con abono: el vendedor agrega del catálogo y no quita; P/A sí, con motivo', () => {
+  it('con abono: el vendedor agrega del catálogo y no quita; P/A sí, con motivo al quitar', () => {
     expect(
       lineChangePolicy({ role: 'SELLER', status: 'HOLD', collected: 1n, action: 'add' }),
     ).toEqual({
       allowed: true,
-      reasonRequired: false,
+      reasonToRemove: false,
       catalogOnly: true,
     })
     expect(
       lineChangePolicy({ role: 'SELLER', status: 'CONFIRMED', collected: 1n, action: 'add' }),
     ).toEqual({
       allowed: true,
-      reasonRequired: false,
+      reasonToRemove: false,
       catalogOnly: true,
     })
     expect(
@@ -171,17 +171,17 @@ describe('cambiar líneas según §4.3 y D-26', () => {
       lineChangePolicy({ role: 'ADMIN', status: 'HOLD', collected: 1n, action: 'remove' }),
     ).toEqual({
       allowed: true,
-      reasonRequired: true,
+      reasonToRemove: true,
       catalogOnly: false,
     })
   })
 
-  it('confirmado sin abono: solo P/A y con motivo', () => {
+  it('confirmado sin abono: solo P/A, con motivo al quitar', () => {
     expect(
       lineChangePolicy({ role: 'OWNER', status: 'CONFIRMED', collected: 0n, action: 'add' }),
     ).toEqual({
       allowed: true,
-      reasonRequired: true,
+      reasonToRemove: true,
       catalogOnly: false,
     })
     expect(
