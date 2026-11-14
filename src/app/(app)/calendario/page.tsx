@@ -23,6 +23,7 @@ import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
 import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
+import { dayTarget } from '@/components/calendar/day-link'
 import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
@@ -324,14 +325,22 @@ export default async function CalendarioPage({
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
       const onDate = marks.get(iso) ?? []
       const past = pastDay(iso, today)
+      // Un día con un solo evento va directo a él; el resto abre la hoja (o la reserva si está libre).
+      const target = dayTarget(
+        onDate.map((m) => ({ href: m.kind === 'bloqueo' ? null : `/eventos/${m.id}` })),
+        past,
+      )
       days.push({
         iso,
         day: d,
-        href: withQuery(PATH, {
-          ...viewQuery,
-          dia: iso,
-          reserva: onDate.length === 0 && !past ? '1' : undefined,
-        }),
+        href:
+          target.to === 'item'
+            ? target.href
+            : withQuery(PATH, {
+                ...viewQuery,
+                dia: iso,
+                reserva: target.to === 'form' ? '1' : undefined,
+              }),
         ariaLabel: dayAriaLabel(
           `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
           past,

@@ -78,7 +78,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Cubre        | [CAL-RN-04](../../funciones/calendario-y-disponibilidad.md#reglas)                          |
 | Rol          | Administrador                                                                               |
 | Dispositivo  | Ambos                                                                                       |
-| Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1) |
+| Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1); `tests/unit/day-link.test.ts` (a dónde lleva cada día) |
 
 **Precondición:** el Administrador Prueba con los dos salones. Un apartado en «Salón Terraza Demo» de 20:00 a 02:00 (con «Termina al día siguiente (cruza la medianoche)», ver QA-CAL-07). Un día libre y un día con un borrador en el Jardín. Los pasos 5 y 6 requieren esperar o datos preparados: un evento de fecha pasada (Preparación, apartado 4, último párrafo); los pasos 1 a 4 no lo necesitan.
 
@@ -86,12 +86,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 1. Toca un día libre.
 2. Toca «Cerrar».
-3. Toca el día con el borrador del Jardín.
+3. Toca el día con el borrador del Jardín (solo ese evento). Vuelve al calendario y toca un día que tenga dos eventos (o un evento y un bloqueo).
 4. Toca el día en que empieza el apartado de la Terraza y luego el día siguiente.
 5. Toca un día anterior a hoy que no tenga nada y luego uno que sí tenga un evento.
-6. En la hoja del día pasado con evento, toca «Nueva reserva».
+6. En la hoja de un día pasado (o en la cabecera), toca «Nueva reserva».
 
-**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: se abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón»; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento. Paso 5: el día pasado vacío no abre una reserva nueva: su hoja dice «Sin eventos este día.» y no trae «Nueva reserva»; el día pasado con evento abre su hoja con la lista. Paso 6: la hoja «Nueva reserva» se abre con la fecha de hoy, no con la del día pasado.
+**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: el día con un solo evento abre directo la pantalla de ese evento, sin hoja; el día con dos elementos abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón»; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento. Paso 5: el día pasado vacío no abre una reserva nueva: su hoja dice «Sin eventos este día.» y no trae «Nueva reserva»; el día pasado con un solo evento abre directo ese evento (con más de un elemento, su hoja con la lista). Paso 6: la hoja «Nueva reserva» se abre con la fecha de hoy, no con la del día pasado.
 
 ### QA-CAL-05 — El selector de salón
 

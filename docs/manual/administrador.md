@@ -384,7 +384,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** cerrar una fecha o un horario que no es una reserva, por ejemplo por mantenimiento.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. En «Calendario», toca el día. Si el día está libre se abre «Nueva reserva»; si tiene eventos, se abre la hoja del día. En cualquiera de las dos toca «Bloquear esta fecha».
+1. En «Calendario», toca el día. Si el día está libre se abre «Nueva reserva»; si tiene más de un elemento o solo un bloqueo, se abre la hoja del día (un día con un solo evento abre ese evento, no la hoja). En cualquiera de las dos toca «Bloquear esta fecha».
 2. Si tienes más de un salón, elige el «Salón».
 3. Escribe el «Motivo» (de 3 a 200 caracteres).
 4. Si el salón se renta por horario, llena el cuadro «Horario»: «Hora de inicio», «Hora de fin» y, si cruza la medianoche, «Termina al día siguiente (cruza la medianoche)». Si se renta por día, ves «Se bloquea el día completo.».
