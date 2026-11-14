@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { CalendarDays, List, Plus } from 'lucide-react'
-import { can } from '@/lib/authz'
+import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import {
   daysInMonth,
@@ -11,7 +11,14 @@ import {
   mondayOffset,
   monthNameOf,
 } from '@/lib/calendar-format'
-import { addLocalDays, instantToLocal, isValidLocalDate, type LocalDate } from '@/lib/time'
+import { areaOn, currentPlan } from '@/lib/plan'
+import {
+  addLocalDays,
+  instantToLocal,
+  isValidLocalDate,
+  startOfLocalDay,
+  type LocalDate,
+} from '@/lib/time'
 import { Page } from '@/components/layout/page'
 import { MonthSwitch } from '@/components/month-switch'
 import { buttonVariants } from '@/components/ui/button'
@@ -25,6 +32,7 @@ import { DaySheet } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
 import { dayTarget } from '@/components/calendar/day-link'
 import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
+import { appointmentsQueries } from '@/modules/appointments/queries'
 import { eventsQueries } from '@/modules/events/queries'
 import { buildDayMarks } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -72,6 +80,32 @@ function withQuery(path: string, values: Record<string, string | undefined>): st
   for (const [key, value] of Object.entries(values)) if (value) params.set(key, value)
   const query = params.toString()
   return query ? `${path}?${query}` : path
+}
+
+/**
+ * Citas del rango [from, to) en fechas locales, sin las canceladas (igual que los eventos
+ * cancelados). Solo con el área de citas del plan y el permiso de citas; `listRange` aplica el
+ * alcance del actor. Cada cita trae su fecha en su propia zona.
+ */
+async function loadCitas(ctx: Ctx, venue: string, from: LocalDate, to: LocalDate, tz: string) {
+  if (!areaOn(currentPlan().name, 'appointments') || !can(ctx, 'appointment.write')) return []
+  const rows = await appointmentsQueries.listRange(ctx, {
+    from: startOfLocalDay(from, tz),
+    to: startOfLocalDay(to, tz),
+    ...(venue !== 'todos' ? { venueId: venue } : {}),
+  })
+  return rows
+    .filter((a) => a.status !== 'CANCELLED')
+    .map((a) => {
+      const at = instantToLocal(a.startsAt, a.timeZone)
+      return {
+        id: a.id,
+        date: at.date,
+        href: `/citas/${a.id}`,
+        title: a.customer.name,
+        detail: ['Cita', at.time, a.venue?.name].filter(Boolean).join(' · '),
+      }
+    })
 }
 
 function CalendarSwap({ vista, children }: { vista: 'mes' | 'agenda'; children: ReactNode }) {
@@ -147,7 +181,14 @@ export default async function CalendarioPage({
   // Eventos de otra fecha cuya ocupación (cruce de medianoche o buffer) cae en este día (C-6).
   const spillover = dayOccupancies.filter((o) => !dayEvents.some((e) => e.eventId === o.eventId))
   // "Libre" = sin interés ni ocupación real. Un día con solo un bloqueo abre la hoja de día.
-  const dayIsFree = dayEvents.length === 0 && spillover.length === 0 && dayBlocks.length === 0
+  const dayCitas = dia
+    ? await loadCitas(ctx, venue, dia, addLocalDays(dia, 1), company.timeZone)
+    : []
+  const dayIsFree =
+    dayEvents.length === 0 &&
+    spillover.length === 0 &&
+    dayBlocks.length === 0 &&
+    dayCitas.length === 0
   const showBlockForm = bloqueo && Boolean(dia)
   // Un día pasado no abre una reserva nueva aunque esté libre; se abre para ver lo que ya hay.
   const showReservation = showsReservation({ dia, today, reserva, showBlockForm, dayIsFree })
@@ -273,6 +314,7 @@ export default async function CalendarioPage({
                 ]
               : []
           }),
+          ...dayCitas.map(({ id, href, title, detail }) => ({ id, href, title, detail })),
         ]}
         blocks={dayBlocks.map((b) => ({
           id: b.id,
@@ -300,17 +342,20 @@ export default async function CalendarioPage({
 
   if (vista === 'mes') {
     const monthEnd = nextMonthStartOf(monthStart)
-    const [monthMarkers, monthOccupancies, monthBlocks] = await Promise.all([
+    const [monthMarkers, monthOccupancies, monthBlocks, monthCitas] = await Promise.all([
       eventsQueries.listByMonth(ctx, venue, monthStart),
       schedulingQueries.listEventOccupancies(ctx, venue, monthStart, monthEnd, company.timeZone),
       schedulingQueries.listBlocks(ctx, venue, monthStart, monthEnd, company.timeZone),
+      loadCitas(ctx, venue, monthStart, monthEnd, company.timeZone),
     ])
     const marks = buildDayMarks({
       events: monthMarkers,
       occupancies: monthOccupancies,
       blocks: monthBlocks,
+      appointments: monthCitas,
     })
 
+    const citaIds = new Set(monthCitas.map((c) => c.id))
     const monthName = monthNameOf(monthStart)
     const total = daysInMonth(monthStart)
     const labelsByDate = new Map<string, string[]>()
@@ -325,9 +370,12 @@ export default async function CalendarioPage({
       const iso = `${monthStart.slice(0, 7)}-${String(d).padStart(2, '0')}`
       const onDate = marks.get(iso) ?? []
       const past = pastDay(iso, today)
-      // Un día con un solo evento va directo a él; el resto abre la hoja (o la reserva si está libre).
+      // Un día con un solo evento o una sola cita va directo a él; el resto abre la hoja (o la reserva si está libre).
       const target = dayTarget(
-        onDate.map((m) => ({ href: m.kind === 'bloqueo' ? null : `/eventos/${m.id}` })),
+        onDate.map((m) => ({
+          href:
+            m.kind === 'bloqueo' ? null : citaIds.has(m.id) ? `/citas/${m.id}` : `/eventos/${m.id}`,
+        })),
         past,
       )
       days.push({
@@ -361,6 +409,9 @@ export default async function CalendarioPage({
         const todayMarks = marks.get(today) ?? []
         const events = todayMarks.flatMap((m) => {
           if (m.kind === 'bloqueo') return []
+          const cita = monthCitas.find((c) => c.id === m.id)
+          if (cita)
+            return [{ id: cita.id, href: cita.href, title: cita.title, detail: cita.detail }]
           const occupancy = monthOccupancies.find((o) => o.eventId === m.id)
           const marker = monthMarkers.find((e) => e.eventId === m.id)
           const name = occupancy?.customerName ?? marker?.customerName

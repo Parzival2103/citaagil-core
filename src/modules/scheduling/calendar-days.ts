@@ -13,6 +13,8 @@ export function buildDayMarks(input: {
   events: { eventId: string; eventDate: LocalDate; status: EventStatus }[]
   occupancies: { eventId: string; status: EventStatus; dates: LocalDate[] }[]
   blocks: { id: string; dates: LocalDate[] }[]
+  /** Citas ya filtradas (sin canceladas), con su fecha local. */
+  appointments?: { id: string; date: LocalDate }[]
 }): Map<LocalDate, DayMark[]> {
   const byDate = new Map<LocalDate, DayMark[]>()
   const seen = new Set<string>()
@@ -32,6 +34,7 @@ export function buildDayMarks(input: {
     const kind = calendarKindOf(o.status)
     if (kind) for (const date of o.dates) add(date, { id: o.eventId, kind })
   }
+  for (const a of input.appointments ?? []) add(a.date, { id: a.id, kind: 'pendiente' })
   for (const b of input.blocks) for (const date of b.dates) add(date, { id: b.id, kind: 'bloqueo' })
   return byDate
 }

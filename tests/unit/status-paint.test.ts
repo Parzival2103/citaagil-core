@@ -39,6 +39,7 @@ describe('pintura de estados (V2)', () => {
     expect(daySummary(['bloqueo', 'pendiente', 'apartado', 'apartado'])).toBe(
       '2 apartados, 1 pendiente, 1 bloqueo',
     )
+    expect(daySummary(['pendiente', 'apartado', 'pendiente'])).toBe('1 apartado, 2 pendientes')
   })
 
   it('cada estado del evento tiene etiqueta en español y clases nombradas', () => {

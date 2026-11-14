@@ -25,7 +25,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Mira los puntos de cada día y, con las herramientas de accesibilidad del navegador o un lector de pantalla, la descripción de cada día.
 4. Busca el día del evento Cancelado.
 
-**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Apartado» (rojo), «Pendiente» (amarillo) y «Bloqueo» (negro), cada una con un punto de color distinto. Cada día con algo trae su punto, grande para verse a simple vista; un día vacío no trae ninguno. Los días anteriores a hoy se ven atenuados. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo» o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
+**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Apartado» (rojo), «Pendiente» (amarillo) y «Bloqueo» (negro), cada una con un punto de color distinto. Cada día con algo trae su punto, grande para verse a simple vista; un día vacío no trae ninguno. Los días anteriores a hoy se ven atenuados. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo», «22 de diciembre, 1 apartado, 1 pendiente» (un evento y una cita; las citas se pintan como Pendiente) o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
 
 ### QA-CAL-02 — Ir a otro mes
 
@@ -72,12 +72,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-04 — Tocar un día: día libre, día con eventos y evento que cruza la medianoche
 
-| Campo        | Valor                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                      |
-| Cubre        | [CAL-RN-04](../../funciones/calendario-y-disponibilidad.md#reglas)                          |
-| Rol          | Administrador                                                                               |
-| Dispositivo  | Ambos                                                                                       |
+| Campo        | Valor                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                              |
+| Cubre        | [CAL-RN-04](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                                  |
+| Rol          | Administrador                                                                                                                                       |
+| Dispositivo  | Ambos                                                                                                                                               |
 | Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1); `tests/unit/day-link.test.ts` (a dónde lleva cada día) |
 
 **Precondición:** el Administrador Prueba con los dos salones. Un apartado en «Salón Terraza Demo» de 20:00 a 02:00 (con «Termina al día siguiente (cruza la medianoche)», ver QA-CAL-07). Un día libre y un día con un borrador en el Jardín. Los pasos 5 y 6 requieren esperar o datos preparados: un evento de fecha pasada (Preparación, apartado 4, último párrafo); los pasos 1 a 4 no lo necesitan.
@@ -86,12 +86,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 1. Toca un día libre.
 2. Toca «Cerrar».
-3. Toca el día con el borrador del Jardín (solo ese evento). Vuelve al calendario y toca un día que tenga dos eventos (o un evento y un bloqueo).
+3. Toca el día con el borrador del Jardín (solo ese evento). Vuelve al calendario y toca un día que tenga dos eventos (o un evento y un bloqueo, o un evento y una cita). Toca un día con una sola cita.
 4. Toca el día en que empieza el apartado de la Terraza y luego el día siguiente.
 5. Toca un día anterior a hoy que no tenga nada y luego uno que sí tenga un evento.
 6. En la hoja de un día pasado (o en la cabecera), toca «Nueva reserva».
 
-**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: el día con un solo evento abre directo la pantalla de ese evento, sin hoja; el día con dos elementos abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón»; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento. Paso 5: el día pasado vacío no abre una reserva nueva: su hoja dice «Sin eventos este día.» y no trae «Nueva reserva»; el día pasado con un solo evento abre directo ese evento (con más de un elemento, su hoja con la lista). Paso 6: la hoja «Nueva reserva» se abre con la fecha de hoy, no con la del día pasado.
+**Resultado esperado:** Paso 1: se abre de inmediato la hoja «Nueva reserva». Paso 2: la hoja se cierra y vuelve el calendario. Paso 3: el día con un solo evento abre directo la pantalla de ese evento, sin hoja; el día con dos elementos abre la hoja del día con la fecha larga como título; cada evento muestra el nombre del cliente y «Estado · Salón» y cada cita, «Cita · hora · Salón»; el día con una sola cita abre directo la pantalla de esa cita; abajo están «Nueva reserva» y «Bloquear esta fecha». Paso 4: el día siguiente también trae su punto y, en su hoja, el evento aparece con «evento del …» y la fecha del día en que empezó. Tocar el nombre abre el evento. Paso 5: el día pasado vacío no abre una reserva nueva: su hoja dice «Sin eventos este día.» y no trae «Nueva reserva»; el día pasado con un solo evento abre directo ese evento (con más de un elemento, su hoja con la lista). Paso 6: la hoja «Nueva reserva» se abre con la fecha de hoy, no con la del día pasado.
 
 ### QA-CAL-05 — El selector de salón
 
