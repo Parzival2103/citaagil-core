@@ -261,9 +261,9 @@ Lo que cambia para ti respecto al vendedor:
 
 1. Abre el evento y toca «Pagos».
 2. Debajo del abono, toca «Anular abono de $…» (con el importe del abono).
-3. Lee el resumen: el abono queda tachado en la lista, el cobrado baja y el estado del evento no cambia.
+3. Se abre una ventana al centro de la pantalla, con el fondo atenuado. Lee el resumen: el abono queda tachado en la lista, el cobrado baja y el estado del evento no cambia.
 4. Escribe el «Motivo de la anulación» (de 3 a 500 caracteres).
-5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular».
+5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** el abono tachado con «Anulado el … · Motivo: …». Su recibo no desaparece: dice «Recibo de pago anulado el … · R-…». Si la anulación deja un confirmado por debajo del anticipo, la cabecera avisa «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y tú decides qué hacer; el evento no cambia de estado solo.
 **Si algo sale mal:** «Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono» significa que primero se anula la devolución (ver «Anular una devolución»). «Este abono ya está anulado» significa que ya se hizo ([regla PAG-RN-20](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-22](../funciones/pagos-y-saldo.md#reglas)).
