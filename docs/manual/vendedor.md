@@ -70,7 +70,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 
 1. En el menú, toca «Calendario». Abre en la vista «Mes» del mes actual.
 2. Si tienes más de un salón, elige uno en el selector «Salón», o deja «Todos».
-3. Mira los puntos de color de cada día. La leyenda dice qué significan: Interés (borradores y cotizaciones), Apartado, Confirmado, Realizado y Bloqueo. Un día sin puntos está libre. Los días anteriores a hoy se ven atenuados. Para cambiar de mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; «Hoy» regresa al mes actual.
+3. Mira los puntos de color de cada día. La leyenda dice qué significan: Apartado en rojo (eventos confirmados y realizados), Pendiente en amarillo (borradores, cotizaciones y apartados que aún no se confirman) y Bloqueo en negro. Un evento apartado sin confirmar sí ocupa la fecha aunque se vea en amarillo. Un día sin puntos está libre. Los días anteriores a hoy se ven atenuados. Para cambiar de mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; «Hoy» regresa al mes actual.
 4. Para ver la lista de lo que viene, toca «Agenda»: muestra los próximos 60 días. Toca «Mes» para volver.
 5. Toca un día con eventos para abrir su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
 
@@ -90,7 +90,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
 6. Toca «Guardar borrador».
 
-**Al terminar ves:** un aviso al centro, «Guardado como borrador», que se va solo, y en la hoja «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Interés».
+**Al terminar ves:** un aviso al centro, «Guardado como borrador», que se va solo, y en la hoja «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Pendiente».
 **Si algo sale mal:**
 
 - «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos (un `+1` o un largo distinto se rechaza).

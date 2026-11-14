@@ -25,7 +25,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Mira los puntos de cada día y, con las herramientas de accesibilidad del navegador o un lector de pantalla, la descripción de cada día.
 4. Busca el día del evento Cancelado.
 
-**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Interés», «Apartado», «Confirmado», «Realizado» y «Bloqueo», cada una con un punto de color distinto. Cada día con algo trae su punto, grande para verse a simple vista; un día vacío no trae ninguno. Los días anteriores a hoy se ven atenuados. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo» o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
+**Resultado esperado:** Abre en la vista «Mes» del mes actual, con el título (por ejemplo «Noviembre 2026»), «Mes» resaltado y la cuadrícula de lunes a domingo. La leyenda dice «Apartado» (rojo), «Pendiente» (amarillo) y «Bloqueo» (negro), cada una con un punto de color distinto. Cada día con algo trae su punto, grande para verse a simple vista; un día vacío no trae ninguno. Los días anteriores a hoy se ven atenuados. La descripción de cada día lo dice con palabras, por ejemplo «20 de diciembre, 1 apartado», «21 de diciembre, 1 bloqueo» o «…, libre». Hoy aparece resaltado. Los eventos Cancelado y Vencido no se pintan: su día se ve libre. No hay filtro por estado.
 
 ### QA-CAL-02 — Ir a otro mes
 
@@ -136,7 +136,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 6. Abre «Historial».
 7. Si este es el primer apartado de la instalación, entra como Propietario y mira «Zona horaria» en «Empresa».
 
-**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Apartado». Paso 6: «Fecha apartada · Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
+**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada · Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
 
 **Negativos:**
 
@@ -262,7 +262,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar un tercer evento sobre la misma fecha del segundo.
 6. Recarga el segundo evento.
 
-**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Apartado» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido · worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado». Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
+**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Pendiente» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido · worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado». Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
 
 ### QA-CAL-12 — Apartado vencido con abono: lo decide un administrador
 
@@ -383,7 +383,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar otro evento del Jardín en esa misma fecha pasada (requiere datos preparados: un evento con esa fecha pasada que aún no esté apartado).
 6. En «Pagos» del evento Realizado, mira «Registrar abono».
 
-**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Realizado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
+**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Apartado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
 
 **Negativos:**
 
@@ -456,7 +456,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Restablece la red y toca «Sí, quitar bloqueo».
 6. Abre el evento Cotizado de esa fecha y toca «Apartar».
 
-**Resultado esperado:** Paso 2: aparece una ventana al centro, con el fondo atenuado, con «¿Quitar este bloqueo?» y un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra la ventana y el bloqueo sigue; la hoja del día sigue abierta, también con Esc y con el toque en el fondo. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el bloqueo desaparece de la hoja del día, que sigue abierta con el evento Cotizado («Interés · Salón Jardín Demo»), porque ese día ya no está bloqueado pero tampoco está libre (si no hubiera ningún evento ese día, se abriría «Nueva reserva»). El evento Apartado no se toca. Paso 6: el Cotizado se aparta sin choque.
+**Resultado esperado:** Paso 2: aparece una ventana al centro, con el fondo atenuado, con «¿Quitar este bloqueo?» y un resumen que incluye «Fumigación», el salón y la fecha, y termina con «La fecha queda libre para apartar.», con los botones «Sí, quitar bloqueo» y «No, conservar». Paso 3: se cierra la ventana y el bloqueo sigue; la hoja del día sigue abierta, también con Esc y con el toque en el fondo. Paso 4: «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» y el bloqueo sigue. Paso 5: mientras se envía, «Quitando…»; después el bloqueo desaparece de la hoja del día, que sigue abierta con el evento Cotizado («Pendiente · Salón Jardín Demo»), porque ese día ya no está bloqueado pero tampoco está libre (si no hubiera ningún evento ese día, se abriría «Nueva reserva»). El evento Apartado no se toca. Paso 6: el Cotizado se aparta sin choque.
 
 ### QA-CAL-20 — Un bloqueo no libera un apartado vencido que el worker no ha liberado
 
