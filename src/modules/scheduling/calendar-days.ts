@@ -5,7 +5,7 @@ import { calendarKindOf, type CalendarKind } from './status-paint'
 export type DayMark = { id: string; kind: CalendarKind }
 
 /**
- * Qué se pinta en cada día (C-6). Un evento sin ocupación (interés) cuenta en su `eventDate`; uno
+ * Qué se pinta en cada día (C-6). Un evento sin ocupación (pendiente) cuenta en su `eventDate`; uno
  * con ocupación, en cada fecha que toca su `period` —cruce de medianoche y buffers incluidos—,
  * igual que un bloqueo. Cada id aparece una sola vez por día.
  */

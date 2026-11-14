@@ -1,52 +1,32 @@
 import type { EventStatus } from '@/generated/prisma/enums'
 
 /**
- * Mapeo estado → color de datos reales (V2). No reutiliza `src/modules/prototypes/status.ts`
- * (solo `/prototipo/*` con fixtures), pero usa los mismos tokens nombrados que V0.5 aprobó.
- * V0.5 pintaba `bloqueo` con `muted-foreground`, el token que V1 asignó después a "Interés"; como
- * dos tipos no pueden compartir punto, `bloqueo` pasa a `bg-foreground`.
+ * Mapeo estado → color de datos reales. No reutiliza `src/modules/prototypes/status.ts`
+ * (solo `/prototipo/*` con fixtures). El calendario agrupa en tres tipos (2026-11-14, a pedido
+ * del usuario): Apartado (rojo, evento confirmado o realizado), Pendiente (amarillo, borradores,
+ * cotizaciones y apartados sin confirmar —estos sí ocupan la fecha—) y Bloqueo (negro).
  */
-export type CalendarKind = 'interes' | 'apartado' | 'confirmado' | 'realizado' | 'bloqueo'
+export type CalendarKind = 'apartado' | 'pendiente' | 'bloqueo'
 
-export const CALENDAR_ORDER: readonly CalendarKind[] = [
-  'interes',
-  'apartado',
-  'confirmado',
-  'realizado',
-  'bloqueo',
-]
+export const CALENDAR_ORDER: readonly CalendarKind[] = ['apartado', 'pendiente', 'bloqueo']
 
 export const CALENDAR_PAINT: Record<
   CalendarKind,
   { label: string; dot: string; rail: string; one: string; many: string }
 > = {
-  interes: {
-    label: 'Interés',
-    dot: 'bg-muted-foreground',
-    rail: 'border-l-muted-foreground',
-    one: 'con interés',
-    many: 'con interés',
-  },
   apartado: {
     label: 'Apartado',
-    dot: 'bg-warning',
-    rail: 'border-l-warning',
+    dot: 'bg-destructive',
+    rail: 'border-l-destructive',
     one: 'apartado',
     many: 'apartados',
   },
-  confirmado: {
-    label: 'Confirmado',
-    dot: 'bg-info',
-    rail: 'border-l-info',
-    one: 'confirmado',
-    many: 'confirmados',
-  },
-  realizado: {
-    label: 'Realizado',
-    dot: 'bg-success',
-    rail: 'border-l-success',
-    one: 'realizado',
-    many: 'realizados',
+  pendiente: {
+    label: 'Pendiente',
+    dot: 'bg-warning',
+    rail: 'border-l-warning',
+    one: 'pendiente',
+    many: 'pendientes',
   },
   bloqueo: {
     label: 'Bloqueo',
@@ -62,13 +42,11 @@ export function calendarKindOf(status: EventStatus): CalendarKind | null {
   switch (status) {
     case 'DRAFT':
     case 'QUOTED':
-      return 'interes'
     case 'HOLD':
-      return 'apartado'
+      return 'pendiente'
     case 'CONFIRMED':
-      return 'confirmado'
     case 'COMPLETED':
-      return 'realizado'
+      return 'apartado'
     default:
       return null
   }

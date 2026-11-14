@@ -103,7 +103,9 @@
 }
 
 :root {
-  --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  /* Holgura inferior de la barra móvil: el área segura del dispositivo, o 20px si no reserva espacio. */
+  --bottom-nav-pb: max(env(safe-area-inset-bottom), 20px);
+  --bottom-nav-h: calc(4rem + var(--bottom-nav-pb));
   --content-max: 72rem;
 }
 

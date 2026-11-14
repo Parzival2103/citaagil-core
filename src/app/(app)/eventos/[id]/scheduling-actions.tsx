@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
+import { useToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { formatMoney } from '@/lib/money'
 import type { Result } from '@/lib/result'
@@ -20,8 +21,10 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 
 export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge: string }) {
+  const toast = useToast()
   const { onSubmit, pending, error } = useSubmit((fd) => cancelEventAction(eventId, fd), {
     idempotent: true,
+    onSuccess: () => toast('Evento cancelado'),
   })
   return (
     <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4">
@@ -263,8 +266,10 @@ export function RescheduleForm({
   venues: VenueOption[]
   today: string
 }) {
+  const toast = useToast()
   const { onSubmit, pending, error } = useSubmit((fd) => rescheduleEventAction(event.id, fd), {
     idempotent: true,
+    onSuccess: () => toast('Evento reprogramado'),
   })
   const [venueId, setVenueId] = useState(
     venues.some((v) => v.id === event.venueId) ? event.venueId : (venues[0]?.id ?? ''),
@@ -317,7 +322,10 @@ export function RescheduleForm({
 }
 
 export function CompleteForm({ eventId }: { eventId: string }) {
-  const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId))
+  const toast = useToast()
+  const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId), {
+    onSuccess: () => toast('Evento marcado como realizado'),
+  })
   return (
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Evento realizado</h3>

@@ -9,33 +9,36 @@ import {
 } from '@/modules/scheduling/status-paint'
 
 describe('pintura de estados (V2)', () => {
-  it('cinco tipos de calendario en orden fijo, cada uno con punto distinto', () => {
-    expect(CALENDAR_ORDER).toEqual(['interes', 'apartado', 'confirmado', 'realizado', 'bloqueo'])
-    const dots = CALENDAR_ORDER.map((k) => CALENDAR_PAINT[k].dot)
-    expect(new Set(dots).size).toBe(5)
+  it('tres tipos de calendario en orden fijo: apartado rojo, pendiente amarillo, bloqueo negro', () => {
+    expect(CALENDAR_ORDER).toEqual(['apartado', 'pendiente', 'bloqueo'])
+    expect(CALENDAR_ORDER.map((k) => CALENDAR_PAINT[k].dot)).toEqual([
+      'bg-destructive',
+      'bg-warning',
+      'bg-foreground',
+    ])
     expect(CALENDAR_ORDER.map((k) => CALENDAR_PAINT[k].label)).toEqual([
-      'Interés',
       'Apartado',
-      'Confirmado',
-      'Realizado',
+      'Pendiente',
       'Bloqueo',
     ])
   })
 
   it('estado del evento → tipo de calendario; vencido y cancelado no se pintan', () => {
-    expect(calendarKindOf('DRAFT')).toBe('interes')
-    expect(calendarKindOf('QUOTED')).toBe('interes')
-    expect(calendarKindOf('HOLD')).toBe('apartado')
-    expect(calendarKindOf('CONFIRMED')).toBe('confirmado')
-    expect(calendarKindOf('COMPLETED')).toBe('realizado')
+    expect(calendarKindOf('DRAFT')).toBe('pendiente')
+    expect(calendarKindOf('QUOTED')).toBe('pendiente')
+    expect(calendarKindOf('HOLD')).toBe('pendiente')
+    expect(calendarKindOf('CONFIRMED')).toBe('apartado')
+    expect(calendarKindOf('COMPLETED')).toBe('apartado')
     expect(calendarKindOf('EXPIRED')).toBeNull()
     expect(calendarKindOf('CANCELLED')).toBeNull()
   })
 
   it('resumen textual del día acompaña al color', () => {
     expect(daySummary([])).toBe('libre')
-    expect(daySummary(['interes'])).toBe('1 con interés')
-    expect(daySummary(['bloqueo', 'apartado', 'apartado'])).toBe('2 apartados, 1 bloqueo')
+    expect(daySummary(['pendiente'])).toBe('1 pendiente')
+    expect(daySummary(['bloqueo', 'pendiente', 'apartado', 'apartado'])).toBe(
+      '2 apartados, 1 pendiente, 1 bloqueo',
+    )
   })
 
   it('cada estado del evento tiene etiqueta en español y clases nombradas', () => {

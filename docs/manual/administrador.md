@@ -152,7 +152,7 @@ Lo que cambia para ti respecto al vendedor:
 4. Si el salón es por horario, escribe la «Hora de inicio» y la «Hora de fin»; marca «Termina al día siguiente (cruza la medianoche)» si hace falta.
 5. Toca «Reprogramar».
 
-**Al terminar ves:** la nueva fecha en la cabecera. La fecha, el horario y el salón cambian juntos o no cambia nada. El vencimiento de un apartado no se mueve.
+**Al terminar ves:** el aviso «Evento reprogramado» al centro de la pantalla por unos segundos y la nueva fecha en la cabecera. La fecha, el horario y el salón cambian juntos o no cambia nada. El vencimiento de un apartado no se mueve.
 **Si algo sale mal:**
 
 - «<Salón> ya está ocupado el <fecha>» significa que la nueva fecha choca con otra reserva o un bloqueo; todo queda como estaba ([regla CAL-RN-15](../funciones/calendario-y-disponibilidad.md#reglas)).
@@ -169,7 +169,7 @@ Lo que cambia para ti respecto al vendedor:
 1. Abre el evento Confirmado y toca «Acciones». Busca «Evento realizado».
 2. Toca «Marcar realizado».
 
-**Al terminar ves:** la insignia Realizado y, en «Historial», «Marcado como realizado». La fecha sigue ocupada. Realizado no significa que el cliente haya liquidado: los pagos y las devoluciones siguen permitidos.
+**Al terminar ves:** el aviso «Evento marcado como realizado» al centro de la pantalla por unos segundos, la insignia Realizado y, en «Historial», «Marcado como realizado». La fecha sigue ocupada. Realizado no significa que el cliente haya liquidado: los pagos y las devoluciones siguen permitidos.
 **Si algo sale mal:** «Podrás marcarlo como realizado cuando termine la ocupación del salón.» significa que todavía no termina la ocupación, limpieza incluida; el botón aparece cuando termine ([regla CAL-RN-18](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cancelar un evento
@@ -182,7 +182,7 @@ Lo que cambia para ti respecto al vendedor:
 3. Si vas a cobrar un cargo, escríbelo en «Cargo por cancelación (opcional)». Debajo ves el máximo permitido, que es lo contratado. Vacío significa sin cargo.
 4. Toca «Cancelar evento».
 
-**Al terminar ves:** la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
+**Al terminar ves:** el aviso «Evento cancelado» al centro de la pantalla por unos segundos y la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
 **Si algo sale mal:** «El cargo no puede exceder lo contratado (…)» significa que el cargo es mayor al total contratado ([regla CAL-RN-17](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cambiar el vendedor de una reserva

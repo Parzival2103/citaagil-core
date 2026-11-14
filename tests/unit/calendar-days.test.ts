@@ -12,10 +12,10 @@ describe('buildDayMarks (C-6)', () => {
       occupancies: [{ eventId: 'noche', status: 'CONFIRMED', dates: ['2030-03-14', '2030-03-15'] }],
       blocks: [{ id: 'b1', dates: ['2030-03-15'] }],
     })
-    expect(marks.get('2030-03-10')).toEqual([{ id: 'interes', kind: 'interes' }])
-    expect(marks.get('2030-03-14')).toEqual([{ id: 'noche', kind: 'confirmado' }])
+    expect(marks.get('2030-03-10')).toEqual([{ id: 'interes', kind: 'pendiente' }])
+    expect(marks.get('2030-03-14')).toEqual([{ id: 'noche', kind: 'apartado' }])
     expect(marks.get('2030-03-15')).toEqual([
-      { id: 'noche', kind: 'confirmado' },
+      { id: 'noche', kind: 'apartado' },
       { id: 'b1', kind: 'bloqueo' },
     ])
     expect([...marks.keys()].sort()).toEqual(['2030-03-10', '2030-03-14', '2030-03-15'])
@@ -26,6 +26,6 @@ describe('buildDayMarks (C-6)', () => {
       occupancies: [{ eventId: 'e', status: 'HOLD', dates: ['2030-04-01'] }],
       blocks: [],
     })
-    expect(marks.get('2030-04-01')).toEqual([{ id: 'e', kind: 'apartado' }])
+    expect(marks.get('2030-04-01')).toEqual([{ id: 'e', kind: 'pendiente' }])
   })
 })

@@ -3,6 +3,18 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## 1.1.2 — 2026-11-14
+
+### Para el cliente
+
+- Calendario: los puntos y la leyenda pasan de cinco tipos a tres: **Apartado** en rojo (eventos confirmados y realizados), **Pendiente** en amarillo (borradores, cotizaciones y apartados sin confirmar) y **Bloqueo** en negro.
+- Cancelar, reprogramar y marcar realizado un evento muestran un aviso al centro por unos segundos: «Evento cancelado», «Evento reprogramado» y «Evento marcado como realizado».
+- En el celular, la barra de navegación de abajo deja 20px de holgura con el borde cuando el teléfono no reserva ese espacio.
+
+### Para el operador
+
+- Sin cambios: no hay migración, ni variables nuevas, ni scripts que subir.
+
 ## 1.1.1 — 2026-11-13
 
 ### Para el cliente
