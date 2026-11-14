@@ -24,6 +24,16 @@ type ProductPalette = {
    */
   markDanger: string
   markWarning: string
+  /** Colores vivos solo para las tarjetas KPI de Inicio (fondo, círculo del icono y glifo). Nunca para texto suelto. */
+  kpiSuccessBg: string
+  kpiSuccessTile: string
+  kpiSuccessFg: string
+  kpiLilacBg: string
+  kpiLilacTile: string
+  kpiLilacFg: string
+  kpiWarningBg: string
+  kpiWarningTile: string
+  kpiWarningFg: string
   /** Lavanda reservada. No es estado, botón ni enlace. */
   lilac: string
 }
@@ -42,6 +52,15 @@ export const PRODUCT_LIGHT: ProductPalette = {
   info: '#1E3A5F',
   markDanger: '#DC2626',
   markWarning: '#EAB308',
+  kpiSuccessBg: '#D1FACF',
+  kpiSuccessTile: '#A8F0A4',
+  kpiSuccessFg: '#15803D',
+  kpiLilacBg: '#EDE9FE',
+  kpiLilacTile: '#DDD6FE',
+  kpiLilacFg: '#6D28D9',
+  kpiWarningBg: '#FCEEB3',
+  kpiWarningTile: '#F9DC6E',
+  kpiWarningFg: '#A35400',
   lilac: '#6B538F',
 }
 
@@ -59,5 +78,14 @@ export const PRODUCT_DARK: ProductPalette = {
   info: '#B9D0EA',
   markDanger: '#F87171',
   markWarning: '#FACC15',
+  kpiSuccessBg: '#173A27',
+  kpiSuccessTile: '#1F5236',
+  kpiSuccessFg: '#4ADE80',
+  kpiLilacBg: '#2A2440',
+  kpiLilacTile: '#3B3163',
+  kpiLilacFg: '#C4B5FD',
+  kpiWarningBg: '#3A3115',
+  kpiWarningTile: '#5A4A12',
+  kpiWarningFg: '#FACC15',
   lilac: '#D9C8F2',
 }
