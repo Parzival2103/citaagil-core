@@ -290,9 +290,9 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. Debajo de la devolución, toca «Anular devolución de $…».
+2. Debajo de la devolución, toca «Anular devolución de $…». Se abre una ventana al centro de la pantalla, con el fondo atenuado.
 3. Escribe el «Motivo para anular la devolución».
-4. Toca «Confirmar anulación de la devolución». Si cambias de idea, toca «No anular».
+4. Toca «Confirmar anulación de la devolución». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** la devolución tachada con «Devolución anulada el … · Motivo: …» y el cobrado vuelve a subir.
 **Si algo sale mal:** «Esta devolución ya está anulada» significa que ya se hizo ([regla PAG-RN-23](../funciones/pagos-y-saldo.md#reglas)).

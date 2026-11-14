@@ -10,7 +10,7 @@ import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/modules/payments/d
 import type { PaymentStatusName } from '@/modules/payments/domain/review'
 import { voidRefundAction } from './actions'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
-import { FormError } from '@/components/ui/form-alert'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
@@ -107,32 +107,29 @@ function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundVi
     onSuccess: () => setOpen(false),
   })
   const amount = formatMoney(BigInt(refund.amount))
-  if (!open) {
-    return (
+  return (
+    <>
       <Button variant="destructive" type="button" onClick={() => setOpen(true)}>
         Anular devolución de {amount}
       </Button>
-    )
-  }
-  return (
-    <form onSubmit={onSubmit} className="mt-2 grid gap-2 border border-destructive p-3">
-      <p className="font-semibold">Anular devolución de {amount}</p>
-      <p className="text-sm">
-        Úsalo si la devolución no se hizo: el cobrado vuelve a subir {amount}.
-      </p>
-      <Field label="Motivo para anular la devolución" htmlFor="payme-5">
-        <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
-      </Field>
-      <FormError message={error} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" loading={pending} type="submit">
-          {pending ? 'Anulando…' : 'Confirmar anulación de la devolución'}
-        </Button>
-        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
-          No anular
-        </Button>
-      </div>
-    </form>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Anular devolución de ${amount}`}
+        description={`Úsalo si la devolución no se hizo: el cobrado vuelve a subir ${amount}.`}
+        confirmLabel="Confirmar anulación de la devolución"
+        pendingLabel="Anulando…"
+        cancelLabel="No anular"
+        destructive
+        pending={pending}
+        error={error}
+        onSubmit={onSubmit}
+      >
+        <Field label="Motivo para anular la devolución" htmlFor="payme-5">
+          <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
+        </Field>
+      </ConfirmDialog>
+    </>
   )
 }
 

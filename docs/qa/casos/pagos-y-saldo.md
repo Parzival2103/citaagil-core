@@ -277,7 +277,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Mira la lista y la cabecera.
 5. Ahora toca «Anular abono de $4,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 
-**Resultado esperado:** Paso 1: aparece «Anular devolución de $1,000.00» y «Úsalo si la devolución no se hizo: el cobrado vuelve a subir $1,000.00.». Paso 2: se cierra sin cambios. Paso 3: mientras se envía, «Anulando…». Paso 4: la línea «Devuelto…» queda tachada y debajo dice «Devolución anulada el» con la fecha y «Motivo: No se entregó el dinero»; ya no hay botón para anularla otra vez y «Cobrado» vuelve a `$4,500.00`. Paso 5: ahora sí se anula el abono: queda tachado con «Anulado el» y su motivo, y «Cobrado» baja a `$0.00`.
+**Resultado esperado:** Paso 1: se abre una ventana al centro de la pantalla, con el fondo atenuado, con «Anular devolución de $1,000.00» y «Úsalo si la devolución no se hizo: el cobrado vuelve a subir $1,000.00.». Paso 2: la ventana se cierra sin cambios. Paso 3: mientras se envía, «Anulando…». Paso 4: la línea «Devuelto…» queda tachada y debajo dice «Devolución anulada el» con la fecha y «Motivo: No se entregó el dinero»; ya no hay botón para anularla otra vez y «Cobrado» vuelve a `$4,500.00`. Paso 5: ahora sí se anula el abono: queda tachado con «Anulado el» y su motivo, y «Cobrado» baja a `$0.00`.
 
 **Negativos:**
 
