@@ -4,10 +4,11 @@ Esto no es el spec ni el plan. No copies reglas de producto aquí. Si un hecho y
 
 Sirve para cuando el chat se llena y hay que empezar otra sesión sin repetir lo ya decidido.
 
-| Archivo          | Qué es                                                                      | Cuándo se reescribe                                             |
-| ---------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `playbook.md`    | Procesos que se repiten: empezar, ejecutar un plan, verificar, compactar    | Casi nunca. Solo si el proceso cambia                           |
-| `compilacion.md` | La mochila de la sesión actual: dónde vamos, qué no reabrir, siguiente paso | Cada vez que el contexto se llena, o al cerrar una sesión larga |
+| Archivo                    | Qué es                                                                      | Cuándo se reescribe                                             |
+| -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `playbook.md`              | Procesos que se repiten: empezar, ejecutar un plan, verificar, compactar    | Casi nunca. Solo si el proceso cambia                           |
+| `compilacion.md`           | La mochila de la sesión actual: dónde vamos, qué no reabrir, siguiente paso | Cada vez que el contexto se llena, o al cerrar una sesión larga |
+| `.bandeja/` (fuera de Git) | Hallazgos, auditorías, lotes y registro de tokens del flujo de hallazgos    | La escriben `/hallazgo`, `/orquestar` y sus subagentes          |
 
 ## Al empezar
 

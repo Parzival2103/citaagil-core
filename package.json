@@ -17,6 +17,7 @@
     "test:all": "vitest run",
     "test:e2e": "playwright test",
     "test:ops": "node --test scripts/ops/*.test.mjs && bash scripts/ops/tests/run.sh && bash scripts/import/tests/run.sh",
+    "test:agent": "node --test scripts/agent/*.test.mjs",
     "db:up": "docker compose --profile dev up -d postgres",
     "db:down": "docker compose --profile dev down",
     "db:migrate": "prisma migrate dev",
