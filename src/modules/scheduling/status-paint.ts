@@ -4,7 +4,9 @@ import type { EventStatus } from '@/generated/prisma/enums'
  * Mapeo estado → color de datos reales. No reutiliza `src/modules/prototypes/status.ts`
  * (solo `/prototipo/*` con fixtures). El calendario agrupa en tres tipos (2026-11-14, a pedido
  * del usuario): Apartado (rojo, evento confirmado o realizado), Pendiente (amarillo, borradores,
- * cotizaciones y apartados sin confirmar —estos sí ocupan la fecha—) y Bloqueo (negro).
+ * cotizaciones y apartados sin confirmar —estos sí ocupan la fecha—) y Bloqueo (negro). El rojo y
+ * el amarillo son los tokens `mark-*`, vivos, y no los `danger`/`warning` de texto, que se ven
+ * vino y café.
  */
 export type CalendarKind = 'apartado' | 'pendiente' | 'bloqueo'
 
@@ -16,15 +18,15 @@ export const CALENDAR_PAINT: Record<
 > = {
   apartado: {
     label: 'Apartado',
-    dot: 'bg-destructive',
-    rail: 'border-l-destructive',
+    dot: 'bg-mark-danger',
+    rail: 'border-l-mark-danger',
     one: 'apartado',
     many: 'apartados',
   },
   pendiente: {
     label: 'Pendiente',
-    dot: 'bg-warning',
-    rail: 'border-l-warning',
+    dot: 'bg-mark-warning',
+    rail: 'border-l-mark-warning',
     one: 'pendiente',
     many: 'pendientes',
   },

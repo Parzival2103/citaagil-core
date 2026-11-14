@@ -26,8 +26,12 @@ Paleta clara actual (`PRODUCT_LIGHT`):
 | `--danger`           | `#8C2F2F` | Salida, error, daño                                                      |
 | `--info`             | `#1E3A5F` | Información                                                              |
 | `--lilac`            | `#6B538F` | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
+| `--mark-danger`      | `#DC2626` | Rojo vivo de marcas sin texto: punto y franja «Apartado» del calendario  |
+| `--mark-warning`     | `#EAB308` | Amarillo vivo de marcas sin texto: punto y franja «Pendiente»            |
 
-En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`). `--destructive` apunta a `--danger`.
+En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`, `mark-danger` `#F87171`, `mark-warning` `#FACC15`). `--destructive` apunta a `--danger`.
+
+`--danger` y `--warning` son oscuros para que el texto se lea; en un punto pequeño se ven vino y café. Por eso el calendario pinta con `--mark-danger` y `--mark-warning`, que nunca se usan para texto. El amarillo no llega a 3:1 contra el fondo claro: el punto siempre va con la leyenda y con la descripción del día en palabras (D-25).
 
 El primario de producto, si la instalación no eligió otro, es `#366EDD` (`DEFAULT_PRIMARY`, el azul del logo actual). Cada instalación puede cambiarlo en Configuración → Apariencia o en el paso Empresa del asistente; el valor guardado manda sobre el de fábrica. De ese hex salen `--primary`, `--primary-foreground` y `--primary-on-page`. Este último es el primario solo si llega al contraste de primer plano; si no, cae al texto neutro (`apply.ts`).
 

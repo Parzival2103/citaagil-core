@@ -18,6 +18,12 @@ type ProductPalette = {
   warning: string
   danger: string
   info: string
+  /**
+   * Rojo y amarillo vivos solo para marcas de color sin texto (puntos y franjas del calendario).
+   * `danger` y `warning` son oscuros para que el texto se lea; estos no se usan para texto.
+   */
+  markDanger: string
+  markWarning: string
   /** Lavanda reservada. No es estado, botón ni enlace. */
   lilac: string
 }
@@ -34,6 +40,8 @@ export const PRODUCT_LIGHT: ProductPalette = {
   warning: '#6E4A12',
   danger: '#8C2F2F',
   info: '#1E3A5F',
+  markDanger: '#DC2626',
+  markWarning: '#EAB308',
   lilac: '#6B538F',
 }
 
@@ -49,5 +57,7 @@ export const PRODUCT_DARK: ProductPalette = {
   warning: '#E2C48A',
   danger: '#F0B4B0',
   info: '#B9D0EA',
+  markDanger: '#F87171',
+  markWarning: '#FACC15',
   lilac: '#D9C8F2',
 }
