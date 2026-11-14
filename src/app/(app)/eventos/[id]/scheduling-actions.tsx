@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
+import { useToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { formatMoney } from '@/lib/money'
 import type { Result } from '@/lib/result'
@@ -20,8 +21,10 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 
 export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge: string }) {
+  const toast = useToast()
   const { onSubmit, pending, error } = useSubmit((fd) => cancelEventAction(eventId, fd), {
     idempotent: true,
+    onSuccess: () => toast('Evento cancelado'),
   })
   return (
     <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4">

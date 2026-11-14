@@ -409,7 +409,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Intenta apartar el otro evento del Jardín en la fecha del primero.
 5. En el segundo evento, escribe motivo y «Cargo por cancelación (opcional)» `1000`, y toca «Cancelar evento».
 
-**Resultado esperado:** Paso 1: se ve el formulario «Cancelar evento» con la ayuda «Máximo $10,000.00. Vacío = sin cargo.». Paso 2: «El cargo no puede exceder lo contratado ($10,000.00)» y el motivo y el cargo siguen escritos. Paso 3: la insignia cambia a «Cancelado». Paso 4: queda Apartado: la fecha quedó libre. Paso 5: «Cancelado» y, en la cabecera, «Pendiente» `$1,000.00`. Los abonos ya recibidos no se tocan.
+**Resultado esperado:** Paso 1: se ve el formulario «Cancelar evento» con la ayuda «Máximo $10,000.00. Vacío = sin cargo.». Paso 2: «El cargo no puede exceder lo contratado ($10,000.00)» y el motivo y el cargo siguen escritos. Paso 3: aparece el aviso «Evento cancelado» al centro unos segundos y la insignia cambia a «Cancelado». Paso 4: queda Apartado: la fecha quedó libre. Paso 5: «Cancelado» y, en la cabecera, «Pendiente» `$1,000.00`. Los abonos ya recibidos no se tocan.
 
 ### QA-CAL-18 — Bloquear una fecha
 

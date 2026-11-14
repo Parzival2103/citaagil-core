@@ -182,7 +182,7 @@ Lo que cambia para ti respecto al vendedor:
 3. Si vas a cobrar un cargo, escríbelo en «Cargo por cancelación (opcional)». Debajo ves el máximo permitido, que es lo contratado. Vacío significa sin cargo.
 4. Toca «Cancelar evento».
 
-**Al terminar ves:** la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
+**Al terminar ves:** el aviso «Evento cancelado» al centro de la pantalla por unos segundos y la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
 **Si algo sale mal:** «El cargo no puede exceder lo contratado (…)» significa que el cargo es mayor al total contratado ([regla CAL-RN-17](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cambiar el vendedor de una reserva
