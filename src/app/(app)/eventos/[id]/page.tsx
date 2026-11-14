@@ -308,15 +308,14 @@ export default async function EventoPage({
                 editable: true,
                 canRemove: removePolicy.allowed,
                 catalogOnly: addPolicy.catalogOnly,
-                reasonRequired:
-                  addPolicy.reasonRequired || (removePolicy.allowed && removePolicy.reasonRequired),
+                reasonToRemove: removePolicy.allowed && removePolicy.reasonToRemove,
                 message: null,
               }
             : {
                 editable: false,
                 canRemove: false,
                 catalogOnly: false,
-                reasonRequired: false,
+                reasonToRemove: false,
                 message: addPolicy.message,
               }
         }

@@ -123,13 +123,15 @@ export function assertCanRefund(status: EventStatus): void {
 }
 
 export type LineChangePolicy =
-  | { allowed: true; reasonRequired: boolean; catalogOnly: boolean }
+  /** `reasonToRemove`: quitar una línea pide motivo; agregar (aun un descuento), no. */
+  | { allowed: true; reasonToRemove: boolean; catalogOnly: boolean }
   | { allowed: false; code: 'FORBIDDEN' | 'VALIDATION'; message: string }
 
 /**
  * §4.3 y D-26: borrador, cotizado y apartado sin dinero → todos. Con cobrado > 0 el vendedor solo
  * agrega paquete o servicio del catálogo; quitar lo hace P/A con motivo. Confirmado sin abono sigue
- * cerrado para el vendedor. Realizado, cancelado y vencido: nadie.
+ * cerrado para el vendedor. Realizado, cancelado y vencido: nadie. P/A con abonos o confirmado:
+ * motivo solo al quitar una línea (cambio aprobado por el usuario, 2026-11-14).
  */
 export function lineChangePolicy(p: {
   role: Role
@@ -142,12 +144,12 @@ export function lineChangePolicy(p: {
     p.status === 'QUOTED' ||
     (p.status === 'HOLD' && p.collected === 0n)
   ) {
-    return { allowed: true, reasonRequired: false, catalogOnly: false }
+    return { allowed: true, reasonToRemove: false, catalogOnly: false }
   }
   if (p.status === 'HOLD' || p.status === 'CONFIRMED') {
-    if (p.role !== 'SELLER') return { allowed: true, reasonRequired: true, catalogOnly: false }
+    if (p.role !== 'SELLER') return { allowed: true, reasonToRemove: true, catalogOnly: false }
     if (p.collected > 0n && p.action === 'add') {
-      return { allowed: true, reasonRequired: false, catalogOnly: true }
+      return { allowed: true, reasonToRemove: false, catalogOnly: true }
     }
     return {
       allowed: false,

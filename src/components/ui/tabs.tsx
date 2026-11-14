@@ -31,7 +31,7 @@ export function Tabs({
             {...(tab.short ? { 'aria-label': tab.label } : {})}
             className={cn(
               'inline-flex min-h-11 min-w-0 flex-1 items-center justify-center border-b-2 border-transparent px-1 text-[0.8125rem] whitespace-nowrap sm:flex-none sm:px-3 sm:text-sm',
-              'data-selected:border-primary-on-page data-selected:font-semibold data-selected:text-primary-on-page',
+              'data-active:border-primary-on-page data-active:font-semibold data-active:text-primary-on-page',
             )}
           >
             {tab.short ? (

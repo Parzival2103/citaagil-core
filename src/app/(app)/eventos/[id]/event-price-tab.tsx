@@ -22,7 +22,7 @@ export function EventPriceTab({
   editable,
   canRemove,
   catalogOnly,
-  reasonRequired,
+  reasonToRemove,
   lockedMessage,
   singlePrice = false,
 }: {
@@ -33,7 +33,8 @@ export function EventPriceTab({
   editable: boolean
   canRemove: boolean
   catalogOnly: boolean
-  reasonRequired: boolean
+  /** Con abonos o confirmado, quitar una línea pide «Motivo del cambio» (EVT-RN-13). */
+  reasonToRemove: boolean
   lockedMessage: string | null
   /** Starter: un solo importe, sin paquete, servicio ni descuento. */
   singlePrice?: boolean
@@ -45,6 +46,10 @@ export function EventPriceTab({
   const [addError, setAddError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  /** Starter: bajar el precio con abonos pide motivo; se pregunta en la ventana flotante. */
+  const [priceReasonOpen, setPriceReasonOpen] = useState(false)
+  const [priceError, setPriceError] = useState<string | null>(null)
+  const pendingAdd = useRef<{ fd: FormData; form: HTMLFormElement } | null>(null)
   const addKeyRef = useRef<string | null>(null)
   /** Una clave por línea a quitar; se conserva si falla y se borra al tener éxito (Task 7). */
   const removeKeys = useRef(new Map<string, string>())
@@ -65,7 +70,7 @@ export function EventPriceTab({
         event.id,
         lineId,
         key,
-        reasonRequired ? reason : undefined,
+        reasonToRemove ? reason : undefined,
       )
       if (result.ok) {
         removeKeys.current.delete(lineId)
@@ -81,25 +86,42 @@ export function EventPriceTab({
     }
   }
 
+  /** Envía la línea; `viaDialog` = reintento con el motivo pedido en la ventana flotante. */
+  function sendAdd(fd: FormData, form: HTMLFormElement, viaDialog: boolean) {
+    // §5.5 (Task 7): la clave se crea en el primer envío y se conserva ante error o fallo de
+    // red; solo un éxito la renueva.
+    addKeyRef.current ??= crypto.randomUUID()
+    fd.set('idempotencyKey', addKeyRef.current)
+    if (viaDialog) fd.set('reason', reason)
+    else fd.delete('reason')
+    const showError = viaDialog ? setPriceError : setAddError
+    setPending(true)
+    setAddError(null)
+    setPriceError(null)
+    void addLineAction(event.id, fd)
+      .then((result) => {
+        if (result.ok) {
+          addKeyRef.current = null
+          pendingAdd.current = null
+          form.reset()
+          setReason('')
+          setPriceReasonOpen(false)
+        } else if (!viaDialog && result.error.code === 'LINE_CHANGE_REASON_REQUIRED') {
+          // Starter: el nuevo precio es menor que el vigente; el motivo se pide aparte.
+          pendingAdd.current = { fd, form }
+          setReason('')
+          setPriceReasonOpen(true)
+        } else {
+          showError(result.error.message)
+        }
+      })
+      .catch(() => void submitFailureMessage().then(showError))
+      .finally(() => setPending(false))
+  }
+
   return (
     <div className="grid gap-4">
       {lockedMessage ? <p className="text-muted-foreground">{lockedMessage}</p> : null}
-      {editable && reasonRequired ? (
-        <div className="max-w-md">
-          <Field
-            label="Motivo del cambio"
-            htmlFor="precio-motivo"
-            hint="El evento ya tiene abonos o está confirmado: todo cambio de precio queda auditado con su motivo."
-          >
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={500}
-              className={controlClass}
-            />
-          </Field>
-        </div>
-      ) : null}
       <div>
         <ul className={listStackClass}>
           {event.lines.map((line) => (
@@ -117,6 +139,7 @@ export function EventPriceTab({
                       size="sm"
                       onClick={() => {
                         setRemoveError(null)
+                        setReason('')
                         setConfirmId(line.id)
                       }}
                       disabled={removingId !== null}
@@ -133,23 +156,55 @@ export function EventPriceTab({
           ) : null}
         </ul>
         {confirmLine ? null : <FormError message={removeError} />}
-        <ConfirmDialog
-          open={confirmLine !== null}
-          onOpenChange={(open) => {
-            if (!open) setConfirmId(null)
-          }}
-          title="¿Quitar esta línea?"
-          description={confirmLine?.description}
-          confirmLabel="Sí, quitar"
-          pendingLabel="Quitando…"
-          cancelLabel="No, conservar"
-          destructive
-          pending={removingId !== null}
-          error={removeError}
-          onConfirm={() => {
-            if (confirmLine) void handleRemove(confirmLine.id)
-          }}
-        />
+        {reasonToRemove ? (
+          <ConfirmDialog
+            open={confirmLine !== null}
+            onOpenChange={(open) => {
+              if (!open) setConfirmId(null)
+            }}
+            title={`Quitar ${confirmLine?.description ?? 'línea'}`}
+            description="El evento tiene abonos o está confirmado: el motivo queda en el historial."
+            confirmLabel="Quitar línea"
+            pendingLabel="Quitando…"
+            cancelLabel="No quitar"
+            destructive
+            pending={removingId !== null}
+            error={removeError}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (confirmLine) void handleRemove(confirmLine.id)
+            }}
+          >
+            <Field label="Motivo del cambio" htmlFor="precio-motivo">
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                required
+                minLength={3}
+                maxLength={500}
+                className={controlClass}
+              />
+            </Field>
+          </ConfirmDialog>
+        ) : (
+          <ConfirmDialog
+            open={confirmLine !== null}
+            onOpenChange={(open) => {
+              if (!open) setConfirmId(null)
+            }}
+            title="¿Quitar esta línea?"
+            description={confirmLine?.description}
+            confirmLabel="Sí, quitar"
+            pendingLabel="Quitando…"
+            cancelLabel="No, conservar"
+            destructive
+            pending={removingId !== null}
+            error={removeError}
+            onConfirm={() => {
+              if (confirmLine) void handleRemove(confirmLine.id)
+            }}
+          />
+        )}
         <p className="mt-2 text-lg font-semibold tabular-nums">
           Contratado: {formatMoney(contracted)}
         </p>
@@ -185,25 +240,7 @@ export function EventPriceTab({
             } else {
               fd.set('kind', kind)
             }
-            if (reasonRequired) fd.set('reason', reason)
-            // §5.5 (Task 7): la clave se crea en el primer envío y se conserva ante error o fallo de
-            // red; solo un éxito la renueva.
-            addKeyRef.current ??= crypto.randomUUID()
-            fd.set('idempotencyKey', addKeyRef.current)
-            setPending(true)
-            setAddError(null)
-            void addLineAction(event.id, fd)
-              .then((result) => {
-                if (result.ok) {
-                  addKeyRef.current = null
-                  form.reset()
-                  setReason('')
-                } else {
-                  setAddError(result.error.message)
-                }
-              })
-              .catch(() => void submitFailureMessage().then(setAddError))
-              .finally(() => setPending(false))
+            sendAdd(fd, form, false)
           }}
           className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
         >
@@ -298,6 +335,40 @@ export function EventPriceTab({
           </div>
         </form>
       ) : null}
+
+      <ConfirmDialog
+        open={priceReasonOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPriceReasonOpen(false)
+            setPriceError(null)
+          }
+        }}
+        title="Bajar el precio"
+        description="El evento tiene abonos o está confirmado: bajar el precio quita el importe vigente y el motivo queda en el historial."
+        confirmLabel="Guardar precio"
+        pendingLabel="Guardando…"
+        cancelLabel="Cancelar"
+        destructive
+        pending={pending}
+        error={priceError}
+        onSubmit={(e) => {
+          e.preventDefault()
+          const saved = pendingAdd.current
+          if (saved) sendAdd(saved.fd, saved.form, true)
+        }}
+      >
+        <Field label="Motivo del cambio" htmlFor="precio-motivo-importe">
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+            minLength={3}
+            maxLength={500}
+            className={controlClass}
+          />
+        </Field>
+      </ConfirmDialog>
     </div>
   )
 }

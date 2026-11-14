@@ -218,13 +218,14 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario. El vendedor aquí solo agrega paquetes y servicios del catálogo.
 
 1. Abre el evento y toca «Precio».
-2. Escribe el «Motivo del cambio». La pantalla lo pide cuando el evento tiene abonos o está confirmado.
-3. Agrega una línea («Agregar línea») o quita una con «Quitar»; «Quitar» abre una ventana al centro que pregunta «¿Quitar esta línea?» y se confirma con «Sí, quitar».
+2. Para agregar un paquete, un servicio, un importe libre o un descuento, llena la línea y toca «Agregar línea». No pide motivo; el descuento ya lleva su «Descripción».
+3. Para quitar una línea, toca «Quitar». Se abre una ventana al centro, «Quitar» y el nombre de la línea, con el campo «Motivo del cambio». Escribe el motivo y toca «Quitar línea»; «No quitar» la cierra sin cambios.
+4. En Starter, si guardas un precio menor que el vigente, se abre la ventana «Bajar el precio» con el «Motivo del cambio»; escríbelo y toca «Guardar precio». Subir el precio no pide motivo.
 
-**Al terminar ves:** el nuevo «Contratado:». El motivo queda en el historial. Los abonos no se tocan: si lo contratado queda por debajo de lo cobrado, la diferencia es saldo a favor.
+**Al terminar ves:** el nuevo «Contratado:». Al quitar, el historial muestra «Línea quitada» con el motivo. Los abonos no se tocan: si lo contratado queda por debajo de lo cobrado, la diferencia es saldo a favor.
 **Si algo sale mal:**
 
-- «Escribe el motivo del cambio» significa que falta el motivo ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
+- «Escribe el motivo del cambio» dentro de la ventana significa que falta el motivo; la ventana no se cierra hasta que el cambio se guarda ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» significa que primero hay que quitar el descuento ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «El evento ya no admite cambios de precio en este estado» significa que está Realizado, Cancelado o Vencido.
 - Con el evento confirmado también puedes cambiar el «Tipo» en la pestaña «Datos»; el vendedor no ve ese campo ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)).
@@ -261,9 +262,9 @@ Lo que cambia para ti respecto al vendedor:
 
 1. Abre el evento y toca «Pagos».
 2. Debajo del abono, toca «Anular abono de $…» (con el importe del abono).
-3. Lee el resumen: el abono queda tachado en la lista, el cobrado baja y el estado del evento no cambia.
+3. Se abre una ventana al centro de la pantalla, con el fondo atenuado. Lee el resumen: el abono queda tachado en la lista, el cobrado baja y el estado del evento no cambia.
 4. Escribe el «Motivo de la anulación» (de 3 a 500 caracteres).
-5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular».
+5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** el abono tachado con «Anulado el … · Motivo: …». Su recibo no desaparece: dice «Recibo de pago anulado el … · R-…». Si la anulación deja un confirmado por debajo del anticipo, la cabecera avisa «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y tú decides qué hacer; el evento no cambia de estado solo.
 **Si algo sale mal:** «Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono» significa que primero se anula la devolución (ver «Anular una devolución»). «Este abono ya está anulado» significa que ya se hizo ([regla PAG-RN-20](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-22](../funciones/pagos-y-saldo.md#reglas)).
@@ -290,9 +291,9 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. Debajo de la devolución, toca «Anular devolución de $…».
+2. Debajo de la devolución, toca «Anular devolución de $…». Se abre una ventana al centro de la pantalla, con el fondo atenuado.
 3. Escribe el «Motivo para anular la devolución».
-4. Toca «Confirmar anulación de la devolución». Si cambias de idea, toca «No anular».
+4. Toca «Confirmar anulación de la devolución». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
 
 **Al terminar ves:** la devolución tachada con «Devolución anulada el … · Motivo: …» y el cobrado vuelve a subir.
 **Si algo sale mal:** «Esta devolución ya está anulada» significa que ya se hizo ([regla PAG-RN-23](../funciones/pagos-y-saldo.md#reglas)).
@@ -384,7 +385,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** cerrar una fecha o un horario que no es una reserva, por ejemplo por mantenimiento.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. En «Calendario», toca el día. Si el día está libre se abre «Nueva reserva»; si tiene eventos, se abre la hoja del día. En cualquiera de las dos toca «Bloquear esta fecha».
+1. En «Calendario», toca el día. Si el día está libre se abre «Nueva reserva»; si tiene más de un elemento o solo un bloqueo, se abre la hoja del día (un día con un solo evento abre ese evento, no la hoja). En cualquiera de las dos toca «Bloquear esta fecha».
 2. Si tienes más de un salón, elige el «Salón».
 3. Escribe el «Motivo» (de 3 a 200 caracteres).
 4. Si el salón se renta por horario, llena el cuadro «Horario»: «Hora de inicio», «Hora de fin» y, si cruza la medianoche, «Termina al día siguiente (cruza la medianoche)». Si se renta por día, ves «Se bloquea el día completo.».

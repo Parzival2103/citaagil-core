@@ -70,9 +70,9 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 
 1. En el menú, toca «Calendario». Abre en la vista «Mes» del mes actual.
 2. Si tienes más de un salón, elige uno en el selector «Salón», o deja «Todos».
-3. Mira los puntos de color de cada día. La leyenda dice qué significan: Apartado en rojo (eventos confirmados y realizados), Pendiente en amarillo (borradores, cotizaciones y apartados que aún no se confirman) y Bloqueo en negro. Un evento apartado sin confirmar sí ocupa la fecha aunque se vea en amarillo. Un día sin puntos está libre. Los días anteriores a hoy se ven atenuados. Para cambiar de mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; «Hoy» regresa al mes actual.
+3. Mira los puntos de color de cada día. La leyenda dice qué significan: Apartado en rojo (eventos confirmados y realizados), Pendiente en amarillo (borradores, cotizaciones y apartados que aún no se confirman y, si tu plan incluye citas, tus citas no canceladas) y Bloqueo en negro. Un evento apartado sin confirmar sí ocupa la fecha aunque se vea en amarillo. Un día sin puntos está libre. Los días anteriores a hoy se ven atenuados. Para cambiar de mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; «Hoy» regresa al mes actual.
 4. Para ver la lista de lo que viene, toca «Agenda»: muestra los próximos 60 días. Toca «Mes» para volver.
-5. Toca un día con eventos para abrir su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
+5. Toca un día con un solo evento y se abre ese evento. Si el día tiene más de un evento o un bloqueo, se abre su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
 
 **Al terminar ves:** el mes con los puntos y, si tocaste un día, su lista.
 **Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). Un día pasado no abre una reserva nueva: al tocarlo ves su hoja, y «Nueva reserva» abre en hoy.
@@ -82,7 +82,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** anotar rápido a quién le interesa qué fecha, sin apartarla todavía.
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
-1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre y no es anterior a hoy, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene eventos, toca «Nueva reserva» en la hoja del día.
+1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre y no es anterior a hoy, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene un solo evento, se abre ese evento: usa «Nueva reserva» de la cabecera. Si tiene más de un elemento, toca «Nueva reserva» en la hoja del día.
    Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
 3. Escribe el «Teléfono» (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos).

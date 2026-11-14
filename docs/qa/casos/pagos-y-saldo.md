@@ -202,7 +202,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Vuelve a tocar «Anular abono de $3,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 5. Mira la lista, la cabecera y el recibo del abono anulado.
 
-**Resultado esperado:** Paso 2: aparece el formulario con «Anular abono de $3,500.00» y «El abono queda en la lista como anulado y el cobrado baja $3,500.00. El estado del evento no cambia.». Paso 3: se cierra y no pasa nada. Paso 4: mientras se envía, «Anulando…». Paso 5: el abono sigue en la lista con el importe tachado y «Anulado el» con la fecha de hoy y «Motivo: Se capturó por error»; ya no tiene botón «Anular abono». «Cobrado» baja a `$1,000.00` y «Pendiente» sube a `$14,000.00`. El evento sigue «Confirmado» y la cabecera avisa, en negritas, «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»: el sistema no lo regresa a Apartado, lo decide una persona. El recibo no desaparece: dice «Recibo de pago anulado el» con la fecha y su folio, y sigue con «Descargar».
+**Resultado esperado:** Paso 2: se abre una ventana al centro de la pantalla, con el fondo atenuado, con «Anular abono de $3,500.00» y «El abono queda en la lista como anulado y el cobrado baja $3,500.00. El estado del evento no cambia.». Paso 3: la ventana se cierra y no pasa nada. Paso 4: mientras se envía, «Anulando…». Paso 5: el abono sigue en la lista con el importe tachado y «Anulado el» con la fecha de hoy y «Motivo: Se capturó por error»; ya no tiene botón «Anular abono». «Cobrado» baja a `$1,000.00` y «Pendiente» sube a `$14,000.00`. El evento sigue «Confirmado» y la cabecera avisa, en negritas, «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»: el sistema no lo regresa a Apartado, lo decide una persona. El recibo no desaparece: dice «Recibo de pago anulado el» con la fecha y su folio, y sigue con «Descargar».
 
 **Negativos:**
 
@@ -277,7 +277,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Mira la lista y la cabecera.
 5. Ahora toca «Anular abono de $4,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 
-**Resultado esperado:** Paso 1: aparece «Anular devolución de $1,000.00» y «Úsalo si la devolución no se hizo: el cobrado vuelve a subir $1,000.00.». Paso 2: se cierra sin cambios. Paso 3: mientras se envía, «Anulando…». Paso 4: la línea «Devuelto…» queda tachada y debajo dice «Devolución anulada el» con la fecha y «Motivo: No se entregó el dinero»; ya no hay botón para anularla otra vez y «Cobrado» vuelve a `$4,500.00`. Paso 5: ahora sí se anula el abono: queda tachado con «Anulado el» y su motivo, y «Cobrado» baja a `$0.00`.
+**Resultado esperado:** Paso 1: se abre una ventana al centro de la pantalla, con el fondo atenuado, con «Anular devolución de $1,000.00» y «Úsalo si la devolución no se hizo: el cobrado vuelve a subir $1,000.00.». Paso 2: la ventana se cierra sin cambios. Paso 3: mientras se envía, «Anulando…». Paso 4: la línea «Devuelto…» queda tachada y debajo dice «Devolución anulada el» con la fecha y «Motivo: No se entregó el dinero»; ya no hay botón para anularla otra vez y «Cobrado» vuelve a `$4,500.00`. Paso 5: ahora sí se anula el abono: queda tachado con «Anulado el» y su motivo, y «Cobrado» baja a `$0.00`.
 
 **Negativos:**
 
@@ -503,7 +503,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre el evento y mira la cabecera, debajo de las cifras.
-2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe» `11000.00` (en positivo) y «Motivo del cambio» `Cortesía al cliente`. Toca «Agregar línea».
+2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe» `11000.00` (en positivo). Toca «Agregar línea» (no pide motivo).
 3. Mira la cabecera.
 4. Como Vendedor Prueba, abre el mismo evento y mira la cabecera.
 5. Como Propietario, en «Apariencia» apaga «Comisiones», toca «Guardar» y vuelve a abrir el evento. Enciéndelo de nuevo.

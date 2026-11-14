@@ -205,6 +205,14 @@ describe('cuenta corta de Starter', () => {
       amount: 900_000n,
     })
     expect(await prisma.eventLine.count({ where: { eventId: event.id } })).toBe(2)
+
+    // Subir el precio no baja el contratado: no pide motivo (cambio aprobado por el usuario, 2026-11-14).
+    await quoteEventLine(owner, event.id, { ...next, unitAmount: '12000.00' })
+    const raised = await prisma.eventLine.findMany({
+      where: { eventId: event.id, removedAt: null },
+    })
+    expect(raised).toHaveLength(1)
+    expect(raised[0]?.amount).toBe(1_200_000n)
   })
 
   it('confirmar sin anticipo no emite documentos', async () => {

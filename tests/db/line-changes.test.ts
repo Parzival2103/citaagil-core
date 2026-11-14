@@ -44,7 +44,7 @@ describe('cambio de líneas según §4.3', () => {
     expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe('HOLD')
   })
 
-  it('HOLD con abono: V agrega del catálogo y no quita; A sí con motivo, que queda auditado', async () => {
+  it('HOLD con abono: V agrega del catálogo y no quita, ni descuenta (EVT-RN-14)', async () => {
     const { venue, event, pkg, base } = await held()
     await registerPayment(owner, event.id, {
       idempotencyKey: randomUUID(),
@@ -60,31 +60,64 @@ describe('cambio de líneas según §4.3', () => {
     await expect(
       quoteEventLine(seller, event.id, { kind: 'DISCOUNT', description: 'Promo', amount: '10.00' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(removeEventLine(seller, event.id, base.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
     await expect(
-      quoteEventLine(adminOf(venue.id), event.id, {
-        kind: 'PACKAGE',
-        sourceId: pkg.id,
+      quoteEventLine(seller, event.id, {
+        kind: 'BASE',
+        description: 'Extra',
+        unitAmount: '10.00',
         quantity: 1,
       }),
-    ).rejects.toMatchObject({ code: 'LINE_CHANGE_REASON_REQUIRED', field: 'reason' })
-    await quoteEventLine(
-      adminOf(venue.id),
-      event.id,
-      { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 },
-      { reason: 'Agregó mesa de dulces' },
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(
+      removeEventLine(seller, event.id, base.id, { reason: 'Lo pidió el cliente' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(await prisma.eventLine.count({ where: { eventId: event.id, removedAt: null } })).toBe(2)
+  })
+
+  it('HOLD con abono: A agrega (aun un descuento) sin motivo; quitar lo pide y queda auditado', async () => {
+    const { venue, event, pkg, base } = await held()
+    await registerPayment(owner, event.id, {
+      idempotencyKey: randomUUID(),
+      amount: '1000.00',
+      method: 'CASH',
+    })
+    const admin = adminOf(venue.id)
+
+    // Agregar no pide motivo, aunque sea un descuento (cambio aprobado por el usuario, 2026-11-14).
+    await quoteEventLine(admin, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+    await quoteEventLine(admin, event.id, {
+      kind: 'BASE',
+      description: 'Hora extra',
+      unitAmount: '500.00',
+      quantity: 1,
+    })
+    await quoteEventLine(admin, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Cortesía al cliente',
+      amount: '100.00',
+    })
+    expect(await prisma.eventLine.count({ where: { eventId: event.id, removedAt: null } })).toBe(4)
+
+    // Quitar sin motivo: se rechaza y la línea sigue vigente.
+    await expect(removeEventLine(admin, event.id, base.id)).rejects.toMatchObject({
+      code: 'LINE_CHANGE_REASON_REQUIRED',
+      message: 'Escribe el motivo del cambio',
+      field: 'reason',
+    })
+    expect((await prisma.eventLine.findUniqueOrThrow({ where: { id: base.id } })).removedAt).toBe(
+      null,
     )
-    await removeEventLine(adminOf(venue.id), event.id, base.id, { reason: 'Cambio de renta' })
+
+    await removeEventLine(admin, event.id, base.id, { reason: 'Cambio de renta' })
+
     const audit = await auditOf(event.id)
-    expect(audit.find((a) => a.action === 'event.addLine' && a.reason)?.reason).toBe(
-      'Agregó mesa de dulces',
-    )
+    const added = audit.filter((a) => a.action === 'event.addLine')
+    expect(added).toHaveLength(3)
+    expect(added.filter((a) => a.reason)).toHaveLength(0)
     expect(audit.find((a) => a.action === 'event.removeLine')?.reason).toBe('Cambio de renta')
   })
 
-  it('CONFIRMED sin pagos (por excepción): solo P/A con motivo', async () => {
+  it('CONFIRMED sin pagos (por excepción): solo P/A, y agregar no pide motivo', async () => {
     const venue = await seedVenue()
     const event = await seedEvent(venue.id, { status: 'CONFIRMED' })
     await prisma.eventLine.create({
@@ -103,12 +136,29 @@ describe('cambio de líneas según §4.3', () => {
         amount: '10.00',
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await quoteEventLine(
-      owner,
-      event.id,
-      { kind: 'DISCOUNT', description: 'Promo', amount: '100.00' },
-      { reason: 'Negociación final' },
-    )
+    await expect(
+      quoteEventLine(sellerOf(venue.id), event.id, {
+        kind: 'BASE',
+        description: 'Extra',
+        unitAmount: '10.00',
+        quantity: 1,
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await quoteEventLine(owner, event.id, {
+      kind: 'BASE',
+      description: 'Extra',
+      unitAmount: '10.00',
+      quantity: 1,
+    })
+    const discount = await quoteEventLine(owner, event.id, {
+      kind: 'DISCOUNT',
+      description: 'Promo',
+      amount: '100.00',
+    })
+    await expect(removeEventLine(owner, event.id, discount.lineId)).rejects.toMatchObject({
+      code: 'LINE_CHANGE_REASON_REQUIRED',
+    })
+    await removeEventLine(owner, event.id, discount.lineId, { reason: 'Negociación final' })
   })
 
   it('COMPLETED y CANCELLED: nadie cambia líneas', async () => {

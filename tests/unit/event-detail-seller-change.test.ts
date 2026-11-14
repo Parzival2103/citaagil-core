@@ -76,14 +76,14 @@ function markup(status: EventStatus): string {
             editable: true,
             canRemove: true,
             catalogOnly: policy.catalogOnly,
-            reasonRequired: policy.reasonRequired,
+            reasonToRemove: policy.reasonToRemove,
             message: null,
           }
         : {
             editable: false,
             canRemove: false,
             catalogOnly: false,
-            reasonRequired: false,
+            reasonToRemove: false,
             message: policy.message,
           },
       dataFields: nonMonetaryFields('ADMIN', status),

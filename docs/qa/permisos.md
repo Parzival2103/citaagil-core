@@ -95,7 +95,7 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Precio: «Quitar» una línea de catálogo (sin abonos y con el evento sin confirmar)                     | Permitido   | Permitido en sus salones | Permitido en sus salones                                                                                       | EVT-RN-12, EVT-RN-13            |
 | Precio: «Quitar» una línea de catálogo que sostiene un descuento                                      | Permitido   | Permitido en sus salones | Bloqueado: «Quitar esta línea dejaría un descuento mayor al que tu rol permite; pide ayuda a un administrador» | EVT-RN-12                       |
 | Precio: «Quitar» una línea de importe libre                                                           | Permitido   | Permitido en sus salones | Bloqueado: «Solo un administrador puede quitar una línea de importe libre»                                     | EVT-RN-12                       |
-| Precio: quitar líneas o cambiar el precio con abonos o con el evento Confirmado («Motivo del cambio») | Permitido   | Permitido en sus salones | Oculto: el botón «Quitar» no aparece                                                                           | EVT-RN-13, EVT-RN-14            |
+| Precio: quitar una línea con abonos o con el evento Confirmado (pide «Motivo del cambio» al quitarla) | Permitido   | Permitido en sus salones | Oculto: el botón «Quitar» no aparece                                                                           | EVT-RN-13, EVT-RN-14            |
 
 ### Pagos
 
