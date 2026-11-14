@@ -11,11 +11,28 @@ diagnostico() {
   curl -sS --max-time 5 http://127.0.0.1:3110/api/health >&2 || true
 }
 trap 'diagnostico $LINENO' ERR
-build() { # versión [sql de migración extra]
-  local src="$WORK/src-$1"; rm -rf "$src"; mkdir -p "$src"
+# La app se compila una sola vez (o se reusa CI_UPGRADE_BASE, la imagen que ci-smoke acaba de
+# construir en la misma corrida). Cada versión de prueba es una capa encima: su APP_VERSION y, si
+# trae, una migración extra. Compilar la app cinco veces costaba ~7 min de CI.
+BASE_IMAGE="${CI_UPGRADE_BASE:-}"
+if [[ -z "$BASE_IMAGE" ]] || ! docker image inspect "$BASE_IMAGE" >/dev/null 2>&1; then
+  BASE_IMAGE="citaagil:ci-upgrade-base"
+  src="$WORK/src-base"; mkdir -p "$src"
   git -C "$ROOT" archive HEAD | tar -x -C "$src"
-  if [[ -n "${2:-}" ]]; then mkdir -p "$src/prisma/migrations/29990101000000_ci_$1"; echo "$2" > "$src/prisma/migrations/29990101000000_ci_$1/migration.sql"; fi
-  docker build -q -t "citaagil:$1" --build-arg "APP_VERSION=$1" "$src" >/dev/null
+  docker build -q -t "$BASE_IMAGE" --build-arg APP_VERSION=ci "$src" >/dev/null
+fi
+build() { # versión [sql de migración extra]
+  local ctx="$WORK/capa-$1" mig="prisma/migrations/29990101000000_ci_$1"
+  rm -rf "$ctx"; mkdir -p "$ctx"
+  {
+    echo "FROM $BASE_IMAGE"
+    echo "ENV APP_VERSION=$1"
+  } > "$ctx/Dockerfile"
+  if [[ -n "${2:-}" ]]; then
+    echo "$2" > "$ctx/migration.sql"
+    echo "COPY --chown=node:node migration.sql /app/$mig/migration.sql" >> "$ctx/Dockerfile"
+  fi
+  docker build -q -t "citaagil:$1" "$ctx" >/dev/null
 }
 build 1.0.0
 build 1.1.0 'CREATE TABLE ci_upgrade_probe (id int);'
