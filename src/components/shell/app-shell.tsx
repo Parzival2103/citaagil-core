@@ -120,7 +120,7 @@ export function AppShell({
         </main>
         <nav
           aria-label="Principal"
-          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] touch-none md:hidden"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[var(--bottom-nav-pb)] touch-none md:hidden"
         >
           <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
             <NavLinks
