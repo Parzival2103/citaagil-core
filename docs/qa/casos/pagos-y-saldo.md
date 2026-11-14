@@ -503,7 +503,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre el evento y mira la cabecera, debajo de las cifras.
-2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe» `11000.00` (en positivo) y «Motivo del cambio» `Cortesía al cliente`. Toca «Agregar línea».
+2. Abre «Precio». Agrega un «Descuento»: «Descripción» `Descuento de cortesía`, «Importe» `11000.00` (en positivo). Toca «Agregar línea» (no pide motivo).
 3. Mira la cabecera.
 4. Como Vendedor Prueba, abre el mismo evento y mira la cabecera.
 5. Como Propietario, en «Apariencia» apaga «Comisiones», toca «Guardar» y vuelve a abrir el evento. Enciéndelo de nuevo.

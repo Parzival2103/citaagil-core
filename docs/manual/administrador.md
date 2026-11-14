@@ -218,13 +218,14 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario. El vendedor aquí solo agrega paquetes y servicios del catálogo.
 
 1. Abre el evento y toca «Precio».
-2. Escribe el «Motivo del cambio». La pantalla lo pide cuando el evento tiene abonos o está confirmado.
-3. Agrega una línea («Agregar línea») o quita una con «Quitar»; «Quitar» abre una ventana al centro que pregunta «¿Quitar esta línea?» y se confirma con «Sí, quitar».
+2. Para agregar un paquete, un servicio, un importe libre o un descuento, llena la línea y toca «Agregar línea». No pide motivo; el descuento ya lleva su «Descripción».
+3. Para quitar una línea, toca «Quitar». Se abre una ventana al centro, «Quitar» y el nombre de la línea, con el campo «Motivo del cambio». Escribe el motivo y toca «Quitar línea»; «No quitar» la cierra sin cambios.
+4. En Starter, si guardas un precio menor que el vigente, se abre la ventana «Bajar el precio» con el «Motivo del cambio»; escríbelo y toca «Guardar precio». Subir el precio no pide motivo.
 
-**Al terminar ves:** el nuevo «Contratado:». El motivo queda en el historial. Los abonos no se tocan: si lo contratado queda por debajo de lo cobrado, la diferencia es saldo a favor.
+**Al terminar ves:** el nuevo «Contratado:». Al quitar, el historial muestra «Línea quitada» con el motivo. Los abonos no se tocan: si lo contratado queda por debajo de lo cobrado, la diferencia es saldo a favor.
 **Si algo sale mal:**
 
-- «Escribe el motivo del cambio» significa que falta el motivo ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
+- «Escribe el motivo del cambio» dentro de la ventana significa que falta el motivo; la ventana no se cierra hasta que el cambio se guarda ([regla EVT-RN-13](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» significa que primero hay que quitar el descuento ([regla EVT-RN-12](../funciones/eventos-y-cotizaciones.md#reglas)).
 - «El evento ya no admite cambios de precio en este estado» significa que está Realizado, Cancelado o Vencido.
 - Con el evento confirmado también puedes cambiar el «Tipo» en la pestaña «Datos»; el vendedor no ve ese campo ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)).

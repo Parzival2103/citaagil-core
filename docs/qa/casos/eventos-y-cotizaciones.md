@@ -324,20 +324,22 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 | Cubre        | [EVT-RN-13](../../funciones/eventos-y-cotizaciones.md#reglas) · [EVT-RN-14](../../funciones/eventos-y-cotizaciones.md#reglas) |
 | Rol          | Administrador; repetir con Vendedor (Salón Jardín Demo)                                                                       |
 | Dispositivo  | Ambos                                                                                                                         |
-| Automatizado | parcial: `tests/db/line-changes.test.ts`, `tests/e2e/v3b-devoluciones.spec.ts` (precio con motivo en un evento confirmado)    |
+| Automatizado | parcial: `tests/db/line-changes.test.ts`, `tests/e2e/v3b-devoluciones.spec.ts` (descuento sin motivo en un evento confirmado) |
 
 **Precondición:** dos eventos de «Ana Ejemplo» en «Salón Jardín Demo». El primero Apartado con «Importe libre» de `10000` y un abono de `1000` («Apartar y abonar», QA-CAL-09). El segundo Confirmado con «Confirmar sin anticipo» y sin abonos. Para el Vendedor en el primero: requiere datos preparados («Paquete Básico Demo» en el catálogo).
 
 **Pasos:**
 
 1. Como Administrador, abre el primer evento y «Precio».
-2. Agrega «Importe libre» `Servicio extra`, `500`, sin escribir motivo. Toca «Agregar línea».
-3. Escribe en «Motivo del cambio» `Ajuste por mesas extra` y repite.
-4. Abre «Historial».
-5. Como Vendedor, abre el primer evento y «Precio»; mira las opciones, los botones y los textos; agrega «Paquete del catálogo» «Paquete Básico Demo».
-6. Como Vendedor, abre el segundo evento y «Precio».
+2. Agrega «Importe libre» `Servicio extra`, `500`. Toca «Agregar línea».
+3. Agrega un «Descuento» `Cortesía`, `200.00`. Toca «Agregar línea».
+4. Toca «Quitar» junto a `Servicio extra`, deja vacío el motivo y toca «Quitar línea»; luego toca «No quitar».
+5. Toca otra vez «Quitar» junto a `Servicio extra`, escribe en «Motivo del cambio» `Ya no lleva mesas extra` y toca «Quitar línea».
+6. Abre «Historial».
+7. Como Vendedor, abre el primer evento y «Precio»; mira las opciones, los botones y los textos; agrega «Paquete del catálogo» «Paquete Básico Demo».
+8. Como Vendedor, abre el segundo evento y «Precio».
 
-**Resultado esperado:** Paso 1: aparece «Motivo del cambio» con el texto «El evento ya tiene abonos o está confirmado: todo cambio de precio queda auditado con su motivo.». Paso 2: «Escribe el motivo del cambio» y no se agrega. Paso 3: la línea se agrega y «Contratado» sube `$500.00`. Paso 4: «Línea agregada · Administrador Prueba» con «Motivo: Ajuste por mesas extra». Paso 5: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 6: dice «Solo un administrador cambia el precio.» y no hay formulario.
+**Resultado esperado:** Paso 1: no hay un campo «Motivo del cambio» fijo en la pestaña. Paso 2: la línea se agrega sin pedir motivo y «Contratado» sube `$500.00`. Paso 3: el descuento se agrega sin pedir motivo y «Contratado» baja `$200.00`. Paso 4: se abre una ventana al centro con el título «Quitar Servicio extra», el campo «Motivo del cambio» y los botones «No quitar» y «Quitar línea» (rojo); sin motivo no se quita (la ventana marca el campo o dice «Escribe el motivo del cambio» dentro de ella); «No quitar» la cierra y la línea sigue. Paso 5: la ventana se cierra solo después de guardar, la línea sale de la lista y «Contratado» baja `$500.00`. Paso 6: «Línea agregada · Administrador Prueba» dos veces, sin motivo, y «Línea quitada · Administrador Prueba» con «Motivo: Ya no lleva mesas extra». Paso 7: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 8: dice «Solo un administrador cambia el precio.» y no hay formulario.
 
 ### QA-EVT-15 — Un evento cancelado ya no admite cambios de precio
 

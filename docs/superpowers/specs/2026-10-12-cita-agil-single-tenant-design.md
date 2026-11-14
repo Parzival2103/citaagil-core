@@ -58,7 +58,7 @@ Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y polític
 - **D-05 Rol + asignación.** El rol define acciones; la asignación usuario↔salón define alcance. Propietario implícito en todos los salones.
 - **D-06 Recordatorios configurables.** Cuatro avisos de cita (al registrar, −60 min, −30 min, al inicio), cada uno con destinatario `STAFF | CUSTOMER | BOTH` y plantilla propia. **Default: los cuatro habilitados y dirigidos solo al personal (vendedor asignado).**
 - **D-07 Separación de citas por vendedor.** La cita tiene duración (default configurable 60 min); el solapamiento se valida por vendedor asignado como aviso bloqueante que P/A pueden anular con motivo. No se valida por salón ni con restricción SQL; se serializa por vendedor (§5.4).
-- **D-08 Precio en líneas congeladas.** El evento tiene líneas de precio con importe propio (no referencia viva al catálogo). Descuento es línea negativa con motivo. Cambios tras pagos: P/A con motivo y auditoría.
+- **D-08 Precio en líneas congeladas.** El evento tiene líneas de precio con importe propio (no referencia viva al catálogo). Descuento es línea negativa con motivo. Cambios tras pagos: P/A con auditoría; solo quitar una línea pide motivo (cambio aprobado por el usuario, 2026-11-14).
 - **D-09 Alcance de lanzamiento.** Núcleo + comisiones + gastos/caja + onboarding con barra de progreso (ver §2). Cierre de caja diferido a v1.1 (D-18).
 - **D-10 Stack.** Prisma 7.10 pinneado + Better Auth 1.7 con adaptador oficial; Next.js 16.4 App Router monolito modular; pg-boss sobre PostgreSQL; `@react-pdf/renderer`; `react-big-calendar` (§6.2).
 - **D-11 Dinero exacto.** Centavos enteros (`bigint`); porcentajes en basis points; redondeo half-up simétrico a centavo, una vez por movimiento (§5.6).
@@ -260,7 +260,7 @@ Un cambio de rol se rechaza si después no quedaría ningún usuario con rol de 
 | Evento: líneas con importe libre (las líneas guardadas no se editan: se quitan y se vuelven a agregar) | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | — |
 | Evento: descuento | `DRAFT`, `QUOTED`, `HOLD` | ✔ | ✔ | ≤ `sellerMaxDiscountBps` (puntos base; default 0) |
 | Evento: agregar paquete o servicio del catálogo, a precio de catálogo, sin motivo | Cobrado > 0, y el evento no está realizado, cancelado ni vencido | ✔ | ✔ | ✔ |
-| Evento: quitar líneas, importe libre, descuento o cualquier otro cambio de precio (motivo) | `CONFIRMED`; cualquier estado con pagos | ✔ | ✔ | — |
+| Evento: quitar líneas o bajar el precio de Starter (motivo); agregar importe libre o descuento, sin motivo (cambio aprobado por el usuario, 2026-11-14) | `CONFIRMED`; cualquier estado con pagos | ✔ | ✔ | — |
 | Evento: cambio de líneas | `COMPLETED`, `CANCELLED` | — | — | — |
 | Apartar / re-apartar | `DRAFT`, `QUOTED`, `EXPIRED` | ✔ | ✔ | ✔ |
 | Extender apartado; confirmar sin anticipo (motivo) | `HOLD` | ✔ | ✔ | — |

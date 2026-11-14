@@ -183,7 +183,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Documentos» y toca «Descargar» en el contrato. Anota el «Total contratado» y cierra la pestaña.
-2. En «Precio» agrega un «Descuento» `Cortesía`, «Importe» `1000.00` (en positivo), «Motivo del cambio» `Cambió el precio`.
+2. En «Precio» agrega un «Descuento» `Cortesía`, «Importe» `1000.00` (en positivo). Toca «Agregar línea» (no pide motivo).
 3. Vuelve a «Documentos» y descarga otra vez el contrato.
 4. Toca «Nueva versión». Lee el aviso. Toca «No emitir».
 5. Toca «Nueva versión» otra vez, escribe «Motivo de la nueva versión» `Cambió el precio` y toca «Emitir nueva versión».
