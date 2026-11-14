@@ -12,8 +12,8 @@ describe('pintura de estados (V2)', () => {
   it('tres tipos de calendario en orden fijo: apartado rojo, pendiente amarillo, bloqueo negro', () => {
     expect(CALENDAR_ORDER).toEqual(['apartado', 'pendiente', 'bloqueo'])
     expect(CALENDAR_ORDER.map((k) => CALENDAR_PAINT[k].dot)).toEqual([
-      'bg-destructive',
-      'bg-warning',
+      'bg-mark-danger',
+      'bg-mark-warning',
       'bg-foreground',
     ])
     expect(CALENDAR_ORDER.map((k) => CALENDAR_PAINT[k].label)).toEqual([

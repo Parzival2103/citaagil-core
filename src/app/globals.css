@@ -33,6 +33,8 @@
   --color-lilac: var(--lilac);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-mark-danger: var(--mark-danger);
+  --color-mark-warning: var(--mark-warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
