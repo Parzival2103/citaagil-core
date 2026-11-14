@@ -266,8 +266,10 @@ export function RescheduleForm({
   venues: VenueOption[]
   today: string
 }) {
+  const toast = useToast()
   const { onSubmit, pending, error } = useSubmit((fd) => rescheduleEventAction(event.id, fd), {
     idempotent: true,
+    onSuccess: () => toast('Evento reprogramado'),
   })
   const [venueId, setVenueId] = useState(
     venues.some((v) => v.id === event.venueId) ? event.venueId : (venues[0]?.id ?? ''),
@@ -320,7 +322,10 @@ export function RescheduleForm({
 }
 
 export function CompleteForm({ eventId }: { eventId: string }) {
-  const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId))
+  const toast = useToast()
+  const { onSubmit, pending, error } = useSubmit(() => completeEventAction(eventId), {
+    onSuccess: () => toast('Evento marcado como realizado'),
+  })
   return (
     <form onSubmit={onSubmit} className="grid gap-2">
       <h3 className="font-semibold">Evento realizado</h3>

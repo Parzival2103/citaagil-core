@@ -354,7 +354,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. En el evento de la Terraza (18:00 a 22:00), cambia el horario a `20:00` y `00:00`, con la casilla «Termina al día siguiente (cruza la medianoche)», y toca «Reprogramar».
 6. En el evento Confirmado, reprograma a otra fecha libre.
 
-**Resultado esperado:** Paso 2: la cabecera muestra la nueva fecha; «Apartado vence:» no cambia. Paso 3: «Salón Jardín Demo ya está ocupado el …» y el evento queda como estaba. Paso 4: cambian juntos el salón, la fecha y «Ocupa el salón:»; el calendario deja libre el día anterior. Paso 5: funciona aunque el nuevo horario se traslape con su propio horario anterior (no choca consigo mismo). Paso 6: el evento sigue Confirmado en la nueva fecha.
+**Resultado esperado:** Paso 2: aparece el aviso «Evento reprogramado» al centro unos segundos y la cabecera muestra la nueva fecha; «Apartado vence:» no cambia. Paso 3: «Salón Jardín Demo ya está ocupado el …» y el evento queda como estaba. Paso 4: cambian juntos el salón, la fecha y «Ocupa el salón:»; el calendario deja libre el día anterior. Paso 5: funciona aunque el nuevo horario se traslape con su propio horario anterior (no choca consigo mismo). Paso 6: el evento sigue Confirmado en la nueva fecha.
 
 **Negativos:**
 
@@ -383,7 +383,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar otro evento del Jardín en esa misma fecha pasada (requiere datos preparados: un evento con esa fecha pasada que aún no esté apartado).
 6. En «Pagos» del evento Realizado, mira «Registrar abono».
 
-**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Apartado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
+**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: aparece el aviso «Evento marcado como realizado» al centro unos segundos y la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Apartado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
 
 **Negativos:**
 
