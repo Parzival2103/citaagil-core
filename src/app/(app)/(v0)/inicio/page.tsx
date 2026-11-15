@@ -4,7 +4,6 @@ import { Suspense } from 'react'
 import { monthRange } from '@/app/(app)/cobros/month'
 import { Page } from '@/components/layout/page'
 import { buttonVariants } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/page-header'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
@@ -109,25 +108,26 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
       ) : null}
     </div>
   )
-  const description = scopeLine ? { description: scopeLine } : {}
+  // Una sola estructura que se reacomoda: en el teléfono va en columna (título, fecha, botones); en
+  // tableta los botones quedan arriba a la derecha, como PageHeader; en computadora la fecha ocupa 2
+  // de las 4 columnas de los KPI y los botones van a su altura, sobre los KPI 3 y 4.
   return (
-    <>
-      <div className="lg:hidden">
-        <PageHeader title={title} {...description} meta={date} actions={actions} />
+    <div className="mb-4 grid gap-3 md:mb-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start lg:grid-cols-4 lg:items-center">
+      <div className="min-w-0 md:col-start-1 md:row-start-1 lg:col-span-4">
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
+          {title}
+        </h1>
+        {scopeLine ? <p className="mt-1 text-muted-foreground">{scopeLine}</p> : null}
       </div>
-      {/* En computadora la fecha ocupa 2 de las 4 columnas de los KPI y los botones van a su altura. */}
-      <div className="mb-6 hidden lg:block">
-        <div className="[&>div]:mb-0">
-          <PageHeader title={title} {...description} />
-        </div>
-        <div className="mt-3 grid grid-cols-4 items-center gap-3">
-          <div className="col-span-2 min-w-0">{date}</div>
-          <div role="group" aria-label="Acciones" className="col-span-2 flex justify-end">
-            {actions}
-          </div>
-        </div>
+      <div className="min-w-0 md:col-start-1 md:row-start-2 lg:col-span-2">{date}</div>
+      <div
+        role="group"
+        aria-label="Acciones"
+        className="flex flex-wrap gap-2 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-span-2 lg:col-start-3 lg:row-span-1 lg:row-start-2 lg:justify-end"
+      >
+        {actions}
       </div>
-    </>
+    </div>
   )
 }
 
