@@ -9,6 +9,20 @@ CITAAGIL_ROOT="${CITAAGIL_ROOT:-/srv/citaagil}"
 CITAAGIL_EXTRA="${CITAAGIL_EXTRA:-/docker/staging-citaagil}"
 
 dc() { docker compose --profile prod "$@"; }
+# cli_web ARGS… — corre el CLI de la app dentro del `web` en marcha, desde el directorio actual (la instalación).
+# Con node directo (sin pnpm: cada pnpm suma un proceso node y ~220 MB) y de uno en uno por instalación: un
+# candado compartido por la consola y el healthcheck. Tres CLI a la vez pasaron el tope de 768 MB de `web`
+# y el OOM-killer lo reiniciaba (502). CLI_ESPERA = segundos para tomar el candado (25); CLI_TOPE = tope
+# opcional del comando, en segundos. Sin candado a tiempo: aviso en stderr y salida 75.
+cli_web() {
+  local lock rc; mkdir -p "$CITAAGIL_ESTADO" || return 1
+  lock="$CITAAGIL_ESTADO/.cli-$(etiqueta "$PWD").lock"
+  flock -w "${CLI_ESPERA:-25}" -E 75 "$lock" ${CLI_TOPE:+timeout "$CLI_TOPE"} \
+    docker compose --profile prod exec -T web node --import tsx src/cli/index.ts "$@"
+  rc=$?
+  (( rc == 75 )) && echo "cli_web: otro comando del CLI sigue corriendo en $(etiqueta "$PWD"); sin turno en ${CLI_ESPERA:-25} s" >&2
+  return "$rc"
+}
 envget() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2-; }
 envset() {
   if grep -qE "^$1=" .env; then sed -i.tmp "s|^$1=.*|$1=$2|" .env && rm -f .env.tmp

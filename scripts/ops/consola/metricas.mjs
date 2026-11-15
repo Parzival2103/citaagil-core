@@ -14,9 +14,11 @@ const LISTA =
   'source "$1/lib/comun.sh"; mapfile -t ds < <(instalaciones); ' +
   'for d in "${ds[@]}"; do printf "%s\\t%s\\n" "$d" "$(etiqueta "$d")"; done'
 // `$3` es `check` o `stats`, nunca un valor del formulario.
-const CLI = 'source "$1/lib/comun.sh"; cd "$2" && dc exec -T web sh -c "pnpm -s cli $3 --json"'
-const CLI_LANDING =
-  'source "$1/lib/comun.sh"; cd "$2" && dc exec -T web sh -c "pnpm -s cli landing status"'
+// Con `cli_web`: node directo y de uno en uno por instalación (candado compartido con el healthcheck).
+const CLI = 'source "$1/lib/comun.sh"; cd "$2" && cli_web "$3" --json'
+const CLI_LANDING = 'source "$1/lib/comun.sh"; cd "$2" && cli_web landing status'
+// Más que los 20 s de antes: el candado puede esperar hasta 25 s a que termine otro CLI.
+const TOPE_CLI_MS = 40_000
 const PS = 'source "$1/lib/comun.sh"; cd "$2" && dc ps -q'
 
 /** E/S real. `cfg` trae `ops`, `estado`, `logs` y, opcional, `env` para los procesos. */
@@ -147,7 +149,9 @@ export async function recolectar(inst, deps) {
 
   const cli = (sub) =>
     fuente(async () => {
-      const r = await deps.ejecutar('bash', ['-c', CLI, '_', ops, dir, sub], { timeoutMs: 20_000 })
+      const r = await deps.ejecutar('bash', ['-c', CLI, '_', ops, dir, sub], {
+        timeoutMs: TOPE_CLI_MS,
+      })
       const json = r.code === 0 || r.code === 2 ? ultimoJson(r.stdout) : null
       if (!json)
         return { error: r.code === 0 || r.code === 2 ? 'sin dato' : `sin dato (código ${r.code})` }
@@ -165,14 +169,25 @@ export async function recolectar(inst, deps) {
 
   const env = await fuente(async () => leerEnv(await deps.leer(`${dir}/.env`)))
 
-  const landing = fuente(async () => {
-    const r = await deps.ejecutar('bash', ['-c', CLI_LANDING, '_', ops, dir], { timeoutMs: 20_000 })
-    const json = r.code === 0 ? ultimoJson(r.stdout) : null
-    if (!json) throw new Error(r.code === 0 ? 'sin dato' : `sin dato (código ${r.code})`)
-    return json
-  })
+  const landing = () =>
+    fuente(async () => {
+      const r = await deps.ejecutar('bash', ['-c', CLI_LANDING, '_', ops, dir], {
+        timeoutMs: TOPE_CLI_MS,
+      })
+      const json = r.code === 0 ? ultimoJson(r.stdout) : null
+      if (!json) throw new Error(r.code === 0 ? 'sin dato' : `sin dato (código ${r.code})`)
+      return json
+    })
 
-  const [health, check, stats, estados, respaldo, ensayo, ramMb, landingDatos] = await Promise.all([
+  // check, stats y landing van uno tras otro: cada CLI suma ~220 MB en el `web` (tope 768 MB).
+  const cliEnFila = (async () => {
+    const check = await cli('check')
+    const stats = await cli('stats')
+    const landingDatos = await landing()
+    return { check, stats, landingDatos }
+  })()
+
+  const [health, estados, respaldo, ensayo, ramMb, enFila] = await Promise.all([
     fuente(async () => {
       if (env.error) throw new Error('sin .env')
       if (!/^\d+$/.test(env.WEB_PORT ?? '')) throw new Error('sin WEB_PORT en el .env')
@@ -181,8 +196,6 @@ export async function recolectar(inst, deps) {
       if (!r.json || typeof r.json !== 'object') throw new Error(`HTTP ${r.status} sin cuerpo`)
       return { http: r.status, ...r.json }
     }),
-    cli('check'),
-    cli('stats'),
     fuente(async () => {
       let nombres
       try {
@@ -236,8 +249,9 @@ export async function recolectar(inst, deps) {
       if (r.code !== 0) throw new Error(`docker stats salió con ${r.code}`)
       return sumarMemoria(r.stdout)
     }),
-    landing,
+    cliEnFila,
   ])
+  const { check, stats, landingDatos } = enFila
 
   return {
     dir,

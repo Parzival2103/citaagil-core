@@ -35,8 +35,9 @@ revisar() { # dir
   if (( $(df -P "$dir" | awk 'NR==2 {gsub("%","",$5); print 100-$5}') < 15 )); then marcar "$n.disco" falla "FALLA: menos de 15 % de disco libre" "$q"
   else marcar "$n.disco" ok; fi
   (( PROFUNDO )) || return
-  # `pnpm` en la imagen es un shim sin shebang: con exec directo da ENOEXEC; sh -c lo interpreta.
-  if out="$(dcx exec -T web sh -c 'pnpm -s cli check --json' 2>&1)"; then marcar "$n.check" ok
+  # CLI con node directo y de uno en uno por instalación (candado de `cli_web`, compartido con la consola);
+  # mismo tope de 120 s que `dcx`.
+  if out="$(CLI_TOPE=120 cli_web check --json 2>&1)"; then marcar "$n.check" ok
   else marcar "$n.check" falla "FALLA: $(sed -n 's/.*"problems":\[\(.*\)\].*/\1/p' <<< "$out" | tr -d '"')" "$q"; fi
   # Respaldos con gracia de 26 h para una instalación nueva (backups/INSTALADA).
   if respaldo_vencido "$dir" ULTIMO_LOCAL; then marcar "$n.resp" falla "FALLA: el último respaldo local tiene más de 26 h" "$q"
