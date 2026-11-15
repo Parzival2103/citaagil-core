@@ -1,6 +1,6 @@
 # Estado del proyecto — Cita Ágil
 
-Última actualización: 2026-11-14 (notas y CHANGELOG de la 1.1.2: calendario en tres estados, avisos del evento y barra móvil, PR #56; importador desde la consola: diseño y plan en `main` por PR #54, pendiente de implementación). Coordinador únicamente.
+Última actualización: 2026-11-15 (notas y CHANGELOG de la 1.1.3: ajustes de calendario, evento, Inicio y barra, PR #57 a #62, y la consola sin 502, PR #61; importador desde la consola: diseño y plan en `main` por PR #54, pendiente de implementación). Coordinador únicamente.
 
 Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. Git ya tenía V4a fusionado en `main` (`21fd5a4`). No se reescribió ese historial: la entrega de abajo es V4b, ya fusionada en `main`. El 2026-10-23 el archivo también seguía diciendo que V5.5 estaba en rama; `main` ya tenía V5.5 y V6a. El 2026-10-26 seguía diciendo que los ajustes H-01/H-02 estaban sin fusionar; Git ya los tenía en `main` (`8af25b8`). Se anota aquí, sin reescribir el historial.
 

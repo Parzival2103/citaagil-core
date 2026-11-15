@@ -3,6 +3,22 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## 1.1.3 — 2026-11-15
+
+### Para el cliente
+
+- Calendario: **Apartado** en rojo y **Pendiente** en amarillo, más vivos y fáciles de distinguir. Las citas aparecen en el mes como Pendiente. Tocar un día con un solo evento o una sola cita abre ese registro directo; con varios, sigue la lista para elegir.
+- Evento: la pestaña activa (Datos, Pagos, Acciones…) se resalta. Anular un abono o una devolución sale en una ventana al centro. «Devolver de este abono» sale desde abajo en el celular y como ventana flotante sobre el botón en la computadora.
+- Precio del evento: el motivo ya no es un campo fijo. Solo se pide al quitar una línea, o al bajar el precio en Starter, en una ventana pequeña.
+- Inicio: tarjetas con colores más vivos. Con un solo salón, el título es el nombre del salón, con menos margen arriba.
+- Barra de arriba en el celular: muestra el nombre de quien entró, con la empresa debajo. El menú de cuenta trae «Vista pública», que abre la página pública en otra pestaña cuando hay una publicada.
+
+### Para el operador
+
+- La consola y el healthcheck corren el CLI dentro del `web` de uno en uno por instalación y con `node` directo, sin pnpm. Tres CLI a la vez pasaban el tope de 768 MB y el kernel reiniciaba el `web` (502). Hay que subir los scripts con `subir-ops.sh`.
+- CI: `ops-smoke` solo corre cuando cambia algo de operación (o con la etiqueta `ops`), y `ci-upgrade` compila la imagen una sola vez.
+- Sin migración ni variables nuevas.
+
 ## 1.1.2 — 2026-11-14
 
 ### Para el cliente
