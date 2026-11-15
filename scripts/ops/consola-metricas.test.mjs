@@ -216,6 +216,31 @@ test('recolectar: una fuente que falla deja { error } y las demás se llenan', a
   )
 })
 
+test('recolectar: check, stats y landing corren de uno en uno (un solo CLI a la vez en el web)', async () => {
+  const { deps, inst } = dobles()
+  let activos = 0
+  let maximo = 0
+  const orden = []
+  const d = await recolectar(inst, {
+    ...deps,
+    async ejecutar(cmd, args) {
+      if (!String(args[1]).includes('cli_web')) return deps.ejecutar(cmd, args)
+      activos++
+      maximo = Math.max(maximo, activos)
+      orden.push(String(args[1]).includes('landing') ? 'landing' : args.at(-1))
+      await new Promise((r) => setTimeout(r, 15))
+      activos--
+      if (orden.at(-1) === 'landing') return { code: 0, stdout: '{"estado":"x"}\n', stderr: '' }
+      return deps.ejecutar(cmd, args)
+    },
+  })
+  assert.equal(maximo, 1)
+  assert.deepEqual(orden, ['check', 'stats', 'landing'])
+  assert.deepEqual(d.check, { ok: true, counts: { dlq: 0 }, problems: [] })
+  assert.equal(d.stats.v, 1)
+  assert.deepEqual(d.landing, { estado: 'x' })
+})
+
 test('recolectar: el ensayo también se encuentra por el nombre de la carpeta', async () => {
   const { deps } = dobles()
   const d = await recolectar(
