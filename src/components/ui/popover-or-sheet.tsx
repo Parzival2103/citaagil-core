@@ -25,7 +25,11 @@ export function PopoverOrSheet({
   onOpenChange: (open: boolean) => void
   title: string
   /** El botón que abre; en pantallas anchas es también el ancla de la ventana. */
-  trigger: ReactElement<{ onClick?: () => void }>
+  trigger: ReactElement<{
+    onClick?: () => void
+    'aria-expanded'?: boolean
+    'aria-haspopup'?: 'dialog'
+  }>
   locked?: boolean
   children: ReactNode
 }) {
@@ -47,7 +51,11 @@ export function PopoverOrSheet({
   if (narrow) {
     return (
       <>
-        {cloneElement(trigger, { onClick: () => onOpenChange(true) })}
+        {cloneElement(trigger, {
+          onClick: () => onOpenChange(true),
+          'aria-expanded': open,
+          'aria-haspopup': 'dialog',
+        })}
         {open ? (
           <Sheet open title={title} onOpenChange={change}>
             {children}
