@@ -86,34 +86,48 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
       : `/calendario?reserva=1&salon=${venue}`
   const dateHref =
     venue !== 'todos' && venues.length > 1 ? `/calendario?salon=${venue}` : '/calendario'
+  const date = <HomeDate today={today} href={dateHref} />
+  const actions = (
+    <div className="flex w-full gap-2 md:w-auto">
+      <Link
+        href={reserveHref}
+        className={cn(buttonVariants(), 'min-w-0 flex-[3] justify-center md:flex-none')}
+      >
+        <Plus aria-hidden="true" />
+        Nueva reserva
+      </Link>
+      {areaOn(currentPlan().name, 'appointments') ? (
+        <Link
+          href="/citas/nueva"
+          className={cn(
+            buttonVariants({ variant: 'outline' }),
+            'min-w-0 flex-[2] justify-center md:flex-none',
+          )}
+        >
+          Agendar cita
+        </Link>
+      ) : null}
+    </div>
+  )
+  const description = scopeLine ? { description: scopeLine } : {}
   return (
-    <PageHeader
-      title={title}
-      {...(scopeLine ? { description: scopeLine } : {})}
-      meta={<HomeDate today={today} href={dateHref} />}
-      actions={
-        <div className="flex w-full gap-2 md:w-auto">
-          <Link
-            href={reserveHref}
-            className={cn(buttonVariants(), 'min-w-0 flex-[3] justify-center md:flex-none')}
-          >
-            <Plus aria-hidden="true" />
-            Nueva reserva
-          </Link>
-          {areaOn(currentPlan().name, 'appointments') ? (
-            <Link
-              href="/citas/nueva"
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'min-w-0 flex-[2] justify-center md:flex-none',
-              )}
-            >
-              Agendar cita
-            </Link>
-          ) : null}
+    <>
+      <div className="lg:hidden">
+        <PageHeader title={title} {...description} meta={date} actions={actions} />
+      </div>
+      {/* En computadora la fecha ocupa 2 de las 4 columnas de los KPI y los botones van a su altura. */}
+      <div className="mb-6 hidden lg:block">
+        <div className="[&>div]:mb-0">
+          <PageHeader title={title} {...description} />
         </div>
-      }
-    />
+        <div className="mt-3 grid grid-cols-4 items-center gap-3">
+          <div className="col-span-2 min-w-0">{date}</div>
+          <div role="group" aria-label="Acciones" className="col-span-2 flex justify-end">
+            {actions}
+          </div>
+        </div>
+      </div>
+    </>
   )
 }
 

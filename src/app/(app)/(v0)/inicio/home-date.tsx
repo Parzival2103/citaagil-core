@@ -12,7 +12,7 @@ export function HomeDate({ today, href }: { today: LocalDate; href?: string }) {
   const weekday = weekdayOf(today)
   const weekdayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}`
   const className = cn(
-    'flex w-full items-center gap-3 rounded-card bg-card px-3 py-2.5 text-card-foreground ring-1 ring-primary/20 shadow-[0_10px_28px_0_color-mix(in_srgb,var(--primary)_38%,transparent)] md:w-fit',
+    'flex w-full items-center gap-3 rounded-card bg-card px-3 py-2.5 text-card-foreground ring-1 ring-primary/20 shadow-[0_10px_28px_0_color-mix(in_srgb,var(--primary)_38%,transparent)] md:w-fit lg:w-full',
   )
   const body = (
     <>
