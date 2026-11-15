@@ -35,6 +35,7 @@ export function AppShell({
   companyName,
   logoSrc,
   userName,
+  publicHref = null,
   venues,
   more,
   cobros,
@@ -46,6 +47,8 @@ export function AppShell({
   companyName: string
   logoSrc: string | null
   userName: string
+  /** Enlace a la página pública; null cuando no hay una publicada. */
+  publicHref?: string | null
   venues: { id: string; name: string }[]
   more: MoreItem[]
   cobros: boolean
@@ -93,10 +96,10 @@ export function AppShell({
                 logoSrc={logoSrc}
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold leading-tight">{identity.title}</p>
-                <p className="truncate text-sm text-muted-foreground">{identity.subtitle}</p>
+                <p className="truncate text-base font-semibold leading-tight">{userName}</p>
+                <p className="truncate text-sm text-muted-foreground">{identity.title}</p>
               </div>
-              <UserMenu />
+              <UserMenu publicHref={publicHref} />
             </div>
             <Suspense fallback={null}>
               <VenueSelect venues={venues} variant="bar" />
@@ -108,7 +111,7 @@ export function AppShell({
                 <VenueSelect venues={venues} />
               </Suspense>
             ) : null}
-            <UserMenu userName={userName} />
+            <UserMenu userName={userName} publicHref={publicHref} />
           </div>
         </header>
         <main

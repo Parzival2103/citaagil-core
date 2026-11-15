@@ -48,6 +48,13 @@ export const landingQueries = {
     })
     return { content, company, salones }
   },
+  async hasPublished(): Promise<boolean> {
+    const row = await prisma.landing.findUnique({
+      where: { id: 1 },
+      select: { publishedAt: true },
+    })
+    return !!row?.publishedAt
+  },
   async status() {
     const row = await prisma.landing.findUnique({ where: { id: 1 } })
     const c = row ? landingStoredSchema.safeParse(row.content) : null
