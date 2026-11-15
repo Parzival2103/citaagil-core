@@ -99,7 +99,6 @@ export function CustomerEditForm({
         >
           <option value="CONTACTADO">Contactado</option>
           <option value="COTIZADO">Cotizado</option>
-          <option value="SEGUIMIENTO">Seguimiento</option>
           <option value="GANADO">Ganado</option>
           <option value="PERDIDO">Perdido</option>
         </select>
