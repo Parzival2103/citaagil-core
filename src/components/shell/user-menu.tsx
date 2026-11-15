@@ -9,7 +9,13 @@ import { signOut } from '@/lib/auth-client'
 import { cn } from 'cn'
 
 /** Botón de cuenta. Perfil y cerrar sesión viven aquí, en el teléfono y en la computadora. */
-export function UserMenu({ userName }: { userName?: string }) {
+export function UserMenu({
+  userName,
+  publicHref,
+}: {
+  userName?: string
+  publicHref?: string | null
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const [pending, setPending] = useState(false)
@@ -63,6 +69,15 @@ export function UserMenu({ userName }: { userName?: string }) {
               >
                 Perfil
               </Menu.LinkItem>
+              {publicHref ? (
+                <Menu.LinkItem
+                  closeOnClick
+                  render={<a href={publicHref} target="_blank" rel="noopener" />}
+                  className="flex min-h-11 items-center px-3 text-sm outline-none data-highlighted:bg-muted"
+                >
+                  Vista pública
+                </Menu.LinkItem>
+              ) : null}
               <Menu.Item
                 disabled={pending}
                 onClick={closeSession}

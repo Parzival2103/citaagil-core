@@ -48,7 +48,7 @@ export default async function InicioPage({
   const salon = typeof q.salon === 'string' ? q.salon : undefined
   const appointments = areaOn(currentPlan().name, 'appointments')
   return (
-    <Page>
+    <Page className="pt-1.5 md:pt-3.5">
       <Suspense fallback={<HeaderSkeleton />}>
         <HomeHeader ctx={ctx} salon={salon} />
       </Suspense>
@@ -77,12 +77,9 @@ export default async function InicioPage({
 
 async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined }) {
   const { venues, venue, today } = await loadHomeScope(ctx, salon)
-  const scopeLine =
-    venues.length === 0
-      ? 'Sin salones asignados'
-      : venues.length === 1
-        ? venues[0]?.name
-        : undefined
+  const single = venues.length === 1 ? venues[0]?.name : undefined
+  const title = single ?? 'Inicio'
+  const scopeLine = venues.length === 0 ? 'Sin salones asignados' : undefined
   const reserveHref =
     venue === 'todos' || venues.length < 2
       ? '/calendario?reserva=1'
@@ -91,7 +88,7 @@ async function HomeHeader({ ctx, salon }: { ctx: Ctx; salon: string | undefined 
     venue !== 'todos' && venues.length > 1 ? `/calendario?salon=${venue}` : '/calendario'
   return (
     <PageHeader
-      title="Inicio"
+      title={title}
       {...(scopeLine ? { description: scopeLine } : {})}
       meta={<HomeDate today={today} href={dateHref} />}
       actions={
