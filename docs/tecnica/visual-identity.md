@@ -12,24 +12,29 @@ Hay dos capas. La paleta de producto (fondos, textos, bordes y estados) cambia c
 
 Paleta clara actual (`PRODUCT_LIGHT`):
 
-| Token                | Valor     | Uso                                                                      |
-| -------------------- | --------- | ------------------------------------------------------------------------ |
-| `--background`       | `#EEF1F4` | Fondo de página                                                          |
-| `--foreground`       | `#1B2430` | Texto                                                                    |
-| `--card`             | `#F8F9FB` | Superficie elevada                                                       |
-| `--muted`            | `#E2E7EC` | Relleno suave y carril                                                   |
-| `--muted-foreground` | `#4E5966` | Texto secundario                                                         |
-| `--border`           | `#D5DCE3` | Divisiones                                                               |
-| `--border-control`   | `#7E8A96` | Borde de campo y de hoja                                                 |
-| `--success`          | `#145C38` | Entrada, hecho favorable                                                 |
-| `--warning`          | `#6E4A12` | Aviso                                                                    |
-| `--danger`           | `#8C2F2F` | Salida, error, daño                                                      |
-| `--info`             | `#1E3A5F` | Información                                                              |
-| `--lilac`            | `#6B538F` | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
-| `--mark-danger`      | `#DC2626` | Rojo vivo de marcas sin texto: punto y franja «Apartado» del calendario  |
-| `--mark-warning`     | `#EAB308` | Amarillo vivo de marcas sin texto: punto y franja «Pendiente»            |
+| Token                                | Valor                             | Uso                                                                      |
+| ------------------------------------ | --------------------------------- | ------------------------------------------------------------------------ |
+| `--background`                       | `#EEF1F4`                         | Fondo de página                                                          |
+| `--foreground`                       | `#1B2430`                         | Texto                                                                    |
+| `--card`                             | `#F8F9FB`                         | Superficie elevada                                                       |
+| `--muted`                            | `#E2E7EC`                         | Relleno suave y carril                                                   |
+| `--muted-foreground`                 | `#4E5966`                         | Texto secundario                                                         |
+| `--border`                           | `#D5DCE3`                         | Divisiones                                                               |
+| `--border-control`                   | `#7E8A96`                         | Borde de campo y de hoja                                                 |
+| `--success`                          | `#145C38`                         | Entrada, hecho favorable                                                 |
+| `--warning`                          | `#6E4A12`                         | Aviso                                                                    |
+| `--danger`                           | `#8C2F2F`                         | Salida, error, daño                                                      |
+| `--info`                             | `#1E3A5F`                         | Información                                                              |
+| `--lilac`                            | `#6B538F`                         | Lavanda reservada al flujo neto de Inicio. No es estado, botón ni enlace |
+| `--mark-danger`                      | `#DC2626`                         | Rojo vivo de marcas sin texto: punto y franja «Apartado» del calendario  |
+| `--mark-warning`                     | `#EAB308`                         | Amarillo vivo de marcas sin texto: punto y franja «Pendiente»            |
+| `--kpi-success-bg` / `-tile` / `-fg` | `#D1FACF` / `#A8F0A4` / `#15803D` | Tarjeta «Cobrado» de Inicio: fondo, círculo del icono y glifo            |
+| `--kpi-lilac-bg` / `-tile` / `-fg`   | `#EDE9FE` / `#DDD6FE` / `#6D28D9` | Tarjeta «Flujo neto» de Inicio                                           |
+| `--kpi-warning-bg` / `-tile` / `-fg` | `#FCEEB3` / `#F9DC6E` / `#A35400` | Tarjeta «Pendiente» de Inicio                                            |
 
-En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`, `mark-danger` `#F87171`, `mark-warning` `#FACC15`). `--destructive` apunta a `--danger`.
+En oscuro (`PRODUCT_DARK`) los mismos nombres pasan a fondo `#14181E`, tarjeta `#1C222B`, texto `#E8EDF2`, y los estados se aclaran (`success` `#8FCBB0`, `warning` `#E2C48A`, `danger` `#F0B4B0`, `info` `#B9D0EA`, `lilac` `#D9C8F2`, `mark-danger` `#F87171`, `mark-warning` `#FACC15`; KPI fondo/círculo/glifo: `success` `#173A27`/`#1F5236`/`#4ADE80`, `lilac` `#2A2440`/`#3B3163`/`#C4B5FD`, `warning` `#3A3115`/`#5A4A12`/`#FACC15`). `--destructive` apunta a `--danger`.
+
+Los tokens `--kpi-*` son solo para las tarjetas KPI de Inicio y nunca se usan para texto en otras partes. La tarjeta «Eventos del mes» no tiene hex fijo: mezcla el primario de la instalación con la superficie de la tarjeta (14 % el fondo, 26 % el círculo).
 
 `--danger` y `--warning` son oscuros para que el texto se lea; en un punto pequeño se ven vino y café. Por eso el calendario pinta con `--mark-danger` y `--mark-warning`, que nunca se usan para texto. El amarillo no llega a 3:1 contra el fondo claro: el punto siempre va con la leyenda y con la descripción del día en palabras (D-25).
 

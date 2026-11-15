@@ -35,6 +35,15 @@
   --color-danger: var(--danger);
   --color-mark-danger: var(--mark-danger);
   --color-mark-warning: var(--mark-warning);
+  --color-kpi-success-bg: var(--kpi-success-bg);
+  --color-kpi-success-tile: var(--kpi-success-tile);
+  --color-kpi-success-fg: var(--kpi-success-fg);
+  --color-kpi-lilac-bg: var(--kpi-lilac-bg);
+  --color-kpi-lilac-tile: var(--kpi-lilac-tile);
+  --color-kpi-lilac-fg: var(--kpi-lilac-fg);
+  --color-kpi-warning-bg: var(--kpi-warning-bg);
+  --color-kpi-warning-tile: var(--kpi-warning-tile);
+  --color-kpi-warning-fg: var(--kpi-warning-fg);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);

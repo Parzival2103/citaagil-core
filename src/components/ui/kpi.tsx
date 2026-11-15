@@ -18,15 +18,19 @@ export function kpiFigureClass(value: string): string {
 
 export type KpiTone = 'primary' | 'success' | 'info' | 'warning' | 'lilac'
 
+/**
+ * Las tonalidades fijas usan los tokens `--kpi-*` (solo para estas tarjetas). `primary` depende
+ * del color de marca de cada instalación: se mezcla con la superficie de la tarjeta.
+ */
 const TONE: Record<KpiTone, { card: string; mark: string }> = {
-  primary: { card: 'bg-primary/15', mark: 'bg-primary/20 text-primary-on-page' },
-  success: { card: 'bg-success/15', mark: 'bg-success/25 text-success' },
-  info: { card: 'bg-info/15', mark: 'bg-info/25 text-info' },
-  warning: { card: 'bg-warning/20', mark: 'bg-warning/30 text-warning' },
-  lilac: {
-    card: 'bg-[color-mix(in_srgb,var(--lilac)_18%,transparent)]',
-    mark: 'bg-[color-mix(in_srgb,var(--lilac)_32%,transparent)] text-[var(--lilac)]',
+  primary: {
+    card: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--card))]',
+    mark: 'bg-[color-mix(in_srgb,var(--primary)_26%,var(--card))] text-primary-on-page',
   },
+  success: { card: 'bg-kpi-success-bg', mark: 'bg-kpi-success-tile text-kpi-success-fg' },
+  info: { card: 'bg-info/15', mark: 'bg-info/25 text-info' },
+  warning: { card: 'bg-kpi-warning-bg', mark: 'bg-kpi-warning-tile text-kpi-warning-fg' },
+  lilac: { card: 'bg-kpi-lilac-bg', mark: 'bg-kpi-lilac-tile text-kpi-lilac-fg' },
 }
 
 export function KpiCard({
