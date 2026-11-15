@@ -224,7 +224,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos».
-2. Debajo del abono, toca «Devolver de este abono». Lee el texto.
+2. Debajo del abono, toca «Devolver de este abono». Lee el texto. En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón, que no se sale de la pantalla.
 3. Escribe «Importe a devolver» `4500.01`, deja el «Método de la devolución» en «Efectivo», escribe «Motivo de la devolución» `Quitó la mesa de dulces` y toca «Confirmar devolución».
 4. Escribe `10.005` en el importe y mira el campo.
 5. Cambia el importe a `1000`, elige la «Fecha efectiva de la devolución» de hace un día y toca «Confirmar devolución».

@@ -275,7 +275,7 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. Debajo del abono, toca «Devolver de este abono». Ves «Disponible para devolver: $…».
+2. Debajo del abono, toca «Devolver de este abono». En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón. Ves «Disponible para devolver: $…».
 3. Escribe el «Importe a devolver».
 4. Elige el «Método de la devolución»: Efectivo, Transferencia o Depósito u otro.
 5. Si fue otro día, elige la «Fecha efectiva de la devolución»; vacía es hoy.
