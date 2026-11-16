@@ -3,6 +3,7 @@ import { systemCtx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import {
   fakeCalls,
+  fakeProvider,
   resetFakeProvider,
   scriptFakeSends,
   scriptFakeStatuses,
@@ -239,6 +240,36 @@ describe('CA-19: avisos ya enviados, cambio de vendedor e inciertos', () => {
       where: { entity: 'OutboundMessage', entityId: created.id },
     })
     expect(log.action).toBe('message.retry')
+  })
+
+  it('retryMessage de un UNCERTAIN dentro de 24 h con proveedor sin idempotencia → MESSAGE_NOT_RETRYABLE; un FAILED sí', async () => {
+    const { venue, byKey } = await setup()
+    const created = await byKey('appointment.created')
+    await prisma.outboundMessage.update({
+      where: { id: created.id },
+      data: {
+        status: 'UNCERTAIN',
+        attempts: 1,
+        lastErrorKind: 'UNCERTAIN',
+        firstAttemptAt: new Date(Date.now() - 2 * 3_600_000),
+      },
+    })
+    const provider = fakeProvider as { idempotent: boolean }
+    provider.idempotent = false
+    try {
+      await expect(
+        retryMessage(adminOf(venue.id), created.id, { idempotencyKey: key() }),
+      ).rejects.toMatchObject({ code: 'MESSAGE_NOT_RETRYABLE' })
+      expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN' })
+      await prisma.outboundMessage.update({
+        where: { id: created.id },
+        data: { status: 'FAILED', lastErrorKind: 'TRANSIENT' },
+      })
+      await retryMessage(adminOf(venue.id), created.id, { idempotencyKey: key() })
+      expect(await row(created.id)).toMatchObject({ status: 'PENDING' })
+    } finally {
+      provider.idempotent = true
+    }
   })
 
   it('retryMessage de un UNCERTAIN de más de 24 h → MESSAGE_NOT_RETRYABLE', async () => {

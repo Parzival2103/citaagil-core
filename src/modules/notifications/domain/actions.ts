@@ -23,6 +23,8 @@ export function messageActionState(
     appointment: { status: string; scheduleVersion: number }
   },
   now: Date,
+  /** El proveedor activo acepta reintentar con la misma clave sin duplicar (`provider.idempotent`). */
+  providerIdempotent: boolean,
 ): MessageActionState {
   const failed = m.status === 'FAILED' || m.status === 'FAILED_PROVIDER'
   const uncertain = m.status === 'UNCERTAIN'
@@ -42,6 +44,8 @@ export function messageActionState(
     }
   }
   if (failed) return { retry: true, resend: false, hint: null }
+  // Sin Idempotency-Key (Green API) reenviar con la misma clave duplica: solo «reenviar como nuevo».
+  if (!providerIdempotent) return { retry: false, resend: true, hint: null }
   const inWindow =
     m.firstAttemptAt !== null && now.getTime() - m.firstAttemptAt.getTime() < RETRY_WINDOW_MS
   return {
