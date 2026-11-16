@@ -7,6 +7,8 @@ import type { DocumentSnapshot } from './domain/snapshot'
 
 type Db = PrismaClient | Tx
 
+export type ActiveTemplate = { id: string; version: number; layoutVersion: number }
+
 export type IssueRow = {
   kind: DocumentKind
   eventId: string
@@ -14,6 +16,8 @@ export type IssueRow = {
   issuedById: string
   issuedAt: Date
   snapshot: DocumentSnapshot
+  /** La plantilla que `lockActiveTemplate` leyó antes de armar la foto. */
+  template: ActiveTemplate
   supersedesId: string | null
   reason: string | null
 }
@@ -27,12 +31,24 @@ function originalOf(p: IssueRow): string | null {
 
 /** Único escritor de `issued_documents` (§8.2). Siempre con la `tx` del caso de uso. */
 export const documentsService = {
-  /** Fase 1: plantilla activa, folio de su secuencia y fila PENDING. El trabajo lo encola el caso de uso. */
-  async insertIssued(tx: Tx, p: IssueRow): Promise<{ id: string; folio: string }> {
-    const template = await tx.documentTemplate.findUnique({ where: { activeKind: p.kind } })
-    if (!template) {
+  /**
+   * Plantilla activa con `FOR SHARE`: publicar otra (mover `activeKind`) espera a que esta
+   * transacción termine, así la foto y la plantilla registrada no pueden discrepar.
+   */
+  async lockActiveTemplate(tx: Tx, kind: DocumentKind): Promise<ActiveTemplate> {
+    const rows = await tx.$queryRaw<{ id: string; version: number; layout_version: number }[]>`
+      SELECT id, version, layout_version FROM document_templates
+      WHERE active_kind = ${kind}::"DocumentKind" FOR SHARE`
+    const row = rows[0]
+    if (!row) {
       throw new AppError('TEMPLATE_MISSING', 'No hay plantilla activa para este documento', 500)
     }
+    return { id: row.id, version: row.version, layoutVersion: row.layout_version }
+  },
+
+  /** Fase 1: folio de su secuencia y fila PENDING. El trabajo lo encola el caso de uso. */
+  async insertIssued(tx: Tx, p: IssueRow): Promise<{ id: string; folio: string }> {
+    const template = p.template
     const rows = await tx.$queryRaw<{ n: bigint }[]>`
       SELECT nextval(${FOLIO_SEQUENCE[p.kind]}::regclass) AS n`
     const n = rows[0]?.n

@@ -10,7 +10,7 @@ import type {
   ReceiptSnapshot,
   StatementSnapshot,
 } from '@/modules/documents/domain/snapshot'
-import { statementMovements } from '@/modules/documents/domain/statement'
+import { shortDateLabel, statementMovements } from '@/modules/documents/domain/statement'
 import {
   balanceOf,
   contracted,
@@ -19,6 +19,26 @@ import {
 } from '@/modules/payments/domain/balance'
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import { paymentsService } from '@/modules/payments/service'
+
+/** 2 solo si la plantilla activa es de formato v2: la foto v1 no cambia ni un campo. */
+export type SnapshotVersion = 1 | 2
+
+export const snapshotVersionOf = (layoutVersion: number): SnapshotVersion =>
+  layoutVersion === 2 ? 2 : 1
+
+/** Abonos aplicados (POSTED), en orden de fecha, para fotos v2 de contrato y recibo. */
+async function appliedPayments(tx: Tx, eventId: string, timeZone: string) {
+  const rows = await tx.payment.findMany({
+    where: { eventId, status: 'POSTED' },
+    orderBy: [{ paidAt: 'asc' }, { id: 'asc' }],
+    select: { amount: true, method: true, paidAt: true, reference: true },
+  })
+  return rows.map((p) => ({
+    dateLabel: shortDateLabel(p.paidAt, timeZone),
+    concept: `${METHOD_LABEL[p.method]}${p.reference ? ` · ${p.reference}` : ''}`,
+    amount: p.amount.toString(),
+  }))
+}
 
 function logoRef(logoPath: string | null, sha256: string | null): LogoRef | null {
   if (!logoPath || !sha256) return null
@@ -43,6 +63,7 @@ export async function commonSnapshot(
   tx: Tx,
   eventId: string,
   issuedAt: Date,
+  version: SnapshotVersion = 1,
 ): Promise<CommonSnapshot> {
   const company = await tx.company.findUniqueOrThrow({ where: { id: 1 } })
   const settings = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
@@ -64,7 +85,7 @@ export async function commonSnapshot(
       lines: {
         where: { removedAt: null },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: { description: true, quantity: true, unitAmount: true, amount: true },
+        select: { description: true, quantity: true, unitAmount: true, amount: true, kind: true },
       },
     },
   })
@@ -78,7 +99,7 @@ export async function commonSnapshot(
   const min = minDeposit(depositRuleFor(event.venue, settings), contractedNow)
   const issued = instantToLocal(issuedAt, event.timeZone)
   return {
-    snapshotVersion: 1,
+    snapshotVersion: version,
     issuedAtLocal: `${formatLongDate(issued.date)}, ${issued.time}`,
     company: {
       name: company.name,
@@ -109,6 +130,7 @@ export async function commonSnapshot(
       quantity: l.quantity,
       unitAmount: l.unitAmount.toString(),
       amount: l.amount.toString(),
+      ...(version === 2 ? { kind: l.kind } : {}),
     })),
     balance: {
       contracted: balance.contracted.toString(),
@@ -125,6 +147,7 @@ export async function buildReceiptSnapshot(
   tx: Tx,
   p: { eventId: string; paymentId: string; reviewStatus: ReviewStatusName },
   issuedAt: Date,
+  version: SnapshotVersion = 1,
 ): Promise<ReceiptSnapshot> {
   const payment = await tx.payment.findUniqueOrThrow({
     where: { id: p.paymentId },
@@ -139,10 +162,13 @@ export async function buildReceiptSnapshot(
     },
   })
   if (payment.eventId !== p.eventId) throw new Error('El pago no pertenece a este evento')
-  const common = await commonSnapshot(tx, p.eventId, issuedAt)
+  const common = await commonSnapshot(tx, p.eventId, issuedAt, version)
   return {
     ...common,
     kind: 'RECEIPT',
+    ...(version === 2
+      ? { payments: await appliedPayments(tx, p.eventId, payment.event.timeZone) }
+      : {}),
     receipt: {
       paymentId: p.paymentId,
       amount: payment.amount.toString(),
@@ -160,9 +186,20 @@ export async function buildContractSnapshot(
   tx: Tx,
   p: { eventId: string; supersedes: { folio: string; issuedAtLocal: string } | null },
   issuedAt: Date,
+  version: SnapshotVersion = 1,
 ): Promise<ContractSnapshot> {
-  const common = await commonSnapshot(tx, p.eventId, issuedAt)
-  return { ...common, kind: 'CONTRACT', supersedes: p.supersedes }
+  const common = await commonSnapshot(tx, p.eventId, issuedAt, version)
+  if (version === 1) return { ...common, kind: 'CONTRACT', supersedes: p.supersedes }
+  const { timeZone } = await tx.event.findUniqueOrThrow({
+    where: { id: p.eventId },
+    select: { timeZone: true },
+  })
+  return {
+    ...common,
+    kind: 'CONTRACT',
+    payments: await appliedPayments(tx, p.eventId, timeZone),
+    supersedes: p.supersedes,
+  }
 }
 
 /** Decisión 11 de V4: movimientos de abonos y devoluciones a la fecha, en la zona del evento. */
@@ -170,6 +207,7 @@ export async function buildStatementSnapshot(
   tx: Tx,
   eventId: string,
   issuedAt: Date,
+  version: SnapshotVersion = 1,
 ): Promise<StatementSnapshot> {
   const event = await tx.event.findUniqueOrThrow({
     where: { id: eventId },
@@ -192,7 +230,7 @@ export async function buildStatementSnapshot(
     orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }],
     select: { amount: true, refundedAt: true, void: { select: { at: true } } },
   })
-  const common = await commonSnapshot(tx, eventId, issuedAt)
+  const common = await commonSnapshot(tx, eventId, issuedAt, version)
   return {
     ...common,
     kind: 'STATEMENT',

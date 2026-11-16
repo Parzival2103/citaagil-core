@@ -8,7 +8,7 @@ const logoRef = z.object({
 })
 
 const common = {
-  snapshotVersion: z.literal(1),
+  snapshotVersion: z.union([z.literal(1), z.literal(2)]),
   issuedAtLocal: z.string(),
   company: z.object({
     name: z.string(),
@@ -50,10 +50,14 @@ const common = {
   }),
 }
 
+/** Abonos aplicados del evento (solo fotos v2 de contrato y recibo). */
+const paymentRows = z.array(z.object({ dateLabel: z.string(), concept: z.string(), amount: money }))
+
 /** §8.2: todo lo que el PDF muestra, ya resuelto. La unión de abajo junta los tres tipos. */
 export const receiptSnapshotSchema = z.object({
   ...common,
   kind: z.literal('RECEIPT'),
+  payments: paymentRows.optional(),
   receipt: z.object({
     paymentId: z.string(),
     amount: money,
@@ -71,6 +75,7 @@ export const receiptSnapshotSchema = z.object({
 export const contractSnapshotSchema = z.object({
   ...common,
   kind: z.literal('CONTRACT'),
+  payments: paymentRows.optional(),
   supersedes: z.object({ folio: z.string(), issuedAtLocal: z.string() }).nullable(),
 })
 

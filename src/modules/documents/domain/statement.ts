@@ -11,6 +11,12 @@ export type StatementPayment = {
   reversal: { at: Date } | null
 }
 export type StatementRefund = { amount: Cents; refundedAt: Date; void: { at: Date } | null }
+/** Fecha corta con año, en la zona dada: la misma en movimientos y abonos de la foto. */
+export function shortDateLabel(at: Date, timeZone: string): string {
+  const date = instantToLocal(at, timeZone).date
+  return `${formatShortDate(date)} ${date.slice(0, 4)}`
+}
+
 export type StatementMovement = { dateLabel: string; concept: string; amount: string }
 
 /**
@@ -52,12 +58,9 @@ export function statementMovements(
     }
   }
   rows.sort((a, b) => a.at.getTime() - b.at.getTime() || a.order - b.order)
-  return rows.map((r) => {
-    const date = instantToLocal(r.at, timeZone).date
-    return {
-      dateLabel: `${formatShortDate(date)} ${date.slice(0, 4)}`,
-      concept: r.concept,
-      amount: r.amount.toString(),
-    }
-  })
+  return rows.map((r) => ({
+    dateLabel: shortDateLabel(r.at, timeZone),
+    concept: r.concept,
+    amount: r.amount.toString(),
+  }))
 }
