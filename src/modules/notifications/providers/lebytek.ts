@@ -1,3 +1,4 @@
+import { isTimeout, readJson } from './http'
 import { toQrDataUrl } from './qr'
 import type {
   ConnectionState,
@@ -9,15 +10,6 @@ import type {
 
 const STATUSES = new Set<ProviderStatus>(['queued', 'sent', 'failed'])
 
-async function readJson(res: Response): Promise<Record<string, unknown> | null> {
-  try {
-    const value: unknown = await res.json()
-    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
-
 function publicIdOf(json: Record<string, unknown> | null): string | null {
   const direct = json?.publicId
   if (typeof direct === 'string' && direct) return direct
@@ -27,10 +19,6 @@ function publicIdOf(json: Record<string, unknown> | null): string | null {
     if (typeof nested === 'string' && nested) return nested
   }
   return null
-}
-
-function isTimeout(e: unknown): boolean {
-  return e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
 }
 
 /**
