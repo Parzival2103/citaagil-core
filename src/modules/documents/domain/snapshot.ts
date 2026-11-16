@@ -36,6 +36,8 @@ const common = {
       quantity: z.number().int(),
       unitAmount: money,
       amount: money,
+      // Igual que EventLineKind; ausente en fotos anteriores a la plantilla v2.
+      kind: z.enum(['BASE', 'PACKAGE', 'SERVICE', 'DISCOUNT']).optional(),
     }),
   ),
   balance: z.object({
