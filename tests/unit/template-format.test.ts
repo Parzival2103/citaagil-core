@@ -122,8 +122,8 @@ describe('parseTemplate: errores con línea', () => {
   })
 
   it('bloque en medio de una línea', () => {
-    expect(first(errorsOf('CONTRACT', 'texto {{bloque:salto}} más')).message).toContain(
-      'en una línea sola',
+    expect(first(errorsOf('CONTRACT', 'texto {{bloque:salto}} más')).message).toBe(
+      'Línea 1: el bloque debe ir en una línea sola',
     )
   })
 
@@ -249,6 +249,39 @@ describe('datos.json', () => {
   it('esquema exportado es estricto', () => {
     expect(templateDataSchema.safeParse({ titulo: 't', z: 1 }).success).toBe(false)
     expect(templateDataSchema.safeParse({ titulo: 't' }).success).toBe(true)
+  })
+})
+
+describe('datos.json: tipo equivocado y campo faltante', () => {
+  it('campo faltante', () => {
+    expect(errorsOf('CONTRACT', 'x', {})).toEqual([
+      { line: null, message: 'datos.json: falta "titulo"' },
+    ])
+    expect(
+      errorsOf('CONTRACT', 'x', { ...DATA, tablas: { t: { columnas: ['A'], filas: [] } } }),
+    ).toEqual([{ line: null, message: 'datos.json → tablas.t: falta "titulo"' }])
+  })
+
+  it('número donde va texto', () => {
+    expect(errorsOf('CONTRACT', 'x', { titulo: 5 })).toEqual([
+      { line: null, message: 'datos.json → titulo: debe ser texto' },
+    ])
+    expect(errorsOf('CONTRACT', 'x', { ...DATA, campos: { a: 5 } })).toEqual([
+      { line: null, message: 'datos.json → campos.a: debe ser texto' },
+    ])
+  })
+
+  it('texto donde va lista', () => {
+    expect(errorsOf('CONTRACT', 'x', { ...DATA, firmas: 'x' })).toEqual([
+      { line: null, message: 'datos.json → firmas: debe ser una lista' },
+    ])
+  })
+})
+
+describe('líneas especiales', () => {
+  it('un guion solo es un párrafo, no una lista', () => {
+    const r = parseTemplate('CONTRACT', 'a\n-\nb', DATA)
+    expect(r.ok && r.nodes).toEqual([{ type: 'paragraph', line: 1, text: 'a\n-\nb' }])
   })
 })
 

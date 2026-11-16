@@ -127,7 +127,16 @@ function pathLabel(path: ReadonlyArray<PropertyKey>): string {
   return out
 }
 
-function mapIssue(issue: z.core.$ZodIssue): string {
+function valueAt(data: unknown, path: ReadonlyArray<PropertyKey>): unknown {
+  let cur: unknown = data
+  for (const seg of path) {
+    if (typeof cur !== 'object' || cur === null) return undefined
+    cur = (cur as Record<PropertyKey, unknown>)[seg]
+  }
+  return cur
+}
+
+function mapIssue(issue: z.core.$ZodIssue, data: unknown): string {
   const base = (p: ReadonlyArray<PropertyKey>) =>
     p.length ? `datos.json → ${pathLabel(p)}: ` : 'datos.json: '
   const where = base(issue.path)
@@ -135,12 +144,12 @@ function mapIssue(issue: z.core.$ZodIssue): string {
     case 'unrecognized_keys':
       return `${where}clave desconocida ${issue.keys.map((k) => `"${k}"`).join(', ')}`
     case 'invalid_type': {
-      const missing = issue.input === undefined
+      const missing = valueAt(data, issue.path) === undefined
       const last = issue.path[issue.path.length - 1]
       if (missing && typeof last === 'string') {
         return `${base(issue.path.slice(0, -1))}falta "${last}"`
       }
-      return `${where}${missing ? 'falta' : `se esperaba ${typeName(issue.expected)}`}`
+      return `${where}debe ser ${typeName(issue.expected)}`
     }
     case 'too_big':
       return issue.origin === 'string'
@@ -158,10 +167,10 @@ function mapIssue(issue: z.core.$ZodIssue): string {
 function typeName(expected: string): string {
   const names: Record<string, string> = {
     string: 'texto',
-    array: 'lista',
-    object: 'objeto',
-    record: 'objeto',
-    number: 'número',
+    array: 'una lista',
+    object: 'un objeto',
+    record: 'un objeto',
+    number: 'un número',
   }
   return names[expected] ?? expected
 }
@@ -357,7 +366,7 @@ export function parseTemplate(kind: TemplateKind, textSrc: string, data: unknown
   const campos = camposOf(data)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
-      scan.errors.push({ line: null, message: mapIssue(issue) })
+      scan.errors.push({ line: null, message: mapIssue(issue, data) })
     }
   } else {
     checkData(kind, parsed.data, campos, scan)
