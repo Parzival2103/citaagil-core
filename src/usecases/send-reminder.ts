@@ -145,7 +145,8 @@ export async function sendReminder(
   if (typeof phase1 === 'string') return phase1
   const claim = phase1
 
-  const result = await getWhatsAppProvider().send({
+  const provider = getWhatsAppProvider()
+  const result = await provider.send({
     to: claim.to,
     body: claim.body,
     idempotencyKey: claim.idempotencyKey,
@@ -219,6 +220,16 @@ export async function sendReminder(
         status: 'UNCERTAIN',
         lastErrorKind: kind,
         lastErrorDetail: detail,
+      })
+      return written.count === 1 ? 'failed' : 'skipped'
+    }
+    if (uncertain && !provider.idempotent) {
+      // Sin Idempotency-Key (Green API) reenviar un incierto puede duplicar el aviso: no se
+      // reintenta solo; queda para conciliar en Mensajes (diseño 1.2.0 §2).
+      const written = await guarded(tx, {
+        status: 'UNCERTAIN',
+        lastErrorKind: kind,
+        lastErrorDetail: 'El proveedor no permite reintentar sin duplicar; concilia en Mensajes',
       })
       return written.count === 1 ? 'failed' : 'skipped'
     }
