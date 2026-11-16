@@ -34,6 +34,14 @@ describe('authz', () => {
     expect(can(owner, 'template.manage')).toBe(true)
     expect(can(systemCtx('worker:reminders'), 'appointment.write')).toBe(false)
   })
+  it('solo el propietario conecta el número de WhatsApp', () => {
+    expect(can(owner, 'whatsapp.connect')).toBe(true)
+    expect(can(admin, 'whatsapp.connect')).toBe(false)
+    expect(can(seller, 'whatsapp.connect')).toBe(false)
+    expect(can(systemCtx('worker:reminders'), 'whatsapp.connect')).toBe(false)
+    expect(() => authorize(admin, 'whatsapp.connect')).toThrow(ForbiddenError)
+    expect(() => authorize(owner, 'whatsapp.connect')).not.toThrow()
+  })
   it('la caja la ven el propietario y el administrador, no el vendedor', () => {
     expect(can(owner, 'cash.read')).toBe(true)
     expect(can(admin, 'cash.read')).toBe(true)
