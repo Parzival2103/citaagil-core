@@ -8,6 +8,9 @@ let lebytek: WhatsAppProvider | null = null
 /** `WHATSAPP_PROVIDER=fake|lebytek` (§8.1); `parseEnv` ya exige las variables de Lebytek. */
 export function getWhatsAppProvider(): WhatsAppProvider {
   if (env.WHATSAPP_PROVIDER === 'fake') return fakeProvider
+  if (env.WHATSAPP_PROVIDER === 'greenapi') {
+    throw new Error('WHATSAPP_PROVIDER=greenapi aún no tiene adaptador')
+  }
   lebytek ??= lebytekProvider({
     baseUrl: env.LEBYTEK_API_URL!,
     token: env.LEBYTEK_API_TOKEN!,
