@@ -15,8 +15,15 @@ export function getWhatsAppProvider(): WhatsAppProvider {
     baseUrl: env.LEBYTEK_API_URL!,
     token: env.LEBYTEK_API_TOKEN!,
     instanceId: env.LEBYTEK_INSTANCE_ID!,
+    timeoutMs: env.WHATSAPP_HTTP_TIMEOUT_MS,
   })
   return lebytek
 }
 
-export type { ProviderStatus, SendInput, SendResult, WhatsAppProvider } from './types'
+export type {
+  ConnectionState,
+  ProviderStatus,
+  SendInput,
+  SendResult,
+  WhatsAppProvider,
+} from './types'

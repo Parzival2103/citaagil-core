@@ -29,6 +29,10 @@ export function resetFakeProvider(): void {
 }
 
 export const fakeProvider: WhatsAppProvider = {
+  idempotent: true,
+  async connection() {
+    return { state: 'connected' }
+  },
   async send(input) {
     calls.push(input)
     const hook = nextHook
