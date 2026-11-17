@@ -14,6 +14,10 @@ describe('authz', () => {
     expect(can(systemCtx('cli:landing', 'ana'), 'system.landing')).toBe(true)
     expect(can(owner, 'system.landing')).toBe(false)
   })
+  it('system.templates solo para el actor de sistema', () => {
+    expect(can(systemCtx('cli:templates', 'ana'), 'system.templates')).toBe(true)
+    expect(can(owner, 'system.templates')).toBe(false)
+  })
   it('system.import solo para el actor de sistema', () => {
     expect(can(systemCtx('cli:import', 'ana'), 'system.import')).toBe(true)
     expect(can(owner, 'system.import')).toBe(false)

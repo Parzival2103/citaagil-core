@@ -462,6 +462,43 @@ test('armar landing-simular y landing-publicar', () => {
   }
 })
 
+test('armar plantillas: traer, vista previa, publicar y su simulación', () => {
+  const ctx = ctxDe('/ops')
+  const script = '/ops/plantillas-remote.sh'
+  const casos = [
+    ['plantillas-traer', 'contrato', 'export'],
+    ['plantillas-vista', 'recibo', 'preview'],
+    ['plantillas-publicar', 'estado-de-cuenta', 'apply'],
+    ['plantillas-publicar-simular', 'contrato', 'dry-run'],
+  ]
+  for (const [accion, tipo, modo] of casos) {
+    const r = armar(accion, { cliente: 'c1', tipo }, ctx)
+    assert.equal(r.ok, true, accion)
+    assert.equal(r.cliente, 'c1')
+    assert.deepEqual(r.pasos, [
+      { script, args: ['c1', tipo, modo, 'consola'], largo: true, secreto: false },
+    ])
+  }
+  // staging sí (como la página pública): está en la lista.
+  assert.equal(armar('plantillas-traer', { cliente: 'staging', tipo: 'recibo' }, ctx).ok, true)
+  // Cliente fuera de la lista, tipo fuera de la lista cerrada: no arma nada.
+  for (const campos of [
+    { cliente: 'nope', tipo: 'contrato' },
+    { cliente: '../c1', tipo: 'contrato' },
+    { cliente: 'c1', tipo: 'contract' },
+    { cliente: 'c1', tipo: '../recibo' },
+    { cliente: 'c1', tipo: 'constructor' },
+    { cliente: 'c1' },
+  ]) {
+    const r = armar('plantillas-vista', campos, ctx)
+    assert.equal(r.ok, false, JSON.stringify(campos))
+    assert.match(r.error, /no existe la instalación|tipo inválido/)
+  }
+  assert.equal(significado(script, 0), 'lista')
+  assert.match(significado(script, 1), /plantilla|plan/)
+  assert.match(significado(script, 75), /CLI/)
+})
+
 const TOK = 'tok-prueba-9f3a|x&1234'
 const green = {
   cliente: 'c1',

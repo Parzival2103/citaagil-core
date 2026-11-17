@@ -1,11 +1,17 @@
 import type { PrismaClient } from '@/generated/prisma/client'
 import type { DocumentKind } from '@/generated/prisma/enums'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { Prisma, type Tx } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { assertArea, currentPlan } from '@/lib/plan'
+import { audit } from '@/modules/audit/service'
 import { FOLIO_SEQUENCE, formatFolio } from './domain/folio'
 import type { DocumentSnapshot } from './domain/snapshot'
+import { validateTemplateFiles } from './domain/template-format'
 
 type Db = PrismaClient | Tx
+
+export type ActiveTemplate = { id: string; version: number; layoutVersion: number }
 
 export type IssueRow = {
   kind: DocumentKind
@@ -14,6 +20,8 @@ export type IssueRow = {
   issuedById: string
   issuedAt: Date
   snapshot: DocumentSnapshot
+  /** La plantilla que `lockActiveTemplate` leyó antes de armar la foto. */
+  template: ActiveTemplate
   supersedesId: string | null
   reason: string | null
 }
@@ -27,12 +35,85 @@ function originalOf(p: IssueRow): string | null {
 
 /** Único escritor de `issued_documents` (§8.2). Siempre con la `tx` del caso de uso. */
 export const documentsService = {
-  /** Fase 1: plantilla activa, folio de su secuencia y fila PENDING. El trabajo lo encola el caso de uso. */
-  async insertIssued(tx: Tx, p: IssueRow): Promise<{ id: string; folio: string }> {
-    const template = await tx.documentTemplate.findUnique({ where: { activeKind: p.kind } })
-    if (!template) {
+  /**
+   * Plantilla activa con `FOR SHARE`: publicar otra (mover `activeKind`) espera a que esta
+   * transacción termine, así la foto y la plantilla registrada no pueden discrepar.
+   */
+  async lockActiveTemplate(tx: Tx, kind: DocumentKind): Promise<ActiveTemplate> {
+    const query = () =>
+      tx.$queryRaw<{ id: string; version: number; layout_version: number }[]>`
+        SELECT id, version, layout_version FROM document_templates
+        WHERE active_kind = ${kind}::"DocumentKind" FOR SHARE`
+    let rows = await query()
+    // READ COMMITTED: si esperó a una publicación que movió `activeKind`, la fila ya no cumple el
+    // filtro y vuelve vacía; una segunda lectura ve a la nueva activa.
+    if (rows.length === 0) rows = await query()
+    const row = rows[0]
+    if (!row) {
       throw new AppError('TEMPLATE_MISSING', 'No hay plantilla activa para este documento', 500)
     }
+    return { id: row.id, version: row.version, layoutVersion: row.layout_version }
+  },
+
+  /**
+   * Publica una plantilla v2 (§4): versión `max + 1`, la anterior queda inactiva (no se borra) y la
+   * nueva toma `activeKind`, todo en la `tx` del llamador.
+   */
+  async publishTemplate(
+    tx: Tx,
+    ctx: Ctx,
+    p: { kind: DocumentKind; body: string; data: string },
+  ): Promise<{ id: string; version: number }> {
+    authorize(ctx, 'system.templates')
+    assertArea(currentPlan().name, 'documents')
+    const checked = validateTemplateFiles(p.kind, p.body, p.data)
+    if (!checked.ok) {
+      throw new AppError(
+        'TEMPLATE_INVALID',
+        `La plantilla no es válida: ${checked.errors.map((e) => e.message).join('; ')}`,
+        400,
+      )
+    }
+    const current = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM document_templates
+      WHERE active_kind = ${p.kind}::"DocumentKind" FOR UPDATE`
+    if (current[0]) {
+      await tx.documentTemplate.update({
+        where: { id: current[0].id },
+        data: { isActive: false, activeKind: null },
+      })
+    }
+    const max = await tx.documentTemplate.aggregate({
+      where: { kind: p.kind },
+      _max: { version: true },
+    })
+    const version = (max._max.version ?? 0) + 1
+    const row = await tx.documentTemplate.create({
+      data: {
+        kind: p.kind,
+        version,
+        layoutVersion: 2,
+        body: p.body,
+        data: checked.data as unknown as Prisma.InputJsonValue,
+        isActive: true,
+        activeKind: p.kind,
+      },
+      select: { id: true },
+    })
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'document.template.publish',
+      entity: 'DocumentTemplate',
+      entityId: row.id,
+      after: { kind: p.kind, version, layoutVersion: 2 },
+    })
+    return { id: row.id, version }
+  },
+
+  /** Fase 1: folio de su secuencia y fila PENDING. El trabajo lo encola el caso de uso. */
+  async insertIssued(tx: Tx, p: IssueRow): Promise<{ id: string; folio: string }> {
+    const template = p.template
     const rows = await tx.$queryRaw<{ n: bigint }[]>`
       SELECT nextval(${FOLIO_SEQUENCE[p.kind]}::regclass) AS n`
     const n = rows[0]?.n

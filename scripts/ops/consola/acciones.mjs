@@ -23,6 +23,23 @@ export const RESERVADOS = [
   'demo.citaagil.com',
 ]
 const TOPE_ALIAS = 10
+// Tipos de plantilla en la consola ↔ `--kind` del CLI (diseño plantillas-documentos §7). Lista cerrada,
+// la misma de `plantillas-remote.sh`.
+export const TIPOS_PLANTILLA = Object.freeze({
+  contrato: 'contract',
+  recibo: 'receipt',
+  'estado-de-cuenta': 'statement',
+})
+export const esTipoPlantilla = (t) => typeof t === 'string' && Object.hasOwn(TIPOS_PLANTILLA, t)
+
+// Acciones de la sección Documentos → modo de `plantillas-remote.sh`. `plantillas-publicar-simular` es
+// solo la simulación de la revisión: `/ejecutar` no la acepta.
+const MODO_PLANTILLAS = {
+  'plantillas-traer': 'export',
+  'plantillas-vista': 'preview',
+  'plantillas-publicar': 'apply',
+  'plantillas-publicar-simular': 'dry-run',
+}
 
 // WhatsApp (diseño whatsapp-conexion §5). Mismas reglas que `whatsapp-remote.sh`, que vuelve a validar.
 export const PROVEEDORES = ['fake', 'lebytek', 'greenapi']
@@ -298,6 +315,29 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (Object.hasOwn(MODO_PLANTILLAS, accion)) {
+    const cliente = campo(campos, 'cliente')
+    const tipo = campo(campos, 'tipo')
+    // staging sí puede, como la página pública: solo exige estar en la lista.
+    if (!CLIENTE.test(cliente) || !dirDe(ctx, cliente))
+      return mal(`no existe la instalación «${cliente}»`)
+    if (!esTipoPlantilla(tipo))
+      return mal(`tipo inválido: «${tipo}» (contrato, recibo o estado-de-cuenta)`)
+    return {
+      ok: true,
+      cliente,
+      pasos: [
+        {
+          script: s('plantillas-remote.sh'),
+          args: [cliente, tipo, MODO_PLANTILLAS[accion], 'consola'],
+          // Cada una arranca un contenedor y puede esperar el candado del CLI.
+          largo: true,
+          secreto: false,
+        },
+      ],
+    }
+  }
+
   if (accion === 'whatsapp') {
     const cliente = campo(campos, 'cliente')
     // Como whatsapp-remote.sh: validar_cliente, salvo staging (la puerta de la entrega lo configura).
@@ -367,6 +407,12 @@ const SIGNIFICADOS = {
     1: 'error de contenido o candado',
     2: 'uso',
     3: 'lista con avisos',
+  },
+  'plantillas-remote.sh': {
+    0: 'lista',
+    1: 'plantilla inválida, plan sin documentos o faltan archivos (ver la bitácora)',
+    2: 'uso',
+    75: 'otro comando del CLI ocupaba la instalación; vuelve a intentarlo',
   },
   'whatsapp-remote.sh': {
     0: 'listo',

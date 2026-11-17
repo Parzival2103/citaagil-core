@@ -2,7 +2,7 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-24 contra `4bf9087` (V6b). Marcas del asistente de arranque y valores de fábrica: 2026-11-02 contra `be7246f` (V8, rama `v8-onboarding`).
+Revisado: 2026-10-24 contra `4bf9087` (V6b). `document_templates.data`: 2026-11-17 contra `fe9dd94` (1.2.0). Marcas del asistente de arranque y valores de fábrica: 2026-11-02 contra `be7246f` (V8, rama `v8-onboarding`).
 
 ## Diagrama
 
@@ -100,7 +100,7 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 
 ### Documentos
 
-- **`DocumentTemplate`**: plantilla de contrato, recibo o estado de cuenta, con versión y versión de diseño. Una activa por tipo.
+- **`DocumentTemplate`**: plantilla de contrato, recibo o estado de cuenta, con versión y versión de diseño. Una activa por tipo. La columna `data` (`JSONB`, nula) guarda el `datos.json` de las plantillas de diseño 2; las de diseño 1 la dejan en `NULL`. Publicar inserta `version = max + 1` con `layoutVersion = 2` y mueve `activeKind`; las versiones anteriores no se borran (I-05).
 - **`IssuedDocument`**: documento emitido. Congela una foto de datos (`dataSnapshot`), la plantilla y su versión y un folio único; solo cambia su estado técnico de generación del PDF (`PENDING`, `READY`, `FAILED`, `MISSING`). Una versión nueva de contrato apunta al anterior con `supersedesId`.
 
 ### Citas y mensajes (V5)

@@ -102,6 +102,7 @@ Un bloque que no aplica al tipo, o una `tabla:<clave>` que no existe en `datos.j
 
 - Esquema Zod cerrado (claves desconocidas se rechazan), ≤ 256 KB. Todo es opcional salvo `titulo`.
 - Textos ≤ 2 000 caracteres; `datosEvento` ≤ 20 filas; tablas ≤ 5, con 1 a 6 columnas y ≤ 60 filas, y cada fila con tantas celdas como columnas.
+- Añadido en la ejecución (2026-11-17): `piePagina` ≤ 6 renglones y cada encabezado de columna ≤ 100 caracteres y ≤ 3 renglones. Un pie o un encabezado repetido más alto que la hoja deja colgado al generador de PDF (medido con react-pdf 4.9).
 - Los valores de `campos` son texto plano (sin variables dentro). `datosEvento`, `firmas`, `piePagina` y las celdas de tablas sí admiten variables.
 
 ## 3. Cambios en la foto (snapshot) y variables nuevas

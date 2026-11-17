@@ -629,6 +629,8 @@ model DocumentTemplate {
   version       Int
   layoutVersion Int              @map("layout_version")
   body          String
+  /// Contenido de `datos.json` de esta versión (nulo en plantillas anteriores a 1.2.0).
+  data          Json?            @map("data")
   isActive      Boolean          @default(false) @map("is_active")
   /// Igual a `kind` si la plantilla está activa; nulo si no. Único: una activa por tipo.
   activeKind    DocumentKind?    @unique @map("active_kind")

@@ -11,12 +11,13 @@ import {
   statementSnapshotSchema,
   type DocumentSnapshot,
 } from '@/modules/documents/domain/snapshot'
-import { documentsService } from '@/modules/documents/service'
+import { documentsService, type ActiveTemplate } from '@/modules/documents/service'
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import {
   buildContractSnapshot,
   buildReceiptSnapshot,
   buildStatementSnapshot,
+  snapshotVersionOf,
 } from './document-snapshot'
 
 export type IssuedRef = { documentId: string; folio: string }
@@ -42,6 +43,7 @@ async function issueInTx(
     eventId: string
     paymentId: string | null
     snapshot: DocumentSnapshot
+    template: ActiveTemplate
     supersedesId: string | null
     reason: string | null
     issuedAt: Date
@@ -77,12 +79,16 @@ export async function issueReceiptInTx(
   if (!areaOn(currentPlan().name, 'documents')) return null
   issuerId(ctx)
   const issuedAt = new Date()
-  const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
+  const template = await documentsService.lockActiveTemplate(tx, 'RECEIPT')
+  const snapshot = receiptSnapshotSchema.parse(
+    await buildReceiptSnapshot(tx, p, issuedAt, snapshotVersionOf(template.layoutVersion)),
+  )
   return issueInTx(tx, ctx, {
     kind: 'RECEIPT',
     eventId: p.eventId,
     paymentId: p.paymentId,
     snapshot,
+    template,
     supersedesId: null,
     reason: null,
     issuedAt,
@@ -107,12 +113,16 @@ export async function reissueReceiptInTx(
     select: { id: true },
   })
   const issuedAt = new Date()
-  const snapshot = receiptSnapshotSchema.parse(await buildReceiptSnapshot(tx, p, issuedAt))
+  const template = await documentsService.lockActiveTemplate(tx, 'RECEIPT')
+  const snapshot = receiptSnapshotSchema.parse(
+    await buildReceiptSnapshot(tx, p, issuedAt, snapshotVersionOf(template.layoutVersion)),
+  )
   return issueInTx(tx, ctx, {
     kind: 'RECEIPT',
     eventId: p.eventId,
     paymentId: p.paymentId,
     snapshot,
+    template,
     supersedesId: current?.id ?? null,
     reason: null,
     issuedAt,
@@ -131,6 +141,7 @@ export async function issueContractInTx(
 ): Promise<IssuedRef> {
   issuerId(ctx)
   const issuedAt = new Date()
+  const template = await documentsService.lockActiveTemplate(tx, 'CONTRACT')
   const snapshot = contractSnapshotSchema.parse(
     await buildContractSnapshot(
       tx,
@@ -141,6 +152,7 @@ export async function issueContractInTx(
           : null,
       },
       issuedAt,
+      snapshotVersionOf(template.layoutVersion),
     ),
   )
   return issueInTx(tx, ctx, {
@@ -148,6 +160,7 @@ export async function issueContractInTx(
     eventId: p.eventId,
     paymentId: null,
     snapshot,
+    template,
     supersedesId: p.supersedes?.id ?? null,
     reason: p.reason,
     issuedAt,
@@ -157,14 +170,16 @@ export async function issueContractInTx(
 export async function issueStatementInTx(tx: Tx, ctx: Ctx, eventId: string): Promise<IssuedRef> {
   issuerId(ctx)
   const issuedAt = new Date()
+  const template = await documentsService.lockActiveTemplate(tx, 'STATEMENT')
   const snapshot = statementSnapshotSchema.parse(
-    await buildStatementSnapshot(tx, eventId, issuedAt),
+    await buildStatementSnapshot(tx, eventId, issuedAt, snapshotVersionOf(template.layoutVersion)),
   )
   return issueInTx(tx, ctx, {
     kind: 'STATEMENT',
     eventId,
     paymentId: null,
     snapshot,
+    template,
     supersedesId: null,
     reason: null,
     issuedAt,

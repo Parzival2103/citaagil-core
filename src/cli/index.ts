@@ -29,6 +29,12 @@ async function main() {
     process.exitCode = await landingCommand(process.argv.slice(3))
     return
   }
+  // `templates` tiene sus propias opciones (`--kind`, `--dir`, `--out`, `--apply`).
+  if (process.argv[2] === 'templates') {
+    const { templatesCommand } = await import('./commands/templates')
+    process.exitCode = await templatesCommand(process.argv.slice(3))
+    return
+  }
   // `whatsapp` importa la configuración al vuelo: si es inválida, el error llega al `catch` de abajo.
   if (process.argv[2] === 'whatsapp') {
     const { whatsappCommand } = await import('./commands/whatsapp')
@@ -113,7 +119,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|whatsapp status|seed|import|landing> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|whatsapp status|seed|import|landing|templates> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }

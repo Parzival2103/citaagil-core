@@ -478,7 +478,7 @@ y luego `http://localhost:3099` en el navegador. La página usa CSS propio (toke
 
 Las métricas se toman en segundo plano cada 5 minutos (`CONSOLA_CADA_MS`), de dos instalaciones a la vez; la página dice la hora de la última toma y nunca espera. Si una fuente falla, su celda dice «sin dato» y el motivo.
 
-**El CLI corre de uno en uno.** `check`, `stats`, `landing status` y `whatsapp status` se piden al contenedor `web` uno tras otro, con node directo (`cli_web` en `lib/comun.sh`, sin `pnpm`), y con un candado por instalación (`$CITAAGIL_ESTADO/.cli-<instalación>.lock`) que comparte el healthcheck en su revisión a fondo. Motivo: tres CLI a la vez (~220 MB cada uno) pasaban el tope de 768 MB de `web` y el OOM-killer lo reiniciaba (502). Sin turno en 25 s, la celda dice «sin dato (código 75)».
+**El CLI corre de uno en uno.** `check`, `stats`, `landing status`, `whatsapp status` y `templates status` se piden al contenedor `web` uno tras otro, con node directo (`cli_web` en `lib/comun.sh`, sin `pnpm`), y con un candado por instalación (`$CITAAGIL_ESTADO/.cli-<instalación>.lock`) que comparte el healthcheck en su revisión a fondo. Motivo: tres CLI a la vez (~220 MB cada uno) pasaban el tope de 768 MB de `web` y el OOM-killer lo reiniciaba (502). Sin turno en 25 s, la celda dice «sin dato (código 75)».
 
 **Acciones.** Cada formulario lleva primero a una pantalla de revisión con el comando exacto; solo el botón «Ejecutar» de esa pantalla lo corre, y antes vuelve a validar todo.
 
@@ -492,6 +492,9 @@ Las métricas se toman en segundo plano cada 5 minutos (`CONSOLA_CADA_MS`), de d
 | Simular página pública          | `landing-work-remote.sh <cliente> dry-run consola` (copia `/root/landing-work/<cliente>/` → corrida → `landing-remote.sh`)                                                                     | Directo: lanza el trabajo dry-run sin pantalla de revisión.                                                                                                                                                                                                                                                                                                                        |
 | Publicar página pública         | `landing-work-remote.sh <cliente> apply consola`                                                                                                                                               | Dry-run síncrono en revisión; códigos 0 y 3 permiten «Ejecutar». No hay Apagar en la UI (sigue por CLI). En la ficha: descargar plantilla, subir `contenido.json` y fotos a la carpeta de trabajo.                                                                                                                                                                                 |
 | Configurar WhatsApp             | `whatsapp-remote.sh <cliente>` con el proveedor, la instancia y el token por la entrada estándar                                                                                               | Cliente, proveedor, URL, instancia y el token enmascarado (`••••` y sus últimos 4). El formulario está en la ficha de cada instalación, staging incluido. Sin «Reintentar con los mismos datos»: el token no se guarda. Ver [WhatsApp de una instalación](#whatsapp-de-una-instalación).                                                                                           |
+| Traer la plantilla actual       | `plantillas-remote.sh <cliente> <tipo> export consola`                                                                                                                                         | Directo: lanza el trabajo y deja `plantilla.txt` y `datos.json` en la carpeta de trabajo.                                                                                                                                                                                                                                                                                          |
+| Vista previa de la plantilla    | `plantillas-remote.sh <cliente> <tipo> preview consola`                                                                                                                                        | Directo: deja `prueba.pdf` en la carpeta de trabajo, con la foto de muestra.                                                                                                                                                                                                                                                                                                       |
+| Publicar plantilla              | `plantillas-remote.sh <cliente> <tipo> apply consola`                                                                                                                                          | Dry-run síncrono en la revisión (`dry-run`): si pasa, ofrece «Ejecutar»; si no, muestra los errores con su línea y no ofrece nada.                                                                                                                                                                                                                                                 |
 
 Las reglas de nombre, dominio, versión (`X.Y.Z` o `main-<sha7>`), plan y correo son las de `lib/alta.sh`; el directorio de una instalación sale de la lista, nunca del formulario. Los scripts vuelven a validar todo.
 
@@ -666,6 +669,40 @@ Publica, actualiza o apaga la página que una instalación muestra en `/` a quie
 **Volver atrás.** Apagar la página es inmediato (paso 4). Para volver a un contenido anterior, vuelve a cargar la carpeta anterior. No hay respaldo previo a una carga: el contenido es reemplazable y vive en la base, que entra en los [respaldos](#respaldos) igual que el volumen de archivos con las fotos.
 
 **Notas.** `CONTENEDOR_UID` y `CONTENEDOR_GID` (1000 por omisión) son el dueño de la carpeta montada, igual que en la importación. Las fotos se sirven con caché de un año porque su nombre lleva el hash: una foto nueva siempre tiene un nombre nuevo. La consulta de fechas es pública y no se puede apagar sin apagar la página; los límites por IP son 20 por minuto y 200 por día ([técnica](pagina-publica.md#get-apidisponibilidad)).
+
+## Plantillas de documentos de un cliente
+
+Cambia el texto del contrato, el recibo o el estado de cuenta de una instalación (D-32; reglas en [Documentos](../funciones/documentos.md#reglas), DCM-RN-20 y DCM-RN-24 a DCM-RN-28; diseño `docs/superpowers/specs/2026-11-16-plantillas-documentos-design.md`). Una plantilla son dos archivos, `plantilla.txt` y `datos.json`; publicarla crea una versión nueva con diseño v2 y deja intactos los documentos ya emitidos.
+
+**Desde la consola** (sección «Documentos» de la ficha de cada instalación, una fila por tipo con su versión activa):
+
+1. **Traer la actual** exporta la versión activa a la carpeta de trabajo. Una plantilla v1 sale con su texto y un `datos.json` mínimo (`titulo`).
+2. **Descargar** `plantilla.txt` y `datos.json` para editarlos en tu equipo, o **Descargar ejemplo** (el contrato con las 17 cláusulas, el recibo y el estado de cuenta de `scripts/ops/consola/plantillas-ejemplo/<tipo>/`, que llegan con `subir-ops.sh`).
+3. **Subir** los dos archivos (`plantilla.txt` ≤ 64 KB en UTF-8, `datos.json` ≤ 256 KB y JSON válido). Los dos se validan antes de escribir cualquiera.
+4. **Vista previa** genera `prueba.pdf` con datos ficticios y la empresa real de la instalación, y ofrece **Descargar PDF de prueba**.
+5. **Publicar** corre primero la revisión (`--dry-run`) y muestra los errores con su línea; si pasa, **Ejecutar** publica la versión nueva.
+
+La carpeta de trabajo es `/root/plantillas-work/<cliente>/<tipo>/` (0700; `<tipo>` es `contrato`, `recibo` o `estado-de-cuenta`; la raíz se cambia con `PLANTILLAS_WORK_ROOT`). Los archivos solo se escriben dentro de la carpeta del cliente validado, sin enlaces simbólicos.
+
+**`plantillas-remote.sh <cliente> <tipo> <export|preview|dry-run|apply> <operador>`.** Copia la carpeta de trabajo a una corrida temporal en `/root/plantillas/<cliente>/<fecha>-<pid>/` (`entrada/` y `salida/`), la monta en un contenedor de un solo uso (`docker compose run --rm --no-deps -T … web node --import tsx src/cli/index.ts templates …`, con `entrada` de solo lectura) y copia de vuelta solo lo que el modo produce, si el CLI sale 0. Borra la corrida al terminar.
+
+| Modo      | Qué hace                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `export`  | `templates export`: escribe `plantilla.txt` y `datos.json` de la versión activa.                    |
+| `preview` | `templates preview`: valida y deja `prueba.pdf`; no toca la base.                                   |
+| `dry-run` | `templates load --dry-run`: valida, sin publicar.                                                   |
+| `apply`   | `templates load --apply`: publica la versión nueva; se registra en la auditoría (`cli:<operador>`). |
+
+- **Candados.** Todos los modos toman el candado `cli_web` de la instalación (`$CITAAGIL_ESTADO/.cli-<instalación>.lock`, el mismo del healthcheck y de la consola) y esperan hasta `PLANTILLAS_ESPERA` segundos (60 por omisión, menos que el límite de 120 s de la simulación). `apply` toma antes `$DIR/.ops.lock` (en la carpeta de la instalación, el mismo de `upgrade-remote.sh`, `backup.sh` y la restauración) y espera hasta `PLANTILLAS_ESPERA_OPS` segundos (1800 por omisión; sin turno sale con `1`), porque el regreso de `upgrade-remote.sh` restaura la base y borraría en silencio una publicación hecha durante la ventana.
+- **Códigos de salida.** `0` listo · `1` plantilla inválida, plan sin documentos (Starter) o faltan archivos · `2` uso (argumentos, nombre de cliente o tipo inválidos) · `75` sin turno en el candado (intenta más tarde). El código del CLI se propaga tal cual.
+
+**El CLI `templates`** (`pnpm cli templates <comando>`; detalle en [Trabajos y comandos](trabajos.md)): `status [--json]`, `export`, `check`, `preview` y `load (--dry-run|--apply) --operator <nombre>`. Actor `cli:templates`, acción `system.templates`, solo sistema.
+
+**Límites conocidos.**
+
+- Una vista previa larga retiene el candado del CLI, así que la revisión a fondo del healthcheck (`check`) puede no tener turno ese ciclo.
+- Starter solo se rechaza al publicar (`apply`); la revisión (`dry-run`) y la vista previa de un cliente en Starter pasan.
+- El nombre de un cliente con guion produce mal el identificador del trabajo en `scripts/ops/consola/trabajos.mjs` (error que ya existía; queda como pendiente aparte, no se corrigió en esta entrega).
 
 ## Baja de un cliente
 

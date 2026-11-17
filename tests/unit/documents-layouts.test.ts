@@ -57,7 +57,7 @@ describe('layout RECEIPT v1 (I-05, CA-20)', () => {
   })
 
   it('un tipo o versión sin layout es un error', () => {
-    expect(() => renderIssued({ ...input, layoutVersion: 2 })).toThrow(/Sin layout/)
+    expect(() => renderIssued({ ...input, layoutVersion: 3 })).toThrow(/Sin layout/)
   })
 })
 
