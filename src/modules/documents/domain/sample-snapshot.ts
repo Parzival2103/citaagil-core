@@ -1,13 +1,18 @@
-import { instantToLocal } from '@/lib/time'
+import { formatLongDate } from '@/lib/calendar-format'
+import type { Cents } from '@/lib/money'
+import { addLocalDays, instantToLocal, localToInstant } from '@/lib/time'
 import { amountInWords } from './amount-in-words'
+import { METHOD_LABEL } from './labels'
 import type { CommonSnapshot, DocumentSnapshot } from './snapshot'
+import { shortDateLabel } from './statement'
 
 type SampleKind = DocumentSnapshot['kind']
 
-const PAYMENTS = [
-  { dateLabel: '02/01/2026', concept: 'Efectivo', amount: '300000' },
-  { dateLabel: '20/01/2026', concept: 'Transferencia · Ref. 0001', amount: '200000' },
-]
+export const SAMPLE_TIME_ZONE = 'America/Mexico_City'
+
+/** Evento ficticio a 30 días de la emisión; abonos 20 y 10 días antes de ella. */
+const EVENT_DAYS_AHEAD = 30
+const SETTLE_DAYS_BEFORE = 7
 
 const LINES: CommonSnapshot['lines'] = [
   {
@@ -29,24 +34,39 @@ const LINES: CommonSnapshot['lines'] = [
 
 /**
  * Foto v2 ficticia de un tipo de documento, para previsualizar plantillas sin datos reales. Pura:
- * la empresa y la fecha de emisión las pone quien llama. Los saldos son coherentes entre sí.
+ * la empresa y la fecha de emisión las pone quien llama. Fechas y etiquetas salen de los mismos
+ * ayudantes que la foto real, y los saldos son coherentes entre sí.
  */
 export function sampleSnapshot(
   kind: SampleKind,
   company: CommonSnapshot['company'],
   issuedAt: Date,
+  timeZone: string = SAMPLE_TIME_ZONE,
 ): DocumentSnapshot {
-  const local = instantToLocal(issuedAt, 'America/Mexico_City')
+  const issued = instantToLocal(issuedAt, timeZone)
+  const eventDate = addLocalDays(issued.date, EVENT_DAYS_AHEAD)
+  const paidAt = [
+    localToInstant(addLocalDays(issued.date, -20), '12:00', timeZone),
+    localToInstant(addLocalDays(issued.date, -10), '12:00', timeZone),
+  ]
+  const payments = [
+    { amount: 300000n as Cents, method: 'CASH' as const, reference: null },
+    { amount: 200000n as Cents, method: 'TRANSFER' as const, reference: 'Ref. 0001' },
+  ].map((p, i) => ({
+    dateLabel: shortDateLabel(paidAt[i] as Date, timeZone),
+    concept: `${METHOD_LABEL[p.method]}${p.reference ? ` · ${p.reference}` : ''}`,
+    amount: p.amount.toString(),
+  }))
   const contracted = LINES.reduce((a, l) => a + BigInt(l.amount), 0n)
-  const collected = PAYMENTS.reduce((a, p) => a + BigInt(p.amount), 0n)
+  const collected = payments.reduce((a, p) => a + BigInt(p.amount), 0n)
   const common: CommonSnapshot = {
     snapshotVersion: 2,
-    issuedAtLocal: `${local.date} ${local.time}`,
+    issuedAtLocal: `${formatLongDate(issued.date)}, ${issued.time}`,
     company,
     customer: { name: 'Cliente de prueba', phone: '5555550100', email: 'cliente@example.com' },
     event: {
       typeLabel: 'Cumpleaños',
-      dateLong: 'sábado 14 de marzo de 2026',
+      dateLong: formatLongDate(eventDate),
       timeLabel: '14:00 a 20:00',
       venueName: 'Salón principal',
       attendees: 50,
@@ -55,34 +75,36 @@ export function sampleSnapshot(
     },
     lines: LINES,
     balance: {
-      contracted: String(contracted),
-      collected: String(collected),
-      pending: String(contracted - collected),
+      contracted: contracted.toString(),
+      collected: collected.toString(),
+      pending: (contracted - collected).toString(),
       credit: '0',
       minDeposit: '200000',
-      settleByLong: 'sábado 28 de febrero de 2026',
+      settleByLong: formatLongDate(addLocalDays(eventDate, -SETTLE_DAYS_BEFORE)),
     },
   }
   switch (kind) {
     case 'CONTRACT':
-      return { ...common, kind, payments: PAYMENTS, supersedes: null }
+      return { ...common, kind, payments, supersedes: null }
     case 'STATEMENT':
-      return { ...common, kind, movements: PAYMENTS }
-    case 'RECEIPT':
+      return { ...common, kind, movements: payments }
+    case 'RECEIPT': {
+      const amount: Cents = 200000n
       return {
         ...common,
         kind,
-        payments: PAYMENTS,
+        payments,
         receipt: {
           paymentId: 'pago-de-prueba',
-          amount: '200000',
-          amountInWords: amountInWords(200000n as never),
-          methodLabel: 'Transferencia',
-          paidOnLong: '20 de enero de 2026',
+          amount: amount.toString(),
+          amountInWords: amountInWords(amount),
+          methodLabel: METHOD_LABEL.TRANSFER,
+          paidOnLong: formatLongDate(addLocalDays(issued.date, -10)),
           reference: 'Ref. 0001',
           registeredByName: 'Vendedora de prueba',
           reviewStatus: 'ACCEPTED',
         },
       }
+    }
   }
 }

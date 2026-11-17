@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { sha256 } from '@/modules/documents/domain/hash'
 import { sampleSnapshot } from '@/modules/documents/domain/sample-snapshot'
 import type { CommonSnapshot } from '@/modules/documents/domain/snapshot'
-import type { LayoutInput } from '@/modules/documents/layouts'
+import { documentElement, type LayoutInput } from '@/modules/documents/layouts'
+import { makeResolver } from '@/modules/documents/layouts/blocks'
+import { inlineSegments } from '@/modules/documents/domain/template-format'
 import { renderIssued } from '@/modules/documents/render'
 
 const EJEMPLO = path.join(process.cwd(), 'scripts/ops/consola/plantillas-ejemplo/contrato')
@@ -18,6 +20,36 @@ const company: CommonSnapshot['company'] = {
   email: 'hola@example.com',
   primaryColor: '#7A3E9D',
   logo: null,
+}
+
+type Node = { type: unknown; props?: Record<string, unknown> }
+function walk(node: unknown, visit: (n: Node) => void): void {
+  if (Array.isArray(node)) return node.forEach((n) => walk(n, visit))
+  if (typeof node !== 'object' || node === null) return
+  const el = node as Node
+  visit(el)
+  const props = el.props ?? {}
+  walk(
+    typeof el.type === 'function' ? (el.type as (p: unknown) => unknown)(props) : props.children,
+    visit,
+  )
+}
+const texts = (root: unknown) => {
+  const out: string[] = []
+  const collect = (n: unknown): void => {
+    if (typeof n === 'string') out.push(n)
+    else if (Array.isArray(n)) n.forEach(collect)
+  }
+  walk(root, (el) => collect(el.props?.children))
+  return out
+}
+type RenderFn = (p: { pageNumber: number; totalPages: number }) => string
+const renders = (root: unknown) => {
+  const out: RenderFn[] = []
+  walk(root, (el) => {
+    if (typeof el.props?.render === 'function') out.push(el.props.render as RenderFn)
+  })
+  return out
 }
 
 const pages = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b(?!s)/g) ?? []).length
@@ -76,10 +108,45 @@ describe('layouts v2', () => {
     expect(() => renderIssued(v2('CONTRACT', 'Hola', null))).toThrow(/datos\.json/)
   })
 
-  it('un valor con ** no activa la negrita y lo ajeno se resuelve por segmento', async () => {
-    const pdf = await renderIssued(
-      v2('CONTRACT', '**Cliente:** {{extra.nota}}', { titulo: 'T', campos: { nota: 'a**b**c' } }),
-    )
-    expect(pages(pdf)).toBe(1)
+  it('un valor con ** no activa la negrita: se parte antes de resolver', () => {
+    const snapshot = sampleSnapshot('CONTRACT', company, issuedAt)
+    const r = makeResolver(snapshot, 'X-1', { titulo: 'T', campos: { nota: 'a**b**c' } })
+    const segs = inlineSegments('**Cliente:** {{extra.nota}}')
+    expect(segs).toEqual([
+      { text: 'Cliente:', bold: true },
+      { text: ' {{extra.nota}}', bold: false },
+    ])
+    // El valor conserva sus asteriscos literales dentro del segmento no negrita.
+    expect(r(segs[1]?.text ?? '')).toBe(' a**b**c')
+  })
+
+  it('sin extras ni abonos: filas «Sin extras» / «Sin abonos» y pie con página', async () => {
+    const base = sampleSnapshot('CONTRACT', company, issuedAt)
+    if (base.kind !== 'CONTRACT') throw new Error('fixture')
+    const snapshot = {
+      ...base,
+      lines: base.lines.filter((l) => l.kind !== 'SERVICE'),
+      payments: [],
+    }
+    const input = {
+      ...v2('CONTRACT', '{{bloque:extras}}\n\n{{bloque:abonos}}', { titulo: 'T' }),
+      snapshot,
+    }
+    expect(pages(await renderIssued(input))).toBe(1)
+    // El árbol del documento: se expanden los componentes y se juntan los textos y los `render`.
+    const tree = documentElement(input)
+    const text = texts(tree).join('|')
+    expect(text).toContain('Sin extras')
+    expect(text).toContain('Sin abonos')
+    const footer = renders(tree)[0]
+    expect(footer?.({ pageNumber: 1, totalPages: 1 })).toBe('Página 1 de 1')
+  })
+
+  it('la foto de muestra se ve como una foto real', () => {
+    const s = sampleSnapshot('RECEIPT', company, issuedAt)
+    if (s.kind !== 'RECEIPT') throw new Error('fixture')
+    expect(s.issuedAtLocal).toMatch(/^\w+ \d+ de \w+ de 2026, \d\d:\d\d$/)
+    expect(s.payments?.[0]?.dateLabel).toMatch(/^\d+ \w{3} 2026$/)
+    expect(s.balance.pending).toBe('810000')
   })
 })
