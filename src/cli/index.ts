@@ -29,6 +29,12 @@ async function main() {
     process.exitCode = await landingCommand(process.argv.slice(3))
     return
   }
+  // `whatsapp` importa la configuración al vuelo: si es inválida, el error llega al `catch` de abajo.
+  if (process.argv[2] === 'whatsapp') {
+    const { whatsappCommand } = await import('./commands/whatsapp')
+    process.exitCode = await whatsappCommand(process.argv.slice(3))
+    return
+  }
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -107,7 +113,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|seed|import|landing> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|whatsapp status|seed|import|landing> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }

@@ -13,6 +13,7 @@ import {
 } from '@/modules/notifications/schemas'
 import { RETRY_WINDOW_MS } from '@/modules/notifications/domain/actions'
 import { parseInput } from '@/modules/scheduling/schemas'
+import { getWhatsAppProvider } from '@/modules/notifications/providers'
 import { enqueueReminder } from './appointment-messages'
 import { assertNotificationsOn } from './notifications-module'
 
@@ -77,6 +78,8 @@ export async function retryMessage(
           msg.firstAttemptAt !== null &&
           Date.now() - msg.firstAttemptAt.getTime() < RETRY_WINDOW_MS
         if (!failed && !uncertainInWindow) throw notRetryable()
+        // Sin idempotencia (Green API) reintentar un incierto con la misma clave duplica: se concilia.
+        if (!failed && !getWhatsAppProvider().idempotent) throw notRetryable()
         const updated = await tx.outboundMessage.update({
           where: { id: msg.id },
           data: failed

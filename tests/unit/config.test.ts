@@ -25,6 +25,36 @@ describe('parseEnv', () => {
   it('lebytek exige sus credenciales', () => {
     expect(() => parseEnv({ ...base, WHATSAPP_PROVIDER: 'lebytek' })).toThrow(/LEBYTEK/)
   })
+  it('greenapi exige sus tres variables', () => {
+    expect(() => parseEnv({ ...base, WHATSAPP_PROVIDER: 'greenapi' })).toThrow(
+      'Configuración inválida: WHATSAPP_PROVIDER=greenapi requiere GREENAPI_API_URL, GREENAPI_ID_INSTANCE y GREENAPI_API_TOKEN',
+    )
+  })
+  it('greenapi arranca con las tres variables', () => {
+    const e = parseEnv({
+      ...base,
+      WHATSAPP_PROVIDER: 'greenapi',
+      GREENAPI_API_URL: 'https://api.green-api.com',
+      GREENAPI_ID_INSTANCE: '1101000001',
+      GREENAPI_API_TOKEN: 'tok-prueba',
+    })
+    expect(e.WHATSAPP_PROVIDER).toBe('greenapi')
+  })
+  it('greenapi rechaza un id de instancia no numérico', () => {
+    expect(() =>
+      parseEnv({
+        ...base,
+        WHATSAPP_PROVIDER: 'greenapi',
+        GREENAPI_API_URL: 'https://api.green-api.com',
+        GREENAPI_ID_INSTANCE: 'abc',
+        GREENAPI_API_TOKEN: 'tok-prueba',
+      }),
+    ).toThrow(/GREENAPI_ID_INSTANCE/)
+  })
+  it('rehearsal fuerza fake aunque se pida greenapi', () => {
+    const e = parseEnv({ ...base, APP_MODE: 'rehearsal', WHATSAPP_PROVIDER: 'greenapi' })
+    expect(e.WHATSAPP_PROVIDER).toBe('fake')
+  })
   it('rehearsal fuerza proveedor fake y apaga SMTP', () => {
     const e = parseEnv({
       ...base,

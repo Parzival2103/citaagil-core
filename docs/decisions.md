@@ -2,7 +2,7 @@
 
 Índice para agentes. El contrato completo (invariantes, fórmulas, matrices) vive en el spec. Si este archivo y el spec discrepan, gana el spec y se corrige aquí.
 
-Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r13).
+Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r19).
 
 ## Cómo usar este archivo
 
@@ -18,7 +18,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r13
 | D-22 | Demo en instalación separada (`APP_MODE=rehearsal`, seed propio). Sin `isDemo`. | Los datos de ejemplo no pueden mezclarse con una instalación real ni exigir un fork. | §7, §10 |
 | D-24 | El plan y los topes están en el `.env`. El Propietario no enciende áreas. No hay cobro dentro de la app. | La misma imagen sirve a Starter, Plus y Max; quien opera el servidor fija el plan. | §1.3, §2.3 |
 | D-28 | Alta y cambio de dominio en un paso (`alta-cliente.sh`, `dominio-cliente.sh`): puerto desde 3100, DNS comprobado antes del certificado, Propietario por enlace de un solo uso, un canónico y alias con 301, vhost de alias editado en archivo y en el sqlite de CloudPanel. | Seis pasos a mano repetidos por cliente; dominios propios y subdominios en el mismo VPS. | V9 §6 |
-| D-29 | Consola del operador en el VPS, solo en `127.0.0.1` y por túnel ssh: ve las instalaciones, lanza alta, actualización, enlace del Propietario, cambio de dominio y baja (con confirmación escrita; r15) con los scripts de `scripts/ops/`, reintenta un trabajo fallido con los mismos datos, simula y publica la página pública desde `/root/landing-work/<cliente>/` (r18; Apagar fuera de la consola) y guarda la ficha comercial fuera de la app. Solo conteos y configuración no secreta; nunca datos de los clientes del salón. | Agilizar las altas sin abrir a internet un panel con poder de root. | §1.3, §2.3, §10 |
+| D-29 | Consola del operador en el VPS, solo en `127.0.0.1` y por túnel ssh: ve las instalaciones, lanza alta, actualización, enlace del Propietario, cambio de dominio y baja (con confirmación escrita; r15) con los scripts de `scripts/ops/`, reintenta un trabajo fallido con los mismos datos, simula y publica la página pública desde `/root/landing-work/<cliente>/` (r18; Apagar fuera de la consola), da de alta el WhatsApp de una instalación con los secretos por entrada estándar (r19) y guarda la ficha comercial fuera de la app. Solo conteos y configuración no secreta; nunca datos de los clientes del salón. | Agilizar las altas sin abrir a internet un panel con poder de root. | §1.3, §2.3, §10 |
 | D-30 | Importador del sistema anterior: CSV canónico, mapa de valores por sistema y `pnpm cli import` (simulación y carga idempotente por clave de origen) en una instalación que todavía no opera. Escribe el estado final por las funciones `import…` de los módulos con el actor `cli:import`; no genera comisión, recibos ni contratos (r16). | Que un cliente nuevo migre sin captura manual y sin romper invariantes. | §1.3, §2.2, §4.4, §5.1, I-10, §6.4 |
 | D-31 | Página pública por instalación en `/`: fotos, espacios, paquetes «desde», amenidades, reglas, ubicación, WhatsApp y consulta de disponibilidad fecha por fecha con sugerencias. Única lectura sin sesión; sin clientes, eventos, importes ni lista de fechas ocupadas; límite por IP. La carga el operador con `pnpm cli landing load` (r17). | Que el salón tenga su página y responda «¿tienen libre el sábado?» sin un chat. | §1.3, §2.2, §4.4, §5.1, I-10, §6.4, §7.2 |
 | D-02 | El salón es dimensión real; clientes y catálogos son compartidos. | La disponibilidad y los permisos son por espacio; el cliente no se duplica por salón. | §1.3 |
@@ -67,6 +67,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r13
 | D-10 | Prisma 7.10 + Better Auth 1.7; Next 16.4; pg-boss; PDF react-pdf; calendario encapsulado. | Prisma 8 RC rompe adaptador y transacciones; Redis no está justificado. | §6.2 |
 | — | PDF en dos fases (snapshot + render async). | El render no puede tumbar el abono. | §8.2, CA-20 |
 | — | WhatsApp vía adaptador; Lebytek o `FakeProvider`; idempotencia 24 h. | La entrega del proveedor es incierta. | §8.1 |
+| — | WhatsApp: segundo proveedor Green API (`idempotent: false`) junto a Lebytek; cada instalación usa uno y manda desde su número. Un envío incierto con un proveedor sin idempotencia no se reintenta solo ni con «Reintentar»: solo se concilia a mano. El operador da de alta proveedor, instancia y token desde la consola (secretos por entrada estándar) y el Propietario vincula el teléfono con un QR en Configuración → WhatsApp (`whatsapp.connect`, Max). Cambio aprobado por el usuario el 2026-11-15 (r19). | Cada salón avisa desde su propio número sin editar el `.env` a mano, y repetir un envío incierto en un proveedor sin clave de idempotencia puede mandar el mismo aviso dos veces. | §8.1, §4.3, §10 |
 | — | Imagen única; scripts por instalación; ventana de mantenimiento en upgrade. | Operación repetible sin panel central. | §10 |
 
 ## Apariencia (r4)

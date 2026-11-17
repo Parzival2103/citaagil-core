@@ -216,7 +216,7 @@ test('recolectar: una fuente que falla deja { error } y las demás se llenan', a
   )
 })
 
-test('recolectar: check, stats y landing corren de uno en uno (un solo CLI a la vez en el web)', async () => {
+test('recolectar: check, stats, landing y whatsapp corren de uno en uno (un solo CLI a la vez en el web)', async () => {
   const { deps, inst } = dobles()
   let activos = 0
   let maximo = 0
@@ -227,15 +227,21 @@ test('recolectar: check, stats y landing corren de uno en uno (un solo CLI a la 
       if (!String(args[1]).includes('cli_web')) return deps.ejecutar(cmd, args)
       activos++
       maximo = Math.max(maximo, activos)
-      orden.push(String(args[1]).includes('landing') ? 'landing' : args.at(-1))
+      const que = String(args[1])
+      orden.push(
+        que.includes('landing') ? 'landing' : que.includes('whatsapp') ? 'whatsapp' : args.at(-1),
+      )
       await new Promise((r) => setTimeout(r, 15))
       activos--
       if (orden.at(-1) === 'landing') return { code: 0, stdout: '{"estado":"x"}\n', stderr: '' }
+      if (orden.at(-1) === 'whatsapp')
+        return { code: 0, stdout: '{"v":1,"state":"connected"}\n', stderr: '' }
       return deps.ejecutar(cmd, args)
     },
   })
   assert.equal(maximo, 1)
-  assert.deepEqual(orden, ['check', 'stats', 'landing'])
+  assert.deepEqual(orden, ['check', 'stats', 'landing', 'whatsapp'])
+  assert.deepEqual(d.whatsapp, { v: 1, state: 'connected' })
   assert.deepEqual(d.check, { ok: true, counts: { dlq: 0 }, problems: [] })
   assert.equal(d.stats.v, 1)
   assert.deepEqual(d.landing, { estado: 'x' })
@@ -359,4 +365,63 @@ test('depsReales.ejecutar: al vencer el tope mata el grupo entero, no solo el ba
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+})
+
+test('recolectar: whatsapp con cli_web whatsapp status --json; código 1 (config inválida) es «sin dato»', async () => {
+  const { deps, inst, llamadas } = dobles()
+  const json =
+    '{"v":1,"provider":"greenapi","instance":"7103000001","state":"waiting_qr","detail":null}'
+  const con = (code, stdout) => ({
+    ...deps,
+    async ejecutar(cmd, args) {
+      if (String(args[1]).includes('whatsapp')) {
+        llamadas.push([cmd, ...args])
+        return { code, stdout, stderr: '' }
+      }
+      return deps.ejecutar(cmd, args)
+    },
+  })
+  const d = await recolectar(inst, con(0, `{"level":30}\n${json}\n`))
+  assert.deepEqual(d.whatsapp, JSON.parse(json))
+  const l = llamadas.find((x) => String(x[2]).includes('whatsapp'))
+  assert.equal(l[2], 'source "$1/lib/comun.sh"; cd "$2" && cli_web whatsapp status --json')
+  assert.deepEqual(l.slice(3), ['_', '/ops', '/srv/citaagil/c1'])
+  const mal = await recolectar(inst, con(1, 'Configuración inválida: …\n'))
+  assert.deepEqual(mal.whatsapp, { error: 'sin dato (código 1)' })
+})
+
+test('fila: whatsapp con proveedor, instancia y estado; sin CLI, lo del .env', () => {
+  const d = bien()
+  d.env = { ...d.env, WHATSAPP_PROVIDER: 'greenapi', GREENAPI_ID_INSTANCE: '7103000001' }
+  d.whatsapp = {
+    v: 1,
+    provider: 'greenapi',
+    instance: '7103000001',
+    state: 'error',
+    detail: 'bloqueado',
+  }
+  assert.deepEqual(fila(d, ahora).whatsapp, {
+    proveedor: 'greenapi',
+    instancia: '7103000001',
+    url: null,
+    estado: 'error',
+    detalle: 'bloqueado',
+    error: null,
+  })
+  d.env.GREENAPI_API_URL = 'https://7103.api.greenapi.com'
+  d.whatsapp = { error: 'sin dato (código 1)' }
+  assert.deepEqual(fila(d, ahora).whatsapp, {
+    proveedor: 'greenapi',
+    instancia: '7103000001',
+    url: 'https://7103.api.greenapi.com',
+    estado: null,
+    detalle: null,
+    error: 'sin dato (código 1)',
+  })
+  // Lebytek: la instancia sale de su variable; sin nada en el .env, «fake» no se inventa.
+  d.env = { ...bien().env, WHATSAPP_PROVIDER: 'lebytek', LEBYTEK_INSTANCE_ID: 'inst-1' }
+  assert.equal(fila(d, ahora).whatsapp.instancia, 'inst-1')
+  d.env = bien().env
+  d.whatsapp = undefined
+  assert.equal(fila(d, ahora).whatsapp.proveedor, null)
 })

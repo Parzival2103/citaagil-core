@@ -1,15 +1,14 @@
-import type { ProviderStatus, SendInput, SendResult, WhatsAppProvider } from './types'
+import { isTimeout, readJson } from './http'
+import { toQrDataUrl } from './qr'
+import type {
+  ConnectionState,
+  ProviderStatus,
+  SendInput,
+  SendResult,
+  WhatsAppProvider,
+} from './types'
 
 const STATUSES = new Set<ProviderStatus>(['queued', 'sent', 'failed'])
-
-async function readJson(res: Response): Promise<Record<string, unknown> | null> {
-  try {
-    const value: unknown = await res.json()
-    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
 
 function publicIdOf(json: Record<string, unknown> | null): string | null {
   const direct = json?.publicId
@@ -22,10 +21,6 @@ function publicIdOf(json: Record<string, unknown> | null): string | null {
   return null
 }
 
-function isTimeout(e: unknown): boolean {
-  return e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
-}
-
 /**
  * Contrato Lebytek (`waapi-api-contract.md`): `POST /messages` → `202 { publicId }`; la misma
  * `Idempotency-Key` durante 24 h devuelve el mismo `publicId`. Un timeout es `uncertain`: el envío
@@ -35,11 +30,71 @@ export function lebytekProvider(cfg: {
   baseUrl: string
   token: string
   instanceId: string
+  /** Tope de `connection()`; por omisión 15 s. */
+  timeoutMs?: number
   fetchImpl?: typeof fetch
 }): WhatsAppProvider {
   const doFetch = cfg.fetchImpl ?? fetch
   const base = cfg.baseUrl.replace(/\/+$/, '')
+  const timeoutMs = cfg.timeoutMs ?? 15_000
+  const authHeaders = { Authorization: `Bearer ${cfg.token}`, Accept: 'application/json' }
+  const instanceUrl = `${base}/instances/${encodeURIComponent(cfg.instanceId)}`
+  const noResponse: ConnectionState = { state: 'error', detail: 'Sin respuesta del proveedor' }
+
+  async function fetchQr(): Promise<ConnectionState> {
+    try {
+      const res = await doFetch(`${instanceUrl}/qr`, {
+        headers: authHeaders,
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      // 409 «already authorized»: el número ya quedó vinculado.
+      if (res.status === 409) return { state: 'connected' }
+      if (res.status !== 200) return { state: 'waiting_qr', qr: null }
+      const json = await readJson(res)
+      if (typeof json?.qr !== 'string') return { state: 'waiting_qr', qr: null }
+      const image = toQrDataUrl(json.qr)
+      if (!image.ok) return { state: 'error', detail: 'El código QR del proveedor no es válido' }
+      const expiresAt = typeof json.expiresAt === 'string' ? json.expiresAt : null
+      return { state: 'waiting_qr', qr: { image: image.image, expiresAt } }
+    } catch {
+      return { state: 'waiting_qr', qr: null }
+    }
+  }
+
   return {
+    idempotent: true,
+
+    async connection(): Promise<ConnectionState> {
+      try {
+        const res = await doFetch(instanceUrl, {
+          headers: authHeaders,
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+        if (res.status === 401 || res.status === 403)
+          return { state: 'error', detail: 'Token inválido' }
+        if (res.status !== 200)
+          return { state: 'error', detail: `El proveedor respondió HTTP ${res.status}` }
+        const status = (await readJson(res))?.status
+        switch (status) {
+          case 'authorized':
+            return { state: 'connected' }
+          case 'provisioning':
+            return { state: 'starting' }
+          case 'waiting_qr':
+          case 'configuring':
+            return await fetchQr()
+          case 'failed':
+            return { state: 'error', detail: 'La instancia falló en el proveedor' }
+          case 'deleted':
+            return { state: 'error', detail: 'La instancia fue borrada en el proveedor' }
+          default:
+            return { state: 'error', detail: 'Estado desconocido del proveedor' }
+        }
+      } catch {
+        return noResponse
+      }
+    },
+
     async send(input: SendInput): Promise<SendResult> {
       let res: Response
       try {

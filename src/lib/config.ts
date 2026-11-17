@@ -12,10 +12,13 @@ const schema = z.object({
   MAX_VENUES: z.coerce.number().int().positive(),
   MAX_USERS: z.coerce.number().int().positive(),
   FILES_DIR: z.string().min(1),
-  WHATSAPP_PROVIDER: z.enum(['fake', 'lebytek']),
+  WHATSAPP_PROVIDER: z.enum(['fake', 'lebytek', 'greenapi']),
   LEBYTEK_API_URL: z.string().url().optional(),
   LEBYTEK_API_TOKEN: z.string().min(1).optional(),
   LEBYTEK_INSTANCE_ID: z.string().min(1).optional(),
+  GREENAPI_API_URL: z.string().url().optional(),
+  GREENAPI_ID_INSTANCE: z.string().regex(/^\d+$/).optional(),
+  GREENAPI_API_TOKEN: z.string().min(1).optional(),
   WHATSAPP_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
   SMTP_URL: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
@@ -55,6 +58,14 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
   ) {
     throw new Error(
       'Configuración inválida: WHATSAPP_PROVIDER=lebytek requiere LEBYTEK_API_URL, LEBYTEK_API_TOKEN y LEBYTEK_INSTANCE_ID',
+    )
+  }
+  if (
+    e.WHATSAPP_PROVIDER === 'greenapi' &&
+    !(e.GREENAPI_API_URL && e.GREENAPI_ID_INSTANCE && e.GREENAPI_API_TOKEN)
+  ) {
+    throw new Error(
+      'Configuración inválida: WHATSAPP_PROVIDER=greenapi requiere GREENAPI_API_URL, GREENAPI_ID_INSTANCE y GREENAPI_API_TOKEN',
     )
   }
   return e

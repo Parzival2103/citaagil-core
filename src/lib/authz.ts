@@ -16,6 +16,7 @@ export type Action =
   | 'user.manage'
   | 'catalog.manage'
   | 'template.manage'
+  | 'whatsapp.connect'
   | 'audit.read'
   | 'venue.read'
   | 'venue.block'
@@ -61,6 +62,7 @@ const OWNER_ONLY: Action[] = [
   'user.manage',
   'catalog.manage',
   'template.manage',
+  'whatsapp.connect',
   'audit.read',
   'commission.pay',
   'expense.general',
