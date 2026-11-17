@@ -1,6 +1,6 @@
 # Casos de QA: documentos
 
-> Estado: Disponible (V4; revisión del abono en el recibo: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.6, §4.3, §7.2, §8.2; catálogo de [documentos](../../funciones/documentos.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V4; revisión del abono en el recibo: V6a; plantillas por instalación: 1.2.0, casos 20 a 24 sin ejecutar) · Revisado: 2026-11-17 contra `fe9dd94` · Fuente: spec §3.6, §4.3, §7.2, §8.2; catálogo de [documentos](../../funciones/documentos.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para los recibos, el contrato, el estado de cuenta, la descarga y «Compartir». Prepara el entorno con [Preparación](../preparacion.md) y deja corriendo el worker (`pnpm worker`): sin él, ningún PDF pasa de «Generando…» a «Descargar» (QA-DCM-12 lo prueba a propósito). Los abonos y el saldo se prueban en [Pagos y saldo](pagos-y-saldo.md).
 
@@ -401,7 +401,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 
 **Resultado esperado:** Paso 1: la página aparece completa al terminar de cargar. Paso 3: «Estados de cuenta» lista primero el más reciente; cada tarjeta trae «Emitido el»; el nombre largo del cliente en la cabecera se parte en líneas. En ninguno de los dos tamaños hay desplazamiento horizontal de la página, y los botones «Descargar», «Compartir» y «Generar estado de cuenta» se pueden tocar. Paso 4: el contrato ocupa varias páginas; el pie de cada una dice «C-… · Página n de m» con el mismo folio; la tabla de líneas se reparte entre páginas y las firmas «El Salón» y «El Cliente» no quedan partidas. Paso 6: «Contrato» dice «Sin contrato.», «Estados de cuenta» dice «Sin estados de cuenta.» y «Recibos» dice «Sin recibos.». Paso 7: con la base detenida se ve una pantalla de error; hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next (H-48); anota lo que ves.
 
-### QA-DCM-18 — El logo en los PDF y los textos fijos
+### QA-DCM-18 — El logo en los PDF y la plantilla que no se edita en la app
 
 | Campo        | Valor                                                                                                                                                                                                            |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -422,7 +422,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 5. Vuelve a descargar el primero.
 6. Revisa «Configuración» en busca de algo para editar los textos del recibo, el contrato o el estado de cuenta.
 
-**Resultado esperado:** Paso 2: el PDF trae el logo junto al nombre de la empresa. Paso 3: bajo el campo, «Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.». Paso 4: el PDF nuevo muestra solo el nombre de la empresa, sin imagen. Paso 5: el primero conserva el logo que tenía al emitirse. Paso 6: no hay nada para editar plantillas; los textos son fijos y son los mismos en todas las instalaciones.
+**Resultado esperado:** Paso 2: el PDF trae el logo junto al nombre de la empresa. Paso 3: bajo el campo, «Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.». Paso 4: el PDF nuevo muestra solo el nombre de la empresa, sin imagen. Paso 5: el primero conserva el logo que tenía al emitirse. Paso 6: no hay nada para editar plantillas dentro de la aplicación; el diseño base (logo, color, tipografía) es el mismo en todas las instalaciones y el texto solo lo cambia el operador desde la consola (QA-OPE-11).
 
 ### QA-DCM-19 — Compartir un estado de cuenta
 
@@ -442,3 +442,119 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 2. En un celular real, cierra la hoja de compartir sin enviar nada.
 
 **Resultado esperado:** Paso 1: el botón dice «Preparando…» un momento. Si el navegador permite compartir archivos, se abre la hoja de compartir con el PDF «Estado de cuenta E-….pdf» y el texto «Estado de cuenta E-… de» el nombre de la empresa, sin importe. Si no, se descarga el PDF y se abre WhatsApp con el chat del cliente (`52` y los diez dígitos) y ese texto. Paso 2: al cerrar la hoja no aparece error. Nada se envía por la integración de WhatsApp de la aplicación.
+
+### QA-DCM-20 — La validación de una plantilla rechaza lo que está mal y dice la línea
+
+| Campo        | Valor                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                              |
+| Cubre        | [DCM-RN-24](../../funciones/documentos.md#reglas) · [DCM-RN-25](../../funciones/documentos.md#reglas) · [DCM-RN-26](../../funciones/documentos.md#reglas) · [DCM-RN-27](../../funciones/documentos.md#reglas) · [DCM-RN-28](../../funciones/documentos.md#reglas) |
+| Rol          | Operador (terminal)                                                                                                                                                                                                                                               |
+| Dispositivo  | Escritorio                                                                                                                                                                                                                                                        |
+| Automatizado | parcial: `tests/unit/template-format.test.ts`, `tests/db/cli-templates.test.ts`                                                                                                                                                                                   |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación con Docker y documentos (Max), o tu entorno local de [Preparación](../preparacion.md). Una carpeta `prueba/` con la copia del contrato de ejemplo (`scripts/ops/consola/plantillas-ejemplo/contrato/`: `plantilla.txt` y `datos.json`).
+
+**Pasos:**
+
+1. Ejecuta `pnpm cli templates check --kind contract --dir prueba`.
+2. En `plantilla.txt` escribe en un párrafo una variable inexistente, `{{cliente.apodo}}`. Repite el `check`.
+3. Quita esa variable y escribe `{{extra.piscina}}` (sin `piscina` en `campos` de `datos.json`). Repite el `check`.
+4. Quita esa variable y escribe en una línea sola `{{bloque:abono}}` (es del recibo). Repite el `check`.
+5. Quita el bloque y agrega a `datos.json` una clave de más, `"colorFondo": "rojo"`. Repite el `check`.
+6. Quita la clave y repite el `check` con `--json`.
+
+**Resultado esperado:** Paso 1: «La plantilla es válida» y código de salida 0. Pasos 2 a 4: salida 1 con un mensaje en español que dice «Línea N:» y qué variable o bloque no sirve (el bloque `abono` «no aplica» a un contrato). Paso 5: salida 1 con un mensaje que nombra `datos.json` y la clave de más. Paso 6: `{"ok":true,"errors":[]}` y salida 0.
+
+### QA-DCM-21 — Publicar crea la versión siguiente y lo emitido antes no cambia
+
+| Campo        | Valor                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                 |
+| Cubre        | [DCM-RN-24](../../funciones/documentos.md#reglas) · [DCM-RN-9](../../funciones/documentos.md#reglas) |
+| Rol          | Operador (terminal) y Vendedor                                                                       |
+| Dispositivo  | Escritorio                                                                                           |
+| Automatizado | parcial: `tests/db/templates-publish.test.ts`, `tests/db/render-document.test.ts`                    |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación con documentos (Max) y el worker en marcha. Un evento Confirmado de «Ana Ejemplo» con un contrato ya descargado: anota su folio y calcula el hash SHA-256 del archivo descargado.
+
+**Pasos:**
+
+1. Ejecuta `pnpm cli templates status` y anota la versión activa del contrato.
+2. Ejecuta `pnpm cli templates load --kind contract --dir prueba --dry-run --operator qa` y después con `--apply`.
+3. Ejecuta `pnpm cli templates status` otra vez.
+4. Como Vendedor Prueba, vuelve a descargar el contrato del primer paso y calcula su hash.
+5. Emite un contrato nuevo (otro evento Confirmado) y léelo.
+
+**Resultado esperado:** Paso 2: el `--dry-run` no cambia nada; `--apply` dice «Publicada la versión n de contract». Paso 3: la versión activa es la anterior más uno y el diseño es 2. Paso 4: el contrato viejo es idéntico (mismo hash, mismo folio y texto). Paso 5: el contrato nuevo usa el texto de la plantilla publicada.
+
+### QA-DCM-22 — El contrato de ejemplo trae todas sus partes y se ve bien en dos o más hojas
+
+| Campo        | Valor                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                              |
+| Cubre        | [DCM-RN-20](../../funciones/documentos.md#reglas) · [DCM-RN-24](../../funciones/documentos.md#reglas) · [DCM-RN-25](../../funciones/documentos.md#reglas) · [DCM-RN-26](../../funciones/documentos.md#reglas) · [DCM-RN-22](../../funciones/documentos.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                                                                      |
+| Dispositivo  | Ambos                                                                                                                                                                                                                                                             |
+| Automatizado | parcial: `tests/unit/documents-layouts-v2.test.ts`, `tests/unit/plantillas-ejemplo.test.ts`; el visor no tiene prueba                                                                                                                                             |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** el contrato de ejemplo publicado (QA-DCM-21) y un evento Confirmado de «Ana Ejemplo» con el paquete «Para 50 personas» en `datos.json → paquetes`, un servicio extra y dos abonos aceptados. El worker corre.
+
+**Pasos:**
+
+1. Como Vendedor Prueba, emite el contrato a mano y descárgalo cuando diga «Descargar».
+2. Ábrelo en un visor de PDF en escritorio y recorre todas las hojas.
+3. Repite la lectura en un teléfono (visor del navegador).
+4. Emite el contrato de otro evento cuyo paquete no está en `paquetes`.
+
+**Resultado esperado:** Paso 2: tabla de datos del evento, contenido del paquete según el paquete del evento, extras, las 17 cláusulas, el tabulador de daños, el historial de abonos con fecha, concepto y monto, y las firmas. Dos o más hojas, las tablas largas se parten con su encabezado repetido, y cada hoja trae el pie con el texto de `piePagina` y «Página X de Y» sin encimarse. Las líneas tienen un interlineado normal y las tildes se leen bien. Paso 3: lo mismo, sin que la página se desplace de lado. Paso 4: no aparece el bloque «Contenido del paquete».
+
+### QA-DCM-23 — Recibo y estado de cuenta con plantilla nueva, y un abono en revisión no se lista
+
+| Campo        | Valor                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                   |
+| Cubre        | [DCM-RN-24](../../funciones/documentos.md#reglas) · [DCM-RN-26](../../funciones/documentos.md#reglas) · [DCM-RN-2](../../funciones/documentos.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                             |
+| Dispositivo  | Escritorio                                                                                                                                               |
+| Automatizado | parcial: `tests/unit/documents-layouts-v2.test.ts`, `tests/db/document-snapshot-v2.test.ts`                                                              |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** las plantillas de ejemplo de recibo y estado de cuenta publicadas (carpetas `recibo/` y `estado-de-cuenta/` de `plantillas-ejemplo`). Un evento Confirmado de «Ana Ejemplo» con un abono en efectivo aceptado. El worker corre.
+
+**Pasos:**
+
+1. Registra un abono en efectivo de `500` y descarga su recibo.
+2. Genera un estado de cuenta y descárgalo.
+3. Registra un abono por transferencia con comprobante (queda «Pendiente»). Emite otro contrato nuevo del mismo evento (Propietario, «Nueva versión») y descárgalo.
+
+**Resultado esperado:** Paso 1: el recibo muestra su bloque del abono (importe, importe con letra, método, fecha, referencia y revisión «Aceptado»), las firmas y el pie con «Página 1 de 1». Paso 2: el estado de cuenta muestra los conceptos, los movimientos con su total y el pie. Paso 3: en el historial de abonos del contrato solo salen los abonos aceptados; la transferencia en revisión no aparece.
+
+### QA-DCM-24 — En Starter, publicar una plantilla se rechaza
+
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                |
+| Cubre        | [DCM-RN-28](../../funciones/documentos.md#reglas) · [DCM-RN-17](../../funciones/documentos.md#reglas) |
+| Rol          | Operador (terminal)                                                                                   |
+| Dispositivo  | Escritorio                                                                                            |
+| Automatizado | parcial: `tests/db/cli-templates.test.ts`, `scripts/ops/consola-acciones.test.mjs`                    |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación de plan Starter (`PLAN=starter`) y una carpeta `prueba/` válida.
+
+**Pasos:**
+
+1. Ejecuta `pnpm cli templates load --kind contract --dir prueba --dry-run --operator qa`.
+2. Ejecuta `pnpm cli templates load --kind contract --dir prueba --apply --operator qa`.
+3. En la consola, en la ficha de esa instalación, pulsa «Publicar» en Contrato y llega al trabajo.
+
+**Resultado esperado:** Paso 1: «La plantilla es válida» (la revisión no mira el plan). Paso 2: «Tu plan no incluye documentos», salida 1 y ninguna versión nueva. Paso 3: el trabajo termina con código 1 y la bitácora dice «Tu plan no incluye documentos».

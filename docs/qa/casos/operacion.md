@@ -1,6 +1,6 @@
 # Casos de QA: operación
 
-> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
+> Estado: Disponible (V0; consola de plantillas: 1.2.0, QA-OPE-11 sin ejecutar) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
 
 Casos para lo que el operador hace desde una terminal y no tiene pantalla: consultar la salud del sistema, instalar una empresa nueva, respaldar, restaurar y verificar. Solo se prueban aquí los casos de V0. La actualización con ventana de mantenimiento, la supervisión con alertas y el ensayo mensual ya existen (V9), pero todavía no tienen caso en esta página; la instalación de demostración quedó fuera de V9 y sigue planeada sin entrega asignada. Ningún rol de la aplicación interviene: el rol de estos casos es «Operador (terminal)», con acceso a una terminal en el repositorio.
 
@@ -230,3 +230,29 @@ Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../prepa
 4. Intenta entrar con un correo genérico de administrador (por ejemplo `admin@ejemplo.test`) y escribe tres contraseñas inventadas de 10 caracteres o más; toca «Entrar» con cada una.
 
 **Resultado esperado:** Paso 2: cada línea es un JSON (con nivel, hora y mensaje). Paso 3: el conteo es `0`: la contraseña no aparece en los registros; los campos de credenciales (contraseñas, tokens, secretos, cabeceras de sesión) salen ocultos como «[redactado]» cuando llegan a registrarse. Paso 4: «Correo o contraseña incorrectos» en los tres intentos: la instalación no trae cuentas ni contraseñas por defecto.
+
+### QA-OPE-11 — Desde la consola: traer, subir, vista previa y publicar una plantilla
+
+| Campo        | Valor                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                     |
+| Cubre        | [OPE-RN-26](../../funciones/operacion.md#reglas) · [DCM-RN-24](../../funciones/documentos.md#reglas) · [DCM-RN-28](../../funciones/documentos.md#reglas) |
+| Rol          | Operador (consola)                                                                                                                                       |
+| Dispositivo  | Escritorio                                                                                                                                               |
+| Automatizado | parcial: `scripts/ops/consola-*.test.mjs`, `scripts/ops/tests/plantillas-remote.test.sh`                                                                 |
+
+**Estado:** no ejecutado (1.2.0; falta la puerta en el VPS).
+
+**Precondición:** la consola abierta por túnel (`ssh -L 3099:localhost:3099 lebytek-vps`) con los scripts actualizados (`subir-ops.sh`) y una instalación de prueba con documentos (staging). El contrato de ejemplo en tu equipo.
+
+**Pasos:**
+
+1. En la ficha de la instalación, sección «Documentos», fila Contrato, pulsa «Traer la actual».
+2. Pulsa «Descargar ejemplo» y guarda `plantilla.txt` y `datos.json`.
+3. Sube los dos en «Subir Contrato». Después sube un `datos.json` que no sea JSON válido.
+4. Pulsa «Vista previa» y, al terminar, «Descargar PDF de prueba».
+5. Sube un `plantilla.txt` con una variable inexistente y pulsa «Publicar».
+6. Sube de nuevo el ejemplo bueno, pulsa «Publicar» y, en la revisión, «Ejecutar».
+7. Mira la fila Contrato.
+
+**Resultado esperado:** Paso 1: el trabajo termina en 0 y la fila dice los archivos que hay. Paso 3: el JSON inválido se rechaza con error y no cambia lo ya subido. Paso 4: el PDF de prueba trae la empresa real y datos ficticios. Paso 5: la revisión muestra el error con su línea y no ofrece «Ejecutar». Paso 6: la revisión dice que la plantilla es válida; «Ejecutar» publica. Paso 7: «Activa: versión n+1 (formato 2)».

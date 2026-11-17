@@ -25,9 +25,9 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Eventos y cotizaciones](casos/eventos-y-cotizaciones.md)           | Disponible (V1, V2, V3)          | 20 (`QA-EVT`) |
 | [Calendario y disponibilidad](casos/calendario-y-disponibilidad.md) | Disponible (V1, V2, V3)          | 24 (`QA-CAL`) |
 | [Pagos y saldo](casos/pagos-y-saldo.md)                             | Disponible (V3)                  | 23 (`QA-PAG`) |
-| [Documentos](casos/documentos.md)                                   | Disponible (V4)                  | 19 (`QA-DCM`) |
+| [Documentos](casos/documentos.md)                                   | Disponible (V4)                  | 24 (`QA-DCM`) |
 | [Panel y reportes](casos/panel-y-reportes.md)                       | Disponible (V0–V8)               | 16 (`QA-REP`) |
-| [Operación](casos/operacion.md)                                     | Disponible (V0)                  | 10 (`QA-OPE`) |
+| [Operación](casos/operacion.md)                                     | Disponible (V0)                  | 11 (`QA-OPE`) |
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)                  | 2 (`QA-REC`)  |
 | [Citas](casos/citas.md)                                             | Disponible (V5)                  | 18 (`QA-CIT`) |
 | [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5)                  | 21 (`QA-MSG`) |
