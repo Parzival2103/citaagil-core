@@ -1,4 +1,4 @@
-/** Las únicas claves del .env que la consola lee (diseño §6). Nunca agregar secretos. */
+/** Las únicas claves del .env que la consola lee (diseño §6). Nunca agregar secretos (ningún `*_TOKEN`). */
 export const CLAVES = [
   'APP_URL',
   'WEB_PORT',
@@ -7,6 +7,11 @@ export const CLAVES = [
   'PLAN',
   'MAX_VENUES',
   'MAX_USERS',
+  // WhatsApp (diseño whatsapp-conexion §5): proveedor e instancia, nunca el token.
+  'WHATSAPP_PROVIDER',
+  'LEBYTEK_INSTANCE_ID',
+  'GREENAPI_ID_INSTANCE',
+  'GREENAPI_API_URL',
 ]
 
 /** Lee del texto de un .env solo las claves de `CLAVES`, sin comillas. El resto ni se guarda. */

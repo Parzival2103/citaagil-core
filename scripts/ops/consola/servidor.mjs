@@ -18,6 +18,10 @@ import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-w
 import { boundaryDe, parseMultipart } from './multipart.mjs'
 import * as paginas from './paginas.mjs'
 
+// Borradores de WhatsApp: el token escrito en la ficha vive solo en memoria entre la revisión y
+// «Ejecutar» (la revisión nunca lo pinta). Un solo uso, 15 min, a lo más 20 a la vez.
+const BORRADOR_MS = 15 * 60_000
+const TOPE_BORRADORES = 20
 const TOPE_CUERPO = 64 * 1024
 const TOPE_MULTIPART = 40 * 1024 * 1024
 const ENCABEZADOS = {
@@ -137,6 +141,22 @@ export function crearServidor({
   })
   const landingWork = cfg.landingWork ?? '/root/landing-work'
 
+  const borradores = new Map() // id → { campos, vence }
+  function podarBorradores() {
+    for (const [id, b] of borradores) if (b.vence <= ahora()) borradores.delete(id)
+  }
+  function guardarBorrador(campos) {
+    podarBorradores()
+    while (borradores.size >= TOPE_BORRADORES) borradores.delete(borradores.keys().next().value)
+    const id = randomBytes(16).toString('hex')
+    borradores.set(id, { campos, vence: ahora() + BORRADOR_MS })
+    return id
+  }
+  function leerBorrador(id) {
+    podarBorradores()
+    return borradores.get(String(id ?? ''))?.campos ?? null
+  }
+
   /** Etiqueta de una instalación de la lista actual (nunca un path del formulario). */
   function clienteDeLista(raw) {
     const c = String(raw ?? '').trim()
@@ -214,7 +234,36 @@ export function crearServidor({
       accion === 'baja' ? { ...campos, confirmacion: String(campos.cliente ?? '').trim() } : campos,
       ctx(),
     )
-    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    // Lo escrito vuelve al formulario solo en el alta; el de WhatsApp lleva el token y no vuelve.
+    if (!r.ok)
+      return principal(res, {
+        status: 400,
+        error: r.error,
+        campos: accion === 'whatsapp' ? null : campos,
+      })
+    if (accion === 'whatsapp') {
+      // El token se queda en memoria; la página solo lleva el id del borrador y la máscara.
+      const w = r.whatsapp
+      const borrador = guardarBorrador({ accion, cliente: r.cliente, ...w })
+      return enviar(
+        res,
+        200,
+        paginas.revision({
+          token,
+          accion,
+          campos: { cliente: r.cliente },
+          pasos: r.pasos,
+          comoTexto: acciones.comoTexto,
+          whatsapp: {
+            proveedor: w.proveedor,
+            url: w.url,
+            instancia: w.instancia,
+            mascara: paginas.mascara(w.apiToken),
+          },
+          borrador,
+        }),
+      )
+    }
     let simulacion = null
     if (accion === 'alta' || accion === 'baja' || accion === 'landing-publicar') {
       const simAccion =
@@ -255,8 +304,22 @@ export function crearServidor({
     )
   }
 
-  async function ejecutar(res, campos) {
-    const accion = String(campos.accion ?? '')
+  async function ejecutar(res, recibidos) {
+    const accion = String(recibidos.accion ?? '')
+    // WhatsApp: los datos salen del borrador de la revisión, nunca del formulario.
+    let campos = recibidos
+    let borrador = null
+    if (accion === 'whatsapp') {
+      borrador = String(recibidos.borrador ?? '')
+      campos = leerBorrador(borrador)
+      if (!campos)
+        return pagina(
+          res,
+          410,
+          'Vuelve a escribir el token',
+          'La revisión ya no está a la mano (ya se ejecutó, pasaron 15 min o la consola se reinició). El token no se guarda: escríbelo otra vez en la ficha.',
+        )
+    }
     // No confía en la revisión: vuelve a validar todo.
     const r =
       accion === 'alta-simular' ||
@@ -264,18 +327,28 @@ export function crearServidor({
       accion === 'landing-publicar-simular'
         ? { ok: false, error: 'acción desconocida' }
         : acciones.armar(accion, campos, ctx())
-    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    // Lo escrito vuelve al formulario solo en el alta; el de WhatsApp lleva el token y no vuelve.
+    if (!r.ok)
+      return principal(res, {
+        status: 400,
+        error: r.error,
+        campos: accion === 'whatsapp' ? null : campos,
+      })
     let t
     try {
       // Los datos del formulario (sin el token) quedan para «Reintentar con los mismos datos».
+      // WhatsApp guarda solo proveedor e instancia: el token nunca va a disco.
+      const claves =
+        accion === 'whatsapp' ? ['proveedor', 'instancia'] : (paginas.CAMPOS[accion] ?? [])
       const guardar = Object.fromEntries(
-        (paginas.CAMPOS[accion] ?? []).filter((k) => k in campos).map((k) => [k, campos[k]]),
+        claves.filter((k) => k in campos).map((k) => [k, campos[k]]),
       )
       t = await trabajos.lanzar(accion, r.cliente, r.pasos, accion === 'enlace' ? null : guardar)
     } catch (e) {
       if (e.message !== 'ocupado') throw e
       return ocupado(res, await trabajos.enCurso())
     }
+    if (borrador) borradores.delete(borrador)
     if (accion === 'alta') {
       // La ficha nace con contacto del Propietario, plan/precio del select y prueba/cobro por defecto;
       // si ya había una, no se toca (salvo quitarle `bajaEl` al cerrar el alta en 0).
