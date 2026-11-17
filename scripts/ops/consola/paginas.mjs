@@ -1,5 +1,6 @@
 // Páginas de la consola (diseño §2): HTML + CSS propio (tokens de la app), sin JavaScript
 // y sin atributos `style`. Todo valor pasa por `esc`; cada formulario POST lleva el token.
+import { esTipoPlantilla } from './acciones.mjs'
 import { esc } from './html.mjs'
 
 /** Misma paleta clara de `src/lib/theme/tokens.ts` (PRODUCT_LIGHT + primario de fábrica). */
@@ -118,6 +119,9 @@ pre {
 }
 code { font-size: 0.9em; }
 .fila-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fila-acciones form { margin: 0; }
+.doc-tipo { border-top: 1px solid var(--border); margin-top: 0.75rem; padding-top: 0.25rem; }
+h5 { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
 `.replace(/\n/g, '')
 
 export const COLUMNAS = [
@@ -162,6 +166,9 @@ export const CAMPOS = {
   baja: ['cliente'],
   'landing-simular': ['cliente'],
   'landing-publicar': ['cliente'],
+  'plantillas-traer': ['cliente', 'tipo'],
+  'plantillas-vista': ['cliente', 'tipo'],
+  'plantillas-publicar': ['cliente', 'tipo'],
 }
 
 // Acciones que se reintentan con los datos guardados.
@@ -172,7 +179,19 @@ const REINTENTABLES = [
   'baja',
   'landing-publicar',
   'landing-simular',
+  'plantillas-traer',
+  'plantillas-vista',
+  'plantillas-publicar',
 ]
+// Reintentables que corren directo, sin pantalla de revisión.
+const DIRECTAS = ['landing-simular', 'plantillas-traer', 'plantillas-vista']
+
+// Tipos de plantilla de documentos, en el orden de la ficha.
+const NOMBRE_TIPO = {
+  contrato: 'Contrato',
+  recibo: 'Recibo',
+  'estado-de-cuenta': 'Estado de cuenta',
+}
 
 const NOMBRE_ACCION = {
   alta: 'Alta de cliente',
@@ -180,6 +199,9 @@ const NOMBRE_ACCION = {
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
   baja: 'Dar de baja',
+  'plantillas-traer': 'Traer la plantilla actual',
+  'plantillas-vista': 'Vista previa de la plantilla',
+  'plantillas-publicar': 'Publicar plantilla',
 }
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
@@ -233,6 +255,9 @@ ${tokenOculto(token)}
 ${dentro}
 <p class="fila-acciones"><button type="submit">${esc(boton)}</button></p>
 </form>`
+/** Un botón suelto (POST con token y campos ocultos), para ponerlo en una `.fila-acciones`. */
+const boton = (accion, token, ocultos, texto) =>
+  `<form method="post" action="${esc(accion)}">${tokenOculto(token)}${ocultos.join('')}<button type="submit">${esc(texto)}</button></form>`
 const entrada = (etq, nombre, valor = '', extra = '') =>
   `<p class="campo"><label>${esc(etq)}<br><input name="${esc(nombre)}" value="${esc(valor)}"${extra}></label></p>`
 const enlaceTrabajo = (t) =>
@@ -341,10 +366,95 @@ function landingDe(token, fila, work, enCurso) {
   ].join('\n')
 }
 
-function accionesDe(token, fila, ficha, { work, enCurso } = {}) {
+/** Base de las rutas de la carpeta de trabajo de un tipo: `/plantillas/<cliente>/<tipo>`. */
+const basePlantilla = (c, tipo) =>
+  `/plantillas/${encodeURIComponent(c)}/${encodeURIComponent(tipo)}`
+const enlace = (href, texto) => `<a href="${esc(href)}">${esc(texto)}</a>`
+
+/**
+ * Sección Documentos (diseño plantillas-documentos §7): una fila por tipo con la versión activa
+ * (`templates status`), lo que hay en la carpeta de trabajo y sus acciones.
+ */
+function plantillasDe(token, fila, work, enCurso) {
+  const c = fila.etiqueta
+  const activas = fila.plantillas && !fila.plantillas.error ? fila.plantillas : {}
+  const partes = [
+    '<h4>Documentos</h4>',
+    '<p class="muted">Plantillas de contrato, recibo y estado de cuenta: <code>plantilla.txt</code> y <code>datos.json</code> en la carpeta de trabajo del servidor. Publicar crea una versión nueva; los documentos ya emitidos no cambian.</p>',
+    enCurso
+      ? '<p class="muted">Hay un trabajo en curso: no se puede traer, ver ni publicar ahora.</p>'
+      : '',
+  ]
+  for (const [tipo, nombre] of Object.entries(NOMBRE_TIPO)) {
+    const w = work?.[tipo] ?? { plantilla: false, datos: false, prueba: false }
+    const v = activas[tipo]
+    const activa = v ? `versión ${v.version} (formato ${v.layoutVersion}), desde ${v.desde}` : '—'
+    const base = basePlantilla(c, tipo)
+    const ocultos = [oculto('cliente', c), oculto('tipo', tipo)]
+    const listos = w.plantilla && w.datos
+    const si = (b) => (b ? 'sí' : 'no')
+    const descargas = [
+      w.plantilla ? enlace(`${base}/plantilla.txt`, 'Descargar plantilla.txt') : '',
+      w.datos ? enlace(`${base}/datos.json`, 'Descargar datos.json') : '',
+      w.prueba ? enlace(`${base}/prueba.pdf`, 'Descargar PDF de prueba') : '',
+      `<span>Descargar ejemplo: ${enlace(`/plantillas-ejemplo/${tipo}/plantilla.txt`, 'plantilla.txt')} · ${enlace(`/plantillas-ejemplo/${tipo}/datos.json`, 'datos.json')}</span>`,
+    ].filter(Boolean)
+    const botones = enCurso
+      ? []
+      : [
+          boton(
+            '/ejecutar',
+            token,
+            [oculto('accion', 'plantillas-traer'), ...ocultos],
+            'Traer la actual',
+          ),
+          ...(listos
+            ? [
+                boton(
+                  '/ejecutar',
+                  token,
+                  [oculto('accion', 'plantillas-vista'), ...ocultos],
+                  'Vista previa',
+                ),
+                boton(
+                  '/revisar',
+                  token,
+                  [oculto('accion', 'plantillas-publicar'), ...ocultos],
+                  'Publicar',
+                ),
+              ]
+            : []),
+        ]
+    partes.push(
+      '<div class="doc-tipo">',
+      `<h5>${esc(nombre)}</h5>`,
+      `<p>Activa: ${esc(activa)}. En la carpeta de trabajo: plantilla.txt ${si(w.plantilla)}, datos.json ${si(w.datos)}, PDF de prueba ${si(w.prueba)}.</p>`,
+      `<p class="fila-acciones">${descargas.join('\n')}</p>`,
+      formularioMulti(
+        base,
+        token,
+        [
+          '<p class="campo"><label>plantilla.txt (hasta 64 KB, UTF-8)<br><input type="file" name="plantilla" accept=".txt,text/plain"></label></p>',
+          '<p class="campo"><label>datos.json (hasta 256 KB)<br><input type="file" name="datos" accept=".json,application/json"></label></p>',
+          '<p class="muted">Sube uno o los dos: el que subas reemplaza al de la carpeta de trabajo.</p>',
+        ].join('\n'),
+        `Subir ${nombre.toLowerCase()}`,
+      ),
+      listos
+        ? ''
+        : '<p class="muted">Para la vista previa y para publicar hacen falta plantilla.txt y datos.json: súbelos o trae la actual.</p>',
+      botones.length ? `<div class="fila-acciones">${botones.join('\n')}</div>` : '',
+      '</div>',
+    )
+  }
+  return partes.join('\n')
+}
+
+function accionesDe(token, fila, ficha, { work, plantillas, enCurso } = {}) {
   const c = fila.etiqueta
   const partes = [
     landingDe(token, fila, work, enCurso),
+    plantillasDe(token, fila, plantillas, enCurso),
     '<h4>Actualizar versión</h4>',
     formulario(
       '/revisar',
@@ -413,6 +523,7 @@ export function principal({
   historial,
   fichas,
   landingWork = {},
+  plantillasWork = {},
   zona,
   error,
   campos,
@@ -464,6 +575,7 @@ export function principal({
         enCurso ? `<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>` : '',
         accionesDe(token, f, ficha, {
           work: landingWork[f.etiqueta],
+          plantillas: plantillasWork[f.etiqueta],
           enCurso,
         }),
         '</details>',
@@ -503,6 +615,9 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   const bloques = [
     `<header class="card"><h1>Revisar: ${esc(NOMBRE_ACCION[accion] ?? accion)}</h1>`,
     actual ? `<p>Versión actual → nueva: ${esc(actual)} → ${esc(campos.version)}</p>` : '',
+    accion === 'plantillas-publicar'
+      ? `<p>${esc(NOMBRE_TIPO[campos.tipo] ?? campos.tipo)} de ${esc(campos.cliente)}: se publica lo que hay en su carpeta de trabajo como una versión nueva.</p>`
+      : '',
     `</header>`,
   ]
   if (simulacion) {
@@ -583,13 +698,38 @@ export function trabajo({ info, secreto, hayEnlace = false, token, zona = 'Ameri
     `<p>Desde ${esc(deSello(info.fecha, zona))}. ${info.corriendo ? `En curso${info.tarde ? ', sin terminar a tiempo' : ''}; esta página se recarga sola.` : `Terminó: ${esc(info.code === null ? 'sin código' : `código ${info.code}`)}, ${esc(info.significado)}.`}</p></header>`,
   ]
   const datos = info.datos
+  // Traer la actual o la vista previa listas: los archivos ya están en la carpeta de trabajo.
+  const c = datos?.campos?.cliente
+  const tipo = datos?.campos?.tipo
+  if (
+    !info.corriendo &&
+    info.code === 0 &&
+    (info.accion === 'plantillas-traer' || info.accion === 'plantillas-vista') &&
+    /^[a-z0-9-]+$/.test(String(c ?? '')) &&
+    esTipoPlantilla(tipo)
+  ) {
+    const base = basePlantilla(c, tipo)
+    out.push(
+      tarjeta(
+        'Archivos',
+        `<p class="fila-acciones">${(info.accion === 'plantillas-vista'
+          ? [enlace(`${base}/prueba.pdf`, 'Descargar PDF de prueba')]
+          : [
+              enlace(`${base}/plantilla.txt`, 'Descargar plantilla.txt'),
+              enlace(`${base}/datos.json`, 'Descargar datos.json'),
+            ]
+        ).join('\n')}</p>`,
+      ),
+    )
+  }
   if (!info.corriendo && info.code !== 0 && datos && REINTENTABLES.includes(info.accion)) {
-    const rutaReintento = info.accion === 'landing-simular' ? '/ejecutar' : '/revisar'
+    const directa = DIRECTAS.includes(info.accion)
+    const rutaReintento = directa ? '/ejecutar' : '/revisar'
     out.push(
       tarjeta(
         'Reintentar',
-        (info.accion === 'landing-simular'
-          ? '<p>Vuelve a simular con la carpeta de trabajo actual.</p>'
+        (directa
+          ? '<p>Vuelve a correr con la carpeta de trabajo actual.</p>'
           : '<p>Vuelve a revisar y a simular con estos datos; el script sigue donde quedó.</p>') +
           formulario(
             rutaReintento,

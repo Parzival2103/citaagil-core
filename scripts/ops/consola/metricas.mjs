@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { basename } from 'node:path'
+import { TIPOS_PLANTILLA } from './acciones.mjs'
 import { leerEnv } from './envfile.mjs'
 
 /** El mismo umbral que `healthcheck.sh`: 26 h. */
@@ -17,6 +18,8 @@ const LISTA =
 // Con `cli_web`: node directo y de uno en uno por instalación (candado compartido con el healthcheck).
 const CLI = 'source "$1/lib/comun.sh"; cd "$2" && cli_web "$3" --json'
 const CLI_LANDING = 'source "$1/lib/comun.sh"; cd "$2" && cli_web landing status'
+// Versión activa de cada plantilla de documentos (diseño plantillas-documentos §7).
+const CLI_PLANTILLAS = 'source "$1/lib/comun.sh"; cd "$2" && cli_web templates status --json'
 // Más que los 20 s de antes: el candado puede esperar hasta 25 s a que termine otro CLI.
 const TOPE_CLI_MS = 40_000
 const PS = 'source "$1/lib/comun.sh"; cd "$2" && dc ps -q'
@@ -179,12 +182,25 @@ export async function recolectar(inst, deps) {
       return json
     })
 
-  // check, stats y landing van uno tras otro: cada CLI suma ~220 MB en el `web` (tope 768 MB).
+  const plantillas = () =>
+    fuente(async () => {
+      const r = await deps.ejecutar('bash', ['-c', CLI_PLANTILLAS, '_', ops, dir], {
+        timeoutMs: TOPE_CLI_MS,
+      })
+      const json = r.code === 0 ? ultimoJson(r.stdout) : null
+      if (!Array.isArray(json))
+        throw new Error(r.code === 0 ? 'sin dato' : `sin dato (código ${r.code})`)
+      return json
+    })
+
+  // check, stats, landing y plantillas van uno tras otro: cada CLI suma ~220 MB en el `web` (tope
+  // 768 MB). Nunca en paralelo.
   const cliEnFila = (async () => {
     const check = await cli('check')
     const stats = await cli('stats')
     const landingDatos = await landing()
-    return { check, stats, landingDatos }
+    const plantillasDatos = await plantillas()
+    return { check, stats, landingDatos, plantillasDatos }
   })()
 
   const [health, estados, respaldo, ensayo, ramMb, enFila] = await Promise.all([
@@ -251,7 +267,7 @@ export async function recolectar(inst, deps) {
     }),
     cliEnFila,
   ])
-  const { check, stats, landingDatos } = enFila
+  const { check, stats, landingDatos, plantillasDatos } = enFila
 
   return {
     dir,
@@ -265,6 +281,7 @@ export async function recolectar(inst, deps) {
     ensayo,
     ramMb,
     landing: landingDatos,
+    plantillas: plantillasDatos,
   }
 }
 
@@ -393,8 +410,32 @@ export function fila(datos, ahora, zona = ZONA) {
         salones: L.salones ?? null,
       }
     })(),
+    plantillas: plantillasDe(datos.plantillas, zona),
     problemas,
   }
+}
+
+/**
+ * `templates status --json` por tipo de la consola: `{ contrato: { version, layoutVersion, desde } |
+ * null, … }`, o `{ error }` si no hubo dato. Un renglón raro deja ese tipo en `null`.
+ */
+function plantillasDe(lista, zona) {
+  if (!Array.isArray(lista)) return { error: lista?.error ?? 'sin dato' }
+  const out = {}
+  for (const [tipo, kind] of Object.entries(TIPOS_PLANTILLA)) {
+    const x = lista.find((r) => r && typeof r === 'object' && r.kind === kind)
+    if (!x || !Number.isInteger(x.version) || !Number.isInteger(x.layoutVersion)) {
+      out[tipo] = null
+      continue
+    }
+    const ms = Date.parse(x.fecha)
+    out[tipo] = {
+      version: x.version,
+      layoutVersion: x.layoutVersion,
+      desde: Number.isNaN(ms) ? SIN : fechaHora(ms, zona),
+    }
+  }
+  return out
 }
 
 /**

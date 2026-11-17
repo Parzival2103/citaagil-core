@@ -216,7 +216,12 @@ test('recolectar: una fuente que falla deja { error } y las demás se llenan', a
   )
 })
 
-test('recolectar: check, stats y landing corren de uno en uno (un solo CLI a la vez en el web)', async () => {
+const PLANTILLAS = [
+  { kind: 'contract', version: 3, layoutVersion: 2, fecha: '2026-11-16T20:15:00.000Z' },
+  { kind: 'receipt', version: 1, layoutVersion: 1, fecha: '2026-10-20T18:04:11.000Z' },
+]
+
+test('recolectar: check, stats, landing y plantillas corren de uno en uno (un solo CLI a la vez en el web)', async () => {
   const { deps, inst } = dobles()
   let activos = 0
   let maximo = 0
@@ -227,18 +232,85 @@ test('recolectar: check, stats y landing corren de uno en uno (un solo CLI a la 
       if (!String(args[1]).includes('cli_web')) return deps.ejecutar(cmd, args)
       activos++
       maximo = Math.max(maximo, activos)
-      orden.push(String(args[1]).includes('landing') ? 'landing' : args.at(-1))
+      const que = String(args[1]).includes('landing')
+        ? 'landing'
+        : String(args[1]).includes('templates')
+          ? 'plantillas'
+          : args.at(-1)
+      orden.push(que)
       await new Promise((r) => setTimeout(r, 15))
       activos--
-      if (orden.at(-1) === 'landing') return { code: 0, stdout: '{"estado":"x"}\n', stderr: '' }
+      if (que === 'landing') return { code: 0, stdout: '{"estado":"x"}\n', stderr: '' }
+      if (que === 'plantillas')
+        return { code: 0, stdout: `aviso\n${JSON.stringify(PLANTILLAS)}\n`, stderr: '' }
       return deps.ejecutar(cmd, args)
     },
   })
   assert.equal(maximo, 1)
-  assert.deepEqual(orden, ['check', 'stats', 'landing'])
+  assert.deepEqual(orden, ['check', 'stats', 'landing', 'plantillas'])
   assert.deepEqual(d.check, { ok: true, counts: { dlq: 0 }, problems: [] })
   assert.equal(d.stats.v, 1)
   assert.deepEqual(d.landing, { estado: 'x' })
+  assert.deepEqual(d.plantillas, PLANTILLAS)
+})
+
+test('recolectar: templates status con argumentos fijos; si falla o no es una lista, { error } y lo demás sigue', async () => {
+  const { deps, inst, llamadas } = dobles()
+  const d = await recolectar(inst, deps)
+  const cli = llamadas.find((l) => String(l[2]).includes('templates'))
+  assert.match(cli[2], /cli_web templates status --json$/)
+  assert.deepEqual(cli.slice(3), ['_', '/ops', '/srv/citaagil/c1'])
+  // El doble contesta la lista de `dc ps`: no es JSON, así que «sin dato».
+  assert.deepEqual(d.plantillas, { error: 'sin dato' })
+  assert.equal(d.stats.v, 1)
+  for (const [code, stdout] of [
+    [1, 'Uso: cli <create-owner|…>\n'],
+    [0, '{"ok":true}\n'],
+    [75, ''],
+  ]) {
+    const r = await recolectar(inst, {
+      ...deps,
+      async ejecutar(cmd, args) {
+        if (String(args[1]).includes('templates')) return { code, stdout, stderr: '' }
+        return deps.ejecutar(cmd, args)
+      },
+    })
+    assert.ok(r.plantillas.error, `${code} ${stdout}`)
+    assert.equal(r.stats.v, 1)
+  }
+})
+
+test('fila: versión activa por tipo de documento; sin dato, «—» y sin problema', () => {
+  const f = fila({ ...bien(), plantillas: PLANTILLAS }, ahora)
+  assert.deepEqual(f.plantillas, {
+    contrato: { version: 3, layoutVersion: 2, desde: '2026-11-16 14:15' },
+    recibo: { version: 1, layoutVersion: 1, desde: '2026-10-20 12:04' },
+    'estado-de-cuenta': null,
+  })
+  assert.deepEqual(f.problemas, [])
+  for (const plantillas of [undefined, { error: 'sin dato (código 1)' }, { ok: true }]) {
+    const g = fila({ ...bien(), plantillas }, ahora)
+    assert.deepEqual(g.plantillas, { error: plantillas?.error ?? 'sin dato' })
+    assert.deepEqual(g.problemas, [])
+  }
+  // Un renglón raro no tumba los demás.
+  const h = fila(
+    {
+      ...bien(),
+      plantillas: [
+        null,
+        { kind: 'otro', version: 9 },
+        { kind: 'statement', version: 'x' },
+        { kind: 'receipt', version: 2, layoutVersion: 2, fecha: 'no-es-fecha' },
+      ],
+    },
+    ahora,
+  )
+  assert.deepEqual(h.plantillas, {
+    contrato: null,
+    recibo: { version: 2, layoutVersion: 2, desde: '—' },
+    'estado-de-cuenta': null,
+  })
 })
 
 test('recolectar: el ensayo también se encuentra por el nombre de la carpeta', async () => {
