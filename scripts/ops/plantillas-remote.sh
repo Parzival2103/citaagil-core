@@ -4,7 +4,7 @@
 # uso y borra la corrida al salir. export y preview dejan sus archivos en la carpeta de trabajo.
 # Uso: plantillas-remote.sh <instalacion> <contrato|recibo|estado-de-cuenta> <export|preview|dry-run|apply> <operador>
 # Salida: la del CLI (0 bien; 1 plantilla inválida, plan sin documentos o fallo); 2 uso; 1 faltan archivos
-# o hay un enlace simbólico; 75 otro comando del CLI tiene el candado de la instalación.
+# o hay un enlace simbólico; 1 apply sin turno en el candado de operaciones (.ops.lock); 75 otro comando del CLI tiene el candado de la instalación.
 set -euo pipefail
 OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/ops/lib/comun.sh
@@ -64,12 +64,21 @@ case "$MODO" in
   preview)
     MONTAJES=("${ENTRADA[@]}" "${SALIDA[@]}")
     ARGS=(preview --kind "$KIND" --dir /plantilla --out /salida/prueba.pdf)
-    # Un PDF de una plantilla anterior no debe pasar por la vista previa de esta.
-    rm -f -- "$WORK/prueba.pdf"
     ;;
   *) MONTAJES=("${ENTRADA[@]}"); ARGS=(load --kind "$KIND" --dir /plantilla "--$MODO" --operator "$OPERADOR") ;;
 esac
 
+# apply toma primero `.ops.lock`, el de upgrade/backup/restore: si upgrade falla y restaura la base desde
+# su respaldo, una versión publicada en esa ventana se perdería sin aviso. Primero este y luego el de
+# cli_web: upgrade nunca llama a cli_web, así que el orden no se cruza.
+if [[ "$MODO" == apply ]]; then
+  ESPERA_OPS="${PLANTILLAS_ESPERA_OPS:-1800}"
+  exec 8>"$DIR/.ops.lock"
+  flock -w "$ESPERA_OPS" 8 || {
+    echo "plantillas-remote: otra operación (actualizar, respaldo o restauración) tiene el candado de operaciones de $INST; sin turno en $ESPERA_OPS s, intenta más tarde" >&2
+    exit 1
+  }
+fi
 # El candado de `cli_web` de la instalación: un CLI a la vez con la consola y el healthcheck (memoria).
 mkdir -p "$CITAAGIL_ESTADO"
 ESPERA="${PLANTILLAS_ESPERA:-60}"
@@ -78,10 +87,12 @@ flock -w "$ESPERA" 9 || {
   echo "plantillas-remote: otro comando del CLI sigue corriendo en $INST; sin turno en $ESPERA s, intenta más tarde" >&2
   exit 75
 }
+# Ya con turno: un PDF de una plantilla anterior no debe pasar por la vista previa de esta.
+[[ "$MODO" != preview ]] || rm -f -- "$WORK/prueba.pdf"
 cd "$DIR"
 rc=0
 dc run --rm --no-deps -T "${MONTAJES[@]}" web node --import tsx src/cli/index.ts templates "${ARGS[@]}" || rc=$?
-exec 9>&-
+exec 9>&- 8>&-
 (( rc == 0 )) || exit "$rc"
 
 # De vuelta a la carpeta de trabajo: copia a un temporal y `mv` (no sigue un enlace que apareciera).

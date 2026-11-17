@@ -43,6 +43,7 @@ for m in "$entrada" "$salida"; do
 done
 [[ -n "$entrada" ]] && echo "entrada $(cd "$entrada" && ls | tr '\n' ' ')" >> "$TESTIGO"
 if flock -n "$CANDADO" true; then echo "candado libre" >> "$TESTIGO"; else echo "candado tomado" >> "$TESTIGO"; fi
+if flock -n "$PWD/.ops.lock" true; then echo "ops libre" >> "$TESTIGO"; else echo "ops tomado" >> "$TESTIGO"; fi
 code="${DOCKER_SALIDA:-0}"
 case " $* " in
   *" templates export "*) if [[ "$code" == 0 ]]; then echo 'Hola {{cliente.nombre}}' > "$salida/plantilla.txt"; echo '{"titulo":"Contrato"}' > "$salida/datos.json"; fi ;;
@@ -124,13 +125,16 @@ sin_corridas
 mkdir -p "$W/estado-de-cuenta"; echo 'Estado' > "$W/estado-de-cuenta/plantilla.txt"; echo '{}' > "$W/estado-de-cuenta/datos.json"
 correr demo estado-de-cuenta dry-run 'Ana Operadora'
 [[ $rc == 0 ]]
+grep -qxF 'ops libre' "$TESTIGO"
 [[ "$(cola)" == 'node --import tsx src/cli/index.ts templates load --kind statement --dir /plantilla --dry-run --operator Ana Operadora' ]] || { cola; exit 1; }
 argv_tiene 'Ana Operadora'
 if grep -q ':/salida$' "$TESTIGO.argv"; then echo "dry-run montó /salida"; exit 1; fi
 correr demo estado-de-cuenta apply 'Ana Operadora'
 [[ $rc == 0 ]]
 argv_tiene '--apply'; argv_tiene 'Ana Operadora'
+# apply toma también `.ops.lock` (el de upgrade): un publish no cae en la ventana en que upgrade restaura.
 grep -qxF 'candado tomado' "$TESTIGO"
+grep -qxF 'ops tomado' "$TESTIGO"
 DOCKER_SALIDA=1 correr demo estado-de-cuenta apply op
 [[ $rc == 1 ]]
 grep -qF 'Tu plan no incluye documentos' "$tmp/out"
@@ -169,6 +173,25 @@ sleep 0.3
 PLANTILLAS_ESPERA=1 correr demo recibo preview op
 [[ $rc == 75 ]]; sin_docker
 grep -qF 'sin turno' "$tmp/err"
+wait "$p1"
+# Una vista previa sin turno no borra el PDF anterior.
+echo '%PDF-viejo' > "$W/recibo/prueba.pdf"
+flock "$CANDADO" sleep 3 & p1=$!
+sleep 0.3
+PLANTILLAS_ESPERA=1 correr demo recibo preview op
+[[ $rc == 75 && "$(cat "$W/recibo/prueba.pdf")" == '%PDF-viejo' ]]
+wait "$p1"
+rm "$W/recibo/prueba.pdf"
+sin_corridas
+
+# 9b. apply con `.ops.lock` tomado (un upgrade en curso) más allá de la espera → 1 con aviso, sin docker.
+flock "$tmp/srv/demo/.ops.lock" sleep 3 & p1=$!
+sleep 0.3
+PLANTILLAS_ESPERA_OPS=1 correr demo recibo apply op
+[[ $rc == 1 ]]; sin_docker
+grep -qF 'candado de operaciones' "$tmp/err"
+# dry-run no lo espera.
+correr demo recibo dry-run op; [[ $rc == 0 ]]
 wait "$p1"
 sin_corridas
 
