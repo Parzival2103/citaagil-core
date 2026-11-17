@@ -108,7 +108,7 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`Appointment`**: cita comercial (visita o llamada). Guarda cliente, vendedor, salón opcional, instante de inicio, duración, estado (`SCHEDULED`, `DONE`, `NO_SHOW`, `CANCELLED`), versión de agenda (`scheduleVersion`), zona horaria congelada y motivos de encimado o cancelación. No ocupa el salón: no hay fila en `occupancies`. Tabla `appointments`.
 - **`MessageTemplate`**: una de las cinco plantillas fijas de WhatsApp (`key` único: al registrar, 1 h antes, 30 min antes, al inicio, reprogramación), con texto, destinatarios (`STAFF`, `CUSTOMER`, `BOTH`) y si está habilitada. Tabla `message_templates`.
 - **`OutboundMessage`**: aviso de salida ligado a una cita y a una plantilla. Guarda destinatario (rol), hora programada, clave de deduplicación, estado del envío, clave de idempotencia del proveedor, teléfono y cuerpo renderizados, intentos y motivos de cancelación o error. Tabla `outbound_messages`.
-- **`FakeWhatsAppMessage`**: registro del proveedor simulado en desarrollo y pruebas (idempotencia, destinatario, cuerpo e id de proveedor). Tabla `fake_whatsapp_messages`. No se usa con Lebytek real.
+- **`FakeWhatsAppMessage`**: registro del proveedor simulado en desarrollo y pruebas (idempotencia, destinatario, cuerpo e id de proveedor). Tabla `fake_whatsapp_messages`. No se usa con un proveedor real (Lebytek o Green API).
 
 ### Transversales
 

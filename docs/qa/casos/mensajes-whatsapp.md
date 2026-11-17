@@ -1,8 +1,10 @@
 # Casos de QA: mensajes de WhatsApp
 
-> Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-29, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
+
+Los casos QA-MSG-22 a QA-MSG-29 son de la conexión de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y el código, y **no se han ejecutado**. Piden un proveedor real de prueba o un servidor local que imite sus respuestas; la prueba con un envío real y con el teléfono la hace el responsable del proyecto en staging.
 
 Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
@@ -429,3 +431,165 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 2. Repite como Vendedor Prueba.
 
 **Resultado esperado:** Ninguno ve «Plantillas de WhatsApp» ni «Equipo» en el menú. Por dirección, «No tienes permiso para ver esto» (o una página no encontrada si la ruta no existe). Solo el Propietario edita las plantillas y el teléfono de cada usuario.
+
+### QA-MSG-22 — Configuración → WhatsApp: Conectado, con el proveedor
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-25](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                                                                                         |
+| Dispositivo  | Ambos                                                                                                               |
+| Automatizado | parcial: `tests/unit/whatsapp-connection-view.test.ts`                                                              |
+
+**Precondición:** plan Max. Una instalación de prueba con un número ya vinculado, una con Lebytek y otra con Green API (o un servidor local que imite al proveedor y conteste «autorizado»). Es la prueba que el operador hace en staging; no se reproduce con el proveedor simulado.
+
+**Pasos:**
+
+1. Entra como Propietario Prueba y abre Más → Configuración.
+2. Toca «WhatsApp» («Número que manda los avisos»).
+3. Repite con la instalación del otro proveedor.
+
+**Resultado esperado:** Paso 2: la etiqueta «Conectado» con su ícono, «Proveedor: Lebytek» (o «Proveedor: Green API») y el texto «Los avisos salen desde este número.». No hay código QR ni botón «Actualizar código». La pantalla no muestra el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el nombre del otro proveedor.
+
+### QA-MSG-23 — Configuración → WhatsApp: Sin vincular, con el código QR y actualización sola
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | alta                                                     |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                              |
+| Dispositivo  | Ambos                                                    |
+| Automatizado | no                                                       |
+
+**Precondición:** plan Max. Una instancia real (Lebytek o Green API) sin teléfono vinculado, y un teléfono con WhatsApp para escanear.
+
+**Pasos:**
+
+1. Como Propietario Prueba abre Configuración → WhatsApp.
+2. Lee la pantalla. En tu teléfono abre WhatsApp, entra a «Dispositivos vinculados», toca «Vincular un dispositivo» y escanea el código.
+3. Sin tocar nada en la pantalla, espera hasta 30 segundos.
+4. Antes de escanear (en otra prueba), toca «Actualizar código».
+
+**Resultado esperado:** Paso 1: la etiqueta «Sin vincular», «Escanea este código con tu teléfono», los tres pasos («Abre WhatsApp en tu teléfono.», «Entra a Dispositivos vinculados.», «Toca Vincular un dispositivo y apunta la cámara a este código.»), el código QR grande y legible sobre fondo claro (también en esquema oscuro), el botón «Actualizar código» y «Esta página se actualiza sola cada 15 segundos.». Paso 2: el teléfono vincula el número. Paso 3: dentro de unos 15 a 30 segundos la pantalla cambia sola a «Conectado» y deja de actualizarse. Paso 4: el código se vuelve a pedir al proveedor y la pantalla muestra uno vigente.
+
+**Negativos:**
+
+- Con la pantalla abierta más de unos 10 minutos sin conectar: «Dejamos de actualizar solos. Toca el botón para revisar otra vez.»; «Actualizar código» la reanuda.
+
+### QA-MSG-24 — Configuración → WhatsApp: el código todavía no está listo y la instancia está iniciando
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | normal                                                   |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                              |
+| Dispositivo  | Escritorio                                               |
+| Automatizado | no                                                       |
+
+**Precondición:** plan Max. Un servidor local que imite al proveedor (o una instancia recién creada) que responda «iniciando» y, en otra prueba, «esperando vincular» sin entregar el código.
+
+**Pasos:**
+
+1. Como Propietario Prueba abre Configuración → WhatsApp con la instancia iniciando.
+2. Repite con la instancia que espera vincular sin código.
+
+**Resultado esperado:** Paso 1: la etiqueta «Iniciando», «Preparando tu número…» y un botón «Actualizar»; la página se actualiza sola cada 15 segundos. Paso 2: la etiqueta «Sin vincular», los tres pasos y un aviso «El código todavía no está listo. Toca «Actualizar código» en unos segundos.» en lugar de la imagen.
+
+### QA-MSG-25 — Configuración → WhatsApp: Con problema
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | normal                                                   |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                              |
+| Dispositivo  | Ambos                                                    |
+| Automatizado | no                                                       |
+
+**Precondición:** plan Max. Un servidor local que imite al proveedor (o una instancia real) para provocar cada motivo: token inválido, instancia bloqueada o borrada, sin respuesta.
+
+**Pasos:**
+
+1. Como Propietario Prueba abre Configuración → WhatsApp con cada motivo.
+
+**Resultado esperado:** la etiqueta «Con problema» con su ícono, el motivo en palabras llanas (por ejemplo «Token inválido», «La instancia fue borrada en el proveedor» o «Sin respuesta del proveedor») y «Avísale al equipo de Cita Ágil.». No hay QR. La pantalla no revela el token ni la URL. El texto largo no se sale de la tarjeta en móvil.
+
+### QA-MSG-26 — Configuración → WhatsApp: Sin configurar y Simulado
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | normal                                                   |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                              |
+| Dispositivo  | Ambos                                                    |
+| Automatizado | parcial: `tests/unit/whatsapp-connection-view.test.ts`   |
+
+**Precondición:** plan Max. Para «Simulado», el entorno local de [Preparación](../preparacion.md) (`WHATSAPP_PROVIDER=fake` en `dev`). Para «Sin configurar», una instalación en modo `production` con `WHATSAPP_PROVIDER=fake` (no se hace en una instalación con datos reales).
+
+**Pasos:**
+
+1. En el entorno local, entra como Propietario Prueba y abre Configuración → WhatsApp.
+2. En la instalación en `production` sin proveedor real, abre la misma pantalla.
+
+**Resultado esperado:** Paso 1: la etiqueta «Simulado» y «Modo de prueba: los avisos no salen por WhatsApp.». Paso 2: la etiqueta «Sin configurar» y «Tu número de WhatsApp todavía no está dado de alta. Pídeselo al equipo de Cita Ágil.». En ambos, sin QR ni botones.
+
+### QA-MSG-27 — Configuración → WhatsApp: quién la ve y en qué plan
+
+| Campo        | Valor                                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| Prioridad    | alta                                                                    |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas)                |
+| Rol          | Propietario; Administrador; Vendedor                                    |
+| Dispositivo  | Escritorio                                                              |
+| Automatizado | parcial: `tests/unit/authz.test.ts` y `tests/unit/config-items.test.ts` |
+
+**Precondición:** sesiones del Propietario Prueba, del Administrador Prueba y del Vendedor Prueba. Una instalación en Max y otra en Plus (o Starter).
+
+**Pasos:**
+
+1. En Max, como Propietario Prueba abre Más → Configuración.
+2. Como Administrador Prueba y como Vendedor Prueba, busca «WhatsApp» en el menú de Configuración y escribe `/configuracion/whatsapp` en la barra de direcciones.
+3. En Plus, como Propietario Prueba, busca «WhatsApp» en Configuración y escribe `/configuracion/whatsapp`.
+
+**Resultado esperado:** Paso 1: «WhatsApp» («Número que manda los avisos») aparece junto a «Plantillas WhatsApp». Paso 2: ninguno de los dos ve la entrada y la ruta responde «No tienes permiso para ver esto». Paso 3: la entrada no existe y la ruta responde página no encontrada.
+
+### QA-MSG-28 — Un aviso incierto con Green API no se reintenta: solo se concilia
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-26](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-20](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador                                                                                                       |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | parcial: `tests/db/reminders-send.test.ts` y `tests/unit/message-action-state.test.ts`                              |
+
+**Precondición:** plan Max con `WHATSAPP_PROVIDER` en `greenapi` y un servidor local que imite a Green API y no conteste a tiempo al envío (el simulado de Preparación no sirve: es idempotente). Una cita con un aviso por salir. El worker en marcha.
+
+**Pasos:**
+
+1. Deja que el aviso salga y espera a que el envío agote el tiempo.
+2. Como Administrador Prueba, abre Más → Mensajes → «Inciertos» y abre el aviso.
+3. Busca el botón «Reintentar».
+4. Toca «Confirmar enviado» en un aviso y «Reenviar como nuevo» en otro.
+
+**Resultado esperado:** Paso 1: el aviso queda «Incierto» de inmediato, con un solo intento, sin reintento automático. Paso 3: no hay «Reintentar» ni se ofrece el reintento con la misma clave. Paso 4: «Confirmar enviado» pide nota obligatoria y deja el aviso «Enviado»; «Reenviar como nuevo» lo vuelve «Pendiente» y se envía otra vez. Ambas acciones quedan auditadas. Con Lebytek, en cambio, el mismo aviso se reintenta solo con la misma clave y «Reintentar» sigue disponible dentro de 24 horas (QA-MSG-18).
+
+### QA-MSG-29 — Configuración → WhatsApp en móvil y escritorio: carga, error y contenido largo
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | normal                                                   |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Propietario                                              |
+| Dispositivo  | Ambos                                                    |
+| Automatizado | no                                                       |
+
+**Precondición:** plan Max. Los estados de QA-MSG-22 a QA-MSG-26 a la mano.
+
+**Pasos:**
+
+1. En móvil (390×844) y en escritorio (1280 o más), abre Configuración → WhatsApp en cada estado, con esquema claro y oscuro.
+2. Con el servidor local que imita al proveedor, hazlo responder lento y luego con un error.
+3. Con un motivo de error muy largo, mira la tarjeta.
+
+**Resultado esperado:** cada estado se ve completo sin desplazarse hacia los lados; los botones miden al menos 44 px; la etiqueta de estado se entiende sin depender del color; el QR conserva fondo claro y mide como máximo 280 px; mientras carga se ve un esqueleto de la página y no un cuadro en blanco; un error del proveedor se muestra como «Con problema» y no como una pantalla rota; el texto largo se parte dentro de la tarjeta.

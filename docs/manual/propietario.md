@@ -1,12 +1,12 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.3, §7.1, §7.2, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp, sale en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
 Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y el teléfono `5500000000`.
 
-Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo» y «Plantillas WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre, correo, teléfono y contraseña están en el menú de la cuenta, en **Perfil**.
+Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo», «Plantillas WhatsApp» y, en Max, «WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre, correo, teléfono y contraseña están en el menú de la cuenta, en **Perfil**.
 
 ## Empezar
 
@@ -307,6 +307,24 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 
 **Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
 **Si algo sale mal:** si el plan no incluye avisos de WhatsApp, esta pantalla no está: el plan lo fija quien opera la instalación ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
+
+### Vincular el teléfono de WhatsApp
+
+**Para qué:** ver si el número que manda los avisos de citas está conectado y, si falta, vincularlo con tu teléfono. Es una pantalla En construcción (sale en la 1.2.0).
+**Quién:** Propietario. La pantalla aparece cuando el plan incluye avisos de WhatsApp. Antes, quien opera tu instalación da de alta el proveedor, la instancia y el token; tú solo escaneas el código.
+
+1. Abre Más → Configuración y toca «WhatsApp» («Número que manda los avisos»).
+2. Mira la etiqueta de arriba y el proveedor («Lebytek» o «Green API»):
+   - **Conectado**: «Los avisos salen desde este número.» No hay nada más que hacer.
+   - **Sin vincular**: aparece el código QR. En tu teléfono, abre WhatsApp, entra a «Dispositivos vinculados», toca «Vincular un dispositivo» y apunta la cámara al código de la pantalla.
+   - **Iniciando**: «Preparando tu número…». Espera; la página se actualiza sola cada 15 segundos.
+   - **Con problema**: la pantalla dice el motivo (por ejemplo, token inválido o instancia borrada en el proveedor).
+   - **Sin configurar**: «Tu número de WhatsApp todavía no está dado de alta. Pídeselo al equipo de Cita Ágil.»
+   - **Simulado**: «Modo de prueba: los avisos no salen por WhatsApp.» Solo pasa en instalaciones de prueba o ensayo.
+3. Si el código QR ya venció o no cargó, toca «Actualizar código». Mientras esperas, la página se actualiza sola cada 15 segundos y deja de hacerlo al conectar. Si pasan unos 10 minutos sin conectar, dice «Dejamos de actualizar solos. Toca el botón para revisar otra vez.»
+
+**Al terminar ves:** la etiqueta «Conectado» y el proveedor. Desde ese momento los avisos de citas salen desde tu número.
+**Si algo sale mal:** con «Con problema» o «Sin configurar», avísale al equipo de Cita Ágil: el proveedor, la instancia y el token los cambia el operador, no tú. Si el código no aparece («El código todavía no está listo. Toca «Actualizar código» en unos segundos.»), vuelve a intentar en unos segundos. Esta pantalla no desvincula el teléfono ni cambia de número ([regla MSG-RN-24](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-25](../funciones/mensajes-whatsapp.md#reglas)). Un aviso que quedó Incierto con Green API no se reintenta solo: revisa en el teléfono si salió y usa «Confirmar enviado» o «Reenviar como nuevo» en Mensajes ([regla MSG-RN-26](../funciones/mensajes-whatsapp.md#reglas)).
 
 ### Ayudar a alguien que olvidó su contraseña
 

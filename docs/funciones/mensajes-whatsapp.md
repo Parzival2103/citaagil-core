@@ -1,27 +1,30 @@
 # Mensajes de WhatsApp
 
-> Estado: Disponible (V5) · Revisado: 2026-10-22 contra `41f7f78` · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, CA-1, CA-7, CA-19; alcance de V5
+> Estado: Disponible (V5); En construcción (conexión del número por QR y Green API, sale en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, D-29, CA-1, CA-7, CA-19; alcance de V5; [diseño de la conexión de WhatsApp](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md)
 
 ## Qué resuelve
 
 Cuando se agenda una cita, el sistema avisa por WhatsApp al vendedor (y, si el Propietario lo decide, también al cliente): al registrar la cita, una hora antes, media hora antes y a la hora de la cita; y avisa de nuevo si se reprograma. Los avisos salen solos desde el worker, se reajustan si la cita cambia y se pueden revisar, reintentar o conciliar en la pantalla Mensajes. El texto de cada aviso es una plantilla que edita el Propietario.
 
+Cada instalación manda los avisos desde su propio número de WhatsApp. El operador da de alta el proveedor, la instancia y el token en su consola, y el Propietario vincula su teléfono escaneando un código QR en Configuración → WhatsApp, donde también ve si el número está conectado (MSG-RN-24 a MSG-RN-26).
+
 V5 está en `main`. Las reglas de abajo se escribieron desde el alcance y el plan; al usarlas en QA, contrastar con el código y anotar hallazgos si difieren.
 
 ## Quién puede hacerlo
 
-| Acción                                                                    | Propietario | Administrador      | Vendedor |
-| ------------------------------------------------------------------------- | ----------- | ------------------ | -------- |
-| Ver Mensajes (si el plan incluye avisos: Max)                             | Sí          | Sí, en sus salones | No       |
-| Ver los avisos de una cita en su detalle                                  | Sí          | Sí, en sus salones | No       |
-| Reintentar un aviso fallido o incierto                                    | Sí          | Sí, en sus salones | No       |
-| Conciliar un aviso incierto («Confirmar enviado» o «Reenviar como nuevo») | Sí          | Sí, en sus salones | No       |
-| Editar las plantillas de WhatsApp (si el plan es Max)                     | Sí          | No                 | No       |
-| Editar el teléfono de un usuario en Equipo                                | Sí          | No                 | No       |
+| Acción                                                                      | Propietario | Administrador      | Vendedor |
+| --------------------------------------------------------------------------- | ----------- | ------------------ | -------- |
+| Ver Mensajes (si el plan incluye avisos: Max)                               | Sí          | Sí, en sus salones | No       |
+| Ver los avisos de una cita en su detalle                                    | Sí          | Sí, en sus salones | No       |
+| Reintentar un aviso fallido o incierto                                      | Sí          | Sí, en sus salones | No       |
+| Conciliar un aviso incierto («Confirmar enviado» o «Reenviar como nuevo»)   | Sí          | Sí, en sus salones | No       |
+| Editar las plantillas de WhatsApp (si el plan es Max)                       | Sí          | No                 | No       |
+| Editar el teléfono de un usuario en Equipo                                  | Sí          | No                 | No       |
+| Ver el estado del número y escanear el QR en Configuración → WhatsApp (Max) | Sí          | No                 | No       |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
-Las acciones usan `message.manage` (Administrador y superiores), `template.manage` y `user.manage` (solo Propietario). El worker actúa con permisos de sistema `system.sendMessage` y `system.pollMessage`: puede enviar y consultar mensajes, nada más (CA-23).
+Las acciones usan `message.manage` (Administrador y superiores), `template.manage`, `whatsapp.connect` y `user.manage` (solo Propietario). El worker actúa con permisos de sistema `system.sendMessage` y `system.pollMessage`: puede enviar y consultar mensajes, nada más (CA-23).
 
 ## Estados y cambios de estado
 
@@ -88,18 +91,23 @@ stateDiagram-v2
 
 - **MSG-RN-16** Editar una plantilla actualiza la plantilla en su sitio, sin versiones, y queda en la auditoría con el valor anterior y el nuevo. Cada aviso guarda el texto exacto que se envió, así que editar una plantilla no cambia lo ya enviado. Con la plantilla deshabilitada al momento de enviar, el aviso queda Cancelado («Plantilla deshabilitada») y no Falló. ⚠ difiere del spec: la tabla de §8.1 pone este caso a la vez en Falló y en Cancelado; el alcance elige Cancelado (H-31). Fuente: alcance de V5 (decisiones 5 y 9); spec §8.1.
 - **MSG-RN-17** Al enviarse, un aviso pasa a Aceptado cuando el proveedor lo recibe. Un minuto después el worker consulta su estado, hasta cinco veces: si el proveedor lo entregó pasa a Enviado; si informa que falló, a «El proveedor no lo entregó»; si no se resuelve, queda Aceptado. Una conciliación diaria revisa los Aceptados de más de 24 horas. Fuente: spec §8.1, §8.3, CA-7; alcance de V5 (worker).
-- **MSG-RN-18** Los errores se reintentan solos hasta cinco intentos en total: un rechazo definitivo del proveedor no se reintenta y queda Falló; la limitación de ritmo y los errores transitorios se reintentan con espera creciente; la falta de respuesta se reintenta con la misma clave de envío mientras no pasen 24 horas, para no duplicar el mensaje. Al agotar los intentos, el aviso queda Falló, o Incierto si lo último fue falta de respuesta, y el trabajo pasa a una cola de inspección. El último error queda visible en Mensajes. Fuente: spec §8.1, CA-7, CA-19.
-- **MSG-RN-19** El Propietario y el Administrador pueden «Reintentar» un aviso Falló o «El proveedor no lo entregó». El reintento usa una clave de envío nueva y cuenta los intentos desde cero; si el plan de implementación se mantiene, un aviso que ya no admite reintento dice «Este aviso no se puede reintentar.». Un aviso Incierto dentro de sus primeras 24 horas se reintenta con la misma clave. Cada acción pide confirmación con resumen y queda auditada. Fuente: spec §8.1, §7.2; alcance de V5 (`retryMessage`).
+- **MSG-RN-18** Los errores se reintentan solos hasta cinco intentos en total: un rechazo definitivo del proveedor no se reintenta y queda Falló; la limitación de ritmo y los errores transitorios se reintentan con espera creciente; la falta de respuesta se reintenta con la misma clave de envío mientras no pasen 24 horas, para no duplicar el mensaje, salvo con un proveedor sin clave de idempotencia como Green API, donde no se reintenta (MSG-RN-26). Al agotar los intentos, el aviso queda Falló, o Incierto si lo último fue falta de respuesta, y el trabajo pasa a una cola de inspección. El último error queda visible en Mensajes. Fuente: spec §8.1, CA-7, CA-19.
+- **MSG-RN-19** El Propietario y el Administrador pueden «Reintentar» un aviso Falló o «El proveedor no lo entregó». El reintento usa una clave de envío nueva y cuenta los intentos desde cero; si el plan de implementación se mantiene, un aviso que ya no admite reintento dice «Este aviso no se puede reintentar.». Un aviso Incierto dentro de sus primeras 24 horas se reintenta con la misma clave, pero solo si el proveedor admite clave de idempotencia (con Green API no se ofrece: MSG-RN-26). Cada acción pide confirmación con resumen y queda auditada. Fuente: spec §8.1, §7.2; alcance de V5 (`retryMessage`).
 - **MSG-RN-20** Un aviso Incierto nunca se reenvía solo. El Propietario y el Administrador lo concilian con «Confirmar enviado» (pide una nota obligatoria y pasa a Enviado) o «Reenviar como nuevo» (clave nueva, vuelve a Pendiente). Ambas quedan auditadas. Fuente: spec §8.1, §3.7, CA-19.
 - **MSG-RN-21** La pantalla Mensajes tiene seis pestañas: Pendientes, Aceptados, Enviados, Fallidos (incluye «El proveedor no lo entregó»), Inciertos y Cancelados. Cada fila indica el aviso («Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» o «Reprogramación»), el destinatario (Vendedor o Cliente y su teléfono), la cita (cliente y fecha), el estado en texto, el motivo o el error, los intentos y la marca de que la cita cambió. Solo la ven el Propietario y el Administrador, con el alcance de la cita. Fuente: spec §7.2, CA-1; alcance de V5 (pantallas).
 - **MSG-RN-22** Los avisos de WhatsApp son de Max. En Plus la pantalla Citas sigue y no nacen mensajes: Mensajes y Plantillas de WhatsApp no se muestran y sus acciones se rechazan con «Tu plan no incluye avisos de WhatsApp». Los trabajos `reminders.*` siguen programados y no hacen nada si el plan no es Max. Un aviso que despierta sin esa área queda Cancelado con motivo `PLAN` y, al verlo en Max, la etiqueta «Tu plan no incluye avisos de WhatsApp». Lo ya guardado sigue. Nadie enciende los avisos en Apariencia. Fuente: spec §8.1.1, D-24.
-- **MSG-RN-23** El envío usa un proveedor simulado en desarrollo y en pruebas, y el de Lebytek en una instalación real, según la variable de entorno de la instalación. La puerta de V5 prueba solo el simulado y un servidor local que imita a Lebytek; el envío real lo prueba el usuario en staging. Cita Ágil no crea las instancias de Lebytek. Fuente: spec §8.1; alcance de V5 (decisiones 10 y 11).
+- **MSG-RN-23** El envío usa un proveedor simulado en desarrollo y en pruebas, y el de Lebytek en una instalación real, según la variable de entorno de la instalación. La puerta de V5 prueba solo el simulado y un servidor local que imita a Lebytek; el envío real lo prueba el usuario en staging. Cita Ágil no crea las instancias de Lebytek. Desde la 1.2.0 hay un segundo proveedor real, Green API (MSG-RN-25). Fuente: spec §8.1; alcance de V5 (decisiones 10 y 11).
+- **MSG-RN-24** En construcción (1.2.0). Configuración → WhatsApp (`/configuracion/whatsapp`) es del Propietario y solo existe si el plan incluye avisos (Max). Dice si el número que manda los avisos está conectado y qué proveedor lo da («Lebytek» o «Green API»). Hay siete estados: **Conectado** («Los avisos salen desde este número»); **Sin vincular**, con el código QR, los pasos («Abre WhatsApp en tu teléfono», «Entra a Dispositivos vinculados», «Toca Vincular un dispositivo y apunta la cámara a este código») y el botón «Actualizar código», o, si el proveedor todavía no entrega el código, el aviso «El código todavía no está listo»; **Iniciando** («Preparando tu número…»); **Con problema**, con el motivo en palabras llanas y «Avísale al equipo de Cita Ágil»; **Sin configurar** («Tu número de WhatsApp todavía no está dado de alta. Pídeselo al equipo de Cita Ágil.», sin QR) cuando la instalación no tiene proveedor real o le faltan datos; y **Simulado** («Modo de prueba: los avisos no salen por WhatsApp») en desarrollo y ensayo. Mientras espera el QR o inicia, la página se actualiza sola cada 15 segundos y se detiene al conectar o tras unos 10 minutos (el botón la reanuda). La pantalla solo muestra el estado: no crea, borra ni desvincula instancias ni cambia de número; eso lo hace el operador en el panel del proveedor. Administrador y Vendedor no ven la entrada y la ruta les responde como prohibida; en Starter y Plus no existe. Fuente: spec §8.1, D-24; [diseño de la conexión](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) §3 y §4.
+- **MSG-RN-25** En construcción (1.2.0). El operador da de alta el número desde su consola, no la aplicación: elige el proveedor (Simulado, Lebytek o Green API) y escribe la instancia y el token. El token no se muestra en la aplicación, ni en la consola, ni en sus bitácoras; el código QR es sensible porque vincula el número, así que solo lo ve el Propietario con sesión, no se guarda y la página no queda en caché. Cada instalación usa un solo proveedor. Con Green API el número de destino se manda igual que con Lebytek (`52` más 10 dígitos). Fuente: spec §8.1, D-29; diseño de la conexión §5 y §6.
+- **MSG-RN-26** En construcción (1.2.0). Con un proveedor que no admite clave de idempotencia (Green API), un envío sin respuesta concluyente no se reintenta solo ni con «Reintentar»: el aviso queda Incierto, porque repetirlo podría mandar el mismo mensaje dos veces. El Propietario y el Administrador lo resuelven revisando en el teléfono si salió: «Confirmar enviado» (con nota) o «Reenviar como nuevo». Con Lebytek sigue como en MSG-RN-18 y MSG-RN-19. Fuente: spec §8.1; diseño de la conexión §2.
 
 ## Límites actuales
 
 - **Disponible (V5)**: Mensajes, plantillas y envío están en `main`. Contrastar con el código al cerrar hallazgos de V5.
 - **Sin panel del proveedor simulado**: el spec prevé un panel de inspección en desarrollo; V5 lo omite (H-33).
 - **Sin versiones de plantilla**: se editan en su sitio (H-33).
+- **En construcción (1.2.0)**: Configuración → WhatsApp y Green API están implementados y no desplegados; faltan la revisión renderizada de la pantalla y la prueba de envío real en staging (incluye comprobar si México pide `52` o `521` con Green API).
+- **Sin desvincular ni cambiar de número desde la aplicación**: lo hace el operador en el panel del proveedor.
 - **Sin recordatorios de cobro, avisos de evento al cliente ni envío de PDF por la API**: entregas posteriores (spec §2.2).
 - **Alertas por webhook y el pendiente «mensajes inciertos» en Inicio** para P y A: V7 y V9.
 - **Tolerancia de avisos tardíos**: valor por defecto sin pantalla (H-06).
@@ -108,11 +116,12 @@ stateDiagram-v2
 
 - Mensajes: `/mensajes`, dentro del menú «Más».
 - Detalle de una cita (`/citas/[id]`): los avisos de la cita con estado, motivo y marca de cambio.
+- Configuración → WhatsApp (`/configuracion/whatsapp`), solo en Max y solo el Propietario: estado del número y QR.
 - Configuración → Plantillas de WhatsApp (`/configuracion/plantillas-whatsapp`), solo en Max, y Equipo (`/configuracion/equipo`), para el teléfono del usuario.
 
 ## Referencias
 
-- Spec del producto §2.1, §3.7, §4.3, §7.2, §8.1, §8.3; decisiones D-06, D-21, D-24 (en [docs/decisions.md](../decisions.md)); criterios CA-1, CA-7, CA-19, CA-23.
+- Spec del producto §2.1, §3.7, §4.3, §7.2, §8.1, §8.3; decisiones D-06, D-21, D-24 (en [docs/decisions.md](../decisions.md)); criterios CA-1, CA-7, CA-19, CA-23. Conexión de WhatsApp: [diseño](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y [plan](../superpowers/plans/2026-11-16-whatsapp-conexion-implementation.md); manual: [Propietario](../manual/propietario.md#vincular-el-teléfono-de-whatsapp); operación: [consola](../tecnica/operacion.md#whatsapp-de-una-instalación).
 - Alcance de la entrega: [V5 citas y WhatsApp](../superpowers/plans/2026-10-20-v5-citas-whatsapp-scope.md) (decisiones 2 a 15 y reglas de dominio). Plan: [V5 implementación](../superpowers/plans/2026-10-20-v5-citas-whatsapp-implementation.md).
 - Páginas relacionadas: [Citas](citas.md), [Configuración](configuracion.md), [Acceso y equipo](acceso-y-equipo.md).
-- Pruebas: `tests/db/{reminders-send,reminders-stale,message-templates}.test.ts`, `tests/unit/{notifications-domain,message-action-state}.test.ts` y `tests/e2e/v5-citas.spec.ts`. QA contrasta las reglas con la pantalla real.
+- Pruebas: `tests/db/{reminders-send,reminders-stale,message-templates}.test.ts`, `tests/unit/{notifications-domain,message-action-state,greenapi-provider,whatsapp-connection-view,cli-whatsapp}.test.ts` y `tests/e2e/v5-citas.spec.ts`. QA contrasta las reglas con la pantalla real.

@@ -1,10 +1,12 @@
 # Casos de QA: operación
 
-> Estado: Disponible (V0) · Revisado: 2026-10-21 contra `c4a754f` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
+> Estado: Disponible (V0); En construcción (QA-OPE-11 a QA-OPE-14, WhatsApp de la consola, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
 
 Casos para lo que el operador hace desde una terminal y no tiene pantalla: consultar la salud del sistema, instalar una empresa nueva, respaldar, restaurar y verificar. Solo se prueban aquí los casos de V0. La actualización con ventana de mantenimiento, la supervisión con alertas y el ensayo mensual ya existen (V9), pero todavía no tienen caso en esta página; la instalación de demostración quedó fuera de V9 y sigue planeada sin entrega asignada. Ningún rol de la aplicación interviene: el rol de estos casos es «Operador (terminal)», con acceso a una terminal en el repositorio.
 
 Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../preparacion.md) (`pnpm dev` y `pnpm worker`, la aplicación en `http://localhost:3000`). Los casos 04, 05 y 07 a 10 piden Docker y una instalación limpia: marca «Escritorio» y prioridad normal, y no los corras en una instalación con datos reales. Esta página no trae direcciones de servidores, contraseñas ni claves; las contraseñas de prueba las eliges tú, de 10 o más caracteres, y no se anotan en ningún caso. Los puertos `3110` y `3111` son ejemplos: usa cualquiera que esté libre.
+
+Los casos QA-OPE-11 a QA-OPE-14 son de la configuración de WhatsApp desde la consola (1.2.0, en construcción). Están escritos desde el diseño y el código y **no se han ejecutado**. El 11 y el 12 usan la consola de una instalación de prueba (staging) y, el 11, una instancia de prueba del proveedor; el 13 solo se recorre con la suite de shell.
 
 ### QA-OPE-01 — La salud del sistema, con todo en marcha
 
@@ -230,3 +232,90 @@ Los casos 01 a 03 y 06 corren contra tu entorno local de [Preparación](../prepa
 4. Intenta entrar con un correo genérico de administrador (por ejemplo `admin@ejemplo.test`) y escribe tres contraseñas inventadas de 10 caracteres o más; toca «Entrar» con cada una.
 
 **Resultado esperado:** Paso 2: cada línea es un JSON (con nivel, hora y mensaje). Paso 3: el conteo es `0`: la contraseña no aparece en los registros; los campos de credenciales (contraseñas, tokens, secretos, cabeceras de sesión) salen ocultos como «[redactado]» cuando llegan a registrarse. Paso 4: «Correo o contraseña incorrectos» en los tres intentos: la instalación no trae cuentas ni contraseñas por defecto.
+
+### QA-OPE-11 — La consola configura el WhatsApp de una instalación y no deja ver el token
+
+| Campo        | Valor                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                             |
+| Cubre        | [MSG-RN-25](../../funciones/mensajes-whatsapp.md#reglas) · [WhatsApp de una instalación](../../tecnica/operacion.md#whatsapp-de-una-instalación) |
+| Rol          | Operador (consola del servidor)                                                                                                                  |
+| Dispositivo  | Escritorio                                                                                                                                       |
+| Automatizado | parcial: `scripts/ops/consola-servidor.test.mjs` y `scripts/ops/tests/whatsapp-remote.test.sh`                                                   |
+
+**Precondición:** la consola abierta por túnel ssh en una instalación de prueba (staging) con respaldo reciente de su `.env`. Una instancia de Green API de prueba (o de Lebytek) con su URL, su número de instancia y su token, que escribes tú y no se anotan en el caso. No lo corras en una instalación con clientes reales.
+
+**Pasos:**
+
+1. En la ficha de la instalación, en la sección «WhatsApp», lee el proveedor, la instancia y el estado actuales.
+2. Elige «Green API», escribe la URL, la instancia y el token, y toca para revisar.
+3. Lee la pantalla de revisión y toca «Ejecutar».
+4. Cuando termine el trabajo, abre su bitácora y vuelve a la ficha.
+5. En el servidor, revisa que `.env.antes-whatsapp` existe y que el trabajo no guardó el token: `grep -c '<el token>' /var/log/citaagil/consola/*-whatsapp-*` (la bitácora y su `datos.json`).
+6. Abre la pantalla de Configuración → WhatsApp de esa instalación como Propietario.
+
+**Resultado esperado:** Paso 1: la ficha muestra proveedor e instancia (nunca el token). Paso 3: la revisión muestra el cliente, el proveedor, la URL, la instancia y el token enmascarado (`••••` y sus últimos 4), y dice que los datos pasan por la entrada estándar. Paso 4: el trabajo termina en 0 con «RESULTADO: whatsapp greenapi · …»; la bitácora enseña el token enmascarado y nunca completo; la ficha muestra «Green API», la instancia y el estado de conexión (`waiting_qr` o `connected`). Paso 5: el archivo existe y todos los conteos dan `0`. Paso 6: la pantalla muestra el estado y el proveedor correctos (QA-MSG-22 y QA-MSG-23). La página del trabajo no ofrece «Reintentar con los mismos datos».
+
+**Negativos:**
+
+- Si en el paso 3 reinicias la consola antes de tocar «Ejecutar», la pantalla dice «Vuelve a escribir el token» (410) y no corre nada.
+
+### QA-OPE-12 — La consola rechaza datos inválidos de WhatsApp sin tocar el `.env`
+
+| Campo        | Valor                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                                           |
+| Cubre        | [MSG-RN-25](../../funciones/mensajes-whatsapp.md#reglas) · [WhatsApp de una instalación](../../tecnica/operacion.md#whatsapp-de-una-instalación) |
+| Rol          | Operador (consola del servidor)                                                                                                                  |
+| Dispositivo  | Escritorio                                                                                                                                       |
+| Automatizado | parcial: `scripts/ops/consola-acciones.test.mjs` y `scripts/ops/tests/whatsapp-remote.test.sh`                                                   |
+
+**Precondición:** la consola abierta en una instalación de prueba.
+
+**Pasos:**
+
+1. En la sección «WhatsApp» elige «Green API» y escribe una instancia con letras, una URL `http://` o un token de menos de 8 caracteres. Toca para revisar.
+2. Repite con un token que lleve un espacio o una comilla.
+3. Intenta configurar un cliente con nombre reservado (por ejemplo `staging2`).
+
+**Resultado esperado:** Pasos 1 y 2: la consola rechaza el dato, dice qué campo falla sin repetir el valor escrito y no ofrece «Ejecutar»; al volver, el campo del token está vacío. Paso 3: la consola rechaza el nombre y no corre nada; solo `staging` y los clientes válidos se aceptan. El `.env` de la instalación no cambia. Si el dato llegara al script, este sale con 2 y escribe «RESULTADO: sin cambios (…)».
+
+### QA-OPE-13 — Si la app no sana con el proveedor nuevo, el script vuelve al `.env` anterior
+
+| Campo        | Valor                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                             |
+| Cubre        | [MSG-RN-25](../../funciones/mensajes-whatsapp.md#reglas) · [WhatsApp de una instalación](../../tecnica/operacion.md#whatsapp-de-una-instalación) |
+| Rol          | Operador (terminal)                                                                                                                              |
+| Dispositivo  | Escritorio                                                                                                                                       |
+| Automatizado | parcial: `scripts/ops/tests/whatsapp-remote.test.sh` (con Docker simulado)                                                                       |
+
+**Precondición:** una instalación de ensayo con Docker (no una con clientes). Hay que lograr que `web` no sane tras la recreación, por ejemplo deteniendo la base de datos de esa instalación justo antes de tocar «Ejecutar» o usando la suite de shell.
+
+**Pasos:**
+
+1. Anota el contenido de `WHATSAPP_PROVIDER` en el `.env` de la instalación.
+2. Configura WhatsApp desde la consola con la base detenida.
+3. Revisa la bitácora del trabajo, el `.env` y los mensajes de alerta.
+
+**Resultado esperado:** el trabajo termina con código 4 («no sanó; volvió al .env anterior»); el `.env` conserva el proveedor anotado en el paso 1; la bitácora dice si la instalación sanó con el `.env` anterior; hay una alerta «FALLA whatsapp …» por `alerta.sh`; el token no aparece en ninguna de las tres cosas. Esta prueba no se ha ejecutado a mano: la suite `scripts/ops/tests/whatsapp-remote.test.sh` la recorre con Docker simulado.
+
+### QA-OPE-14 — `pnpm cli whatsapp status` dice el estado sin revelar secretos
+
+| Campo        | Valor                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                    |
+| Cubre        | [MSG-RN-24](../../funciones/mensajes-whatsapp.md#reglas) · [comandos del CLI](../../tecnica/trabajos.md#comandos-del-cli) |
+| Rol          | Operador (terminal)                                                                                                       |
+| Dispositivo  | Escritorio                                                                                                                |
+| Automatizado | sí: `tests/unit/cli-whatsapp.test.ts`                                                                                     |
+
+**Precondición:** el entorno local de [Preparación](../preparacion.md) (`WHATSAPP_PROVIDER=fake`).
+
+**Pasos:**
+
+1. Ejecuta `pnpm cli whatsapp status` y luego `pnpm cli whatsapp status --json`.
+2. Con `WHATSAPP_PROVIDER=greenapi` y sin las tres variables de Green API, vuelve a ejecutar el comando.
+3. Ejecuta `pnpm cli whatsapp` sin la palabra `status`.
+
+**Resultado esperado:** Paso 1: una línea «Proveedor: fake · estado: connected» y, con `--json`, un objeto de una línea con `v`, `provider`, `instance`, `state` y `detail`; sale con código 0; ni el token ni un código QR aparecen. Paso 2: sale con código 1 y el mensaje, en español, nombra las variables que faltan sin mostrar valores. Paso 3: «Uso: cli whatsapp status [--json]» y código 1.
