@@ -9,6 +9,12 @@ import { inlineSegments, type BlockName, type TemplateData } from '../domain/tem
 
 // PUBLICADO con el layout v2. No editar: un cambio de diseño es un layout v3 (I-05).
 
+/**
+ * Sin divisiones de palabra en v2: las reglas por omisión de react-pdf son del inglés («vig-ilancia»).
+ * Va en cada `<Text>` (no con `Font.registerHyphenationCallback`, que cambiaría los PDF de v1).
+ */
+export const NO_HYPHENATION = (word: string): string[] => [word]
+
 export const s = StyleSheet.create({
   page: {
     paddingTop: 30,
@@ -95,7 +101,7 @@ export function Rich({ src, r }: { src: string; r: Resolve }) {
   return (
     <>
       {inlineSegments(src).map((seg, i) => (
-        <Text key={i} style={seg.bold ? s.bold : {}}>
+        <Text hyphenationCallback={NO_HYPHENATION} key={i} style={seg.bold ? s.bold : {}}>
           {r(seg.text)}
         </Text>
       ))}
@@ -125,6 +131,7 @@ function Table({
 }) {
   const cell = (c: Col, text: string, i: number, bold = false) => (
     <Text
+      hyphenationCallback={NO_HYPHENATION}
       key={i}
       style={[s.cellText, { flex: c.flex, textAlign: c.align ?? 'left' }, bold ? s.bold : {}]}
     >
@@ -135,14 +142,20 @@ function Table({
     <>
       {/* `minPresenceAhead` no actúa sobre nodos `fixed`: este separador evita el título huérfano al pie. */}
       <View minPresenceAhead={120} />
-      {title ? <Text style={s.sectionTitle}>{title}</Text> : null}
+      {title ? (
+        <Text hyphenationCallback={NO_HYPHENATION} style={s.sectionTitle}>
+          {title}
+        </Text>
+      ) : null}
       <View style={s.table}>
         <View style={[s.row, s.bold]} fixed>
           {cols.map((c, i) => cell(c, c.label, i, true))}
         </View>
         {rows.length === 0 && empty ? (
           <View style={s.row} wrap={false}>
-            <Text style={s.cellText}>{empty}</Text>
+            <Text hyphenationCallback={NO_HYPHENATION} style={s.cellText}>
+              {empty}
+            </Text>
           </View>
         ) : (
           rows.map((row, ri) => (
@@ -166,8 +179,10 @@ function Pairs({ items }: { items: { label: string; value: string }[] }) {
     <View style={s.grid}>
       {items.map((it, i) => (
         <View key={i} style={s.cell} wrap={false}>
-          <Text style={s.label}>{it.label}</Text>
-          <Text>{it.value}</Text>
+          <Text hyphenationCallback={NO_HYPHENATION} style={s.label}>
+            {it.label}
+          </Text>
+          <Text hyphenationCallback={NO_HYPHENATION}>{it.value}</Text>
         </View>
       ))}
     </View>
@@ -217,8 +232,12 @@ export function Block({
       if (!text) return null
       return (
         <View wrap={false}>
-          <Text style={s.sectionTitle}>Contenido del paquete</Text>
-          <Text style={s.para}>{text}</Text>
+          <Text hyphenationCallback={NO_HYPHENATION} style={s.sectionTitle}>
+            Contenido del paquete
+          </Text>
+          <Text hyphenationCallback={NO_HYPHENATION} style={s.para}>
+            {text}
+          </Text>
         </View>
       )
     }
@@ -316,7 +335,7 @@ export function Block({
       return (
         <View style={s.signatures} wrap={false}>
           {(data.firmas ?? []).map((f, i) => (
-            <Text key={i} style={s.signature}>
+            <Text hyphenationCallback={NO_HYPHENATION} key={i} style={s.signature}>
               {r(f)}
             </Text>
           ))}

@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { MARKERS, MARKER_KEY } from './markers'
 
+// Parte del layout v2 publicado: el layout v2 llama a `parseTemplate` al pintar, así que las reglas
+// de v2 solo pueden crecer (aceptar más), nunca rechazar lo que antes aceptaban; una regla más
+// estricta es un layout v3 (I-05).
+
 /** Formato de plantilla v2 (diseño §2): `plantilla.txt` + `datos.json`. */
 export type TemplateKind = 'CONTRACT' | 'RECEIPT' | 'STATEMENT'
 
@@ -28,6 +32,17 @@ export const MAX_TEXT_BYTES = 64 * 1024
 export const MAX_JSON_BYTES = 256 * 1024
 
 const MAX_CHARS = 2000
+/**
+ * Renglones (`\n`) del pie. El pie es fijo y reserva su alto en cada hoja: uno muy alto deja la hoja
+ * sin espacio y react-pdf no termina (con ~70 renglones se cuelga el worker).
+ */
+export const MAX_FOOTER_LINES = 6
+/**
+ * Encabezado de columna de `tablas`: se repite en cada hoja (`fixed`) y uno más alto que la hoja
+ * cuelga react-pdf (~70 renglones, o ~500 caracteres en una columna angosta).
+ */
+const MAX_COLUMN_CHARS = 100
+const MAX_COLUMN_LINES = 3
 const KEY = /^[A-Za-z][A-Za-z0-9]*$/
 
 const KIND_LABEL: Record<TemplateKind, string> = {
@@ -52,11 +67,18 @@ const BLOCK_KINDS: Record<BlockName, TemplateKind[]> = {
 }
 
 const text = z.string().max(MAX_CHARS)
+const lineCount = (v: string) => v.split('\n').length
+const columnText = z
+  .string()
+  .max(MAX_COLUMN_CHARS)
+  .refine((v) => lineCount(v) <= MAX_COLUMN_LINES, {
+    message: `tiene más de ${MAX_COLUMN_LINES} renglones`,
+  })
 
 const tableSchema = z
   .object({
     titulo: text,
-    columnas: z.array(text).min(1).max(6),
+    columnas: z.array(columnText).min(1).max(6),
     filas: z.array(z.array(text)).max(60),
   })
   .strict()
@@ -113,7 +135,11 @@ export const templateDataSchema = z
       })
       .optional(),
     firmas: z.array(text).max(6).optional(),
-    piePagina: text.optional(),
+    piePagina: text
+      .refine((v) => lineCount(v) <= MAX_FOOTER_LINES, {
+        message: `tiene más de ${MAX_FOOTER_LINES} renglones`,
+      })
+      .optional(),
   })
   .strict()
 

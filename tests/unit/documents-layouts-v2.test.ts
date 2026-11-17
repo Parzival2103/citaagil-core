@@ -5,7 +5,7 @@ import { sha256 } from '@/modules/documents/domain/hash'
 import { sampleSnapshot } from '@/modules/documents/domain/sample-snapshot'
 import type { CommonSnapshot } from '@/modules/documents/domain/snapshot'
 import { documentElement, type LayoutInput } from '@/modules/documents/layouts'
-import { makeResolver } from '@/modules/documents/layouts/blocks'
+import { makeResolver, NO_HYPHENATION } from '@/modules/documents/layouts/blocks'
 import { inlineSegments } from '@/modules/documents/domain/template-format'
 import { renderIssued } from '@/modules/documents/render'
 
@@ -140,6 +140,38 @@ describe('layouts v2', () => {
     expect(text).toContain('Sin abonos')
     const footer = renders(tree)[0]
     expect(footer?.({ pageNumber: 1, totalPages: 1 })).toBe('Página 1 de 1')
+  })
+
+  it('un pie que se estira al resolver (dirección de 80 renglones) no cuelga el render', async () => {
+    const base = sampleSnapshot('STATEMENT', company, issuedAt)
+    const address = Array.from({ length: 80 }, (_, i) => `renglón ${i + 1}`).join('\n')
+    const input = {
+      ...v2('STATEMENT', '{{bloque:movimientos}}', {
+        titulo: 'Estado de cuenta',
+        piePagina: '{{empresa.direccion}}',
+      }),
+      snapshot: { ...base, company: { ...base.company, address } },
+    }
+    // El margen reservado queda acotado (sin el tope pasa la hoja carta de 792 pt y react-pdf no
+    // termina); se revisa antes de pintar para que una regresión falle en vez de colgarse.
+    let padding = Infinity
+    walk(documentElement(input), (el) => {
+      if (el.type === 'PAGE')
+        padding = Number((el.props?.style as { paddingBottom?: number }).paddingBottom)
+    })
+    expect(padding).toBeLessThan(400)
+    expect(pages(await renderIssued(input))).toBeGreaterThanOrEqual(1)
+  })
+
+  it('ningún texto de v2 parte palabras: cada <Text> lleva NO_HYPHENATION', () => {
+    let count = 0
+    walk(documentElement(contract), (el) => {
+      if (el.type !== 'TEXT') return
+      count++
+      expect(el.props?.hyphenationCallback).toBe(NO_HYPHENATION)
+    })
+    expect(count).toBeGreaterThan(50)
+    expect(NO_HYPHENATION('vigilancia')).toEqual(['vigilancia'])
   })
 
   it('la foto de muestra se ve como una foto real', () => {

@@ -23,8 +23,12 @@ import { paymentsService } from '@/modules/payments/service'
 /** 2 solo si la plantilla activa es de formato v2: la foto v1 no cambia ni un campo. */
 export type SnapshotVersion = 1 | 2
 
-export const snapshotVersionOf = (layoutVersion: number): SnapshotVersion =>
-  layoutVersion === 2 ? 2 : 1
+/** Foto que corresponde a cada layout publicado. Un layout nuevo se agrega aquí a propósito. */
+export function snapshotVersionOf(layoutVersion: number): SnapshotVersion {
+  if (layoutVersion === 1) return 1
+  if (layoutVersion === 2) return 2
+  throw new Error(`Sin versión de foto para el layout v${layoutVersion}`)
+}
 
 /** Abonos aplicados (POSTED), en orden de fecha, para fotos v2 de contrato y recibo. */
 async function appliedPayments(tx: Tx, eventId: string, timeZone: string) {

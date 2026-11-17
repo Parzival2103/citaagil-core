@@ -205,6 +205,30 @@ describe('datos.json', () => {
     ).toHaveLength(1)
   })
 
+  // Un pie o un encabezado de columna más alto que la hoja cuelga react-pdf (son fijos en cada hoja).
+  it('piePagina: hasta 6 renglones', () => {
+    const renglones = (n: number) => Array.from({ length: n }, (_, i) => `r${i + 1}`).join('\n')
+    expect(parseTemplate('CONTRACT', 'x', { ...DATA, piePagina: renglones(6) }).ok).toBe(true)
+    expect(errorsOf('CONTRACT', 'x', { ...DATA, piePagina: renglones(7) })).toEqual([
+      { line: null, message: 'datos.json → piePagina: tiene más de 6 renglones' },
+    ])
+  })
+
+  it('encabezados de columna: hasta 100 caracteres y 3 renglones', () => {
+    const tabla = (columna: string) => ({
+      ...DATA,
+      tablas: { t: { titulo: 'T', columnas: [columna], filas: [['1']] } },
+    })
+    expect(parseTemplate('CONTRACT', 'x', tabla('a\nb\nc')).ok).toBe(true)
+    expect(parseTemplate('CONTRACT', 'x', tabla('x'.repeat(100))).ok).toBe(true)
+    expect(errorsOf('CONTRACT', 'x', tabla('a\nb\nc\nd'))).toEqual([
+      { line: null, message: 'datos.json → tablas.t.columnas[0]: tiene más de 3 renglones' },
+    ])
+    expect(errorsOf('CONTRACT', 'x', tabla('x'.repeat(101)))).toEqual([
+      { line: null, message: 'datos.json → tablas.t.columnas[0]: el texto supera 100 caracteres' },
+    ])
+  })
+
   it('claves de campos con formato válido', () => {
     expect(
       first(errorsOf('CONTRACT', 'x', { ...DATA, campos: { 'mala clave': 'v' } })).message,
