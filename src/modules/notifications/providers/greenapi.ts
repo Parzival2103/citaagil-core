@@ -85,7 +85,10 @@ export function greenapiProvider(cfg: {
         if (state === 'authorized') return { state: 'connected' }
         if (state === 'notAuthorized') return await fetchQr()
         if (state === 'starting') return { state: 'starting' }
-        const detail = typeof state === 'string' ? INSTANCE_ERRORS[state] : undefined
+        const detail =
+          typeof state === 'string' && Object.hasOwn(INSTANCE_ERRORS, state)
+            ? INSTANCE_ERRORS[state]
+            : undefined
         return { state: 'error', detail: detail ?? 'Estado desconocido del proveedor' }
       } catch {
         return { state: 'error', detail: 'Sin respuesta del proveedor' }
@@ -134,7 +137,10 @@ export function greenapiProvider(cfg: {
         const res = await doFetch(url('getMessage'), jsonPost({ chatId, idMessage }, timeoutMs))
         if (res.status !== 200) return 'unknown'
         const status = (await readJson(res))?.statusMessage
-        return (typeof status === 'string' && MESSAGE_STATUS[status]) || 'unknown'
+        // `Object.hasOwn`: un `statusMessage` como `constructor` no debe leer lo heredado de Object.
+        return typeof status === 'string' && Object.hasOwn(MESSAGE_STATUS, status)
+          ? MESSAGE_STATUS[status]!
+          : 'unknown'
       } catch {
         return 'unknown'
       }

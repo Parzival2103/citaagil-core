@@ -118,6 +118,13 @@ describe('GreenApiProvider.getStatus (§2)', () => {
     expect(await withSteps([{ status: 500 }]).p.getStatus('a@c.us|B')).toBe('unknown')
     expect(await withSteps([new Error('x')]).p.getStatus('a@c.us|B')).toBe('unknown')
   })
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'statusMessage heredado de Object (%s) → unknown',
+    async (statusMessage) => {
+      const { p } = withSteps([{ status: 200, body: { statusMessage } }])
+      expect(await p.getStatus('a@c.us|B')).toBe('unknown')
+    },
+  )
 })
 
 describe('GreenApiProvider.connection (§3)', () => {
@@ -141,6 +148,9 @@ describe('GreenApiProvider.connection (§3)', () => {
     ['yellowCard', 'WhatsApp restringió el número temporalmente'],
     ['sleepMode', 'La instancia está dormida: abre WhatsApp en el teléfono'],
     ['raro', 'Estado desconocido del proveedor'],
+    ['constructor', 'Estado desconocido del proveedor'],
+    ['toString', 'Estado desconocido del proveedor'],
+    ['__proto__', 'Estado desconocido del proveedor'],
   ])('%s → error', async (s, detail) => {
     expect(await withSteps([state(s)]).p.connection()).toEqual({ state: 'error', detail })
   })
