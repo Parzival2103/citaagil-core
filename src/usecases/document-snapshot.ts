@@ -1,5 +1,5 @@
 import { formatLongDate } from '@/lib/calendar-format'
-import type { Tx } from '@/lib/db'
+import { prisma, type Tx } from '@/lib/db'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { amountInWords } from '@/modules/documents/domain/amount-in-words'
 import { EVENT_STATUS_LABEL, METHOD_LABEL } from '@/modules/documents/domain/labels'
@@ -44,6 +44,21 @@ function logoRef(logoPath: string | null, sha256: string | null): LogoRef | null
   if (!logoPath || !sha256) return null
   const ext = logoPath.slice(logoPath.lastIndexOf('.') + 1)
   return ext === 'png' || ext === 'jpg' || ext === 'webp' ? { sha256, ext } : null
+}
+
+/** Empresa de la instalación tal como va en la foto; la vista previa de plantillas la usa. */
+export async function companySnapshot(): Promise<CommonSnapshot['company']> {
+  const company = await prisma.company.findUniqueOrThrow({ where: { id: 1 } })
+  return {
+    name: company.name,
+    legalName: company.legalName ?? company.name,
+    taxId: company.taxId,
+    address: company.address,
+    phone: company.phone,
+    email: company.email,
+    primaryColor: company.primaryColor,
+    logo: logoRef(company.logoPath, company.logoSha256),
+  }
 }
 
 function timeLabel(e: {
