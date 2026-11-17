@@ -54,7 +54,7 @@ export async function renderDocument(
   authorize(ctx, 'system.renderDocument')
   const doc = await prisma.issuedDocument.findUnique({
     where: { id: documentId },
-    include: { template: { select: { body: true } } },
+    include: { template: { select: { body: true, data: true } } },
   })
   if (!doc) {
     logger.warn({ documentId }, 'documents.render: documento inexistente')
@@ -71,6 +71,7 @@ export async function renderDocument(
       snapshot,
       folio: doc.folio,
       templateBody: doc.template.body,
+      templateData: doc.template.data,
       issuedAt: doc.issuedAt,
       logoPath: logoAssetPath(env.FILES_DIR, snapshot.company.logo),
     })
