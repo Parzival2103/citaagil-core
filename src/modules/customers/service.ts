@@ -94,7 +94,7 @@ export const customersService = {
       email: string | null
       origin: string | null
       notes: string | null
-      pipelineStage: 'CONTACTADO' | 'COTIZADO' | 'SEGUIMIENTO' | 'GANADO' | 'PERDIDO'
+      pipelineStage: 'CONTACTADO' | 'COTIZADO' | 'GANADO' | 'PERDIDO'
       createdAt: Date
     },
     sourceKey: string,

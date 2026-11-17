@@ -64,7 +64,7 @@ Villa Novena Sur inspira los flujos; sus precios, horarios, anticipos y polític
 - **D-10 Stack.** Prisma 7.10 pinneado + Better Auth 1.7 con adaptador oficial; Next.js 16.4 App Router monolito modular; pg-boss sobre PostgreSQL; `@react-pdf/renderer`; `react-big-calendar` (§6.2).
 - **D-11 Dinero exacto.** Centavos enteros (`bigint`); porcentajes en basis points; redondeo half-up simétrico a centavo, una vez por movimiento (§5.6).
 - **D-12 Pagos inmutables.** Un pago no se edita ni borra; se anula (corrección de registro) o se registra una devolución asignada a ese pago (dinero real). Idempotencia por clave con comparación de solicitud (§5.5).
-- **D-13 Tres ejes de estado.** Etapa comercial del cliente, estado de reserva del evento y saldo derivado de movimientos son independientes.
+- **D-13 Tres ejes de estado.** Etapa comercial del cliente, estado de reserva del evento y saldo derivado de movimientos son independientes como estados: cambiar uno a mano no mueve a los otros. La etapa del cliente tiene cuatro valores (`CONTACTADO`, `COTIZADO`, `GANADO`, `PERDIDO`; se quita `SEGUIMIENTO`) y el sistema la mueve en tres hechos concretos: cotizar, registrar un abono y cancelar un evento (§3.3) (cambio aprobado por el usuario, 2026-11-15).
 - **D-14 Dinero recibido nunca libera ni regresa estado (B-01).** Con `cobrado > 0` (§3.4: abonos vigentes menos devoluciones vigentes) el sistema no expira un `HOLD` ni regresa un `CONFIRMED`; marca `apartadoVencidoConAbono` o `anticipoInsuficiente` y solo P/A deciden (extender, confirmar por excepción, cancelar y devolver).
 - **D-15 Pagos solo con ocupación (B-02).** No se aceptan pagos en `DRAFT`/`QUOTED`; la UI ofrece "Apartar y abonar" atómico. Sobre un `HOLD` vencido o `EXPIRED`, V no puede abonar; P/A usan "Extender y abonar" / "Re-apartar y abonar" con motivo.
 - **D-16 Cargo por cancelación manual (B-03).** Al cancelar, P/A fijan `cancellationChargeAmount` (default 0, máximo el contratado) con motivo; sin penalizaciones automáticas.
@@ -161,7 +161,13 @@ Completar un evento **no** equivale a liquidarlo: el saldo sigue derivándose de
 
 ### 3.3 Etapa comercial `Customer.pipelineStage`
 
-`CONTACTADO → COTIZADO → SEGUIMIENTO → GANADO | PERDIDO`. Editable manualmente; el sistema sugiere avance al crear cotización (`COTIZADO`) o confirmar reserva (`GANADO`), sin forzar. No afecta disponibilidad ni dinero.
+`CONTACTADO`, `COTIZADO`, `GANADO`, `PERDIDO` (cambio aprobado por el usuario, 2026-11-15: se quita `SEGUIMIENTO`). Editable manualmente en todo momento. Además, el sistema la mueve solo, en la misma transacción del hecho que la causa (cambio aprobado por el usuario, 2026-11-15):
+
+- Primera línea de precio positiva de un borrador del cliente: `CONTACTADO → COTIZADO`; una etapa más avanzada no cambia.
+- Registrar un abono en cualquier evento del cliente, con cualquier método (también el de transferencia o depósito que nace `PENDING_REVIEW`): `GANADO`. Cuenta al registrarse; si el abono se rechaza después, la etapa no se revierte sola.
+- Cancelar un evento: `PERDIDO`, salvo que el cliente tenga otro evento no cancelado con al menos un abono que no esté `REJECTED`; en ese caso conserva su etapa.
+
+La carga del importador calcula la etapa por su cuenta y no pasa por estas reglas. No afecta disponibilidad ni dinero.
 
 ### 3.4 Saldo (derivado, nunca almacenado como estado editable)
 

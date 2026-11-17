@@ -7,15 +7,13 @@ import { cn } from 'cn'
 export const STAGE_LABEL: Record<string, string> = {
   CONTACTADO: 'Contactado',
   COTIZADO: 'Cotizado',
-  SEGUIMIENTO: 'Seguimiento',
   GANADO: 'Ganado',
   PERDIDO: 'Perdido',
 }
 
 export const STAGE_TONE = {
-  CONTACTADO: 'info',
-  COTIZADO: 'neutral',
-  SEGUIMIENTO: 'warning',
+  CONTACTADO: 'warning',
+  COTIZADO: 'primary',
   GANADO: 'success',
   PERDIDO: 'danger',
 } as const

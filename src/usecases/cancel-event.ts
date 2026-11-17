@@ -7,6 +7,7 @@ import { audit } from '@/modules/audit/service'
 import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { cancelEventSchema, parseInput, type CancelEventInput } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
+import { markCustomerLostInTx } from './customer-stage'
 
 export type CancelEventResult = { eventId: string; cancellationChargeAmount: string }
 
@@ -71,6 +72,7 @@ export async function cancelEvent(
           },
         })
         if (updated.count !== 1) throw stateChanged()
+        await markCustomerLostInTx(tx, eventId)
         await audit.record(tx, {
           actorId: actorId(ctx),
           actorLabel: actorLabel(ctx),

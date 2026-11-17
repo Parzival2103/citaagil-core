@@ -55,7 +55,7 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 
 1. Abre la ficha del cliente (ver «Buscar un cliente»).
 2. En el formulario «Editar cliente» cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
-3. En «Etapa» elige Contactado, Cotizado, Seguimiento, Ganado o Perdido.
+3. En «Etapa» elige Contactado, Cotizado, Ganado o Perdido. El sistema también la mueve sola (Ganado al registrar un abono, Perdido al cancelar una reserva), y aquí la corriges.
 4. Toca «Guardar cambios».
 
 **Al terminar ves:** un aviso al centro de la pantalla, «Cliente actualizado.», que se va solo.

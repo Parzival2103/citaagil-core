@@ -20,24 +20,27 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
 
-La etapa comercial es el seguimiento de ventas del cliente. Es independiente del estado de sus reservas y de lo que debe: cambiar una no mueve a las otras.
+La etapa comercial es el seguimiento de ventas del cliente. Es independiente del estado de sus reservas y de lo que debe: cambiarla a mano no mueve a las otras. El sistema la mueve solo en tres casos: al cotizar, al registrar un abono y al cancelar un evento (CLI-RN-07).
 
 ```mermaid
 stateDiagram-v2
     [*] --> Contactado
     Contactado --> Cotizado
-    Cotizado --> Seguimiento
-    Seguimiento --> Ganado
-    Seguimiento --> Perdido
+    Cotizado --> Ganado
+    Contactado --> Ganado
+    Ganado --> Perdido
+    Cotizado --> Perdido
 ```
 
 El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etapa.
 
-| Desde           | Hacia          | Quién   | Qué lo dispara                                                                                                       |
-| --------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| (alta)          | Contactado     | P, A, V | Se da de alta al cliente.                                                                                            |
-| Cualquier etapa | Cualquier otra | P, A, V | La persona la elige a mano en «Etapa» de la ficha y pulsa «Guardar cambios».                                         |
-| Contactado      | Cotizado       | Sistema | La primera línea de precio de una reserva en borrador del cliente (ver CLI-RN-07). Una etapa más avanzada no cambia. |
+| Desde           | Hacia          | Quién   | Qué lo dispara                                                                                                                            |
+| --------------- | -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| (alta)          | Contactado     | P, A, V | Se da de alta al cliente.                                                                                                                 |
+| Cualquier etapa | Cualquier otra | P, A, V | La persona la elige a mano en «Etapa» de la ficha y pulsa «Guardar cambios».                                                              |
+| Contactado      | Cotizado       | Sistema | La primera línea de precio de una reserva en borrador del cliente (ver CLI-RN-07). Una etapa más avanzada no cambia.                      |
+| Cualquier etapa | Ganado         | Sistema | Se registra un abono en cualquier reserva del cliente, con cualquier método, también una transferencia pendiente de revisión (CLI-RN-07). |
+| Cualquier etapa | Perdido        | Sistema | Se cancela una reserva del cliente y no le queda otra reserva viva con un abono que cuente (CLI-RN-07).                                   |
 
 ## Reglas
 
@@ -46,8 +49,8 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 - **CLI-RN-03** La búsqueda de Clientes acepta una parte del nombre o del teléfono, sin distinguir mayúsculas de minúsculas, y muestra hasta 50 clientes ordenados por nombre. Sin texto muestra los primeros 50. Si nadie coincide, dice «Sin clientes que coincidan.». Los clientes archivados no aparecen. Fuente: spec §7.2.
 - **CLI-RN-04** Si el teléfono que se escribe ya pertenece a otro cliente, el sistema avisa antes de crear un duplicado. Al completar un teléfono válido, y sin pulsar nada, aparece «Ya existe un cliente con este teléfono:» con el nombre y el teléfono de cada coincidencia y el enlace «Ver cliente existente». Si la persona guarda con el teléfono repetido, el servidor no crea el cliente y vuelve a mostrar el aviso con el botón «Crear uno nuevo de todos modos»; el cliente se crea hasta que la persona pulsa ese botón y vuelve a pulsar «Crear cliente». El aviso no bloquea y no cuenta a los clientes archivados. La captura rápida de una reserva, en el calendario, muestra la misma sugerencia con «Usar este cliente», que enlaza la reserva al cliente que ya existe sin crear otro. Fuente: spec §2.1, §7.2; alcance V1 y V2.
 - **CLI-RN-05** Al editar a un cliente, si el teléfono del formulario (aunque no lo haya cambiado) coincide con el de otro cliente activo, el servidor avisa con «Ese teléfono ya pertenece a otro cliente:» y el botón «Guardar de todos modos»; no guarda hasta que la persona pulsa ese botón y vuelve a pulsar «Guardar cambios». El aviso nunca cuenta al propio cliente: guardar sin que nadie más comparta ese teléfono no avisa. Al terminar, un aviso al centro dice «Cliente actualizado.». El teléfono se escribe y se guarda igual que al dar de alta (CLI-RN-01). Fuente: spec §2.1; alcance V2.
-- **CLI-RN-06** La etapa comercial es Contactado, Cotizado, Seguimiento, Ganado o Perdido. Se elige a mano en «Etapa», en la ficha, y se puede pasar de cualquier etapa a cualquier otra. No cambia el estado de ninguna reserva, ni la disponibilidad del calendario, ni lo que el cliente debe. Fuente: spec §3.3, D-13.
-- **CLI-RN-07** ⚠ difiere del spec. Cuando una reserva del cliente pasa de borrador a cotizada al agregar su primera línea de precio, y el cliente sigue en Contactado, el sistema lo pasa solo a Cotizado, sin preguntar. Si ya estaba en una etapa más avanzada, no la toca. Confirmar una reserva no mueve la etapa a Ganado. El spec pide que el sistema sugiera esos dos avances sin forzarlos. Ver H-18. Fuente: spec §3.3.
+- **CLI-RN-06** La etapa comercial es Contactado, Cotizado, Ganado o Perdido (cambio aprobado por el usuario, 2026-11-15: ya no existe «Seguimiento»). Se elige a mano en «Etapa», en la ficha, y se puede pasar de cualquier etapa a cualquier otra, también para corregir lo que el sistema puso solo. Elegirla no cambia el estado de ninguna reserva, ni la disponibilidad del calendario, ni lo que el cliente debe. En la lista y en la ficha la etapa lleva su nombre escrito y un color: Contactado en amarillo, Cotizado en el color principal de la instalación, Ganado en verde y Perdido en rojo. Fuente: spec §3.3, D-13.
+- **CLI-RN-07** El sistema mueve la etapa solo en tres casos, en el mismo momento del hecho (cambio aprobado por el usuario, 2026-11-15). **Cotizar:** cuando una reserva del cliente pasa de borrador a cotizada al agregar su primera línea de precio, y el cliente sigue en Contactado, pasa a Cotizado; si ya estaba en una etapa más avanzada, no la toca. **Abonar:** al registrar un abono en cualquier reserva del cliente, con cualquier método, el cliente pasa a Ganado; una transferencia o depósito que queda pendiente de revisión cuenta desde que se registra, y si después se rechaza la etapa no regresa sola. **Cancelar:** al cancelar una reserva, el cliente pasa a Perdido, salvo que tenga otra reserva que no esté cancelada y con al menos un abono que no esté rechazado; en ese caso conserva su etapa. Confirmar una reserva sin abono no mueve la etapa. La carga desde un sistema anterior no pasa por estas reglas (IMP-RN-08). Fuente: spec §3.3, D-13.
 - **CLI-RN-08** Archivar un cliente es cosa del Propietario y del Administrador: el Vendedor no ve el botón «Archivar» y el servidor también se lo rechaza. Pide confirmación en una ventana al centro, con el fondo atenuado («Sí, archivar» o «No, conservar»), pero no pide motivo. Al archivar, el cliente sale de la lista, de las búsquedas y de los avisos de teléfono repetido; su ficha responde como no encontrada y no se puede editar ni usar para una reserva nueva. Sus eventos, abonos e historial se conservan. No hay botón para desarchivar. Fuente: spec §4.3, §5.2.
 - **CLI-RN-09** Desde la ficha, el formulario «Nueva reserva» pide la fecha de interés y, si la persona tiene más de un salón, el salón. Crea un borrador del mismo cliente, con quien lo crea como vendedor, y un aviso al centro dice «Guardado como borrador»; la ficha dice «La fecha no está apartada.» con el botón «Completar». La fecha de interés es hoy o un día posterior; una fecha anterior se rechaza con «Elige hoy o un día posterior». Quien no tiene salones asignados ve «No tienes salones asignados para crear una reserva.». Fuente: spec §7.2 (captura rápida), §3.2; alcance V2.
 - **CLI-RN-10** En la ficha, los eventos y los abonos del cliente se limitan a los salones de la persona que mira: el Propietario ve todos; el Administrador y el Vendedor solo los de sus salones, sin conteos ni pistas de los demás. Cada evento muestra la fecha (mes, día y día de la semana), el salón y su estado. Cada abono muestra su fecha, su importe, el evento al que pertenece y las marcas «Anulado» o «Devuelto». Sin eventos dice «Sin eventos registrados»; sin abonos, «Sin pagos registrados». Fuente: spec §4.2, D-20, CA-1.
@@ -63,7 +66,7 @@ El diagrama muestra el recorrido habitual; a mano se puede elegir cualquier etap
 
 ## Dónde se ve
 
-- Lista y búsqueda: `/clientes`. Cada cliente es una tarjeta con iniciales, nombre, teléfono y la etapa en color (Contactado, Cotizado, Seguimiento, Ganado, Perdido). «Nuevo cliente» es el botón azul con «+», a la derecha del título. El formulario empieza oculto: en escritorio abre al lado y corre la lista; en el teléfono sale desde abajo y se cierra con la X. La caja dice «Buscar por nombre o teléfono». Menú inferior (móvil) o lateral (escritorio): Clientes.
+- Lista y búsqueda: `/clientes`. Cada cliente es una tarjeta con iniciales, nombre, teléfono y la etapa en color (Contactado en amarillo, Cotizado en el color principal, Ganado en verde, Perdido en rojo). «Nuevo cliente» es el botón azul con «+», a la derecha del título. El formulario empieza oculto: en escritorio abre al lado y corre la lista; en el teléfono sale desde abajo y se cierra con la X. La caja dice «Buscar por nombre o teléfono». Menú inferior (móvil) o lateral (escritorio): Clientes.
 - Ficha: `/clientes/[id]`. Arriba, iniciales, nombre, teléfono y etapa. «Nueva cita» es el botón primario, al lado está el teléfono para marcar, y «Archivar» (Propietario y Administrador) queda a la derecha. «Editar» está en «Información del cliente». Después, «Nueva reserva». Abajo, las pestañas Eventos, Citas y Pagos.
 - Captura rápida con sugerencia de cliente existente: Calendario, «Nueva reserva» (`/calendario`).
 
