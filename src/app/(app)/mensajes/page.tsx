@@ -20,6 +20,7 @@ import {
   notificationsQueries,
   type MessageTab,
 } from '@/modules/notifications/queries'
+import { getWhatsAppProvider } from '@/modules/notifications/providers'
 import { messageActionState } from '@/modules/notifications/domain/actions'
 import { MessageActions } from './message-actions'
 import { MessageFeedbackProvider } from './message-feedback'
@@ -64,6 +65,7 @@ export default async function MensajesPage({
     notificationsQueries.tabCounts(ctx),
   ])
   const now = new Date()
+  const providerIdempotent = getWhatsAppProvider().idempotent
 
   return (
     <Page>
@@ -110,7 +112,7 @@ export default async function MensajesPage({
                   <MessageActions
                     messageId={m.id}
                     status={m.status}
-                    {...messageActionState(m, now)}
+                    {...messageActionState(m, now, providerIdempotent)}
                     summary={`el aviso «${TEMPLATE_LABEL[m.templateKey as TemplateKey]}» para el ${
                       m.recipientRole === 'STAFF' ? 'Vendedor' : 'Cliente'
                     } de la cita de ${m.appointment.customer.name}`}

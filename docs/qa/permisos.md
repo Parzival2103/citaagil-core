@@ -1,6 +1,6 @@
 # Permisos por rol
 
-> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, `/reportes`, `/empezar`, Plantillas WhatsApp y Equipo
+> Estado: Disponible (V0–V8); En construcción (acción `whatsapp.connect`, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §4.1–§4.4, `src/lib/authz.ts`, catálogo de funciones, pantallas `/citas`, `/mensajes`, `/reportes`, `/empezar`, Plantillas WhatsApp y Equipo
 
 Esta página dice, acción por acción, qué ve y qué logra cada rol. Sirve para escribir y ejecutar los casos negativos de QA: «el Vendedor intenta X y no puede». Solo incluye acciones **Disponibles**; las Planeadas aparecen al final, sin celdas.
 
@@ -48,6 +48,9 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Equipo: editar el teléfono de un usuario («Guardar teléfono»)                                                                                                                    | Permitido                                          | Oculto                                       | Oculto                                       | MSG-RN-10                                             |
 | Plantillas de WhatsApp: editar texto, destinatarios y «Habilitada» («Guardar»), si el plan es Max                                                                                | Permitido                                          | Oculto                                       | Oculto                                       | MSG-RN-13, CFG-RN-20                                  |
 | Abrir `/configuracion/plantillas-whatsapp` fuera de Max                                                                                                                          | Bloqueado: «Tu plan no incluye avisos de WhatsApp» | Oculto (sin `template.manage`)               | Oculto (sin `template.manage`)               | MSG-RN-22                                             |
+| Configuración → WhatsApp: ver el estado del número y escanear el QR, si el plan es Max (En construcción, 1.2.0)                                                                  | Permitido                                          | Oculto                                       | Oculto                                       | MSG-RN-24                                             |
+| Abrir `/configuracion/whatsapp` sin ser Propietario                                                                                                                              | —                                                  | Bloqueado: «No tienes permiso para ver esto» | Bloqueado: «No tienes permiso para ver esto» | MSG-RN-24                                             |
+| Abrir `/configuracion/whatsapp` fuera de Max                                                                                                                                     | Bloqueado: página no encontrada (404)              | Bloqueado: «No tienes permiso para ver esto» | Bloqueado: «No tienes permiso para ver esto» | MSG-RN-24                                             |
 | Ver el nombre y la marca de la empresa en la aplicación                                                                                                                          | Permitido                                          | Permitido                                    | Permitido                                    | CFG-RN-14                                             |
 | Asistente de arranque: abrir `/empezar` o uno de sus pasos por su dirección                                                                                                      | Permitido                                          | Bloqueado: llega a Inicio                    | Bloqueado: llega a Inicio                    | CFG-RN-23                                             |
 | Inicio: ver y desplegar la franja «Primeros pasos» mientras falte algo del arranque                                                                                              | Permitido                                          | Oculto                                       | Oculto                                       | REP-RN-11                                             |
@@ -147,15 +150,16 @@ La lista vive en «Más» → «Citas» (`/citas`). Las citas no ocupan el saló
 
 ### Mensajes de WhatsApp
 
-La pantalla Mensajes y las acciones de reintento existen solo en Max. Fuera de Max nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`).
+La pantalla Mensajes y las acciones de reintento existen solo en Max. Fuera de Max nadie las ve (MSG-RN-22). Solo Propietario y Administrador (`message.manage`). La pantalla Configuración → WhatsApp usa la acción `whatsapp.connect`, solo del Propietario.
 
-| Acción (en palabras de la interfaz)                                                        | Propietario | Administrador            | Vendedor                              | Regla     |
-| ------------------------------------------------------------------------------------------ | ----------- | ------------------------ | ------------------------------------- | --------- |
-| Ver «Mensajes» (pestañas Pendientes, Aceptados, Enviados, Fallidos, Inciertos, Cancelados) | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-21 |
-| «Reintentar» → «Sí, reintentar» un aviso Fallido o «El proveedor no lo entregó»            | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-19 |
-| «Confirmar enviado» → «Sí, marcar enviado» (con «Cómo lo confirmaste»)                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
-| «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido   | Permitido en sus salones | Oculto                                | MSG-RN-20 |
-| Abrir `/mensajes` sin `message.manage` o fuera de Max                                      | —           | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
+| Acción (en palabras de la interfaz)                                                        | Propietario  | Administrador            | Vendedor                              | Regla     |
+| ------------------------------------------------------------------------------------------ | ------------ | ------------------------ | ------------------------------------- | --------- |
+| Ver «Mensajes» (pestañas Pendientes, Aceptados, Enviados, Fallidos, Inciertos, Cancelados) | Permitido    | Permitido en sus salones | Oculto                                | MSG-RN-21 |
+| «Reintentar» → «Sí, reintentar» un aviso Fallido o «El proveedor no lo entregó»            | Permitido    | Permitido en sus salones | Oculto                                | MSG-RN-19 |
+| «Confirmar enviado» → «Sí, marcar enviado» (con «Cómo lo confirmaste»)                     | Permitido    | Permitido en sus salones | Oculto                                | MSG-RN-20 |
+| «Reenviar como nuevo» → «Sí, reenviar»                                                     | Permitido    | Permitido en sus salones | Oculto                                | MSG-RN-20 |
+| «Reintentar» un aviso Incierto cuando el proveedor es Green API (sin idempotencia)         | No se ofrece | No se ofrece             | Oculto                                | MSG-RN-26 |
+| Abrir `/mensajes` sin `message.manage` o fuera de Max                                      | —            | —                        | Bloqueado: página no encontrada (404) | MSG-RN-22 |
 
 ### Reportes
 
@@ -220,6 +224,7 @@ Los comandos se explican en [comandos del CLI](../tecnica/trabajos.md#comandos-d
 | `render-pending`                     | Genera los PDF pendientes o faltantes, por ejemplo tras un worker caído.                                                                                                                                                                                 | DCM-RN-14            |
 | `import check` / `import run`        | Simula o carga datos de un sistema anterior (En construcción, importador). Usa la acción `system.import`, que **solo** tiene el actor `cli:import`: ningún rol de la aplicación la tiene ni la ve en pantalla. Audita como `cli:import (<operador>)`.    | IMP-RN-02, IMP-RN-17 |
 | `landing load` / `landing unpublish` | Carga, apaga o simula la página pública (En construcción, página pública). Usa la acción `system.landing`, que **solo** tiene el actor `cli:landing`: ningún rol de la aplicación la tiene ni la ve en pantalla. Audita como `cli:landing (<operador>)`. | PUB-RN-01            |
+| `whatsapp status`                    | Imprime el proveedor, la instancia y el estado de la conexión de WhatsApp (En construcción, 1.2.0). Solo lee: no usa una acción de escritura, no imprime ni el QR ni el token. La consola lo llama para la ficha de la instalación.                      | MSG-RN-24            |
 
 ## Acciones que el spec da a un rol pero que no tienen pantalla hoy
 

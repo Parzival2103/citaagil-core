@@ -37,6 +37,11 @@ const PLANTILLAS: ConfigItem = {
   label: 'Plantillas de WhatsApp',
   hint: 'Texto y destinatarios de cada aviso',
 }
+const WHATSAPP: ConfigItem = {
+  href: '/configuracion/whatsapp',
+  label: 'WhatsApp',
+  hint: 'Número que manda los avisos',
+}
 
 export function configItems(plan: PlanName): ConfigItem[] {
   const documents = areaOn(plan, 'documents')
@@ -54,7 +59,7 @@ export function configItems(plan: PlanName): ConfigItem[] {
     SALONES,
     ...(catalog ? [CATALOGO] : []),
     EQUIPO,
-    ...(areaOn(plan, 'whatsapp') ? [PLANTILLAS] : []),
+    ...(areaOn(plan, 'whatsapp') ? [PLANTILLAS, WHATSAPP] : []),
   ]
 }
 

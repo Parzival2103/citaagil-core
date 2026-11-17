@@ -42,4 +42,16 @@ describe('cabeceras de seguridad', () => {
       ],
     })
   })
+
+  it('Configuración → WhatsApp no se guarda en caché y conserva las cabeceras de seguridad', async () => {
+    const reglas = await nextConfig.headers!()
+    const regla = reglas.find((r) => r.source === '/configuracion/whatsapp')
+    expect(regla?.headers).toEqual([{ key: 'Cache-Control', value: 'no-store' }])
+    // La regla general sigue aplicando a esa ruta: Next suma todas las reglas que coinciden.
+    expect(reglas.find((r) => r.source === '/:path*')).toBeDefined()
+    // La CSP no limita img-src: el QR llega como data URL.
+    const todas = reglas.find((r) => r.source === '/:path*')!
+    const csp = todas.headers.find((h) => h.key === 'Content-Security-Policy')!.value
+    expect(csp).not.toMatch(/img-src/)
+  })
 })

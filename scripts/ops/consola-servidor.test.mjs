@@ -34,7 +34,21 @@ function datos(etiqueta, dir, puerto, version) {
   return {
     dir,
     etiqueta,
-    env: { APP_URL: `https://${etiqueta}.citaagil.com`, WEB_PORT: String(puerto), PLAN: 'max' },
+    env: {
+      APP_URL: `https://${etiqueta}.citaagil.com`,
+      WEB_PORT: String(puerto),
+      PLAN: 'max',
+      WHATSAPP_PROVIDER: 'greenapi',
+      GREENAPI_API_URL: 'https://7103.api.greenapi.com',
+      GREENAPI_ID_INSTANCE: '7103000001',
+    },
+    whatsapp: {
+      v: 1,
+      provider: 'greenapi',
+      instance: '7103000001',
+      state: 'waiting_qr',
+      detail: null,
+    },
     health: { http: 200, status: 'ok', version, maintenance: false, migration: 'ok' },
     check: { counts: { dlq: 0, uncertainOld: 0, documentsBad: 0 }, problems: [] },
     stats: { error: 'sin dato' },
@@ -98,6 +112,10 @@ before(async () => {
     'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "sin cambios (sitio ajeno)"; exit 3; }; echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
   )
   escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
+  escribir(
+    'whatsapp-remote.sh',
+    'cat > "$LLAMADAS/whatsapp.entrada"; env > "$LLAMADAS/whatsapp.env"; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: no sanó"; exit 4; }; echo "RESULTADO: whatsapp greenapi · waiting_qr"',
+  )
   fichasRuta = join(tmp, 'consola', 'clientes.json')
   // Plantilla de landing (misma que ops real) para GET /landing/plantilla.
   mkdirSync(join(ops, 'consola'), { recursive: true })
@@ -1218,6 +1236,107 @@ test('plantillas-publicar en Starter: el rechazo del CLI se ve en el trabajo y o
     assert.match(f, /name="accion" value="plantillas-publicar"/)
     assert.match(f, /name="tipo" value="recibo"/)
     assert.match(f, />Reintentar con los mismos datos</)
+  } finally {
+    rmSync(marca, { force: true })
+  }
+})
+
+const TOK_WA = 'tok-prueba-9f3a|x&1234'
+const waForm = {
+  accion: 'whatsapp',
+  cliente: 'c1',
+  proveedor: 'greenapi',
+  url: 'https://7103.api.greenapi.com',
+  instancia: '7103000001',
+  apiToken: TOK_WA,
+}
+const borradorDe = (texto) => /name="borrador" value="([0-9a-f]+)"/.exec(texto)?.[1]
+
+test('GET /: la ficha muestra WhatsApp (proveedor, instancia, estado) y el formulario con el token oculto', async () => {
+  const r = await pedir()
+  assert.match(r.texto, /<h4>WhatsApp<\/h4>/)
+  assert.match(r.texto, /Proveedor: Green API/)
+  assert.match(r.texto, /Instancia: 7103000001/)
+  assert.match(r.texto, /Estado: esperando QR/)
+  const f = r.texto.match(/<form[^]*?name="accion" value="whatsapp"[^]*?<\/form>/)?.[0]
+  assert.ok(f)
+  assert.match(f, /<input name="apiToken" value="" type="password" autocomplete="off"/)
+  assert.match(f, /<option value="greenapi" selected>Green API<\/option>/)
+  assert.match(f, /<option value="fake">Simulado<\/option>/)
+  // Uno por instalación, staging incluido (la puerta de la entrega lo configura).
+  assert.equal((r.texto.match(/name="accion" value="whatsapp"/g) ?? []).length, 2)
+})
+
+test('whatsapp: la revisión enmascara el token, ejecutar lo manda por stdin y no queda en ningún lado', async () => {
+  const rev = await post('/revisar', waForm)
+  assert.equal(rev.status, 200)
+  assert.ok(!rev.texto.includes('tok-prueba'), 'el token no sale en la revisión')
+  assert.ok(!rev.texto.includes(esc(TOK_WA)))
+  assert.match(rev.texto, /••••1234/)
+  assert.match(rev.texto, /Green API/)
+  assert.match(rev.texto, /7103000001/)
+  assert.match(rev.texto, /https:\/\/7103\.api\.greenapi\.com/)
+  assert.match(rev.texto, /whatsapp-remote\.sh c1/)
+  const borrador = borradorDe(rev.texto)
+  assert.ok(borrador)
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.doesNotMatch(f, /apiToken/)
+
+  await libre()
+  const ej = await post('/ejecutar', { accion: 'whatsapp', borrador })
+  assert.equal(ej.status, 303)
+  const id = ej.headers.location.split('/').pop()
+  assert.match(id, /-whatsapp-c1$/)
+  const fin = await terminado(ej.headers.location)
+  assert.equal(
+    readFileSync(join(ll, 'whatsapp.entrada'), 'utf8'),
+    'WHATSAPP_PROVIDER=greenapi\nGREENAPI_API_URL=https://7103.api.greenapi.com\n' +
+      `GREENAPI_ID_INSTANCE=7103000001\nGREENAPI_API_TOKEN=${TOK_WA}\n`,
+  )
+  assert.ok(!readFileSync(join(ll, 'whatsapp.env'), 'utf8').includes('tok-prueba'))
+  assert.deepEqual(lineas('whatsapp-remote.sh').at(-1), 'c1')
+  const datos = readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8')
+  assert.deepEqual(JSON.parse(datos), {
+    accion: 'whatsapp',
+    campos: { proveedor: 'greenapi', instancia: '7103000001' },
+  })
+  assert.ok(!readFileSync(join(tmp, 'logs', `${id}.log`), 'utf8').includes('tok-prueba'))
+  assert.ok(!fin.texto.includes('tok-prueba'))
+  assert.match(fin.texto, /Configurar WhatsApp: c1/)
+
+  // El borrador es de un solo uso; sin borrador (aunque traiga el token) no corre nada.
+  const antes = lineas('whatsapp-remote.sh').length
+  const otra = await post('/ejecutar', { accion: 'whatsapp', borrador })
+  assert.equal(otra.status, 410)
+  assert.ok(!otra.texto.includes('tok-prueba'))
+  const directo = await post('/ejecutar', waForm)
+  assert.equal(directo.status, 410)
+  assert.ok(!directo.texto.includes('tok-prueba'))
+  assert.equal(lineas('whatsapp-remote.sh').length, antes)
+})
+
+test('whatsapp: un dato inválido vuelve con el motivo y sin el token', async () => {
+  const r = await post('/revisar', { ...waForm, apiToken: 'tok-prueba con espacio' })
+  assert.equal(r.status, 400)
+  assert.match(r.texto, /token/)
+  assert.ok(!r.texto.includes('tok-prueba'))
+  assert.equal(borradorDe(r.texto), undefined)
+})
+
+test('whatsapp: un trabajo fallido no ofrece reintentar con los mismos datos', async () => {
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const rev = await post('/revisar', waForm)
+    await libre()
+    // El id del trabajo es por segundo: otro whatsapp-c1 en el mismo segundo chocaría.
+    await new Promise((r) => setTimeout(r, 1100))
+    const ej = await post('/ejecutar', { accion: 'whatsapp', borrador: borradorDe(rev.texto) })
+    assert.equal(ej.status, 303)
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /código 4, no sanó; volvió al \.env anterior/)
+    assert.doesNotMatch(fin.texto, /Reintentar con los mismos datos/)
+    assert.ok(!fin.texto.includes('tok-prueba'))
   } finally {
     rmSync(marca, { force: true })
   }

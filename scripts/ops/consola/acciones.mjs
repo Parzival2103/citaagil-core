@@ -41,6 +41,20 @@ const MODO_PLANTILLAS = {
   'plantillas-publicar-simular': 'dry-run',
 }
 
+// WhatsApp (diseño whatsapp-conexion §5). Mismas reglas que `whatsapp-remote.sh`, que vuelve a validar.
+export const PROVEEDORES = ['fake', 'lebytek', 'greenapi']
+export const LEBYTEK_URL = 'https://api.lebytek.com/api/v1'
+const URL_HTTPS = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._~/-]*)?$/
+const INSTANCIA = /^[A-Za-z0-9_-]{1,64}$/
+// Green API: solo dígitos, como el esquema de la app (src/lib/config.ts).
+const INSTANCIA_GREEN = /^\d{1,64}$/
+// Sin espacios, comillas, `$`, comilla invertida ni barra invertida: el script los rechaza.
+const TOKEN = /^[^\s"'$`\\]{8,256}$/
+const VARIABLES = {
+  lebytek: ['LEBYTEK_API_URL', 'LEBYTEK_INSTANCE_ID', 'LEBYTEK_API_TOKEN'],
+  greenapi: ['GREENAPI_API_URL', 'GREENAPI_ID_INSTANCE', 'GREENAPI_API_TOKEN'],
+}
+
 const mal = (error) => ({ ok: false, error })
 const campo = (campos, k) => String(campos?.[k] ?? '').trim()
 
@@ -129,10 +143,52 @@ function validarAlta(campos) {
 }
 
 /**
+ * Valida el formulario de WhatsApp. → `{ ok, v: { proveedor, url, instancia, apiToken }, entrada }`.
+ * `entrada` son las líneas `CLAVE=valor` para la entrada estándar del script. Ningún motivo de error
+ * lleva el token.
+ */
+function validarWhatsapp(campos) {
+  const proveedor = campo(campos, 'proveedor')
+  if (!PROVEEDORES.includes(proveedor))
+    return mal(`proveedor inválido: «${proveedor}» (Simulado, Lebytek o Green API)`)
+  if (proveedor === 'fake')
+    return {
+      ok: true,
+      v: { proveedor, url: '', instancia: '', apiToken: '' },
+      entrada: 'WHATSAPP_PROVIDER=fake\n',
+    }
+  const url = campo(campos, 'url') || (proveedor === 'lebytek' ? LEBYTEK_URL : '')
+  const instancia = campo(campos, 'instancia')
+  const apiToken = campo(campos, 'apiToken')
+  const e =
+    (url.length <= 200 && URL_HTTPS.test(url) ? null : `URL inválida: «${url}» (https://…)`) ??
+    (proveedor === 'greenapi'
+      ? INSTANCIA_GREEN.test(instancia)
+        ? null
+        : `instancia inválida: «${instancia}» (Green API: solo dígitos)`
+      : INSTANCIA.test(instancia)
+        ? null
+        : `instancia inválida: «${instancia}» (letras, números, _ o -; hasta 64)`) ??
+    (TOKEN.test(apiToken)
+      ? null
+      : 'token inválido: de 8 a 256 caracteres, sin espacios, comillas, $ ni barra invertida')
+  if (e) return mal(e)
+  const [kUrl, kInst, kTok] = VARIABLES[proveedor]
+  return {
+    ok: true,
+    v: { proveedor, url, instancia, apiToken },
+    entrada:
+      `WHATSAPP_PROVIDER=${proveedor}\n${kUrl}=${url}\n${kInst}=${instancia}\n` +
+      `${kTok}=${apiToken}\n`,
+  }
+}
+
+/**
  * Arma los pasos de una acción.
  * `ctx = { ops, registro, instalaciones: [{ dir, etiqueta }], raiz, existe }` (`existe(ruta)` es
  * `existsSync` en producción; solo la baja lo usa).
- * → `{ ok: true, cliente, pasos: [{ script, args, largo, secreto }] }` o `{ ok: false, error }`.
+ * → `{ ok: true, cliente, pasos: [{ script, args, largo, secreto, entrada? }] }` o `{ ok: false, error }`.
+ * `entrada` (solo WhatsApp) va a la entrada estándar del script: nunca a argumentos ni a disco.
  */
 export function armar(accion, campos, ctx) {
   const s = (nombre) => `${ctx.ops}/${nombre}`
@@ -282,6 +338,31 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (accion === 'whatsapp') {
+    const cliente = campo(campos, 'cliente')
+    // Como whatsapp-remote.sh: validar_cliente, salvo staging (la puerta de la entrega lo configura).
+    const e = cliente === 'staging' ? null : errorCliente(cliente)
+    if (e) return mal(e)
+    if (!dirDe(ctx, cliente)) return mal(`no existe la instalación «${cliente}»`)
+    const w = validarWhatsapp(campos)
+    if (!w.ok) return w
+    return {
+      ok: true,
+      cliente,
+      whatsapp: w.v,
+      pasos: [
+        {
+          script: s('whatsapp-remote.sh'),
+          args: [cliente],
+          // Recrea web y worker y espera la salud: hasta un par de minutos.
+          largo: true,
+          secreto: false,
+          entrada: w.entrada,
+        },
+      ],
+    }
+  }
+
   return mal(`acción desconocida: «${accion}»`)
 }
 
@@ -332,6 +413,12 @@ const SIGNIFICADOS = {
     1: 'plantilla inválida, plan sin documentos o faltan archivos (ver la bitácora)',
     2: 'uso',
     75: 'otro comando del CLI ocupaba la instalación; vuelve a intentarlo',
+  },
+  'whatsapp-remote.sh': {
+    0: 'listo',
+    2: 'uso o datos inválidos',
+    3: 'sin cambios (no existe u otra operación en curso)',
+    4: 'no sanó; volvió al .env anterior',
   },
   'landing-remote.sh': {
     0: 'lista',

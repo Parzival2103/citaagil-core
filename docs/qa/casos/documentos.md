@@ -422,7 +422,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 5. Vuelve a descargar el primero.
 6. Revisa «Configuración» en busca de algo para editar los textos del recibo, el contrato o el estado de cuenta.
 
-**Resultado esperado:** Paso 2: el PDF trae el logo junto al nombre de la empresa. Paso 3: bajo el campo, «Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.». Paso 4: el PDF nuevo muestra solo el nombre de la empresa, sin imagen. Paso 5: el primero conserva el logo que tenía al emitirse. Paso 6: no hay nada para editar plantillas dentro de la aplicación; el diseño base (logo, color, tipografía) es el mismo en todas las instalaciones y el texto solo lo cambia el operador desde la consola (QA-OPE-11).
+**Resultado esperado:** Paso 2: el PDF trae el logo junto al nombre de la empresa. Paso 3: bajo el campo, «Usa PNG o JPEG para que el logo salga en los recibos y contratos. Un logo WebP solo se ve en la app.». Paso 4: el PDF nuevo muestra solo el nombre de la empresa, sin imagen. Paso 5: el primero conserva el logo que tenía al emitirse. Paso 6: no hay nada para editar plantillas dentro de la aplicación; el diseño base (logo, color, tipografía) es el mismo en todas las instalaciones y el texto solo lo cambia el operador desde la consola (QA-OPE-15).
 
 ### QA-DCM-19 — Compartir un estado de cuenta
 

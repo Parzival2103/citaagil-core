@@ -40,8 +40,8 @@ Archivo nuevo `src/modules/notifications/providers/greenapi.ts`, con la interfaz
 
 - **Enviar:** `POST {url}/waInstance{id}/sendMessage/{token}` con `{ chatId: "<52 + 10 dígitos>@c.us", message }` → `200 { idMessage }` = `accepted` con `providerMessageId = idMessage`.
 - **Estado de un mensaje:** `POST {url}/waInstance{id}/getMessage/{token}` con `{ chatId, idMessage }`; `statusMessage` `sent | delivered | read` → `sent`, `failed | noAccount` → `failed`, `pending` → `queued`, otro → `unknown`.
-- **Errores:** `401/403` → `rejected AUTH`; `400` → `rejected VALIDATION`; `429` y `466` (cuota) → `throttled`; `5xx` o red → `transient`; tiempo agotado → `uncertain`.
-- **Sin idempotencia.** Green API no tiene `Idempotency-Key`: reintentar un envío incierto puede duplicarlo. El adaptador declara `idempotent: false` y `send-reminder` **no reintenta solo** un `uncertain` de un proveedor no idempotente: lo deja en `UNCERTAIN` para conciliar a mano en Mensajes («confirmar enviado» / «reenviar como nuevo»). Lebytek (`idempotent: true`) sigue como hoy: reintenta con la misma clave dentro de 24 h (§8.1 consecuencia c).
+- **Errores:** `401/403` → `rejected AUTH`; cualquier otro código menor que 500 distinto de `200` (otros 4xx, salvo `429` y `466`) → `rejected VALIDATION`; `429` y `466` (cuota) → `throttled`; `5xx` o red → `transient`; tiempo agotado → `uncertain`.
+- **Sin idempotencia.** Green API no tiene `Idempotency-Key`: reintentar un envío incierto puede duplicarlo. El adaptador declara `idempotent: false` y `send-reminder` **no reintenta solo** un `uncertain` de un proveedor no idempotente: lo deja en `UNCERTAIN` para conciliar a mano en Mensajes («confirmar enviado» / «reenviar como nuevo»). Tampoco reenvía solo un intento anterior de resultado desconocido (marca `UNCERTAIN`, también la que dejó otro proveedor, o un `SENDING` ya intentado sin resultado guardado porque el worker murió a media llamada). Lebytek (`idempotent: true`) sigue como hoy: reintenta con la misma clave dentro de 24 h (§8.1 consecuencia c).
 - **Número de México:** se manda `52` + 10 dígitos, como con Lebytek (§8.1.1). Se verifica con un envío real en la puerta de cierre; si Green API pidiera `521`, el ajuste vive solo en el adaptador.
 
 ## 3. Conexión: estado y QR
@@ -97,7 +97,7 @@ En la ficha de cada instalación, sección nueva **WhatsApp**:
 
 ### `whatsapp-remote.sh`
 
-1. Valida el cliente (`validar_cliente`) y lee de stdin solo las claves permitidas para el proveedor elegido; rechaza cualquier otra y valores con saltos de línea, comillas o `$`.
+1. Valida el cliente (`validar_cliente`); acepta además `staging`, porque la puerta de cierre configura staging (decisión del coordinador R12); cualquier otro nombre reservado se rechaza. Lee de stdin solo las claves permitidas para el proveedor elegido; rechaza cualquier otra y valores con saltos de línea, comillas o `$`.
 2. Copia el `.env` a `.env.antes-whatsapp` (600) y escribe con `envset`: `WHATSAPP_PROVIDER` y las variables del proveedor. Al pasar a otro proveedor, borra las del anterior.
 3. `docker compose --profile prod up -d --force-recreate web worker` y espera `/api/health` sano (mismo tope que `upgrade-remote`). Si no sana, restaura `.env.antes-whatsapp`, recrea otra vez y sale con 4.
 4. Corre `cli whatsapp status --json` y lo deja en la bitácora (sin secretos). `RESULTADO: whatsapp <proveedor> · <estado>`; salida 0.

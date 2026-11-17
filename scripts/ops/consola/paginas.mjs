@@ -202,7 +202,20 @@ const NOMBRE_ACCION = {
   'plantillas-traer': 'Traer la plantilla actual',
   'plantillas-vista': 'Vista previa de la plantilla',
   'plantillas-publicar': 'Publicar plantilla',
+  whatsapp: 'Configurar WhatsApp',
 }
+
+// WhatsApp (diseño whatsapp-conexion §5). Sin «Reintentar»: el token no se guarda y hay que volver a escribirlo.
+const PROVEEDOR = { fake: 'Simulado', lebytek: 'Lebytek', greenapi: 'Green API' }
+const ESTADO_WA = {
+  connected: 'conectado',
+  waiting_qr: 'esperando QR',
+  starting: 'iniciando',
+  error: 'error',
+  unconfigured: 'sin configurar',
+}
+/** El token como `••••` + sus últimos 4. Lo único del token que llega a una página. */
+export const mascara = (t) => `••••${String(t ?? '').slice(-4)}`
 
 /** `AAAA-MM-DD HH:mm` en la zona dada. */
 export function fechaHora(ms, zona) {
@@ -450,9 +463,59 @@ function plantillasDe(token, fila, work, enCurso) {
   return partes.join('\n')
 }
 
+function whatsappDe(token, fila) {
+  const c = fila.etiqueta
+  const w = fila.whatsapp ?? { error: 'sin dato' }
+  const estado = w.estado
+    ? `${ESTADO_WA[w.estado] ?? w.estado}${w.detalle ? ` (${w.detalle})` : ''}`
+    : `sin dato${w.error ? `: ${w.error}` : ''}`
+  const partes = [
+    '<h4>WhatsApp</h4>',
+    `<p>Proveedor: ${esc(PROVEEDOR[w.proveedor] ?? w.proveedor ?? '—')}. Instancia: ${esc(w.instancia ?? '—')}. Estado: ${esc(estado)}.</p>`,
+  ]
+  partes.push(
+    formulario(
+      '/revisar',
+      token,
+      [
+        oculto('accion', 'whatsapp'),
+        oculto('cliente', c),
+        `<p class="campo"><label>Proveedor<br><select name="proveedor">${Object.entries(PROVEEDOR)
+          .map(
+            ([v, t]) =>
+              `<option value="${esc(v)}"${v === w.proveedor ? ' selected' : ''}>${esc(t)}</option>`,
+          )
+          .join('')}</select></label></p>`,
+        entrada(
+          'URL (con Lebytek, vacía usa la de siempre; con Green API, la de su instancia)',
+          'url',
+          w.proveedor === 'greenapi' ? (w.url ?? '') : '',
+          ' inputmode="url"',
+        ),
+        entrada(
+          'Instancia (Green API: solo dígitos)',
+          'instancia',
+          w.proveedor === 'fake' ? '' : (w.instancia ?? ''),
+        ),
+        // Nunca con valor: el token no vuelve a ninguna página.
+        entrada(
+          'Token (no se guarda en la consola)',
+          'apiToken',
+          '',
+          ' type="password" autocomplete="off"',
+        ),
+        '<p class="muted">Con Simulado no hace falta URL, instancia ni token.</p>',
+      ].join('\n'),
+      'Revisar',
+    ),
+  )
+  return partes.join('\n')
+}
+
 function accionesDe(token, fila, ficha, { work, plantillas, enCurso } = {}) {
   const c = fila.etiqueta
   const partes = [
+    whatsappDe(token, fila),
     landingDe(token, fila, work, enCurso),
     plantillasDe(token, fila, plantillas, enCurso),
     '<h4>Actualizar versión</h4>',
@@ -610,8 +673,22 @@ export function principal({
   return documento(out.join('\n'))
 }
 
-/** La pantalla de revisión: el comando exacto y, para el alta, la simulación. */
-export function revision({ token, accion, campos, pasos, comoTexto, simulacion, actual }) {
+/**
+ * La pantalla de revisión: el comando exacto y, para el alta, la simulación. Con `whatsapp`
+ * ({ proveedor, url, instancia, mascara }) y `borrador`, los datos de WhatsApp: el token solo
+ * enmascarado y, en el formulario, solo el id del borrador que lo guarda en memoria.
+ */
+export function revision({
+  token,
+  accion,
+  campos,
+  pasos,
+  comoTexto,
+  simulacion,
+  actual,
+  whatsapp,
+  borrador,
+}) {
   const bloques = [
     `<header class="card"><h1>Revisar: ${esc(NOMBRE_ACCION[accion] ?? accion)}</h1>`,
     actual ? `<p>Versión actual → nueva: ${esc(actual)} → ${esc(campos.version)}</p>` : '',
@@ -620,6 +697,26 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
       : '',
     `</header>`,
   ]
+  if (whatsapp) {
+    const filas = [
+      ['Instalación', campos.cliente],
+      ['Proveedor', PROVEEDOR[whatsapp.proveedor] ?? whatsapp.proveedor],
+      ...(whatsapp.proveedor === 'fake'
+        ? []
+        : [
+            ['URL', whatsapp.url],
+            ['Instancia', whatsapp.instancia],
+            ['Token', whatsapp.mascara],
+          ]),
+    ]
+    bloques.push(
+      tarjeta(
+        'WhatsApp',
+        `<table>${filas.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>` +
+          '<p>El .env de la instalación cambia y web y worker se recrean (un momento sin servicio). Si la app no sana, vuelve al .env anterior.</p>',
+      ),
+    )
+  }
   if (simulacion) {
     bloques.push(
       tarjeta(
@@ -631,7 +728,7 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
   bloques.push(
     tarjeta(
       'Se va a correr',
-      `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}</li>`).join('\n')}\n</ol>`,
+      `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}${typeof p.entrada === 'string' ? ' (proveedor, instancia y token van por la entrada estándar, no en el comando)' : ''}</li>`).join('\n')}\n</ol>`,
     ),
   )
   const acciones = []
@@ -667,6 +764,7 @@ export function revision({ token, accion, campos, pasos, comoTexto, simulacion, 
         [
           oculto('accion', accion),
           ...(CAMPOS[accion] ?? []).map((k) => oculto(k, campos[k] ?? '')),
+          ...(borrador ? [oculto('borrador', borrador)] : []),
           // La baja es irreversible: se escribe el nombre del cliente para poder ejecutar.
           ...(accion === 'baja'
             ? [
