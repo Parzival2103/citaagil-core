@@ -3,6 +3,7 @@ import { cn } from 'cn'
 
 const TONE = {
   neutral: 'border-border text-foreground',
+  primary: 'border-primary text-primary-on-page',
   info: 'border-info text-info',
   success: 'border-success text-success',
   warning: 'border-warning text-warning',
@@ -11,6 +12,7 @@ const TONE = {
 
 const FILL = {
   neutral: 'border-transparent bg-muted',
+  primary: 'border-transparent bg-primary/15 text-primary-on-page',
   info: 'border-transparent bg-info/20',
   success: 'border-transparent bg-success/20',
   warning: 'border-transparent bg-warning/20',

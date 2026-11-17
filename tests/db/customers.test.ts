@@ -75,11 +75,11 @@ describe('customers', () => {
     const result = await customersService.update(owner, created.id, {
       name: 'Ana Ruiz',
       phone: '6649998888',
-      pipelineStage: 'SEGUIMIENTO',
+      pipelineStage: 'GANADO',
     })
     expect(result).toMatchObject({ kind: 'updated' })
     const { customer } = await customersQueries.getWithEventsInScope(owner, created.id)
-    expect(customer.pipelineStage).toBe('SEGUIMIENTO')
+    expect(customer.pipelineStage).toBe('GANADO')
   })
 
   it('editar el teléfono a uno ajeno avisa; no avisa si es el mismo propio', async () => {

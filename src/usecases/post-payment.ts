@@ -18,6 +18,7 @@ import { assertCanRegisterPayment, resolveEffectiveDate } from '@/modules/paymen
 import { initialStatus, reviewStatusOf } from '@/modules/payments/domain/review'
 import type { PaymentDraft } from '@/modules/payments/schemas'
 import { paymentsService } from '@/modules/payments/service'
+import { markCustomerWonInTx } from './customer-stage'
 import { autoIssueContractInTx, issueReceiptInTx } from './issue-document'
 
 /** El abono en efectivo conserva la forma de siempre; el pendiente agrega `pendingReview`. */
@@ -166,6 +167,9 @@ export async function postPaymentInTx(
       uploadedById: actor.id,
     })
   }
+
+  // D-13: registrar un abono (aunque nazca pendiente de revisión) deja al cliente en Ganado.
+  await markCustomerWonInTx(tx, eventId)
 
   let confirmed = false
   if (status === 'POSTED') {

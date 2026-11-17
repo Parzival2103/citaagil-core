@@ -1,13 +1,7 @@
 import { z } from 'zod'
 import { mxPhoneSchema } from '@/lib/phone-mx-zod'
 
-export const pipelineStages = [
-  'CONTACTADO',
-  'COTIZADO',
-  'SEGUIMIENTO',
-  'GANADO',
-  'PERDIDO',
-] as const
+export const pipelineStages = ['CONTACTADO', 'COTIZADO', 'GANADO', 'PERDIDO'] as const
 
 export const customerInputSchema = z.object({
   name: z.string().trim().min(2).max(120),
