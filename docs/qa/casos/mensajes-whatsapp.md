@@ -1,10 +1,10 @@
 # Casos de QA: mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-29, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
-Los casos QA-MSG-22 a QA-MSG-29 son de la conexión de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y el código, y **no se han ejecutado**. Piden un proveedor real de prueba o un servidor local que imite sus respuestas; la prueba con un envío real y con el teléfono la hace el responsable del proyecto en staging.
+Los casos QA-MSG-22 a QA-MSG-30 son de la conexión de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y el código, y **no se han ejecutado**. Piden un proveedor real de prueba o un servidor local que imite sus respuestas; la prueba con un envío real y con el teléfono la hace el responsable del proyecto en staging.
 
 Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
@@ -506,13 +506,13 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 | Dispositivo  | Ambos                                                    |
 | Automatizado | no                                                       |
 
-**Precondición:** plan Max. Un servidor local que imite al proveedor (o una instancia real) para provocar cada motivo: token inválido, instancia bloqueada o borrada, sin respuesta.
+**Precondición:** plan Max. Un servidor local que imite al proveedor (o una instancia real) para provocar cada motivo. El texto del motivo depende del proveedor: con Green API, token inválido, número bloqueado o restringido, instancia dormida, sin respuesta; con Lebytek, además, instancia borrada.
 
 **Pasos:**
 
 1. Como Propietario Prueba abre Configuración → WhatsApp con cada motivo.
 
-**Resultado esperado:** la etiqueta «Con problema» con su ícono, el motivo en palabras llanas (por ejemplo «Token inválido», «La instancia fue borrada en el proveedor» o «Sin respuesta del proveedor») y «Avísale al equipo de Cita Ágil.». No hay QR. La pantalla no revela el token ni la URL. El texto largo no se sale de la tarjeta en móvil.
+**Resultado esperado:** la etiqueta «Con problema» con su ícono, el motivo en palabras llanas, según el proveedor (con Green API, por ejemplo, «Token inválido», «Sin respuesta del proveedor», «El número está bloqueado por WhatsApp» o «WhatsApp restringió el número temporalmente»; «La instancia fue borrada en el proveedor» solo sale con Lebytek) y «Avísale al equipo de Cita Ágil.». No hay QR. La pantalla no revela el token ni la URL. El texto largo no se sale de la tarjeta en móvil.
 
 ### QA-MSG-26 — Configuración → WhatsApp: Sin configurar y Simulado
 
@@ -593,3 +593,24 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Con un motivo de error muy largo, mira la tarjeta.
 
 **Resultado esperado:** cada estado se ve completo sin desplazarse hacia los lados; los botones miden al menos 44 px; la etiqueta de estado se entiende sin depender del color; el QR conserva fondo claro y mide como máximo 280 px; mientras carga se ve un esqueleto de la página y no un cuadro en blanco; un error del proveedor se muestra como «Con problema» y no como una pantalla rota; el texto largo se parte dentro de la tarjeta.
+
+### QA-MSG-30 — Con Green API, un envío interrumpido no se repite solo
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | alta                                                     |
+| Cubre        | [MSG-RN-26](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador                                            |
+| Dispositivo  | Escritorio                                               |
+| Automatizado | parcial: `tests/db/reminders-send.test.ts`               |
+
+**Precondición:** plan Max con `WHATSAPP_PROVIDER` en `greenapi` y un servidor local que imite a Green API y tarde en contestar al envío (más que el tiempo que tardas en detener el worker, pero menos que el tope de envío). Una cita con un aviso por salir. El worker en marcha.
+
+**Pasos:**
+
+1. Deja que el aviso salga y, mientras el servidor local todavía no contesta, detén el worker a la fuerza (por ejemplo `docker compose kill worker`, o Ctrl+C dos veces en `pnpm worker`).
+2. Arranca el worker otra vez y espera a que pg-boss reintente el trabajo.
+3. Como Administrador Prueba, abre Más → Mensajes → «Inciertos».
+4. Repite con Lebytek (o el simulado) en lugar de Green API.
+
+**Resultado esperado:** Paso 2: el servidor local no recibe un segundo envío. Paso 3: el aviso está «Incierto» con el motivo «El proveedor no permite reintentar sin duplicar; concilia en Mensajes» y solo ofrece «Confirmar enviado» y «Reenviar como nuevo» (QA-MSG-28). Paso 4: con un proveedor idempotente el trabajo reenvía con la misma clave y el aviso termina aceptado.
