@@ -1,0 +1,7 @@
+{{bloque:datosEvento}}
+
+Recibimos de {{cliente.nombre}} la cantidad de {{recibo.importe}} ({{recibo.importeConLetra}}) como abono al evento del {{evento.fecha}} en {{evento.salon}}.
+
+{{bloque:abono}}
+
+{{bloque:firmas}}

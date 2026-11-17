@@ -1,0 +1,15 @@
+{
+  "titulo": "Estado de cuenta",
+  "datosEvento": [
+    { "etiqueta": "Cliente", "valor": "{{cliente.nombre}}" },
+    { "etiqueta": "Fecha", "valor": "{{evento.fecha}} ({{evento.horario}})" },
+    { "etiqueta": "Salón", "valor": "{{evento.salon}}" },
+    { "etiqueta": "Tipo", "valor": "{{evento.tipo}}" },
+    { "etiqueta": "Contratado", "valor": "{{saldo.contratado}}" },
+    { "etiqueta": "Cobrado", "valor": "{{saldo.cobrado}}" },
+    { "etiqueta": "Pendiente", "valor": "{{saldo.pendiente}}" },
+    { "etiqueta": "Liquidar antes del", "valor": "{{saldo.liquidarAntesDel}}" }
+  ],
+  "firmas": ["Recibió", "Cliente"],
+  "piePagina": "Estado de cuenta emitido el {{documento.emitido}}\n{{empresa.direccion}}. Tel. {{empresa.telefono}}"
+}
