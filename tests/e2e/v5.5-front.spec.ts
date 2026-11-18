@@ -157,11 +157,8 @@ for (const viewport of VIEWPORTS) {
 test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async ({ page }) => {
   await login(page)
   await page.goto('/inicio')
-  await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
-  // El fixture tiene un solo salón: su nombre va bajo el título y no se repite en la fecha.
-  // (PageHeader envuelve el título en su fila: el primer párrafo tras el h1 es la descripción.)
-  const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Inicio' })
-  await expect(title.locator('xpath=following::p[1]')).toHaveText('Salón E2E')
+  // El fixture tiene un solo salón: su nombre es el título y no se repite en la fecha.
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Salón E2E')
   const time = page.locator('main time[datetime]')
   await expect(time).toHaveCount(1)
   await expect(time).not.toContainText('Salón E2E')

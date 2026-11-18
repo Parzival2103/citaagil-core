@@ -121,7 +121,7 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
 
   // Todo hecho: la franja desaparece
   await page.goto('/inicio')
-  await expect(page.getByRole('heading', { name: 'Inicio' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: /Primeros pasos/ })).toHaveCount(0)
 })
 
