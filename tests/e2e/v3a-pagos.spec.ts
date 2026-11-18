@@ -47,6 +47,7 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
   await page.getByRole('button', { name: 'Anular abono de $1,000.00' }).click()
   await page.getByLabel('Motivo de la anulación').fill('Se capturó por error')
   await page.getByRole('button', { name: 'Confirmar anulación' }).click()
+  await expect(page.getByText('Abono anulado', { exact: true })).toBeVisible()
   await expect(page.getByText(/Anulado el .* · Motivo: Se capturó por error/)).toBeVisible()
   await expect(page.getByText(/Confirmado sin anticipo completo/)).toBeVisible()
 
