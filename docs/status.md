@@ -50,7 +50,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 | Plan V6 | V6a y V6b ejecutados y en `main`. Alcance V6b: `docs/superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md`. Plan: `docs/superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-implementation.md`. Punta `56f558c` |
 | Plan V7 | ejecutado y en `main` (`ea73a5d`). Alcance `docs/superpowers/specs/2026-10-26-v7-panel-reportes-design.md`. Plan `docs/superpowers/plans/2026-10-26-v7-panel-reportes-implementation.md`. Spec r8. Sin migración |
 | Código | Interfaz de Clientes y Cobros en este cierre (sin migración). Antes: Calendario y Citas en `main` (`f610ccd`) |
-| Git | `main` en `f610ccd` más este cierre. Next **16.4.2**. Staging: se actualiza con `scripts/ops/deploy-staging.sh` |
+| Git | `main` en `f610ccd` más este cierre. Next **16.4.6**. Staging: se actualiza con `scripts/ops/deploy-staging.sh` |
 | Pruebas de cierre de V1 | en `main`, 2026-10-14: `pnpm test` 100/100; `pnpm test:db` 81/81; `pnpm test:e2e` 1/1. Antes, en el cierre de la rama: typecheck, lint y build exit 0 (warning preexistente de `prettier.config.mjs`) |
 | Pruebas tras V2 | en `main`, 2026-10-16, antes de las correcciones: `pnpm test` 118/118; `pnpm test:db` 142/142 |
 | Pruebas tras correcciones 1 | en `main`, 2026-10-16, después de `f8bb808`: `pnpm test` 125/125; `pnpm test:db` 147/147. En la rama, antes del merge: typecheck, lint, build y `pnpm test:e2e` 7/7 |
@@ -66,7 +66,7 @@ Al abrir esta sesión, este archivo decía que V4a estaba en rama sin integrar. 
 
 **V8, línea base de pruebas (resuelta):** `pnpm test` venía rojo en `main` por `tests/unit/cash-day.test.ts` (esperaba `24 oct 2026` aunque la pantalla muestra la fecha larga) y `tests/unit/no-brand-hex.test.ts` (el verde `#25D366` escrito dentro de `template-form.tsx`). En `v8-onboarding` se arreglaron: el verde de WhatsApp pasó a `WHATSAPP` en `src/lib/theme/tokens.ts` e inyectado como `--whatsapp` (commit `b634cac`), y la prueba del día afirma la etiqueta larga que la pantalla pinta (commit `6be4267`). `pnpm test` queda en 94 archivos / 565 pruebas verdes.
 
-Ninguno por el aviso de seguridad de Next: `main` está en **16.4.2**. Migración V5: `20261021010147_v5_appointments_messages`. Las decisiones `[spec]` de V3 y V4 (H-27, H-28, H-29, H-35) están en el spec (r6). Follow-ups no bloqueantes de V4: reset de `ticks` en `useRefreshWhile`; recuperación UI de MISSING/PENDING con job perdido (hoy: CLI); R12/R13 aparcados. Aparcados del upgrade (no bloquean): Errors de consola Cache Components/`getCtx` (preexistentes); warning Turbopack en `logo.ts`.
+Ninguno por el aviso de seguridad de Next: `main` está en **16.4.6** (subida el 2026-11-17; la 16.4.2 tenía siete avisos moderados que no nos afectaban). Migración V5: `20261021010147_v5_appointments_messages`. Las decisiones `[spec]` de V3 y V4 (H-27, H-28, H-29, H-35) están en el spec (r6). Follow-ups no bloqueantes de V4: reset de `ticks` en `useRefreshWhile`; recuperación UI de MISSING/PENDING con job perdido (hoy: CLI); R12/R13 aparcados. Aparcados del upgrade (no bloquean): Errors de consola Cache Components/`getCtx` (preexistentes); warning Turbopack en `logo.ts`.
 
 ## Siguiente tarea
 

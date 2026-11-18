@@ -87,10 +87,10 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await expect(page.getByText('Apartado vence:')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar sin anticipo' })).toBeVisible()
 
-  // El apartado y el bloqueo caen en el mismo mes (E2E_MONTH_GROUPS.quickCapture).
+  // Un evento Apartado sin confirmar se pinta como pendiente. El apartado y el bloqueo caen en el mismo mes (E2E_MONTH_GROUPS.quickCapture).
   await page.goto(`/calendario?mes=${MES}`)
   await expect(
-    page.getByRole('link', { name: `${longDayLabel(APARTADO)}, 1 apartado` }),
+    page.getByRole('link', { name: `${longDayLabel(APARTADO)}, 1 pendiente` }),
   ).toBeVisible()
 
   await page.goto(`/calendario?mes=${MES}&dia=${BLOQUEO}&bloqueo=1`)
