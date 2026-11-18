@@ -23,11 +23,27 @@ const INSTANCE_ERRORS: Record<string, string> = {
   sleepMode: 'La instancia está dormida: abre WhatsApp en el teléfono',
 }
 
-/** Solo dígitos; 10 dígitos de México reciben el prefijo `52` (§8.1.1). */
-function chatIdOf(to: string): string {
+/**
+ * Prefijos a probar para un número de México: el formulario guarda 10 dígitos (o `52` + 10) y WhatsApp
+ * conoce a veces `52` + 10 y a veces `521` + 10. Green API no lo adivina: `checkWhatsapp` dice cuál
+ * existe, y solo a ese se le manda. Cualquier otro formato (otro país) va tal cual, sin comprobar.
+ */
+function candidatesOf(to: string): string[] {
   const digits = to.replace(/\D/g, '')
-  return `${digits.length === 10 ? `52${digits}` : digits}@c.us`
+  const local =
+    digits.length === 10
+      ? digits
+      : digits.length === 12 && digits.startsWith('52')
+        ? digits.slice(2)
+        : digits.length === 13 && digits.startsWith('521')
+          ? digits.slice(3)
+          : null
+  if (local === null) return [digits]
+  return digits.length === 13 ? [`521${local}`, `52${local}`] : [`52${local}`, `521${local}`]
 }
+
+/** Resultado de comprobar un número en WhatsApp: existe, no existe, o un fallo ya traducido. */
+type Lookup = { kind: 'found' } | { kind: 'absent' } | { kind: 'failed'; result: SendResult }
 
 /**
  * Green API (diseño §2). Sin `Idempotency-Key`: reintentar un `uncertain` puede duplicar el aviso,
@@ -52,6 +68,48 @@ export function greenapiProvider(cfg: {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(ms),
   })
+
+  // Prefijo ya resuelto por número (≤ 500). Solo se recuerda el que existe: un número ausente puede
+  // darse de alta después y el siguiente aviso debe volver a comprobarlo.
+  const resolved = new Map<string, string>()
+
+  async function lookup(number: string, ms: number): Promise<Lookup> {
+    let res: Response
+    try {
+      res = await doFetch(url('checkWhatsapp'), jsonPost({ phoneNumber: Number(number) }, ms))
+    } catch {
+      // Todavía no se mandó nada: reintentar es seguro, también si se acabó el tiempo.
+      return {
+        kind: 'failed',
+        result: { kind: 'transient', detail: 'Sin respuesta del proveedor al comprobar el número' },
+      }
+    }
+    if (res.status === 401 || res.status === 403)
+      return {
+        kind: 'failed',
+        result: { kind: 'rejected', code: 'AUTH', detail: `HTTP ${res.status}` },
+      }
+    if (res.status === 429 || res.status === 466) {
+      const retryAfter = Number(res.headers.get('retry-after'))
+      return {
+        kind: 'failed',
+        result:
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? { kind: 'throttled', retryAfterSec: retryAfter }
+            : { kind: 'throttled' },
+      }
+    }
+    const exists = res.status === 200 ? (await readJson(res))?.existsWhatsapp : undefined
+    if (typeof exists !== 'boolean')
+      return {
+        kind: 'failed',
+        result: {
+          kind: 'transient',
+          detail: `No se pudo comprobar el número (HTTP ${res.status})`,
+        },
+      }
+    return exists ? { kind: 'found' } : { kind: 'absent' }
+  }
 
   async function fetchQr(): Promise<ConnectionState> {
     try {
@@ -96,7 +154,30 @@ export function greenapiProvider(cfg: {
     },
 
     async send(input: SendInput): Promise<SendResult> {
-      const chatId = chatIdOf(input.to)
+      const candidates = candidatesOf(input.to)
+      const memo = candidates.join(',')
+      let target: string | null = resolved.get(memo) ?? null
+      if (target === null && candidates.length === 1) {
+        target = candidates[0]!
+      } else if (target === null) {
+        for (const candidate of candidates) {
+          const found = await lookup(candidate, input.timeoutMs)
+          if (found.kind === 'failed') return found.result
+          if (found.kind === 'found') {
+            target = candidate
+            if (resolved.size >= 500) resolved.clear()
+            resolved.set(memo, candidate)
+            break
+          }
+        }
+        if (target === null)
+          return {
+            kind: 'rejected',
+            code: 'INVALID_RECIPIENT',
+            detail: 'El número no tiene WhatsApp',
+          }
+      }
+      const chatId = `${target}@c.us`
       let res: Response
       try {
         res = await doFetch(

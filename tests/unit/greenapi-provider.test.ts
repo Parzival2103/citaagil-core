@@ -30,8 +30,114 @@ function withSteps(steps: Step[], timeoutMs?: number) {
   return { p, calls }
 }
 
-const send = (p: ReturnType<typeof withSteps>['p'], to = '526645550101') =>
+// Por omisión un número de EE. UU.: no se comprueba el prefijo y cada caso trae un solo paso.
+const send = (p: ReturnType<typeof withSteps>['p'], to = '14155550101') =>
   p.send({ to, body: 'Hola', idempotencyKey: 'k', timeoutMs: 1_000 })
+
+const exists = (found: boolean) => ({ status: 200, body: { existsWhatsapp: found } })
+const methods = (calls: Call[]) => calls.map((c) => c.url.split('/').at(-2))
+
+describe('GreenApiProvider.send: prefijo de México (se comprueba antes de enviar)', () => {
+  it('10 dígitos: si WhatsApp conoce 52 + 10, manda a ese', async () => {
+    const { p, calls } = withSteps([exists(true), { status: 200, body: { idMessage: 'A' } }])
+    expect(await send(p, '664 555 0101')).toEqual({
+      kind: 'accepted',
+      providerMessageId: '526645550101@c.us|A',
+    })
+    expect(methods(calls)).toEqual(['checkWhatsapp', 'sendMessage'])
+    expect(calls[0]!.body).toEqual({ phoneNumber: 526645550101 })
+    expect(calls[1]!.body).toEqual({ chatId: '526645550101@c.us', message: 'Hola' })
+  })
+
+  it('10 dígitos: si 52 + 10 no existe pero 521 + 10 sí, manda a 521', async () => {
+    const { p, calls } = withSteps([
+      exists(false),
+      exists(true),
+      { status: 200, body: { idMessage: 'A' } },
+    ])
+    expect(await send(p, '6645550101')).toEqual({
+      kind: 'accepted',
+      providerMessageId: '5216645550101@c.us|A',
+    })
+    expect(calls.map((c) => c.body)).toEqual([
+      { phoneNumber: 526645550101 },
+      { phoneNumber: 5216645550101 },
+      { chatId: '5216645550101@c.us', message: 'Hola' },
+    ])
+  })
+
+  it('12 dígitos con 52 y 13 con 521 se comprueban igual, en su orden', async () => {
+    const a = withSteps([exists(false), exists(true), { status: 200, body: { idMessage: 'A' } }])
+    await send(a.p, '526645550101')
+    expect(a.calls[2]!.body).toMatchObject({ chatId: '5216645550101@c.us' })
+    const b = withSteps([exists(true), { status: 200, body: { idMessage: 'A' } }])
+    await send(b.p, '5216645550101')
+    expect(b.calls[0]!.body).toEqual({ phoneNumber: 5216645550101 })
+    expect(b.calls[1]!.body).toMatchObject({ chatId: '5216645550101@c.us' })
+  })
+
+  it('si ninguno de los dos existe → rejected INVALID_RECIPIENT y no manda nada', async () => {
+    const { p, calls } = withSteps([exists(false), exists(false)])
+    expect(await send(p, '6645550101')).toEqual({
+      kind: 'rejected',
+      code: 'INVALID_RECIPIENT',
+      detail: 'El número no tiene WhatsApp',
+    })
+    expect(methods(calls)).toEqual(['checkWhatsapp', 'checkWhatsapp'])
+  })
+
+  it('recuerda el número que existe: el segundo aviso no vuelve a comprobarlo', async () => {
+    const { p, calls } = withSteps([
+      exists(false),
+      exists(true),
+      { status: 200, body: { idMessage: 'A' } },
+      { status: 200, body: { idMessage: 'B' } },
+    ])
+    await send(p, '6645550101')
+    await send(p, '6645550101')
+    expect(methods(calls)).toEqual(['checkWhatsapp', 'checkWhatsapp', 'sendMessage', 'sendMessage'])
+  })
+
+  it('no recuerda un número ausente: si se da de alta después, el siguiente aviso sale', async () => {
+    const { p } = withSteps([
+      exists(false),
+      exists(false),
+      exists(true),
+      { status: 200, body: { idMessage: 'A' } },
+    ])
+    expect(await send(p, '6645550101')).toMatchObject({ kind: 'rejected' })
+    expect(await send(p, '6645550101')).toMatchObject({ kind: 'accepted' })
+  })
+
+  it.each([
+    [401, { kind: 'rejected', code: 'AUTH', detail: 'HTTP 401' }],
+    [403, { kind: 'rejected', code: 'AUTH', detail: 'HTTP 403' }],
+    [429, { kind: 'throttled' }],
+    [466, { kind: 'throttled' }],
+    [500, { kind: 'transient', detail: 'No se pudo comprobar el número (HTTP 500)' }],
+  ])('la comprobación responde %i → no se manda nada', async (status, expected) => {
+    const { p, calls } = withSteps([{ status }])
+    expect(await send(p, '6645550101')).toEqual(expected)
+    expect(methods(calls)).toEqual(['checkWhatsapp'])
+  })
+
+  it('una respuesta sin existsWhatsapp booleano → transient, no se adivina', async () => {
+    const { p } = withSteps([{ status: 200, body: { existsWhatsapp: 'sí' } }])
+    expect(await send(p, '6645550101')).toMatchObject({ kind: 'transient' })
+  })
+
+  it('un fallo de red o el tiempo agotado al comprobar → transient (aún no se mandó nada)', async () => {
+    const timeout = Object.assign(new Error('t'), { name: 'TimeoutError' })
+    for (const err of [new Error('ECONNRESET'), timeout]) {
+      const { p, calls } = withSteps([err])
+      expect(await send(p, '6645550101')).toEqual({
+        kind: 'transient',
+        detail: 'Sin respuesta del proveedor al comprobar el número',
+      })
+      expect(methods(calls)).toEqual(['checkWhatsapp'])
+    }
+  })
+})
 
 describe('GreenApiProvider.send (§2)', () => {
   it('declara idempotent: false', () => {
@@ -42,19 +148,19 @@ describe('GreenApiProvider.send (§2)', () => {
     const { p, calls } = withSteps([{ status: 200, body: { idMessage: 'ABC' } }])
     expect(await send(p)).toEqual({
       kind: 'accepted',
-      providerMessageId: '526645550101@c.us|ABC',
+      providerMessageId: '14155550101@c.us|ABC',
     })
     expect(calls[0]).toEqual({
       url: 'http://x.test/waInstance7103000001/sendMessage/tok-prueba',
       method: 'POST',
-      body: { chatId: '526645550101@c.us', message: 'Hola' },
+      body: { chatId: '14155550101@c.us', message: 'Hola' },
     })
   })
 
-  it('número de 10 dígitos recibe el prefijo 52', async () => {
+  it('un número de otro país se manda tal cual, sin comprobarlo', async () => {
     const { p, calls } = withSteps([{ status: 200, body: { idMessage: 'A' } }])
-    await send(p, '664 555 0101')
-    expect((calls[0]!.body as { chatId: string }).chatId).toBe('526645550101@c.us')
+    await send(p, '+1 415 555 0101')
+    expect(calls.map((c) => c.url.split('/').at(-2))).toEqual(['sendMessage'])
   })
 
   it('200 sin idMessage → uncertain', async () => {
