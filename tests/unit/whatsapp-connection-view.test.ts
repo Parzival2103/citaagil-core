@@ -10,17 +10,14 @@ const real = (
 const QR = { image: 'data:image/png;base64,iVBORw0KGgo=', expiresAt: null }
 
 describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
-  it('conectado: «Conectado» en verde y el proveedor', () => {
+  it('conectado: «Conectado» en verde y sin nombre de proveedor', () => {
     expect(connectionView(real('greenapi', { state: 'connected' }))).toEqual({
       kind: 'connected',
       badge: { label: 'Conectado', tone: 'success' },
-      provider: 'Green API',
       message: 'Los avisos salen desde este número.',
       refresh: false,
     })
-    expect(connectionView(real('lebytek', { state: 'connected' }))).toMatchObject({
-      provider: 'Lebytek',
-    })
+    expect(connectionView(real('lebytek', { state: 'connected' }))).not.toHaveProperty('provider')
   })
 
   it('esperando QR con código: título, pasos, QR y refresco', () => {
@@ -28,7 +25,6 @@ describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
     expect(view).toEqual({
       kind: 'waiting_qr',
       badge: { label: 'Sin vincular', tone: 'warning' },
-      provider: 'Lebytek',
       message: 'Escanea este código con tu teléfono',
       steps: [
         'Abre WhatsApp en tu teléfono.',
@@ -54,7 +50,6 @@ describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
     expect(connectionView(real('greenapi', { state: 'starting' }))).toEqual({
       kind: 'starting',
       badge: { label: 'Iniciando', tone: 'info' },
-      provider: 'Green API',
       message: 'Preparando tu número…',
       refresh: true,
     })
@@ -66,7 +61,6 @@ describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
     ).toEqual({
       kind: 'error',
       badge: { label: 'Con problema', tone: 'danger' },
-      provider: 'Lebytek',
       message: 'El número está bloqueado',
       help: 'Avísale al equipo de Cita Ágil.',
       refresh: false,
@@ -84,7 +78,6 @@ describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
     ).toEqual({
       kind: 'unconfigured',
       badge: { label: 'Sin configurar', tone: 'neutral' },
-      provider: null,
       message:
         'Tu número de WhatsApp todavía no está dado de alta. Pídeselo al equipo de Cita Ágil.',
       refresh: false,
@@ -101,7 +94,6 @@ describe('connectionView (Configuración → WhatsApp, diseño §4)', () => {
     expect(view).toEqual({
       kind: 'simulated',
       badge: { label: 'Simulado', tone: 'info' },
-      provider: null,
       message: 'Modo de prueba: los avisos no salen por WhatsApp.',
       refresh: false,
     })
