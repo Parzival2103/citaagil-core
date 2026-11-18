@@ -7,6 +7,9 @@
 // - Un paso `secreto` (el enlace del Propietario) corre dentro de la consola, con la salida solo en
 //   memoria. Mientras corre, `pid` es el de la consola y `enMemoria` es true; si la consola muere en
 //   ese momento, la nueva lo vuelve a correr (genera otro enlace).
+// - Un paso con `entrada` (WhatsApp: el token) la recibe por la entrada estándar y nada más: nunca va a
+//   los argumentos, al entorno, a `trabajo.json` ni a la bitácora. Si la consola se reinicia antes de
+//   correrlo, el paso corre sin entrada y el script la rechaza (hay que volver a escribir el token).
 // Las transiciones de estado son síncronas: dentro de un proceso no se cruzan.
 import { spawn as spawnReal } from 'node:child_process'
 import {
@@ -90,7 +93,9 @@ export class Trabajos {
   _escribir(t) {
     mkdirSync(dirname(this.rutaEstado), { recursive: true, mode: 0o700 })
     const tmp = `${this.rutaEstado}.tmp-${process.pid}`
-    writeFileSync(tmp, JSON.stringify(t) + '\n', { mode: 0o600 })
+    // La entrada de un paso (un secreto) nunca llega a disco.
+    const enDisco = { ...t, pendientes: (t.pendientes ?? []).map(sinEntrada) }
+    writeFileSync(tmp, JSON.stringify(enDisco) + '\n', { mode: 0o600 })
     renameSync(tmp, this.rutaEstado)
   }
 
@@ -135,7 +140,7 @@ export class Trabajos {
     try {
       p = this.spawn('bash', ['-c', '"$@"; echo "SALIDA $?"', '_', paso.script, ...paso.args], {
         detached: true,
-        stdio: ['ignore', fd, fd],
+        stdio: [conEntrada(paso) ? 'pipe' : 'ignore', fd, fd],
         env: this.env,
       })
     } finally {
@@ -145,11 +150,18 @@ export class Trabajos {
       this._anotar(t, 'no se pudo lanzar el paso\nSALIDA 127')
       return this._cerrar({ ...t, script: paso.script }, 127)
     }
+    darEntrada(p, paso)
     p.on?.('error', () => {})
     // Al salir, avanza enseguida; si la consola ya no es la que lo lanzó, lo hace `enCurso()`.
     p.on?.('exit', () => setImmediate(() => this.enCurso().catch(() => {})))
     p.unref?.()
-    const nuevo = { ...t, pid: p.pid, script: paso.script, pendientes: resto, enMemoria: false }
+    const nuevo = {
+      ...t,
+      pid: p.pid,
+      script: paso.script,
+      pendientes: resto.map(sinEntrada),
+      enMemoria: false,
+    }
     this._escribir(nuevo)
     return nuevo
   }
@@ -332,6 +344,24 @@ export class Trabajos {
   }
 }
 
+const conEntrada = (paso) => typeof paso?.entrada === 'string'
+
+/** El paso sin su `entrada`, para lo que se guarda o se devuelve. */
+function sinEntrada(paso) {
+  if (!paso || !Object.hasOwn(paso, 'entrada')) return paso
+  const resto = { ...paso }
+  delete resto.entrada
+  return resto
+}
+
+/** Escribe la `entrada` del paso en la entrada estándar del hijo y la cierra. */
+function darEntrada(p, paso) {
+  if (!conEntrada(paso) || !p?.stdin) return
+  // Si el hijo sale sin leerla (EPIPE), el paso falla por su cuenta: no tumba la consola.
+  p.stdin.on?.('error', () => {})
+  p.stdin.end(paso.entrada)
+}
+
 /** Corre un paso con la salida en memoria (stdout y stderr juntos) y su propio tope. */
 function correr(spawn, paso, env, timeoutMs) {
   return new Promise((resolve) => {
@@ -345,11 +375,16 @@ function correr(spawn, paso, env, timeoutMs) {
     }
     let p
     try {
-      p = spawn(paso.script, paso.args, { env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+      p = spawn(paso.script, paso.args, {
+        env,
+        stdio: [conEntrada(paso) ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+        detached: true,
+      })
     } catch (e) {
       resolve({ code: 127, salida: String(e?.message ?? e) })
       return
     }
+    darEntrada(p, paso)
     const tope = setTimeout(() => {
       try {
         process.kill(-p.pid, 'SIGKILL')

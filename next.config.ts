@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // El QR vincula el número: nunca en caché (diseño WhatsApp §6). Se suma a la regla general.
+      { source: '/configuracion/whatsapp', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       {
         source: '/sw.js',
         headers: [

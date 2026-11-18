@@ -3,7 +3,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import * as accionesReales from './acciones.mjs'
 import {
   avisosFicha,
@@ -17,7 +17,17 @@ import { hostPermitido, origenPermitido } from './html.mjs'
 import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-work.mjs'
 import { boundaryDe, parseMultipart } from './multipart.mjs'
 import * as paginas from './paginas.mjs'
+import {
+  escribirPlantilla,
+  estadoPlantillas,
+  rutaDescarga,
+  rutaEjemplo,
+} from './plantillas-work.mjs'
 
+// Borradores de WhatsApp: el token escrito en la ficha vive solo en memoria entre la revisión y
+// «Ejecutar» (la revisión nunca lo pinta). Un solo uso, 15 min, a lo más 20 a la vez.
+const BORRADOR_MS = 15 * 60_000
+const TOPE_BORRADORES = 20
 const TOPE_CUERPO = 64 * 1024
 const TOPE_MULTIPART = 40 * 1024 * 1024
 const ENCABEZADOS = {
@@ -26,6 +36,30 @@ const ENCABEZADOS = {
   'Content-Security-Policy':
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   'Content-Type': 'text/html; charset=utf-8',
+}
+
+// Tipo de cada descarga de plantillas, por extensión (lista cerrada de plantillas-work.mjs).
+const MIME = {
+  '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.pdf': 'application/pdf',
+}
+// La acción de la simulación que corre la revisión de cada acción que la exige.
+const SIMULACION = {
+  alta: 'alta-simular',
+  baja: 'baja-simular',
+  'landing-publicar': 'landing-publicar-simular',
+  'plantillas-publicar': 'plantillas-publicar-simular',
+}
+const SOLO_SIMULACION = new Set(Object.values(SIMULACION))
+
+/** `decodeURIComponent` que no lanza: una ruta mal codificada no es un 500. */
+const decodificar = (s) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return ''
+  }
 }
 
 class Corte extends Error {
@@ -136,6 +170,24 @@ export function crearServidor({
     instalaciones: metricas.ultima().instalaciones ?? [],
   })
   const landingWork = cfg.landingWork ?? '/root/landing-work'
+  const plantillasWork = cfg.plantillasWork ?? '/root/plantillas-work'
+  const plantillasEjemplo = join(cfg.ops, 'consola/plantillas-ejemplo')
+
+  const borradores = new Map() // id → { campos, vence }
+  function podarBorradores() {
+    for (const [id, b] of borradores) if (b.vence <= ahora()) borradores.delete(id)
+  }
+  function guardarBorrador(campos) {
+    podarBorradores()
+    while (borradores.size >= TOPE_BORRADORES) borradores.delete(borradores.keys().next().value)
+    const id = randomBytes(16).toString('hex')
+    borradores.set(id, { campos, vence: ahora() + BORRADOR_MS })
+    return id
+  }
+  function leerBorrador(id) {
+    podarBorradores()
+    return borradores.get(String(id ?? ''))?.campos ?? null
+  }
 
   /** Etiqueta de una instalación de la lista actual (nunca un path del formulario). */
   function clienteDeLista(raw) {
@@ -164,6 +216,14 @@ export function crearServidor({
         landingPorCliente[f.etiqueta] = { tieneJson: false, fotos: [], error: 'sin dato' }
       }
     }
+    const plantillasPorCliente = Object.create(null)
+    for (const f of toma.filas) {
+      try {
+        plantillasPorCliente[f.etiqueta] = estadoPlantillas(plantillasWork, f.etiqueta)
+      } catch {
+        plantillasPorCliente[f.etiqueta] = null
+      }
+    }
     const html = paginas.principal({
       token,
       toma,
@@ -172,6 +232,7 @@ export function crearServidor({
       historial: trabajos.historial(20),
       fichas: todas,
       landingWork: landingPorCliente,
+      plantillasWork: plantillasPorCliente,
       zona,
       error,
       campos,
@@ -184,6 +245,18 @@ export function crearServidor({
     res.end(html)
   }
   const redirigir = (res, a) => enviar(res, 303, '', { Location: a })
+  /** Un archivo ya validado como adjunto, con su tipo por extensión. */
+  function descargar(req, res, ruta, nombre) {
+    const bytes = readFileSync(ruta)
+    res.writeHead(200, {
+      ...ENCABEZADOS,
+      'Content-Type': MIME[extname(ruta)] ?? 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${nombre}"`,
+      'Content-Length': bytes.length,
+      'X-Content-Type-Options': 'nosniff',
+    })
+    res.end(req.method === 'HEAD' ? undefined : bytes)
+  }
   const pagina = (res, status, titulo, texto, enlace) =>
     enviar(res, status, paginas.mensaje({ titulo, texto, enlace }))
   const ocupado = (res, t) =>
@@ -214,12 +287,39 @@ export function crearServidor({
       accion === 'baja' ? { ...campos, confirmacion: String(campos.cliente ?? '').trim() } : campos,
       ctx(),
     )
-    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    // Lo escrito vuelve al formulario solo en el alta; el de WhatsApp lleva el token y no vuelve.
+    if (!r.ok)
+      return principal(res, {
+        status: 400,
+        error: r.error,
+        campos: accion === 'whatsapp' ? null : campos,
+      })
+    if (accion === 'whatsapp') {
+      // El token se queda en memoria; la página solo lleva el id del borrador y la máscara.
+      const w = r.whatsapp
+      const borrador = guardarBorrador({ accion, cliente: r.cliente, ...w })
+      return enviar(
+        res,
+        200,
+        paginas.revision({
+          token,
+          accion,
+          campos: { cliente: r.cliente },
+          pasos: r.pasos,
+          comoTexto: acciones.comoTexto,
+          whatsapp: {
+            proveedor: w.proveedor,
+            url: w.url,
+            instancia: w.instancia,
+            mascara: paginas.mascara(w.apiToken),
+          },
+          borrador,
+        }),
+      )
+    }
     let simulacion = null
-    if (accion === 'alta' || accion === 'baja' || accion === 'landing-publicar') {
-      const simAccion =
-        accion === 'landing-publicar' ? 'landing-publicar-simular' : `${accion}-simular`
-      const sim = acciones.armar(simAccion, campos, ctx())
+    if (Object.hasOwn(SIMULACION, accion)) {
+      const sim = acciones.armar(SIMULACION[accion], campos, ctx())
       if (!sim.ok) return principal(res, { status: 400, error: sim.error, campos })
       try {
         const s = await trabajos.simular(sim.pasos[0])
@@ -228,7 +328,9 @@ export function crearServidor({
           s.code === 0
             ? accion === 'landing-publicar'
               ? 'pasaría la carga; nada cambió'
-              : 'pasaría las revisiones; nada cambió'
+              : accion === 'plantillas-publicar'
+                ? 'la plantilla es válida; nada cambió'
+                : 'pasaría las revisiones; nada cambió'
             : acciones.significado(sim.pasos[0].script, s.code)
         simulacion = { ...s, significado: que }
       } catch (e) {
@@ -255,27 +357,48 @@ export function crearServidor({
     )
   }
 
-  async function ejecutar(res, campos) {
-    const accion = String(campos.accion ?? '')
+  async function ejecutar(res, recibidos) {
+    const accion = String(recibidos.accion ?? '')
+    // WhatsApp: los datos salen del borrador de la revisión, nunca del formulario.
+    let campos = recibidos
+    let borrador = null
+    if (accion === 'whatsapp') {
+      borrador = String(recibidos.borrador ?? '')
+      campos = leerBorrador(borrador)
+      if (!campos)
+        return pagina(
+          res,
+          410,
+          'Vuelve a escribir el token',
+          'La revisión ya no está a la mano (ya se ejecutó, pasaron 15 min o la consola se reinició). El token no se guarda: escríbelo otra vez en la ficha.',
+        )
+    }
     // No confía en la revisión: vuelve a validar todo.
-    const r =
-      accion === 'alta-simular' ||
-      accion === 'baja-simular' ||
-      accion === 'landing-publicar-simular'
-        ? { ok: false, error: 'acción desconocida' }
-        : acciones.armar(accion, campos, ctx())
-    if (!r.ok) return principal(res, { status: 400, error: r.error, campos })
+    const r = SOLO_SIMULACION.has(accion)
+      ? { ok: false, error: 'acción desconocida' }
+      : acciones.armar(accion, campos, ctx())
+    // Lo escrito vuelve al formulario solo en el alta; el de WhatsApp lleva el token y no vuelve.
+    if (!r.ok)
+      return principal(res, {
+        status: 400,
+        error: r.error,
+        campos: accion === 'whatsapp' ? null : campos,
+      })
     let t
     try {
       // Los datos del formulario (sin el token) quedan para «Reintentar con los mismos datos».
+      // WhatsApp guarda solo proveedor e instancia: el token nunca va a disco.
+      const claves =
+        accion === 'whatsapp' ? ['proveedor', 'instancia'] : (paginas.CAMPOS[accion] ?? [])
       const guardar = Object.fromEntries(
-        (paginas.CAMPOS[accion] ?? []).filter((k) => k in campos).map((k) => [k, campos[k]]),
+        claves.filter((k) => k in campos).map((k) => [k, campos[k]]),
       )
       t = await trabajos.lanzar(accion, r.cliente, r.pasos, accion === 'enlace' ? null : guardar)
     } catch (e) {
       if (e.message !== 'ocupado') throw e
       return ocupado(res, await trabajos.enCurso())
     }
+    if (borrador) borradores.delete(borrador)
     if (accion === 'alta') {
       // La ficha nace con contacto del Propietario, plan/precio del select y prueba/cobro por defecto;
       // si ya había una, no se toca (salvo quitarle `bajaEl` al cerrar el alta en 0).
@@ -402,6 +525,23 @@ export function crearServidor({
           })
           return res.end(req.method === 'HEAD' ? undefined : bytes)
         }
+        // Plantillas de documentos: el ejemplo del repositorio y la carpeta de trabajo del cliente.
+        const ej = /^\/plantillas-ejemplo\/([^/]+)\/([^/]+)$/.exec(ruta)
+        if (ej) {
+          const [tipo, archivo] = [decodificar(ej[1]), decodificar(ej[2])]
+          const p = rutaEjemplo(plantillasEjemplo, tipo, archivo)
+          if (!p) return pagina(res, 404, 'No existe', 'Ese ejemplo no existe.')
+          return descargar(req, res, p, `ejemplo-${tipo}-${archivo}`)
+        }
+        const dl = /^\/plantillas\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(ruta)
+        if (dl) {
+          const cliente = clienteDeLista(decodificar(dl[1]))
+          const [tipo, archivo] = [decodificar(dl[2]), decodificar(dl[3])]
+          const p = cliente ? rutaDescarga(plantillasWork, cliente, tipo, archivo) : null
+          if (!p)
+            return pagina(res, 404, 'No existe', 'Ese archivo no está en la carpeta de trabajo.')
+          return descargar(req, res, p, `${cliente}-${tipo}-${archivo}`)
+        }
         const m = /^\/trabajo\/([^/]+)$/.exec(ruta)
         if (m) return await verTrabajo(res, decodeURIComponent(m[1]))
         return pagina(res, 404, 'No existe', 'Esa página no existe.')
@@ -456,6 +596,30 @@ export function crearServidor({
             cliente,
             files.map((x) => ({ nombre: x.filename, cuerpo: x.data })),
           )
+        } catch (err) {
+          return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
+        }
+        return redirigir(res, '/')
+      }
+      const upPlantilla = /^\/plantillas\/([^/]+)\/([^/]+)$/.exec(ruta)
+      if (upPlantilla) {
+        const cliente = clienteDeLista(decodificar(upPlantilla[1]))
+        if (!cliente) return pagina(res, 400, 'No se pudo', 'instalación desconocida')
+        const tipo = decodificar(upPlantilla[2])
+        if (!accionesReales.esTipoPlantilla(tipo))
+          return pagina(res, 400, 'No se pudo', `tipo inválido: «${tipo}»`)
+        // Un campo de archivo sin elegir llega con `filename=""`: no cuenta.
+        const elegido = (campo) =>
+          (params.files ?? []).find((x) => x.field === campo && x.filename !== '')
+        const plantilla = elegido('plantilla')
+        const datos = elegido('datos')
+        if (!plantilla && !datos)
+          return pagina(res, 400, 'No se pudo', 'elige plantilla.txt, datos.json o los dos')
+        try {
+          escribirPlantilla(plantillasWork, cliente, tipo, {
+            plantilla: plantilla?.data,
+            datos: datos?.data,
+          })
         } catch (err) {
           return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
         }

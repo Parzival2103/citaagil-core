@@ -1,0 +1,63 @@
+{
+  "titulo": "Contrato de prestación de servicios",
+  "campos": {
+    "wifi": "Red - contraseña",
+    "deposito": "$1,000.00"
+  },
+  "datosEvento": [
+    { "etiqueta": "Nombre", "valor": "{{cliente.nombre}}" },
+    { "etiqueta": "Fecha", "valor": "{{evento.fecha}} ({{evento.horario}})" },
+    { "etiqueta": "Organizador", "valor": "{{evento.vendedor}}" },
+    { "etiqueta": "Total", "valor": "{{saldo.contratado}} ({{saldo.paquete}} + {{saldo.extras}})" },
+    { "etiqueta": "Paquete", "valor": "{{evento.paquete}}" },
+    { "etiqueta": "Abonos", "valor": "{{saldo.cobrado}}" },
+    { "etiqueta": "Tipo", "valor": "{{evento.tipo}}" },
+    { "etiqueta": "Restante", "valor": "{{saldo.pendiente}}" },
+    { "etiqueta": "WiFi", "valor": "{{extra.wifi}}" },
+    { "etiqueta": "Depósito", "valor": "{{extra.deposito}}" }
+  ],
+  "paquetes": {
+    "Para 50 personas": "14 mesas con 50 sillas (5 mesas grandes, 2 mesas periqueras y 4 sillas altas, 7 mesas chicas), Fire pit, Alberca, Camastros, Hielera, barra para bebidas, 2 baños de damas, baño y mingitorio para hombres, WiFi, Equipo de sonido controlado por Alexa, Gancho para piñata, área techada, iluminación, cámaras de vigilancia, etc."
+  },
+  "tablas": {
+    "tabulador": {
+      "titulo": "Tabulador de daños",
+      "columnas": ["Concepto", "Criterio de cobro", "Tarifa"],
+      "filas": [
+        ["Cristalería / vasos", "Reemplazo equivalente según inventario.", "$50+"],
+        ["Mesas y sillas", "Reparación si viable; si no, reemplazo.", "$500+"],
+        [
+          "Equipo de sonido / Alexa",
+          "Diagnóstico + reparación o reemplazo. Prohibido mojar.",
+          "$1500+"
+        ],
+        [
+          "Asador / Fire pit",
+          "Limpieza especial y/o piezas faltantes (perillas, parrillas).",
+          "$500+"
+        ],
+        [
+          "Alberca (tintas/confeti)",
+          "Limpieza profunda + químicos + horas extra de filtrado.",
+          "$800+"
+        ],
+        [
+          "Baños / cerámica",
+          "Reemplazo de piezas + mano de obra (plomería, electricidad, etc.).",
+          "$1000+"
+        ],
+        ["Pintura / muros", "Resane + pintura por m² definido por administración.", "$1000+"],
+        ["Jardín / plantas", "Reposición de planta + sustrato + mano de obra.", "$500+"],
+        ["Cámaras / seguridad", "Diagnóstico + reparación o reemplazo.", "$1000+"],
+        [
+          "Basura o limpieza extra",
+          "Limpieza especial (incluye glitter/confeti/polvos).",
+          "$1000+"
+        ],
+        ["Sobreaforo", "Cargo por persona extra conforme a política vigente.", "$150+"]
+      ]
+    }
+  },
+  "firmas": ["Organizador del evento", "Firma del cliente"],
+  "piePagina": "Este contrato invalida cualquier contrato anterior a la fecha {{documento.emitido}}\n{{empresa.direccion}}. Tel. {{empresa.telefono}}"
+}

@@ -58,3 +58,24 @@ test('host y origen', () => {
   assert.ok(!origenPermitido(undefined, 3099))
   assert.ok(!origenPermitido('null', 3099))
 })
+
+test('leerEnv: proveedor e instancia de WhatsApp sí; ningún *_TOKEN', () => {
+  const env = leerEnv(
+    [
+      'WHATSAPP_PROVIDER=greenapi',
+      'GREENAPI_API_URL=https://7103.api.greenapi.com',
+      'GREENAPI_ID_INSTANCE=7103000001',
+      'GREENAPI_API_TOKEN=tok-prueba-green',
+      'LEBYTEK_INSTANCE_ID=inst-1',
+      'LEBYTEK_API_TOKEN=tok-prueba-leby',
+    ].join('\n'),
+  )
+  assert.deepEqual(env, {
+    WHATSAPP_PROVIDER: 'greenapi',
+    GREENAPI_API_URL: 'https://7103.api.greenapi.com',
+    GREENAPI_ID_INSTANCE: '7103000001',
+    LEBYTEK_INSTANCE_ID: 'inst-1',
+  })
+  assert.ok(!JSON.stringify(env).includes('tok-prueba'))
+  assert.ok(!CLAVES.some((c) => c.endsWith('_TOKEN')))
+})

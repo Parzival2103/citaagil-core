@@ -39,8 +39,10 @@ version_mas_nueva() { # versión_actual versión_nueva imagen_actual imagen_nuev
   t_nueva="$(date -d "$f_nueva" +%s 2> /dev/null)" || return 2
   (( t_nueva > t_ant ))
 }
+# El valor va escapado para sed: un token puede traer `|`, `&` o `\` (p. ej. `5|abc` de Lebytek).
 envset() {
-  if grep -qE "^$1=" .env; then sed -i.tmp "s|^$1=.*|$1=$2|" .env && rm -f .env.tmp
+  local v="${2//\\/\\\\}"; v="${v//|/\\|}"; v="${v//&/\\&}"
+  if grep -qE "^$1=" .env; then sed -i.tmp "s|^$1=.*|$1=$v|" .env && rm -f .env.tmp
   else printf '%s=%s\n' "$1" "$2" >> .env; fi
 }
 # Directorio de cada instalación, uno por línea: los clientes y staging. Omite `_ensayo-*` y carpetas

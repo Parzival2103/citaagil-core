@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { basename } from 'node:path'
+import { TIPOS_PLANTILLA } from './acciones.mjs'
 import { leerEnv } from './envfile.mjs'
 
 /** El mismo umbral que `healthcheck.sh`: 26 h. */
@@ -17,6 +18,10 @@ const LISTA =
 // Con `cli_web`: node directo y de uno en uno por instalación (candado compartido con el healthcheck).
 const CLI = 'source "$1/lib/comun.sh"; cd "$2" && cli_web "$3" --json'
 const CLI_LANDING = 'source "$1/lib/comun.sh"; cd "$2" && cli_web landing status'
+// Versión activa de cada plantilla de documentos (diseño plantillas-documentos §7).
+const CLI_PLANTILLAS = 'source "$1/lib/comun.sh"; cd "$2" && cli_web templates status --json'
+// Estado de la conexión de WhatsApp (diseño whatsapp-conexion §5): nunca imprime el token ni el QR.
+const CLI_WHATSAPP = 'source "$1/lib/comun.sh"; cd "$2" && cli_web whatsapp status --json'
 // Más que los 20 s de antes: el candado puede esperar hasta 25 s a que termine otro CLI.
 const TOPE_CLI_MS = 40_000
 const PS = 'source "$1/lib/comun.sh"; cd "$2" && dc ps -q'
@@ -179,12 +184,37 @@ export async function recolectar(inst, deps) {
       return json
     })
 
-  // check, stats y landing van uno tras otro: cada CLI suma ~220 MB en el `web` (tope 768 MB).
+  const plantillas = () =>
+    fuente(async () => {
+      const r = await deps.ejecutar('bash', ['-c', CLI_PLANTILLAS, '_', ops, dir], {
+        timeoutMs: TOPE_CLI_MS,
+      })
+      const json = r.code === 0 ? ultimoJson(r.stdout) : null
+      if (!Array.isArray(json))
+        throw new Error(r.code === 0 ? 'sin dato' : `sin dato (código ${r.code})`)
+      return json
+    })
+
+  // Salida 0 con cualquier estado; 1 si la configuración es inválida (o la app no trae el comando).
+  const whatsapp = () =>
+    fuente(async () => {
+      const r = await deps.ejecutar('bash', ['-c', CLI_WHATSAPP, '_', ops, dir], {
+        timeoutMs: TOPE_CLI_MS,
+      })
+      const json = r.code === 0 ? ultimoJson(r.stdout) : null
+      if (!json) throw new Error(r.code === 0 ? 'sin dato' : `sin dato (código ${r.code})`)
+      return json
+    })
+
+  // check, stats, landing, whatsapp y plantillas van uno tras otro: cada CLI suma ~220 MB en el `web`
+  // (tope 768 MB). Nunca en paralelo.
   const cliEnFila = (async () => {
     const check = await cli('check')
     const stats = await cli('stats')
     const landingDatos = await landing()
-    return { check, stats, landingDatos }
+    const plantillasDatos = await plantillas()
+    const whatsappDatos = await whatsapp()
+    return { check, stats, landingDatos, plantillasDatos, whatsappDatos }
   })()
 
   const [health, estados, respaldo, ensayo, ramMb, enFila] = await Promise.all([
@@ -251,7 +281,7 @@ export async function recolectar(inst, deps) {
     }),
     cliEnFila,
   ])
-  const { check, stats, landingDatos } = enFila
+  const { check, stats, landingDatos, plantillasDatos, whatsappDatos } = enFila
 
   return {
     dir,
@@ -265,6 +295,8 @@ export async function recolectar(inst, deps) {
     ensayo,
     ramMb,
     landing: landingDatos,
+    plantillas: plantillasDatos,
+    whatsapp: whatsappDatos,
   }
 }
 
@@ -393,8 +425,52 @@ export function fila(datos, ahora, zona = ZONA) {
         salones: L.salones ?? null,
       }
     })(),
+    plantillas: plantillasDe(datos.plantillas, zona),
+    whatsapp: (() => {
+      // Proveedor e instancia: del CLI si respondió; si no, del .env. El token nunca está aquí.
+      const W = datos.whatsapp
+      const cli = W && !W.error ? W : null
+      const proveedor = cli?.provider ?? env?.WHATSAPP_PROVIDER ?? null
+      const instanciaEnv =
+        proveedor === 'greenapi'
+          ? env?.GREENAPI_ID_INSTANCE
+          : proveedor === 'lebytek'
+            ? env?.LEBYTEK_INSTANCE_ID
+            : null
+      return {
+        proveedor,
+        instancia: cli?.instance ?? instanciaEnv ?? null,
+        url: env?.GREENAPI_API_URL ?? null,
+        estado: cli?.state ?? null,
+        detalle: cli?.detail ?? null,
+        error: cli ? null : (W?.error ?? 'sin dato'),
+      }
+    })(),
     problemas,
   }
+}
+
+/**
+ * `templates status --json` por tipo de la consola: `{ contrato: { version, layoutVersion, desde } |
+ * null, … }`, o `{ error }` si no hubo dato. Un renglón raro deja ese tipo en `null`.
+ */
+function plantillasDe(lista, zona) {
+  if (!Array.isArray(lista)) return { error: lista?.error ?? 'sin dato' }
+  const out = {}
+  for (const [tipo, kind] of Object.entries(TIPOS_PLANTILLA)) {
+    const x = lista.find((r) => r && typeof r === 'object' && r.kind === kind)
+    if (!x || !Number.isInteger(x.version) || !Number.isInteger(x.layoutVersion)) {
+      out[tipo] = null
+      continue
+    }
+    const ms = Date.parse(x.fecha)
+    out[tipo] = {
+      version: x.version,
+      layoutVersion: x.layoutVersion,
+      desde: Number.isNaN(ms) ? SIN : fechaHora(ms, zona),
+    }
+  }
+  return out
 }
 
 /**

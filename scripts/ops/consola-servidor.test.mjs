@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -33,7 +34,21 @@ function datos(etiqueta, dir, puerto, version) {
   return {
     dir,
     etiqueta,
-    env: { APP_URL: `https://${etiqueta}.citaagil.com`, WEB_PORT: String(puerto), PLAN: 'max' },
+    env: {
+      APP_URL: `https://${etiqueta}.citaagil.com`,
+      WEB_PORT: String(puerto),
+      PLAN: 'max',
+      WHATSAPP_PROVIDER: 'greenapi',
+      GREENAPI_API_URL: 'https://7103.api.greenapi.com',
+      GREENAPI_ID_INSTANCE: '7103000001',
+    },
+    whatsapp: {
+      v: 1,
+      provider: 'greenapi',
+      instance: '7103000001',
+      state: 'waiting_qr',
+      detail: null,
+    },
     health: { http: 200, status: 'ok', version, maintenance: false, migration: 'ok' },
     check: { counts: { dlq: 0, uncertainOld: 0, documentsBad: 0 }, problems: [] },
     stats: { error: 'sin dato' },
@@ -49,12 +64,17 @@ const instalaciones = [
   { dir: '/docker/staging-citaagil', etiqueta: 'staging' },
 ]
 const HORA = Date.parse('2026-11-06T18:30:00Z') // 12:30 en Monterrey
+// `templates status --json` de c1: contrato en v3 con layout 2; recibo en v1; sin estado de cuenta.
+const PLANTILLAS_C1 = [
+  { kind: 'contract', version: 3, layoutVersion: 2, fecha: '2026-11-06T17:00:00.000Z' },
+  { kind: 'receipt', version: 1, layoutVersion: 1, fecha: '2026-10-01T17:00:00.000Z' },
+]
 const metricas = {
   pedidas: 0,
   ultima: () => ({
     hora: HORA,
     filas: [
-      fila(datos('c1', '/srv/citaagil/c1', 3101, '1.2.3'), HORA),
+      fila({ ...datos('c1', '/srv/citaagil/c1', 3101, '1.2.3'), plantillas: PLANTILLAS_C1 }, HORA),
       fila(datos('staging', '/docker/staging-citaagil', 3040, 'main-abc1234'), HORA),
     ],
     instalaciones,
@@ -92,12 +112,22 @@ before(async () => {
     'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "sin cambios (sitio ajeno)"; exit 3; }; echo "simulación: se borraría todo"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
   )
   escribir('dominio-remote.sh', '[[ -f "$LLAMADAS/falla" ]] && exit 4; echo listo')
+  escribir(
+    'whatsapp-remote.sh',
+    'cat > "$LLAMADAS/whatsapp.entrada"; env > "$LLAMADAS/whatsapp.env"; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: no sanó"; exit 4; }; echo "RESULTADO: whatsapp greenapi · waiting_qr"',
+  )
   fichasRuta = join(tmp, 'consola', 'clientes.json')
   // Plantilla de landing (misma que ops real) para GET /landing/plantilla.
   mkdirSync(join(ops, 'consola'), { recursive: true })
   writeFileSync(
     join(ops, 'consola/plantilla-landing-contenido.json'),
     readFileSync(join(import.meta.dirname, 'consola/plantilla-landing-contenido.json')),
+  )
+  // Los ejemplos de plantillas de documentos, como llegan con subir-ops.sh.
+  cpSync(
+    join(import.meta.dirname, 'consola/plantillas-ejemplo'),
+    join(ops, 'consola/plantillas-ejemplo'),
+    { recursive: true },
   )
   // `prueba` no está en la lista de la toma: su carpeta en disco basta (o `.baja`, si quedó a medias).
   for (const [c, marca] of [
@@ -118,6 +148,7 @@ before(async () => {
       raiz: join(tmp, 'raiz'),
       landingWork: join(tmp, 'landing-work'),
       landingRoot: join(tmp, 'landing'),
+      plantillasWork: join(tmp, 'plantillas-work'),
       registro: 'ghcr.io/parzival2103/citaagil',
       fichas: fichasRuta,
       zona: 'America/Monterrey',
@@ -928,4 +959,385 @@ test('landing-simular lanza trabajo dry-run', async () => {
   assert.equal(r.status, 303, r.texto.slice(0, 500))
   assert.match(r.headers.location ?? '', /\/trabajo\//)
   await hasta(() => lineas('landing-work-remote.sh').some((l) => /c1 dry-run consola/.test(l)))
+})
+
+// --- Documentos (plantillas) ---------------------------------------------------------------------
+
+/** Espera a que no haya trabajo en curso (el anterior pudo dejar uno corriendo). */
+const libre = () =>
+  hasta(async () =>
+    /<h2>Trabajo en curso<\/h2>\s*<p class="muted">Ninguno\.<\/p>/.test((await pedir()).texto),
+  )
+const subir = (ruta, partes, extra = {}) => {
+  const b = '----plantillas'
+  return pedir({
+    metodo: 'POST',
+    ruta,
+    tipo: `multipart/form-data; boundary=${b}`,
+    cuerpo: multipart(b, [{ name: 'token', data: TOKEN }, ...partes]),
+    ...extra,
+  })
+}
+const PW = () => join(tmp, 'plantillas-work')
+// El doble de plantillas-remote.sh: dry-run falla con la marca `plantilla-mala`; apply, con `starter`.
+function doblePlantillas() {
+  writeFileSync(
+    join(ops, 'plantillas-remote.sh'),
+    DOBLE(`case "$3" in
+  dry-run) [[ -f "$LLAMADAS/plantilla-mala" ]] && { echo "Línea 3: variable desconocida {{cliente.apodo}}"; exit 1; }; echo "La plantilla es válida" ;;
+  apply) [[ -f "$LLAMADAS/starter" ]] && { echo "Tu plan no incluye documentos"; exit 1; }; echo "Publicada la versión 4 de contract" ;;
+  *) echo "listo" ;;
+esac`),
+  )
+  chmodSync(join(ops, 'plantillas-remote.sh'), 0o755)
+}
+
+test('GET /: sección Documentos con una fila por tipo, versión activa y ejemplo; sin archivos no hay vista previa ni publicar', async () => {
+  await libre() // la prueba anterior pudo dejar un trabajo corriendo, y con él no hay botones
+  const r = await pedir()
+  assert.equal(r.status, 200)
+  assert.match(r.texto, /<h4>Documentos<\/h4>/)
+  for (const t of ['Contrato', 'Recibo', 'Estado de cuenta'])
+    assert.match(r.texto, new RegExp(`<h5>${t}</h5>`))
+  assert.match(r.texto, /Activa: versión 3 \(formato 2\), desde 2026-11-06 11:00/)
+  assert.match(r.texto, /Activa: versión 1 \(formato 1\), desde 2026-10-01 11:00/)
+  // staging no trae `templates status`: «—».
+  assert.match(r.texto, /Activa: —/)
+  assert.match(r.texto, /href="\/plantillas-ejemplo\/contrato\/plantilla\.txt"/)
+  assert.match(r.texto, /href="\/plantillas-ejemplo\/estado-de-cuenta\/datos\.json"/)
+  assert.match(
+    r.texto,
+    /<form method="post" action="\/plantillas\/c1\/recibo" enctype="multipart\/form-data">/,
+  )
+  assert.match(r.texto, /name="accion" value="plantillas-traer"/)
+  assert.doesNotMatch(r.texto, /name="accion" value="plantillas-vista"/)
+  assert.doesNotMatch(r.texto, /name="accion" value="plantillas-publicar"/)
+  assert.doesNotMatch(r.texto, /href="\/plantillas\/c1\//)
+  assert.doesNotMatch(r.texto, /<script|style=/)
+})
+
+test('GET /plantillas-ejemplo: los dos archivos de cada ejemplo; nada más', async () => {
+  for (const [tipo, archivo, tipoMime] of [
+    ['contrato', 'plantilla.txt', /^text\/plain; charset=utf-8$/],
+    ['recibo', 'datos.json', /^application\/json; charset=utf-8$/],
+    ['estado-de-cuenta', 'plantilla.txt', /^text\/plain/],
+  ]) {
+    const r = await pedir({
+      ruta: `/plantillas-ejemplo/${tipo}/${archivo}`,
+      origen: null,
+      binario: true,
+    })
+    assert.equal(r.status, 200, `${tipo}/${archivo}`)
+    assert.match(r.headers['content-type'], tipoMime)
+    assert.match(
+      r.headers['content-disposition'],
+      new RegExp(`attachment; filename="ejemplo-${tipo}-${archivo}"`),
+    )
+    assert.equal(r.headers['x-content-type-options'], 'nosniff')
+    assert.deepEqual(
+      r.buf,
+      readFileSync(join(import.meta.dirname, 'consola/plantillas-ejemplo', tipo, archivo)),
+    )
+  }
+  for (const ruta of [
+    '/plantillas-ejemplo/contract/plantilla.txt',
+    '/plantillas-ejemplo/contrato/prueba.pdf',
+    '/plantillas-ejemplo/contrato/..%2F..%2Fplantilla-landing-contenido.json',
+    '/plantillas-ejemplo/%E0%A4%A/plantilla.txt',
+  ])
+    assert.equal((await pedir({ ruta })).status, 404, ruta)
+})
+
+test('POST /plantillas/<cliente>/<tipo>: origen y token; escribe solo en la carpeta del cliente; valida antes de escribir', async () => {
+  const dir = join(PW(), 'c1', 'contrato')
+  const buenos = [
+    { name: 'plantilla', filename: 'plantilla.txt', data: 'CONTRATO {{evento.nombre}}\n' },
+    { name: 'datos', filename: 'datos.json', data: '{"titulo":"Contrato"}' },
+  ]
+  // Sin Origin: 403 y nada escrito.
+  assert.equal((await subir('/plantillas/c1/contrato', buenos, { origen: null })).status, 403)
+  assert.ok(!existsSync(dir))
+  // Inválidos: 400 y nada escrito.
+  for (const [ruta, partes] of [
+    ['/plantillas/nadie/contrato', buenos],
+    ['/plantillas/c1/contract', buenos],
+    ['/plantillas/c1/..%2Fc1', buenos],
+    ['/plantillas/c1/contrato', [{ name: 'datos', filename: 'datos.json', data: '{"titulo":' }]],
+    ['/plantillas/c1/contrato', [buenos[0], { name: 'datos', filename: 'd.json', data: 'no' }]],
+    [
+      '/plantillas/c1/contrato',
+      [{ name: 'plantilla', filename: 'p.txt', data: Buffer.from([0x41, 0xff, 0x42]) }],
+    ],
+    [
+      '/plantillas/c1/contrato',
+      [{ name: 'plantilla', filename: 'p.txt', data: Buffer.alloc(64 * 1024 + 1, 0x61) }],
+    ],
+    // Un campo de archivo sin elegir (el navegador manda filename="") no cuenta.
+    ['/plantillas/c1/contrato', [{ name: 'plantilla', filename: '', data: '' }]],
+  ]) {
+    const r = await subir(ruta, partes)
+    assert.equal(r.status, 400, `${ruta} ${JSON.stringify(partes).slice(0, 80)}`)
+  }
+  assert.ok(!existsSync(join(dir, 'plantilla.txt')) && !existsSync(join(dir, 'datos.json')))
+  assert.ok(!existsSync(join(PW(), 'nadie')))
+  // Bien: los dos archivos; luego solo uno reemplaza ese.
+  const ok = await subir('/plantillas/c1/contrato', buenos)
+  assert.equal(ok.status, 303)
+  assert.equal(ok.headers.location, '/')
+  assert.equal(readFileSync(join(dir, 'plantilla.txt'), 'utf8'), 'CONTRATO {{evento.nombre}}\n')
+  assert.equal(statSync(join(dir, 'datos.json')).mode & 0o777, 0o600)
+  const uno = await subir('/plantillas/c1/contrato', [
+    { name: 'plantilla', filename: 'otra.txt', data: 'OTRA' },
+    { name: 'datos', filename: '', data: '' },
+  ])
+  assert.equal(uno.status, 303)
+  assert.equal(readFileSync(join(dir, 'plantilla.txt'), 'utf8'), 'OTRA')
+  assert.equal(readFileSync(join(dir, 'datos.json'), 'utf8'), '{"titulo":"Contrato"}')
+})
+
+test('GET /plantillas/<cliente>/<tipo>/<archivo>: descarga de la carpeta de trabajo; con archivos aparecen vista previa y publicar', async () => {
+  const dir = join(PW(), 'c1', 'recibo')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'plantilla.txt'), 'RECIBO')
+  writeFileSync(join(dir, 'datos.json'), '{"titulo":"Recibo"}')
+  const r = await pedir({ ruta: '/plantillas/c1/recibo/datos.json', origen: null, binario: true })
+  assert.equal(r.status, 200)
+  assert.match(r.headers['content-type'], /^application\/json/)
+  assert.match(r.headers['content-disposition'], /filename="c1-recibo-datos\.json"/)
+  assert.equal(r.texto, '{"titulo":"Recibo"}')
+  // Sin prueba.pdf todavía, un archivo que no se sirve, otro cliente, ruta con `..`: 404.
+  for (const ruta of [
+    '/plantillas/c1/recibo/prueba.pdf',
+    '/plantillas/c1/recibo/.env',
+    '/plantillas/nadie/recibo/datos.json',
+    '/plantillas/c1/recibo/..%2F..%2F..%2Ftrabajo.json',
+    '/plantillas/c1/contract/datos.json',
+  ])
+    assert.equal((await pedir({ ruta })).status, 404, ruta)
+  writeFileSync(join(dir, 'prueba.pdf'), '%PDF-1.4 falso')
+  const pdf = await pedir({ ruta: '/plantillas/c1/recibo/prueba.pdf', binario: true })
+  assert.equal(pdf.status, 200)
+  assert.equal(pdf.headers['content-type'], 'application/pdf')
+  assert.equal(pdf.texto, '%PDF-1.4 falso')
+  const p = await pedir()
+  assert.match(p.texto, /href="\/plantillas\/c1\/recibo\/plantilla\.txt"/)
+  assert.match(p.texto, /href="\/plantillas\/c1\/recibo\/prueba\.pdf">Descargar PDF de prueba/)
+  assert.match(p.texto, /name="accion" value="plantillas-vista"/)
+  assert.match(p.texto, /name="accion" value="plantillas-publicar"/)
+})
+
+test('plantillas: Traer la actual y Vista previa lanzan trabajos con el cliente y el tipo', async () => {
+  doblePlantillas()
+  await libre()
+  const traer = await post('/ejecutar', {
+    accion: 'plantillas-traer',
+    cliente: 'c1',
+    tipo: 'contrato',
+  })
+  assert.equal(traer.status, 303, traer.texto.slice(0, 300))
+  let fin = await terminado(traer.headers.location)
+  assert.match(fin.texto, /Traer la plantilla actual: c1/)
+  assert.match(fin.texto, /código 0/)
+  assert.ok(lineas('plantillas-remote.sh').includes('c1 contrato export consola'))
+  assert.match(fin.texto, /href="\/plantillas\/c1\/contrato\/datos\.json"/)
+
+  const vista = await post('/ejecutar', {
+    accion: 'plantillas-vista',
+    cliente: 'c1',
+    tipo: 'recibo',
+  })
+  assert.equal(vista.status, 303)
+  fin = await terminado(vista.headers.location)
+  assert.ok(lineas('plantillas-remote.sh').includes('c1 recibo preview consola'))
+  assert.match(fin.texto, /href="\/plantillas\/c1\/recibo\/prueba\.pdf">Descargar PDF de prueba/)
+
+  // Tipo o cliente fuera de lista: 400 y nada corre.
+  const antes = lineas('plantillas-remote.sh').length
+  for (const campos of [
+    { accion: 'plantillas-vista', cliente: 'c1', tipo: 'contract' },
+    { accion: 'plantillas-traer', cliente: 'nadie', tipo: 'recibo' },
+  ])
+    assert.equal((await post('/ejecutar', campos)).status, 400)
+  assert.equal(lineas('plantillas-remote.sh').length, antes)
+})
+
+test('plantillas-publicar: la revisión corre el dry-run; con errores no hay Ejecutar; si pasa, Ejecutar corre apply', async () => {
+  doblePlantillas()
+  await libre()
+  const marca = join(ll, 'plantilla-mala')
+  writeFileSync(marca, '')
+  try {
+    const mala = await post('/revisar', {
+      accion: 'plantillas-publicar',
+      cliente: 'c1',
+      tipo: 'contrato',
+    })
+    assert.equal(mala.status, 200)
+    assert.match(mala.texto, /Revisar: Publicar plantilla/)
+    assert.match(mala.texto, /Línea 3: variable desconocida \{\{cliente\.apodo\}\}/)
+    assert.match(mala.texto, /No se puede ejecutar/)
+    assert.doesNotMatch(mala.texto, /action="\/ejecutar"/)
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  assert.ok(lineas('plantillas-remote.sh').includes('c1 contrato dry-run consola'))
+
+  const buena = await post('/revisar', {
+    accion: 'plantillas-publicar',
+    cliente: 'c1',
+    tipo: 'contrato',
+  })
+  assert.equal(buena.status, 200)
+  assert.match(buena.texto, /la plantilla es válida; nada cambió/)
+  assert.match(buena.texto, /Contrato de c1/)
+  const f = formDe(buena.texto, '/ejecutar')
+  assert.ok(f, 'hay Ejecutar')
+  assert.match(f, /name="accion" value="plantillas-publicar"/)
+  assert.match(f, /name="tipo" value="contrato"/)
+  assert.ok(!lineas('plantillas-remote.sh').includes('c1 contrato apply consola'))
+
+  // La simulación sola no se ejecuta por /ejecutar.
+  const sim = await post('/ejecutar', {
+    accion: 'plantillas-publicar-simular',
+    cliente: 'c1',
+    tipo: 'contrato',
+  })
+  assert.equal(sim.status, 400)
+
+  const ej = await post('/ejecutar', {
+    accion: 'plantillas-publicar',
+    cliente: 'c1',
+    tipo: 'contrato',
+  })
+  assert.equal(ej.status, 303)
+  const fin = await terminado(ej.headers.location)
+  assert.match(fin.texto, /Publicada la versión 4 de contract/)
+  assert.ok(lineas('plantillas-remote.sh').includes('c1 contrato apply consola'))
+})
+
+test('plantillas-publicar en Starter: el rechazo del CLI se ve en el trabajo y ofrece reintentar', async () => {
+  doblePlantillas()
+  await libre()
+  // El id del trabajo lleva el segundo: otro publicar de c1 en el mismo segundo chocaría.
+  await new Promise((r) => setTimeout(r, 1100))
+  const marca = join(ll, 'starter')
+  writeFileSync(marca, '')
+  try {
+    const ej = await post('/ejecutar', {
+      accion: 'plantillas-publicar',
+      cliente: 'c1',
+      tipo: 'recibo',
+    })
+    assert.equal(ej.status, 303)
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /Tu plan no incluye documentos/)
+    assert.match(fin.texto, /código 1, plantilla inválida, plan sin documentos o faltan archivos/)
+    const f = formDe(fin.texto, '/revisar')
+    assert.match(f, /name="accion" value="plantillas-publicar"/)
+    assert.match(f, /name="tipo" value="recibo"/)
+    assert.match(f, />Reintentar con los mismos datos</)
+  } finally {
+    rmSync(marca, { force: true })
+  }
+})
+
+const TOK_WA = 'tok-prueba-9f3a|x&1234'
+const waForm = {
+  accion: 'whatsapp',
+  cliente: 'c1',
+  proveedor: 'greenapi',
+  url: 'https://7103.api.greenapi.com',
+  instancia: '7103000001',
+  apiToken: TOK_WA,
+}
+const borradorDe = (texto) => /name="borrador" value="([0-9a-f]+)"/.exec(texto)?.[1]
+
+test('GET /: la ficha muestra WhatsApp (proveedor, instancia, estado) y el formulario con el token oculto', async () => {
+  const r = await pedir()
+  assert.match(r.texto, /<h4>WhatsApp<\/h4>/)
+  assert.match(r.texto, /Proveedor: Green API/)
+  assert.match(r.texto, /Instancia: 7103000001/)
+  assert.match(r.texto, /Estado: esperando QR/)
+  const f = r.texto.match(/<form[^]*?name="accion" value="whatsapp"[^]*?<\/form>/)?.[0]
+  assert.ok(f)
+  assert.match(f, /<input name="apiToken" value="" type="password" autocomplete="off"/)
+  assert.match(f, /<option value="greenapi" selected>Green API<\/option>/)
+  assert.match(f, /<option value="fake">Simulado<\/option>/)
+  // Uno por instalación, staging incluido (la puerta de la entrega lo configura).
+  assert.equal((r.texto.match(/name="accion" value="whatsapp"/g) ?? []).length, 2)
+})
+
+test('whatsapp: la revisión enmascara el token, ejecutar lo manda por stdin y no queda en ningún lado', async () => {
+  const rev = await post('/revisar', waForm)
+  assert.equal(rev.status, 200)
+  assert.ok(!rev.texto.includes('tok-prueba'), 'el token no sale en la revisión')
+  assert.ok(!rev.texto.includes(esc(TOK_WA)))
+  assert.match(rev.texto, /••••1234/)
+  assert.match(rev.texto, /Green API/)
+  assert.match(rev.texto, /7103000001/)
+  assert.match(rev.texto, /https:\/\/7103\.api\.greenapi\.com/)
+  assert.match(rev.texto, /whatsapp-remote\.sh c1/)
+  const borrador = borradorDe(rev.texto)
+  assert.ok(borrador)
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.doesNotMatch(f, /apiToken/)
+
+  await libre()
+  const ej = await post('/ejecutar', { accion: 'whatsapp', borrador })
+  assert.equal(ej.status, 303)
+  const id = ej.headers.location.split('/').pop()
+  assert.match(id, /-whatsapp-c1$/)
+  const fin = await terminado(ej.headers.location)
+  assert.equal(
+    readFileSync(join(ll, 'whatsapp.entrada'), 'utf8'),
+    'WHATSAPP_PROVIDER=greenapi\nGREENAPI_API_URL=https://7103.api.greenapi.com\n' +
+      `GREENAPI_ID_INSTANCE=7103000001\nGREENAPI_API_TOKEN=${TOK_WA}\n`,
+  )
+  assert.ok(!readFileSync(join(ll, 'whatsapp.env'), 'utf8').includes('tok-prueba'))
+  assert.deepEqual(lineas('whatsapp-remote.sh').at(-1), 'c1')
+  const datos = readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8')
+  assert.deepEqual(JSON.parse(datos), {
+    accion: 'whatsapp',
+    campos: { proveedor: 'greenapi', instancia: '7103000001' },
+  })
+  assert.ok(!readFileSync(join(tmp, 'logs', `${id}.log`), 'utf8').includes('tok-prueba'))
+  assert.ok(!fin.texto.includes('tok-prueba'))
+  assert.match(fin.texto, /Configurar WhatsApp: c1/)
+
+  // El borrador es de un solo uso; sin borrador (aunque traiga el token) no corre nada.
+  const antes = lineas('whatsapp-remote.sh').length
+  const otra = await post('/ejecutar', { accion: 'whatsapp', borrador })
+  assert.equal(otra.status, 410)
+  assert.ok(!otra.texto.includes('tok-prueba'))
+  const directo = await post('/ejecutar', waForm)
+  assert.equal(directo.status, 410)
+  assert.ok(!directo.texto.includes('tok-prueba'))
+  assert.equal(lineas('whatsapp-remote.sh').length, antes)
+})
+
+test('whatsapp: un dato inválido vuelve con el motivo y sin el token', async () => {
+  const r = await post('/revisar', { ...waForm, apiToken: 'tok-prueba con espacio' })
+  assert.equal(r.status, 400)
+  assert.match(r.texto, /token/)
+  assert.ok(!r.texto.includes('tok-prueba'))
+  assert.equal(borradorDe(r.texto), undefined)
+})
+
+test('whatsapp: un trabajo fallido no ofrece reintentar con los mismos datos', async () => {
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    const rev = await post('/revisar', waForm)
+    await libre()
+    // El id del trabajo es por segundo: otro whatsapp-c1 en el mismo segundo chocaría.
+    await new Promise((r) => setTimeout(r, 1100))
+    const ej = await post('/ejecutar', { accion: 'whatsapp', borrador: borradorDe(rev.texto) })
+    assert.equal(ej.status, 303)
+    const fin = await terminado(ej.headers.location)
+    assert.match(fin.texto, /código 4, no sanó; volvió al \.env anterior/)
+    assert.doesNotMatch(fin.texto, /Reintentar con los mismos datos/)
+    assert.ok(!fin.texto.includes('tok-prueba'))
+  } finally {
+    rmSync(marca, { force: true })
+  }
 })

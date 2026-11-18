@@ -1,7 +1,21 @@
 import { formatMoney } from '@/lib/money'
 import type { DocumentSnapshot } from './snapshot'
 
-export type MarkerContext = { snapshot: DocumentSnapshot; folio: string }
+export type MarkerContext = {
+  snapshot: DocumentSnapshot
+  folio: string
+  /** Valores de `datos.json → campos`, para `{{extra.<clave>}}`. */
+  extra?: Record<string, string>
+}
+
+type LineKind = NonNullable<DocumentSnapshot['lines'][number]['kind']>
+
+function sumLines(c: MarkerContext, kinds: LineKind[]): bigint {
+  return c.snapshot.lines.reduce(
+    (acc, l) => (l.kind && kinds.includes(l.kind) ? acc + BigInt(l.amount) : acc),
+    0n,
+  )
+}
 
 const EMPTY = '—'
 const money = (cents: string | null) => (cents === null ? null : formatMoney(BigInt(cents)))
@@ -30,6 +44,14 @@ export const MARKERS: Readonly<Record<string, (c: MarkerContext) => string | nul
     c.snapshot.event.attendees === null ? null : String(c.snapshot.event.attendees),
   'evento.vendedor': (c) => c.snapshot.event.sellerName,
   'evento.estado': (c) => c.snapshot.event.statusLabel,
+  'evento.paquete': (c) =>
+    c.snapshot.lines.find((l) => l.kind === 'PACKAGE')?.description ?? 'sin paquete',
+  'saldo.paquete': (c) => formatMoney(sumLines(c, ['BASE', 'PACKAGE'])),
+  'saldo.extras': (c) => formatMoney(sumLines(c, ['SERVICE'])),
+  'saldo.descuentos': (c) => {
+    const total = sumLines(c, ['DISCOUNT'])
+    return formatMoney(total < 0n ? -total : total)
+  },
   'saldo.contratado': (c) => money(c.snapshot.balance.contracted),
   'saldo.cobrado': (c) => money(c.snapshot.balance.collected),
   'saldo.pendiente': (c) => money(c.snapshot.balance.pending),
@@ -45,11 +67,22 @@ export const MARKERS: Readonly<Record<string, (c: MarkerContext) => string | nul
   'recibo.referencia': (c) => receiptOf(c, 'recibo.referencia').reference,
 }
 
+/** `grupo.campo`; el campo admite dígitos después de la primera letra (`extra.wifi2`). */
+export const MARKER_KEY = /^[A-Za-z]+\.[A-Za-z][A-Za-z0-9]*$/
+
 export function resolveMarkers(body: string, ctx: MarkerContext): string {
-  return body.replace(/\{\{\s*([A-Za-z]+\.[A-Za-z]+)\s*\}\}/g, (_match, key: string) => {
-    const get = MARKERS[key]
-    if (!get) throw new Error(`Marcador desconocido: ${key}`)
-    const value = get(ctx)
+  return body.replace(/\{\{\s*([A-Za-z]+\.[A-Za-z][A-Za-z0-9]*)\s*\}\}/g, (_match, key: string) => {
+    let value: string | null
+    if (key.startsWith('extra.')) {
+      const name = key.slice('extra.'.length)
+      const found = ctx.extra && Object.hasOwn(ctx.extra, name) ? ctx.extra[name] : undefined
+      if (found === undefined) throw new Error(`Marcador desconocido: ${key}`)
+      value = found
+    } else {
+      const get = MARKERS[key]
+      if (!get) throw new Error(`Marcador desconocido: ${key}`)
+      value = get(ctx)
+    }
     return value === null || value === '' ? EMPTY : value
   })
 }

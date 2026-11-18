@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getBoss, QUEUES } from '@/jobs/boss'
 import { runRemindersSend } from '@/jobs/handlers/reminders'
 import { systemCtx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import {
   fakeCalls,
+  fakeProvider,
   onNextFakeSend,
   resetFakeProvider,
   scriptFakeSends,
@@ -291,5 +292,135 @@ describe('reminders.send (§8.1, CA-7)', () => {
       'failed',
     )
     expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN', lastErrorKind: 'UNCERTAIN' })
+  })
+
+  describe('proveedor sin idempotencia (Green API)', () => {
+    const provider = fakeProvider as { idempotent: boolean }
+    beforeEach(() => {
+      provider.idempotent = false
+    })
+    afterEach(() => {
+      provider.idempotent = true
+    })
+
+    it('uncertain en el primer intento → UNCERTAIN terminal, sin reprogramar ni reenviar', async () => {
+      const { created } = await scheduled()
+      scriptFakeSends([{ kind: 'uncertain', detail: 'timeout' }])
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('failed')
+      expect(await row(created.id)).toMatchObject({
+        status: 'UNCERTAIN',
+        attempts: 1,
+        lastErrorKind: 'UNCERTAIN',
+        lastErrorDetail: 'El proveedor no permite reintentar sin duplicar; concilia en Mensajes',
+      })
+      expect(fakeCalls()).toHaveLength(1)
+      // Un trabajo duplicado no vuelve a enviar: el mensaje ya no está PENDING/SENDING.
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+      expect(fakeCalls()).toHaveLength(1)
+    })
+
+    it('transient no se trata como incierto: sigue reintentando', async () => {
+      const { created } = await scheduled()
+      scriptFakeSends([transient])
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+      expect(await row(created.id)).toMatchObject({ status: 'SENDING' })
+    })
+
+    const NO_RETRY = 'El proveedor no permite reintentar sin duplicar; concilia en Mensajes'
+    const prior = (
+      id: string,
+      data: { status: 'PENDING' | 'SENDING'; attempts: number; lastErrorKind: string | null },
+    ) =>
+      prisma.outboundMessage.update({
+        where: { id },
+        data: { ...data, firstAttemptAt: data.attempts > 0 ? new Date() : null },
+      })
+
+    it('intento anterior sin resultado (worker caído a media llamada) → UNCERTAIN sin llamar', async () => {
+      const { created } = await scheduled()
+      await prior(created.id, { status: 'SENDING', attempts: 1, lastErrorKind: null })
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+      expect(fakeCalls()).toHaveLength(0)
+      expect(await row(created.id)).toMatchObject({
+        status: 'UNCERTAIN',
+        attempts: 1,
+        lastErrorDetail: NO_RETRY,
+      })
+    })
+
+    it('incierto dejado por otro proveedor (cambio de Lebytek a Green API) → UNCERTAIN sin llamar', async () => {
+      const { created } = await scheduled()
+      await prior(created.id, { status: 'SENDING', attempts: 1, lastErrorKind: 'UNCERTAIN' })
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+      expect(fakeCalls()).toHaveLength(0)
+      expect(await row(created.id)).toMatchObject({
+        status: 'UNCERTAIN',
+        lastErrorKind: 'UNCERTAIN',
+        lastErrorDetail: NO_RETRY,
+      })
+    })
+
+    it('incierto reintentado a mano con Lebytek (PENDING con marca) → UNCERTAIN sin llamar', async () => {
+      const { created } = await scheduled()
+      await prior(created.id, { status: 'PENDING', attempts: 2, lastErrorKind: 'UNCERTAIN' })
+      expect(await sendReminder(sys, created.id, { finalAttempt: false, manual: true })).toBe(
+        'skipped',
+      )
+      expect(fakeCalls()).toHaveLength(0)
+      expect(await row(created.id)).toMatchObject({ status: 'UNCERTAIN' })
+    })
+
+    it.each(['TRANSIENT', 'THROTTLED'])(
+      'último intento registrado como %s → se reintenta y envía',
+      async (kind) => {
+        const { created } = await scheduled()
+        await prior(created.id, { status: 'SENDING', attempts: 1, lastErrorKind: kind })
+        expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('accepted')
+        expect(fakeCalls()).toHaveLength(1)
+        expect(await row(created.id)).toMatchObject({ status: 'ACCEPTED', attempts: 2 })
+      },
+    )
+
+    it('PENDING sin intentos → envía como siempre', async () => {
+      const { created } = await scheduled()
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('accepted')
+      expect(fakeCalls()).toHaveLength(1)
+    })
+
+    it('transient registrado y luego caída a media llamada → no se reenvía', async () => {
+      const { created } = await scheduled()
+      scriptFakeSends([transient])
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+      // El segundo intento sale al proveedor y el worker muere antes de guardar el resultado.
+      onNextFakeSend(async () => {
+        throw new Error('worker detenido')
+      })
+      await expect(sendReminder(sys, created.id, { finalAttempt: false })).rejects.toThrow()
+      expect(await row(created.id)).toMatchObject({ status: 'SENDING', attempts: 2 })
+      expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('skipped')
+      expect(fakeCalls()).toHaveLength(2)
+      expect(await row(created.id)).toMatchObject({
+        status: 'UNCERTAIN',
+        lastErrorDetail: NO_RETRY,
+      })
+    })
+  })
+
+  it('con proveedor idempotente, un intento anterior sin resultado se reenvía con la misma clave', async () => {
+    const { created } = await scheduled()
+    await prisma.outboundMessage.update({
+      where: { id: created.id },
+      data: { status: 'SENDING', attempts: 1, firstAttemptAt: new Date(), lastErrorKind: null },
+    })
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('accepted')
+    expect(fakeCalls().map((c) => c.idempotencyKey)).toEqual([created.providerIdempotencyKey])
+    expect(await row(created.id)).toMatchObject({ status: 'ACCEPTED', attempts: 2 })
+  })
+
+  it('con proveedor idempotente, uncertain en el primer intento sigue reintentando', async () => {
+    const { created } = await scheduled()
+    scriptFakeSends([{ kind: 'uncertain', detail: 'timeout' }])
+    expect(await sendReminder(sys, created.id, { finalAttempt: false })).toBe('retry')
+    expect(await row(created.id)).toMatchObject({ status: 'SENDING', lastErrorKind: 'UNCERTAIN' })
   })
 })

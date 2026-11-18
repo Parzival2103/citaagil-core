@@ -42,7 +42,7 @@ Detalle: [Configuración](../funciones/configuracion.md).
 - Buscas por nombre o teléfono.
 - Si el teléfono ya existe, el sistema avisa antes de duplicar.
 - Desde la ficha ves sus eventos y abonos (solo de tus salones) y arrancas una reserva nueva.
-- Sigues la etapa comercial del cliente (Contactado, Cotizado, Seguimiento, Ganado, Perdido).
+- Sigues la etapa comercial del cliente (Contactado, Cotizado, Ganado, Perdido), que se mueve sola al cotizar, abonar y cancelar.
 
 Detalle: [Clientes](../funciones/clientes.md).
 

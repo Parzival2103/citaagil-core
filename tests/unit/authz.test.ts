@@ -14,6 +14,10 @@ describe('authz', () => {
     expect(can(systemCtx('cli:landing', 'ana'), 'system.landing')).toBe(true)
     expect(can(owner, 'system.landing')).toBe(false)
   })
+  it('system.templates solo para el actor de sistema', () => {
+    expect(can(systemCtx('cli:templates', 'ana'), 'system.templates')).toBe(true)
+    expect(can(owner, 'system.templates')).toBe(false)
+  })
   it('system.import solo para el actor de sistema', () => {
     expect(can(systemCtx('cli:import', 'ana'), 'system.import')).toBe(true)
     expect(can(owner, 'system.import')).toBe(false)
@@ -33,6 +37,14 @@ describe('authz', () => {
     expect(can(admin, 'template.manage')).toBe(false)
     expect(can(owner, 'template.manage')).toBe(true)
     expect(can(systemCtx('worker:reminders'), 'appointment.write')).toBe(false)
+  })
+  it('solo el propietario conecta el número de WhatsApp', () => {
+    expect(can(owner, 'whatsapp.connect')).toBe(true)
+    expect(can(admin, 'whatsapp.connect')).toBe(false)
+    expect(can(seller, 'whatsapp.connect')).toBe(false)
+    expect(can(systemCtx('worker:reminders'), 'whatsapp.connect')).toBe(false)
+    expect(() => authorize(admin, 'whatsapp.connect')).toThrow(ForbiddenError)
+    expect(() => authorize(owner, 'whatsapp.connect')).not.toThrow()
   })
   it('la caja la ven el propietario y el administrador, no el vendedor', () => {
     expect(can(owner, 'cash.read')).toBe(true)

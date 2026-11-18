@@ -12,6 +12,7 @@ import { notificationsOn } from './notifications-module'
 export const REMINDER_ACTOR = 'worker:reminders'
 const DAY_MS = 24 * 3_600_000
 const MINUTE = 60_000
+const NO_RETRY_DETAIL = 'El proveedor no permite reintentar sin duplicar; concilia en Mensajes'
 
 export type SendOutcome = 'skipped' | 'cancelled' | 'failed' | 'accepted' | 'retry' | 'exhausted'
 
@@ -38,6 +39,8 @@ export async function sendReminder(
 ): Promise<SendOutcome> {
   authorize(ctx, 'system.sendMessage')
   const now = new Date()
+  // Una sola vez y antes de la reclamación: la fase 1 solo lee `idempotent` (sin HTTP).
+  const provider = getWhatsAppProvider()
 
   const phase1 = await withTx(async (tx): Promise<Claim | SendOutcome> => {
     const msg = await tx.outboundMessage.findUnique({
@@ -115,6 +118,22 @@ export async function sendReminder(
       })
       return 'skipped'
     }
+    // Diseño 1.2.0 §2: sin Idempotency-Key, un intento anterior de resultado desconocido nunca se
+    // repite solo. Desconocido = marca `UNCERTAIN` (también la que dejó otro proveedor) o un
+    // `SENDING` ya intentado sin resultado guardado (el worker murió a media llamada). `THROTTLED` y
+    // `TRANSIENT` son resultados guardados y se reintentan; para distinguirlos de un intento en
+    // vuelo, con estos proveedores la reclamación borra la marca anterior.
+    if (
+      !provider.idempotent &&
+      (msg.lastErrorKind === 'UNCERTAIN' ||
+        (msg.status === 'SENDING' && msg.attempts >= 1 && msg.lastErrorKind === null))
+    ) {
+      await tx.outboundMessage.updateMany({
+        where: { id: msg.id, status: { in: ['PENDING', 'SENDING'] } },
+        data: { status: 'UNCERTAIN', lastErrorDetail: NO_RETRY_DETAIL },
+      })
+      return 'skipped'
+    }
     const firstAttemptAt = msg.firstAttemptAt ?? now
     const claimed = await tx.outboundMessage.updateMany({
       where: {
@@ -129,6 +148,7 @@ export async function sendReminder(
         firstAttemptAt,
         recipientPhone: to,
         renderedBody: body,
+        ...(provider.idempotent ? {} : { lastErrorKind: null, lastErrorDetail: null }),
       },
     })
     if (claimed.count !== 1) return 'skipped'
@@ -145,7 +165,7 @@ export async function sendReminder(
   if (typeof phase1 === 'string') return phase1
   const claim = phase1
 
-  const result = await getWhatsAppProvider().send({
+  const result = await provider.send({
     to: claim.to,
     body: claim.body,
     idempotencyKey: claim.idempotencyKey,
@@ -219,6 +239,16 @@ export async function sendReminder(
         status: 'UNCERTAIN',
         lastErrorKind: kind,
         lastErrorDetail: detail,
+      })
+      return written.count === 1 ? 'failed' : 'skipped'
+    }
+    if (uncertain && !provider.idempotent) {
+      // Sin Idempotency-Key (Green API) reenviar un incierto puede duplicar el aviso: no se
+      // reintenta solo; queda para conciliar en Mensajes (diseño 1.2.0 §2).
+      const written = await guarded(tx, {
+        status: 'UNCERTAIN',
+        lastErrorKind: kind,
+        lastErrorDetail: NO_RETRY_DETAIL,
       })
       return written.count === 1 ? 'failed' : 'skipped'
     }

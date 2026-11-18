@@ -120,12 +120,12 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 1. Abre la ficha de «Ana Ejemplo».
 2. Toca «Editar». Cambia «Origen» a `Recomendación` y escribe en «Notas» `Prefiere sábados`.
-3. En «Etapa» elige «Seguimiento».
+3. En «Etapa» elige «Cotizado».
 4. Toca «Guardar cambios».
 5. Recarga la ficha.
 6. Cambia «Etapa» a «Perdido» y luego a «Contactado», guardando cada vez.
 
-**Resultado esperado:** Al guardar, un aviso al centro dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Seguimiento y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
+**Resultado esperado:** Al guardar, un aviso al centro dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Cotizado y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
 
 **Negativos:**
 
@@ -185,16 +185,16 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | Dispositivo  | Escritorio                                                                                    |
 | Automatizado | parcial: `tests/db/quote-event-line.test.ts` (el cliente sugiere COTIZADO, y no si ya avanzó) |
 
-**Precondición:** dos clientes nuevos en etapa «Contactado» y, de cada uno, un borrador en «Salón Jardín Demo». A uno de ellos se le cambia la etapa a «Seguimiento» antes de empezar. Comportamiento que difiere del spec (H-18).
+**Precondición:** dos clientes nuevos en etapa «Contactado» y, de cada uno, un borrador en «Salón Jardín Demo». A uno de ellos se le cambia la etapa a «Ganado» antes de empezar.
 
 **Pasos:**
 
 1. Con el cliente en «Contactado», abre su borrador, ve a «Precio» y agrega «Importe libre» (`Renta del salón`, `10000`) con «Agregar línea».
 2. Abre la ficha de ese cliente y mira «Etapa».
-3. Haz lo mismo con el cliente en «Seguimiento».
+3. Haz lo mismo con el cliente en «Ganado».
 4. En el primer cliente, aparta el evento y toca «Confirmar sin anticipo» con un «Motivo». Mira la ficha.
 
-**Resultado esperado:** Paso 1: el evento pasa a Cotizado. Paso 2: la etapa es Cotizado, sin preguntar. Paso 3: el evento pasa a Cotizado y la ficha sigue en Seguimiento. Paso 4: la etapa no pasa a «Ganado».
+**Resultado esperado:** Paso 1: el evento pasa a Cotizado. Paso 2: la etapa es Cotizado, sin preguntar. Paso 3: el evento pasa a Cotizado y la ficha sigue en Ganado. Paso 4: la etapa no pasa a «Ganado».
 
 ### QA-CLI-09 — Archivar un cliente
 
@@ -346,3 +346,24 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 5. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga «Clientes» y una ficha, y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
 
 **Resultado esperado:** Paso 1: una página no encontrada (404), nunca un error 500. Paso 2: la página aparece al terminar de cargar; no queda a medias ni con datos de otra persona. Paso 3: nunca dice «Cliente creado.» sin conexión; muestra un aviso de error (anota su texto exacto, porque este formulario no documenta el comportamiento sin conexión) y, al recargar, el cliente no está. Paso 4: dice «Sin clientes que coincidan.». El formulario «Nuevo cliente» no está a la vista hasta tocar el botón. Paso 5: con la base detenida no se ve la lista ni la ficha a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next (en desarrollo, su superposición de error), porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48). Anota lo que ves. Al levantar la base y recargar vuelve todo.
+
+### QA-CLI-16 — La etapa pasa sola a Ganado al abonar y a Perdido al cancelar
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [CLI-RN-07](../../funciones/clientes.md#reglas)                                                             |
+| Rol          | Propietario                                                                                                 |
+| Dispositivo  | Escritorio                                                                                                  |
+| Automatizado | sí: `tests/db/customer-stage.test.ts` (efectivo, transferencia pendiente, cancelar solo, cancelar con otro) |
+
+**Precondición:** dos clientes nuevos en «Contactado», cada uno con un borrador cotizado en «Salón Jardín Demo» (fechas distintas).
+
+**Pasos:**
+
+1. Con el primer cliente, toca «Apartar y abonar» y registra un abono en efectivo. Abre su ficha.
+2. Con el segundo cliente, registra un abono por transferencia con comprobante (queda pendiente de revisión). Abre su ficha.
+3. Cancela la reserva del primer cliente con un motivo. Abre su ficha.
+4. En la ficha del primer cliente, cambia «Etapa» a «Ganado» y guarda.
+
+**Resultado esperado:** Paso 1: la etapa es Ganado (verde, con su nombre escrito). Paso 2: la etapa es Ganado aunque el abono siga pendiente de revisión. Paso 3: la etapa es Perdido (rojo), porque no le queda otra reserva con abono. Paso 4: se guarda; las etapas se pueden corregir a mano.

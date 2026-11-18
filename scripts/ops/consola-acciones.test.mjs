@@ -45,6 +45,11 @@ function preparar() {
     'echo "actualizando $1"; [[ -n "${DORMIR:-}" ]] && sleep "$DORMIR"; echo "RESULTADO: actualizado"; exit "${SALIDA_UP:-0}"',
   )
   escribir('dominio-remote.sh', 'echo "dominio $*"')
+  // Guarda su entrada estándar y su entorno para comprobar por dónde llegó el token.
+  escribir(
+    'whatsapp-remote.sh',
+    'cat > "$LLAMADAS/whatsapp.entrada"; env > "$LLAMADAS/whatsapp.env"; [[ -n "${DORMIR:-}" ]] && sleep "$DORMIR"; echo "RESULTADO: whatsapp x"; exit "${SALIDA_WA:-0}"',
+  )
   return { tmp, ops, llamadas }
 }
 
@@ -452,6 +457,153 @@ test('armar landing-simular y landing-publicar', () => {
     const bad = armar('landing-simular', { cliente: 'nope' }, ctx)
     assert.equal(bad.ok, false)
     assert.equal(significado(join(ops, 'landing-work-remote.sh'), 3), 'lista con avisos')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('armar plantillas: traer, vista previa, publicar y su simulación', () => {
+  const ctx = ctxDe('/ops')
+  const script = '/ops/plantillas-remote.sh'
+  const casos = [
+    ['plantillas-traer', 'contrato', 'export'],
+    ['plantillas-vista', 'recibo', 'preview'],
+    ['plantillas-publicar', 'estado-de-cuenta', 'apply'],
+    ['plantillas-publicar-simular', 'contrato', 'dry-run'],
+  ]
+  for (const [accion, tipo, modo] of casos) {
+    const r = armar(accion, { cliente: 'c1', tipo }, ctx)
+    assert.equal(r.ok, true, accion)
+    assert.equal(r.cliente, 'c1')
+    assert.deepEqual(r.pasos, [
+      { script, args: ['c1', tipo, modo, 'consola'], largo: true, secreto: false },
+    ])
+  }
+  // staging sí (como la página pública): está en la lista.
+  assert.equal(armar('plantillas-traer', { cliente: 'staging', tipo: 'recibo' }, ctx).ok, true)
+  // Cliente fuera de la lista, tipo fuera de la lista cerrada: no arma nada.
+  for (const campos of [
+    { cliente: 'nope', tipo: 'contrato' },
+    { cliente: '../c1', tipo: 'contrato' },
+    { cliente: 'c1', tipo: 'contract' },
+    { cliente: 'c1', tipo: '../recibo' },
+    { cliente: 'c1', tipo: 'constructor' },
+    { cliente: 'c1' },
+  ]) {
+    const r = armar('plantillas-vista', campos, ctx)
+    assert.equal(r.ok, false, JSON.stringify(campos))
+    assert.match(r.error, /no existe la instalación|tipo inválido/)
+  }
+  assert.equal(significado(script, 0), 'lista')
+  assert.match(significado(script, 1), /plantilla|plan/)
+  assert.match(significado(script, 75), /CLI/)
+})
+
+const TOK = 'tok-prueba-9f3a|x&1234'
+const green = {
+  cliente: 'c1',
+  proveedor: 'greenapi',
+  url: 'https://7103.api.greenapi.com',
+  instancia: '7103000001',
+  apiToken: TOK,
+}
+
+test('armar whatsapp: el token va solo en la entrada estándar del paso', () => {
+  const ctx = ctxDe('/opt/ops')
+  const r = armar('whatsapp', green, ctx)
+  assert.equal(r.ok, true)
+  assert.equal(r.cliente, 'c1')
+  assert.deepEqual(r.pasos, [
+    {
+      script: '/opt/ops/whatsapp-remote.sh',
+      args: ['c1'],
+      largo: true,
+      secreto: false,
+      entrada:
+        'WHATSAPP_PROVIDER=greenapi\nGREENAPI_API_URL=https://7103.api.greenapi.com\n' +
+        `GREENAPI_ID_INSTANCE=7103000001\nGREENAPI_API_TOKEN=${TOK}\n`,
+    },
+  ])
+  assert.ok(!comoTexto(r.pasos[0]).includes('tok-prueba'))
+  // Lebytek sin URL usa la de siempre; instancia con letras, _ y -.
+  const l = armar(
+    'whatsapp',
+    { ...green, proveedor: 'lebytek', url: '', instancia: 'inst_salon-1' },
+    ctx,
+  )
+  assert.equal(
+    l.pasos[0].entrada,
+    'WHATSAPP_PROVIDER=lebytek\nLEBYTEK_API_URL=https://api.lebytek.com/api/v1\n' +
+      `LEBYTEK_INSTANCE_ID=inst_salon-1\nLEBYTEK_API_TOKEN=${TOK}\n`,
+  )
+  // staging sí (está en la lista).
+  assert.deepEqual(armar('whatsapp', { ...green, cliente: 'staging' }, ctx).pasos[0].args, [
+    'staging',
+  ])
+  // Simulado: solo el proveedor; lo demás del formulario se ignora.
+  const f = armar('whatsapp', { ...green, proveedor: 'fake' }, ctx)
+  assert.equal(f.pasos[0].entrada, 'WHATSAPP_PROVIDER=fake\n')
+})
+
+test('armar whatsapp: cada regla rechaza con su motivo y el motivo nunca trae el token', () => {
+  const ctx = ctxDe('/opt/ops')
+  const casos = [
+    [{ proveedor: 'twilio' }, /proveedor/],
+    [{ cliente: 'citaagil-x' }, /reservado/],
+    [{ cliente: 'nadie' }, /no existe/],
+    [{ url: 'http://7103.api.greenapi.com' }, /https/],
+    [{ url: 'https://x.com/a b' }, /https/],
+    [{ url: '' }, /https/], // Green API no tiene URL por defecto
+    [{ instancia: 'inst-1' }, /dígitos/], // Green API: solo dígitos, como la app
+    [{ instancia: '' }, /instancia/],
+    [{ proveedor: 'lebytek', instancia: 'a/b' }, /instancia/],
+    [{ proveedor: 'lebytek', instancia: 'x'.repeat(65) }, /instancia/],
+    [{ apiToken: 'corto' }, /token/],
+    [{ apiToken: 't'.repeat(257) }, /token/],
+    [{ apiToken: 'tok-prueba con-espacio' }, /token/],
+    [{ apiToken: 'tok-prueba"comilla' }, /token/],
+    [{ apiToken: 'tok-prueba$HOME' }, /token/],
+    [{ apiToken: 'tok-prueba\\barra' }, /token/],
+  ]
+  for (const [cambio, motivo] of casos) {
+    const r = armar('whatsapp', { ...green, ...cambio }, ctx)
+    assert.equal(r.ok, false, JSON.stringify(cambio))
+    assert.match(r.error, motivo, JSON.stringify(cambio))
+    assert.ok(!r.error.includes('tok-prueba'), r.error)
+  }
+})
+
+test('significado de whatsapp-remote.sh', () => {
+  assert.equal(significado('/x/whatsapp-remote.sh', 0), 'listo')
+  assert.equal(significado('whatsapp-remote.sh', 4), 'no sanó; volvió al .env anterior')
+})
+
+test('lanzar whatsapp: el token llega por stdin y no queda en disco, en el entorno ni en la bitácora', async () => {
+  const { tmp, ops, llamadas: ll } = preparar()
+  try {
+    const tr = nuevos(tmp, { env: { DORMIR: '1' } })
+    const r = armar('whatsapp', green, ctxDe(ops))
+    const t = await tr.lanzar('whatsapp', r.cliente, r.pasos, {
+      proveedor: 'greenapi',
+      instancia: '7103000001',
+    })
+    // Mientras corre: trabajo.json no lleva la entrada.
+    const enDisco = readFileSync(join(tmp, 'estado', 'trabajo.json'), 'utf8')
+    assert.ok(!enDisco.includes('tok-prueba'))
+    assert.ok(!JSON.stringify(t).includes('tok-prueba'))
+    await hasta(async () => (await tr.enCurso()) === null)
+    assert.equal(readFileSync(join(ll, 'whatsapp.entrada'), 'utf8'), r.pasos[0].entrada)
+    assert.ok(!readFileSync(join(ll, 'whatsapp.env'), 'utf8').includes('tok-prueba'))
+    assert.deepEqual(llamadas(ll, 'whatsapp-remote.sh'), ['c1'])
+    const log = readFileSync(t.bitacora, 'utf8')
+    assert.ok(!log.includes('tok-prueba'), log)
+    assert.match(log, /SALIDA 0\n== listo\n$/)
+    const datos = readFileSync(join(tmp, 'logs', `${t.id}.datos.json`), 'utf8')
+    assert.ok(!datos.includes('tok-prueba'))
+    assert.deepEqual(JSON.parse(datos), {
+      accion: 'whatsapp',
+      campos: { proveedor: 'greenapi', instancia: '7103000001' },
+    })
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

@@ -118,4 +118,32 @@ export const documentsQueries = {
       eventDate: doc.event.eventDate,
     }))
   },
+
+  /** Plantilla activa de cada tipo (CLI `templates status`). */
+  async templateStatus(): Promise<
+    { kind: DocumentKind; version: number; layoutVersion: number; at: Date }[]
+  > {
+    const rows = await prisma.documentTemplate.findMany({
+      where: { activeKind: { not: null } },
+      orderBy: { kind: 'asc' },
+      select: { kind: true, version: true, layoutVersion: true, createdAt: true },
+    })
+    return rows.map((r) => ({
+      kind: r.kind,
+      version: r.version,
+      layoutVersion: r.layoutVersion,
+      at: r.createdAt,
+    }))
+  },
+
+  /** Texto y datos de la plantilla activa (CLI `templates export`). `null` si no hay. */
+  async activeTemplate(
+    kind: DocumentKind,
+  ): Promise<{ body: string; data: unknown; layoutVersion: number; version: number } | null> {
+    const row = await prisma.documentTemplate.findFirst({
+      where: { activeKind: kind },
+      select: { body: true, data: true, layoutVersion: true, version: true },
+    })
+    return row
+  },
 }
