@@ -236,6 +236,22 @@ test('calendario: el panel del día no oculta la retícula y Escape lo cierra', 
   await expect(page.getByRole('dialog', { name: new RegExp(label) })).toHaveCount(0)
 })
 
+test('calendario: tocar un día con una sola reserva abre la reserva y «Volver» abre la hoja del día', async ({
+  page,
+}) => {
+  await login(page)
+  const dia = e2eDate('calendarioUnaReserva')
+  const label = longDayLabel(dia)
+  await createDraftAndOpen(page, { name: 'Cliente Salto', phone: '6645550725', date: dia })
+  await page.goto(`/calendario?mes=${monthStart(dia)}`)
+  await page.getByRole('link', { name: new RegExp(`^${label}, 1 pendiente`) }).click()
+  await expect(page).toHaveURL(/\/eventos\//)
+  await expect(page.getByRole('heading', { name: 'Cliente Salto' })).toBeVisible()
+  await page.getByRole('link', { name: 'Volver' }).first().click()
+  await expect(page).toHaveURL(/dia=/)
+  await expect(page.getByRole('dialog', { name: new RegExp(label) })).toBeVisible()
+})
+
 test('calendario: vista, mes anterior/siguiente y Hoy conservan el contexto', async ({ page }) => {
   await login(page)
   // Un mes futuro cualquiera y el siguiente, derivados de la misma fecha.
@@ -266,7 +282,7 @@ test.describe('calendario en escritorio', () => {
     await login(page)
     // Un mes que nunca contiene «hoy» (36 meses adelante), para que la pista sea determinista.
     await page.goto(`/calendario?mes=${monthStart(e2eDate('mesLejano'))}`)
-    await expect(page.getByText('Elige un día para ver sus eventos.')).toBeVisible()
+    await expect(page.getByText('Toca un día para ver sus eventos.')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'Vista' }).getByRole('link', { name: 'Mes' }),
     ).toHaveAttribute('aria-current', 'true')

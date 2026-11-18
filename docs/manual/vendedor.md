@@ -75,7 +75,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 5. Toca un día con un solo evento y se abre ese evento. Si el día tiene más de un evento o un bloqueo, se abre su hoja: ves cada cliente, su estado y el salón. Toca el nombre para abrir el evento.
 
 **Al terminar ves:** el mes con los puntos y, si tocaste un día, su lista.
-**Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). Un día pasado no abre una reserva nueva: al tocarlo ves su hoja, y «Nueva reserva» abre en hoy.
+**Si algo sale mal:** «Sin eventos este día.» significa que ese día no tiene nada. «Sin eventos en los próximos 60 días» en la agenda significa que no hay eventos registrados en ese plazo ([regla CAL-RN-01](../funciones/calendario-y-disponibilidad.md#reglas) y [regla CAL-RN-04](../funciones/calendario-y-disponibilidad.md#reglas)). Un día pasado no abre una reserva nueva: al tocarlo ves su hoja, y «Nueva reserva» abre en hoy.
 
 ### Guardar una reserva como borrador
 

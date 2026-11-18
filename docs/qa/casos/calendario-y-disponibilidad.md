@@ -68,17 +68,17 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Toca «Mes».
 5. Con una base sin eventos en 60 días, toca «Agenda».
 
-**Resultado esperado:** Paso 2: eventos ordenados por fecha, cada fila con el día, el día de la semana y el mes, el nombre del cliente y «Estado · Salón»; dos eventos del mismo día muestran la fecha una sola vez. No aparece el bloqueo ni el evento a más de 60 días. Debajo dice «Agenda del … al ….». Paso 3: abre el evento. Paso 4: vuelve a la vista «Mes». Paso 5: «Sin eventos en 60 días», «Hasta el … no hay eventos registrados.» y el botón «Nueva reserva».
+**Resultado esperado:** Paso 2: eventos ordenados por fecha, cada fila con el día, el día de la semana y el mes, el nombre del cliente y «Estado · Salón»; dos eventos del mismo día muestran la fecha una sola vez. No aparece el bloqueo ni el evento a más de 60 días. Debajo dice «Agenda del … al ….». Paso 3: abre el evento. Paso 4: vuelve a la vista «Mes». Paso 5: «Sin eventos en los próximos 60 días», «Hasta el … no hay eventos registrados.» y el botón «Nueva reserva».
 
 ### QA-CAL-04 — Tocar un día: día libre, día con eventos y evento que cruza la medianoche
 
-| Campo        | Valor                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                                                                                              |
-| Cubre        | [CAL-RN-04](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                                  |
-| Rol          | Administrador                                                                                                                                       |
-| Dispositivo  | Ambos                                                                                                                                               |
-| Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1); `tests/unit/day-link.test.ts` (a dónde lleva cada día) |
+| Campo        | Valor                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                                                                                    |
+| Cubre        | [CAL-RN-04](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                                                                                                        |
+| Rol          | Administrador                                                                                                                                                                                                             |
+| Dispositivo  | Ambos                                                                                                                                                                                                                     |
+| Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1); `tests/unit/day-link.test.ts` (a dónde lleva cada día); `tests/e2e/v5.5-front.spec.ts` (clic en un día con una sola reserva) |
 
 **Precondición:** el Administrador Prueba con los dos salones. Un apartado en «Salón Terraza Demo» de 20:00 a 02:00 (con «Termina al día siguiente (cruza la medianoche)», ver QA-CAL-07). Un día libre y un día con un borrador en el Jardín. Los pasos 5 y 6 requieren esperar o datos preparados: un evento de fecha pasada (Preparación, apartado 4, último párrafo); los pasos 1 a 4 no lo necesitan.
 
