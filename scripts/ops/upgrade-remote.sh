@@ -39,16 +39,20 @@ flock -n 9 || fin "sin cambios (otra operación en curso en $NAME)" 3
 OLD_VERSION="$(envget APP_VERSION)"
 log "previo: $NAME en $OLD_VERSION → $VERSION"
 health > /dev/null || fin "sin cambios (la instalación no responde antes de empezar)" 3
-if [[ "$FORCE" != --forzar ]]; then
-  [[ "$VERSION" != "$OLD_VERSION" && "$(printf '%s\n%s\n' "$OLD_VERSION" "$VERSION" | sort -V | tail -n 1)" == "$VERSION" ]] ||
-    fin "sin cambios ($VERSION no es mayor que $OLD_VERSION)" 3
-fi
 db_kb="$(dc exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc 'select pg_database_size(current_database())/1024')"
 db_kb="${db_kb//[!0-9]/}"; db_kb="${db_kb:-0}"
 libre_kb="$(df -Pk "$DIR" | awk 'NR==2 {print $4}')"
 (( libre_kb > 2 * db_kb )) || fin "sin cambios (poco disco: ${libre_kb} KB libres)" 3
 if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
   docker pull -q "$IMAGE" > /dev/null || fin "sin cambios (no se pudo descargar $IMAGE)" 3
+fi
+if [[ "$FORCE" != --forzar ]]; then
+  version_mas_nueva "$OLD_VERSION" "$VERSION" "$(envget CITAAGIL_IMAGE)" "$IMAGE"
+  case $? in
+    0) ;;
+    1) fin "sin cambios ($VERSION no es más nueva que $OLD_VERSION)" 3 ;;
+    *) fin "sin cambios (no se pudo comparar $VERSION con $OLD_VERSION por fecha de imagen; usa --forzar si es correcto)" 3 ;;
+  esac
 fi
 MIG_ESPERADA="$(docker run --rm --entrypoint sh "$IMAGE" -c 'ls prisma/migrations | grep -v lock | sort | tail -n 1')"
 

@@ -24,6 +24,21 @@ cli_web() {
   return "$rc"
 }
 envget() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2-; }
+# ¿La versión nueva es más nueva que la actual? 0 sí · 1 no (igual o más vieja) · 2 no se pudo comparar.
+# Entre X.Y.Z manda el orden de versiones; si alguna es otra cosa (main-<sha7>, un hash sin orden), manda
+# la fecha de creación de las imágenes: la nueva debe ser estrictamente posterior a la actual.
+version_mas_nueva() { # versión_actual versión_nueva imagen_actual imagen_nueva
+  local semver='^[0-9]+\.[0-9]+\.[0-9]+$' f_ant f_nueva t_ant t_nueva
+  [[ "$1" != "$2" ]] || return 1
+  if [[ "$1" =~ $semver && "$2" =~ $semver ]]; then
+    [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" == "$2" ]]; return
+  fi
+  f_ant="$(docker image inspect -f '{{.Created}}' "$3" 2> /dev/null)" || return 2
+  f_nueva="$(docker image inspect -f '{{.Created}}' "$4" 2> /dev/null)" || return 2
+  t_ant="$(date -d "$f_ant" +%s 2> /dev/null)" || return 2
+  t_nueva="$(date -d "$f_nueva" +%s 2> /dev/null)" || return 2
+  (( t_nueva > t_ant ))
+}
 # El valor va escapado para sed: un token puede traer `|`, `&` o `\` (p. ej. `5|abc` de Lebytek).
 envset() {
   local v="${2//\\/\\\\}"; v="${v//|/\\|}"; v="${v//&/\\&}"
