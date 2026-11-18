@@ -232,7 +232,9 @@ export function HeaderSkeleton() {
   return (
     <div aria-hidden="true" className="mb-4 grid gap-3 md:mb-6">
       <div className="h-8 w-32 animate-pulse rounded-md bg-muted" />
-      <div className="h-20 w-full max-w-sm animate-pulse rounded-lg bg-muted" />
+      <div className="grid gap-3 lg:grid-cols-4">
+        <div className="h-20 w-full max-w-sm animate-pulse rounded-lg bg-muted lg:col-span-2 lg:max-w-none" />
+      </div>
     </div>
   )
 }
