@@ -415,7 +415,8 @@ test('vigilarTope avisa una sola vez y no mata el proceso', async () => {
     let reloj = Date.now()
     const avisos = []
     const tr = nuevos(tmp, {
-      env: { DORMIR: '3' },
+      // Basta con que siga vivo durante las tres llamadas de abajo (milisegundos).
+      env: { DORMIR: '1' },
       ahora: () => reloj,
       alerta: (t) => avisos.push(t),
     })

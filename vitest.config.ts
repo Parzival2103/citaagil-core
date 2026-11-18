@@ -18,6 +18,9 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
+          // Reglas puras: compartir el entorno entre archivos baja la suite de 12 s a 5 s.
+          // Un archivo con `vi.mock` o estado de módulo debe restaurarlo al terminar.
+          isolate: false,
           include: ['tests/unit/**/*.test.ts', 'src/**/*.test.ts'],
         },
       },
