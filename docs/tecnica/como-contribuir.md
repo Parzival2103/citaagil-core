@@ -30,7 +30,7 @@ Dónde va cada prueba:
 
 - `tests/unit` (`pnpm test`): reglas puras, sin base de datos (dinero, tiempo, saldo, asientos, permisos).
 - `tests/db` (`pnpm test:db`): casos de uso y restricciones contra PostgreSQL real; incluye carreras entre conexiones con las ayudas de `tests/helpers`.
-- `tests/e2e` (`pnpm test:e2e`): recorridos completos en el navegador con Playwright.
+- `tests/e2e` (`pnpm test:e2e`): recorridos completos en el navegador con Playwright. Compila antes de cada corrida; con `E2E_REUSE_BUILD=1` reutiliza el `.next` que ya existe (solo si no cambió el código desde ese build).
 
 La documentación tiene su propia verificación: `node scripts/docs/check.mjs` revisa enlaces, cabeceras de estado, secciones del catálogo, identificadores y secretos.
 

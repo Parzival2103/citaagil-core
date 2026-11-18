@@ -454,7 +454,7 @@ export default async function CalendarioPage({
       } else {
         summary = (
           <div className="lg:border-l lg:border-border lg:pl-5">
-            <p className="text-muted-foreground">Elige un día para ver sus eventos.</p>
+            <p className="text-muted-foreground">Toca un día para ver sus eventos.</p>
           </div>
         )
       }
@@ -505,7 +505,7 @@ export default async function CalendarioPage({
           <div className="min-w-0">
             {agenda.length === 0 ? (
               <EmptyState
-                title="Sin eventos en 60 días"
+                title="Sin eventos en los próximos 60 días"
                 description={`Hasta el ${formatLongDate(agendaEnd)} no hay eventos registrados.`}
                 action={
                   <Link href={reserveHref} className={cn(buttonVariants(), 'w-fit')}>

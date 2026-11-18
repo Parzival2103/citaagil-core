@@ -97,7 +97,7 @@ before(async () => {
   }
   escribir(
     'alta-remote.sh',
-    'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "simulación: puerto ocupado"; exit 3; }; echo "simulación: nada cambió; puerto 3102"; exit 0; fi; sleep "${DORMIR:-0}"; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; echo "RESULTADO: lista"',
+    'if [[ "$1" == --dry-run ]]; then [[ -f "$LLAMADAS/simfalla" ]] && { echo "simulación: puerto ocupado"; exit 3; }; echo "simulación: nada cambió; puerto 3102"; exit 0; fi; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: falló"; exit 4; }; sleep "${DORMIR:-0}"; echo "RESULTADO: lista"',
   )
   escribir(
     'enlace-propietario.sh',
@@ -105,7 +105,7 @@ before(async () => {
   )
   escribir(
     'upgrade-remote.sh',
-    'sleep "${DORMIR_UP:-2}"; [[ -f "$LLAMADAS/falla" ]] && exit 4; echo "RESULTADO: actualizado"',
+    '[[ -f "$LLAMADAS/falla" ]] && exit 4; sleep "${DORMIR_UP:-2}"; echo "RESULTADO: actualizado"',
   )
   escribir(
     'baja-remote.sh',
@@ -244,6 +244,8 @@ const lineas = (n) => {
   const f = join(ll, n)
   return existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []
 }
+/** El id del trabajo lleva el segundo: espera solo hasta que cambie (no 1.1 s fijos). */
+const siguienteSegundo = () => new Promise((r) => setTimeout(r, 1010 - (Date.now() % 1000)))
 async function hasta(fn, ms = 10_000) {
   const fin = Date.now() + ms
   for (;;) {
@@ -686,7 +688,7 @@ test('baja: una ficha que ya existe conserva lo demás; una que falla (4) no rec
     rmSync(marca, { force: true })
   }
   // El reintento llega a la revisión, que vuelve a pedir la confirmación. (El id lleva el segundo.)
-  await new Promise((r) => setTimeout(r, 1100))
+  await siguienteSegundo()
   const rev = await post('/revisar', { accion: 'baja', cliente: 'medias' })
   assert.match(rev.texto, /Escribe «medias» para confirmar/)
   const ej = await post('/ejecutar', { accion: 'baja', cliente: 'medias', confirmacion: 'medias' })
@@ -1219,7 +1221,7 @@ test('plantillas-publicar en Starter: el rechazo del CLI se ve en el trabajo y o
   doblePlantillas()
   await libre()
   // El id del trabajo lleva el segundo: otro publicar de c1 en el mismo segundo chocaría.
-  await new Promise((r) => setTimeout(r, 1100))
+  await siguienteSegundo()
   const marca = join(ll, 'starter')
   writeFileSync(marca, '')
   try {
@@ -1330,7 +1332,7 @@ test('whatsapp: un trabajo fallido no ofrece reintentar con los mismos datos', a
     const rev = await post('/revisar', waForm)
     await libre()
     // El id del trabajo es por segundo: otro whatsapp-c1 en el mismo segundo chocaría.
-    await new Promise((r) => setTimeout(r, 1100))
+    await siguienteSegundo()
     const ej = await post('/ejecutar', { accion: 'whatsapp', borrador: borradorDe(rev.texto) })
     assert.equal(ej.status, 303)
     const fin = await terminado(ej.headers.location)

@@ -450,7 +450,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 2. Toca «WhatsApp» («Número que manda los avisos»).
 3. Repite con la instalación del otro proveedor.
 
-**Resultado esperado:** Paso 2: la etiqueta «Conectado» con su ícono, «Proveedor: Lebytek» (o «Proveedor: Green API») y el texto «Los avisos salen desde este número.». No hay código QR ni botón «Actualizar código». La pantalla no muestra el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el nombre del otro proveedor.
+**Resultado esperado:** Paso 2: la etiqueta «Conectado» con su ícono, el texto «Los avisos salen desde este número.». No hay código QR ni botón «Actualizar código». La pantalla no muestra el nombre del proveedor, el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el otro proveedor.
 
 ### QA-MSG-23 — Configuración → WhatsApp: Sin vincular, con el código QR y actualización sola
 

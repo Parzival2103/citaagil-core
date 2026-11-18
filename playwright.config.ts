@@ -11,6 +11,10 @@ const baseURL = `http://127.0.0.1:${PORT}`
 // landing) y los dos servidores lean la misma carpeta.
 const FILES_DIR = path.join(os.tmpdir(), 'citaagil-e2e-files')
 process.env.FILES_DIR = FILES_DIR
+// `E2E_REUSE_BUILD=1` usa el `.next` que ya hay (si existe) en vez de compilar: para repetir
+// la corrida local sin cambios de código. Sin la variable, como siempre, compila primero.
+const BUILD =
+  process.env.E2E_REUSE_BUILD === '1' ? '(test -f .next/BUILD_ID || pnpm build)' : 'pnpm build'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -32,7 +36,7 @@ export default defineConfig({
     {
       // Playwright espera /api/health (2xx) antes de globalSetup. Ese endpoint
       // responde 503 sin latido, así que el mismo setup corre antes de `next start`.
-      command: `pnpm build && pnpm exec tsx -e "import setup from './tests/e2e/global-setup.ts'; setup().then(() => process.exit(0), (e) => { console.error(e); process.exit(1) })" && pnpm start -p ${PORT}`,
+      command: `${BUILD} && pnpm exec tsx -e "import setup from './tests/e2e/global-setup.ts'; setup().then(() => process.exit(0), (e) => { console.error(e); process.exit(1) })" && pnpm start -p ${PORT}`,
       url: `${baseURL}/api/health`,
       reuseExistingServer: false,
       timeout: 180_000,

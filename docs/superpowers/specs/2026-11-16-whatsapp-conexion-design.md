@@ -38,11 +38,11 @@
 
 Archivo nuevo `src/modules/notifications/providers/greenapi.ts`, con la interfaz `WhatsAppProvider` actual.
 
-- **Enviar:** `POST {url}/waInstance{id}/sendMessage/{token}` con `{ chatId: "<52 + 10 dígitos>@c.us", message }` → `200 { idMessage }` = `accepted` con `providerMessageId = idMessage`.
+- **Enviar:** `POST {url}/waInstance{id}/sendMessage/{token}` con `{ chatId: "<52 o 521 + 10 dígitos>@c.us", message }` → `200 { idMessage }` = `accepted` con `providerMessageId = idMessage`.
 - **Estado de un mensaje:** `POST {url}/waInstance{id}/getMessage/{token}` con `{ chatId, idMessage }`; `statusMessage` `sent | delivered | read` → `sent`, `failed | noAccount` → `failed`, `pending` → `queued`, otro → `unknown`.
 - **Errores:** `401/403` → `rejected AUTH`; cualquier otro código menor que 500 distinto de `200` (otros 4xx, salvo `429` y `466`) → `rejected VALIDATION`; `429` y `466` (cuota) → `throttled`; `5xx` o red → `transient`; tiempo agotado → `uncertain`.
 - **Sin idempotencia.** Green API no tiene `Idempotency-Key`: reintentar un envío incierto puede duplicarlo. El adaptador declara `idempotent: false` y `send-reminder` **no reintenta solo** un `uncertain` de un proveedor no idempotente: lo deja en `UNCERTAIN` para conciliar a mano en Mensajes («confirmar enviado» / «reenviar como nuevo»). Tampoco reenvía solo un intento anterior de resultado desconocido (marca `UNCERTAIN`, también la que dejó otro proveedor, o un `SENDING` ya intentado sin resultado guardado porque el worker murió a media llamada). Lebytek (`idempotent: true`) sigue como hoy: reintenta con la misma clave dentro de 24 h (§8.1 consecuencia c).
-- **Número de México:** se manda `52` + 10 dígitos, como con Lebytek (§8.1.1). Se verifica con un envío real en la puerta de cierre; si Green API pidiera `521`, el ajuste vive solo en el adaptador.
+- **Número de México:** con Lebytek se manda `52` + 10 dígitos (§8.1.1). Con Green API **se comprueba antes de enviar** (envío real en staging, 2026-11-18: `checkWhatsapp` dijo `existsWhatsapp: false` para `52` + 10 y `true` para `521` + 10, y el aviso quedó `ACCEPTED` sin entregarse). El adaptador llama a `POST …/checkWhatsapp/{token}` con `{ phoneNumber }` para `52` + 10 y, si no existe, para `521` + 10, y manda al que exista; si ninguno existe → `rejected INVALID_RECIPIENT`. Un fallo al comprobar es `transient` (aún no se mandó nada). Recuerda en memoria el prefijo que existe (≤ 500 números) y nunca uno ausente.
 
 ## 3. Conexión: estado y QR
 

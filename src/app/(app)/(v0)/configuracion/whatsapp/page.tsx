@@ -55,9 +55,6 @@ async function Connection() {
             <Icon aria-hidden="true" className="size-4" />
             {view.badge.label}
           </Badge>
-          {view.provider ? (
-            <span className="text-sm text-muted-foreground">Proveedor: {view.provider}</span>
-          ) : null}
         </div>
         <Body view={view} />
       </CardContent>

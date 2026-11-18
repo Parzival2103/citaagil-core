@@ -266,7 +266,7 @@ Lo que cambia para ti respecto al vendedor:
 4. Escribe el «Motivo de la anulación» (de 3 a 500 caracteres).
 5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
 
-**Al terminar ves:** el abono tachado con «Anulado el … · Motivo: …». Su recibo no desaparece: dice «Recibo de pago anulado el … · R-…». Si la anulación deja un confirmado por debajo del anticipo, la cabecera avisa «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y tú decides qué hacer; el evento no cambia de estado solo.
+**Al terminar ves:** un aviso al centro que dice «Abono anulado» y se va solo, y el abono tachado con «Anulado el … · Motivo: …». Su recibo no desaparece: dice «Recibo de pago anulado el … · R-…». Si la anulación deja un confirmado por debajo del anticipo, la cabecera avisa «Confirmado sin anticipo completo: faltan $… para el anticipo mínimo.» y tú decides qué hacer; el evento no cambia de estado solo.
 **Si algo sale mal:** «Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono» significa que primero se anula la devolución (ver «Anular una devolución»). «Este abono ya está anulado» significa que ya se hizo ([regla PAG-RN-20](../funciones/pagos-y-saldo.md#reglas) y [regla PAG-RN-22](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Devolver dinero de un abono

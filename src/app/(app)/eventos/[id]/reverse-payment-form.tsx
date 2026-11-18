@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { useSubmit } from '../../use-submit'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { useToast } from '@/components/toast'
 
 export type ReversePaymentFormProps = { eventId: string; paymentId: string }
 
@@ -15,10 +16,17 @@ export function ReversePaymentForm({
   paymentId,
   amount,
 }: ReversePaymentFormProps & { amount: string }) {
+  const toast = useToast()
   const [open, setOpen] = useState(false)
   const { onSubmit, pending, error } = useSubmit(
     (fd) => reversePaymentAction(eventId, paymentId, fd),
-    { idempotent: true, onSuccess: () => setOpen(false) },
+    {
+      idempotent: true,
+      onSuccess: () => {
+        setOpen(false)
+        toast('Abono anulado')
+      },
+    },
   )
   const formatted = formatMoney(BigInt(amount))
   return (
