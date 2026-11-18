@@ -437,7 +437,7 @@ Versiones exactas previstas para el lockfile inicial; se revalidan al ejecutar V
 | Node.js | 24.x (línea LTS activa; ≥ 22.12 obligatorio) | — | pg-boss `>=22.12`, Prisma `^20.19 ∥ ^22.12 ∥ >=24`, Next `>=20.9` | engines de cada paquete; estado LTS exacto de 24.x: pendiente confirmar en nodejs.org |
 | pnpm | 12.11.2 | MIT | — | npm `latest` |
 | typescript | 5.9.3 | Apache-2.0 | `latest` es 7.0.2 (port nativo); compatibilidad de TS 7 con Next/ESLint/Prisma no verificada → se pinnea 5.9.3 | npm |
-| next | 16.4.2 | MIT | engines `>=20.9.0`; peer `react ^19`, `@playwright/test ^1.51.1`; parche de seguridad sobre 16.4.0 (GHSA-p3m5-59mp-jv5r, GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr) | npm; subida 2026-10-22 |
+| next | 16.4.6 | MIT | engines `>=20.9.0`; peer `react ^19`, `@playwright/test ^1.51.1`; parche de seguridad sobre 16.4.2 (GHSA-mfr8-8qww-v76h y otros seis moderados, corregidos en 16.4.5; ninguno nos afectaba, ver `docs/status.md`); desde 16.4.6 las respuestas de los route handlers salen comprimidas con gzip cuando el cliente lo pide (cambio aprobado por el usuario, 2026-11-17) | npm; subida 2026-11-17 |
 | react / react-dom | 19.3.0 | MIT | — | npm |
 | prisma / @prisma/client / @prisma/adapter-pg | 7.10.0 (los tres) | Apache-2.0 | `prisma@latest` resuelve a `8.0.0-rc.22` → **pinnear 7.10.0**; adapter-pg depende de `pg ^8.16.3` | npm; docs "Coming from Prisma ORM 7" |
 | pg | 8.23.1 | MIT | — | npm |
