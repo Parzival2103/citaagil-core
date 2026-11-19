@@ -1,6 +1,6 @@
 # Casos de QA: operación
 
-> Estado: Disponible (V0); En construcción (QA-OPE-11 a QA-OPE-14, WhatsApp de la consola; QA-OPE-15, plantillas de la consola, sin ejecutar; 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
+> Estado: Disponible (V0); En construcción (QA-OPE-11 a QA-OPE-14, WhatsApp de la consola; QA-OPE-15, plantillas de la consola, sin ejecutar; QA-OPE-16 a QA-OPE-22, grupo de avisos de la consola, sin ejecutar; 1.2.0) · Revisado: 2026-11-17 contra `bc380a3`; QA-OPE-14 y QA-OPE-16 a QA-OPE-22: 2026-11-19 contra `8a17d81` · Fuente: spec §8.3, §10; catálogo de [operación](../../funciones/operacion.md); [operación técnica](../../tecnica/operacion.md) y [trabajos y comandos](../../tecnica/trabajos.md); [permisos](../permisos.md)
 
 Casos para lo que el operador hace desde una terminal y no tiene pantalla: consultar la salud del sistema, instalar una empresa nueva, respaldar, restaurar y verificar. Solo se prueban aquí los casos de V0. La actualización con ventana de mantenimiento, la supervisión con alertas y el ensayo mensual ya existen (V9), pero todavía no tienen caso en esta página; la instalación de demostración quedó fuera de V9 y sigue planeada sin entrega asignada. Ningún rol de la aplicación interviene: el rol de estos casos es «Operador (terminal)», con acceso a una terminal en el repositorio.
 
@@ -316,9 +316,9 @@ Los casos QA-OPE-11 a QA-OPE-14 son de la configuración de WhatsApp desde la co
 
 1. Ejecuta `pnpm cli whatsapp status` y luego `pnpm cli whatsapp status --json`.
 2. Con `WHATSAPP_PROVIDER=greenapi` y sin las tres variables de Green API, vuelve a ejecutar el comando.
-3. Ejecuta `pnpm cli whatsapp` sin la palabra `status`.
+3. Ejecuta `pnpm cli whatsapp` sin la palabra `status` ni `group-test`.
 
-**Resultado esperado:** Paso 1: una línea «Proveedor: fake · estado: connected» y, con `--json`, un objeto de una línea con `v`, `provider`, `instance`, `state` y `detail`; sale con código 0; ni el token ni un código QR aparecen. Paso 2: sale con código 1 y el mensaje, en español, nombra las variables que faltan sin mostrar valores. Paso 3: «Uso: cli whatsapp status [--json]» y código 1.
+**Resultado esperado:** Paso 1: una línea «Proveedor: fake · estado: connected» y, con `--json`, un objeto de una línea con `v`, `provider`, `instance`, `state`, `detail` y `group`; sale con código 0; ni el token ni un código QR aparecen. Sin `WHATSAPP_GROUP_ID`, el texto trae una segunda línea «Grupo: sin grupo» y el JSON, `"group":null`; con el grupo configurado, «Grupo: <id>» y el id en `group`. Paso 2: sale con código 1 y el mensaje, en español, nombra las variables que faltan sin mostrar valores. Paso 3: «Uso: cli whatsapp <status [--json]|group-test>» y código 1.
 
 ### QA-OPE-15 — Desde la consola: traer, subir, vista previa y publicar una plantilla
 
@@ -345,3 +345,166 @@ Los casos QA-OPE-11 a QA-OPE-14 son de la configuración de WhatsApp desde la co
 7. Mira la fila Contrato.
 
 **Resultado esperado:** Paso 1: el trabajo termina en 0 y la fila dice los archivos que hay. Paso 3: el JSON inválido se rechaza con error y no cambia lo ya subido. Paso 4: el PDF de prueba trae la empresa real y datos ficticios. Paso 5: la revisión muestra el error con su línea y no ofrece «Ejecutar». Paso 6: la revisión dice que la plantilla es válida; «Ejecutar» publica. Paso 7: «Activa: versión n+1 (formato 2)».
+
+### QA-OPE-16 — La consola guarda el grupo de avisos de una instalación
+
+| Campo        | Valor                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                    |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos)          |
+| Rol          | Operador (consola del servidor)                                                                                                         |
+| Dispositivo  | Escritorio                                                                                                                              |
+| Automatizado | parcial: `scripts/ops/consola-acciones.test.mjs`, `scripts/ops/consola-servidor.test.mjs` y `scripts/ops/tests/whatsapp-remote.test.sh` |
+
+**Estado:** no ejecutado (1.2.0; falta correrlo contra una instalación real).
+
+**Precondición:** la consola abierta por túnel ssh con los scripts actualizados (`subir-ops.sh`) y una instalación de prueba (staging) con `WHATSAPP_PROVIDER=greenapi` y sin grupo. Un grupo de WhatsApp de prueba cuyo número de instancia sea miembro; su id (`<dígitos>@g.us`, por ejemplo `120363430624584328@g.us`) copiado del panel de Green API. No lo corras en una instalación con clientes reales.
+
+**Pasos:**
+
+1. En la ficha de la instalación, sección «WhatsApp», lee la línea «Grupo de avisos».
+2. En «Grupo de avisos» pega el id y toca «Guardar grupo».
+3. Lee la pantalla de revisión y toca «Ejecutar».
+4. Cuando termine el trabajo, abre su bitácora y vuelve a la ficha.
+5. En el servidor, revisa el `.env` de la instalación: `grep -E '^(WHATSAPP_GROUP_ID|WHATSAPP_PROVIDER)=' .env` y que existe `.env.antes-whatsapp`.
+
+**Resultado esperado:** Paso 1: «Grupo de avisos: sin grupo». Paso 3: la revisión dice «Grupo de avisos: <id> de <cliente>», avisa que el `.env` cambia y que web y worker se recrean (un momento sin servicio) con vuelta al `.env` anterior si no sana, y muestra el comando `whatsapp-remote.sh <cliente>` con la nota de que el id va por la entrada estándar. Paso 4: el trabajo termina en 0 con «RESULTADO: grupo <id> · whatsapp …»; la bitácora dice «WHATSAPP_GROUP_ID=<id>»; la ficha muestra el id. Paso 5: el `.env` trae `WHATSAPP_GROUP_ID=<id>` y el mismo `WHATSAPP_PROVIDER`; las variables de Green API no cambiaron; `.env.antes-whatsapp` existe. Guardar el grupo no manda ningún mensaje al grupo.
+
+### QA-OPE-17 — La consola rechaza un id de grupo inválido sin tocar el `.env`
+
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                         |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) |
+| Rol          | Operador (consola del servidor)                                                                                                |
+| Dispositivo  | Escritorio                                                                                                                     |
+| Automatizado | parcial: `scripts/ops/consola-acciones.test.mjs` y `scripts/ops/tests/whatsapp-remote.test.sh`                                 |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** la consola abierta en una instalación de prueba con `WHATSAPP_PROVIDER=greenapi`.
+
+**Pasos:**
+
+1. En «Grupo de avisos» escribe `120363430624584328` (sin `@g.us`) y toca «Guardar grupo».
+2. Repite con `abc@g.us`, con `123@g.us` (menos de 8 dígitos), con `120363430624584328@c.us` y con la caja vacía.
+3. En el servidor, anota `grep WHATSAPP_GROUP_ID .env` antes y después.
+
+**Resultado esperado:** Pasos 1 y 2: la consola rechaza el dato con «grupo inválido: «…» (dígitos y termina en @g.us)», no ofrece «Ejecutar» y no lanza ningún trabajo. Paso 3: el `.env` no cambió y los contenedores no se recrearon. Si un valor inválido llegara al script (por ejemplo, a mano con `WHATSAPP_GROUP_ID=<valor>` por la entrada estándar), el script sale con 2 y escribe «RESULTADO: sin cambios (WHATSAPP_GROUP_ID debe ser un id de grupo (dígitos y termina en @g.us) o -)».
+
+### QA-OPE-18 — La consola quita el grupo de avisos
+
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                         |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) |
+| Rol          | Operador (consola del servidor)                                                                                                |
+| Dispositivo  | Escritorio                                                                                                                     |
+| Automatizado | parcial: `scripts/ops/consola-acciones.test.mjs` y `scripts/ops/tests/whatsapp-remote.test.sh`                                 |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación de prueba con el grupo guardado (QA-OPE-16).
+
+**Pasos:**
+
+1. En «Grupo de avisos» toca «Quitar grupo».
+2. Lee la revisión y toca «Ejecutar».
+3. Cuando termine, mira la bitácora, la ficha y, en el servidor, `grep WHATSAPP_GROUP_ID .env`.
+
+**Resultado esperado:** Paso 2: la revisión dice «Se quita el grupo de avisos de <cliente>» y avisa que web y worker se recrean. Paso 3: el trabajo termina en 0 con «RESULTADO: grupo quitado · whatsapp …»; la ficha dice «Grupo de avisos: sin grupo»; el `.env` ya no tiene `WHATSAPP_GROUP_ID` y conserva el proveedor y las variables de Green API. Quitar un grupo que no existía también sale en 0.
+
+### QA-OPE-19 — Con Lebytek, guardar un grupo se rechaza y no toca nada
+
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                           |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) |
+| Rol          | Operador (consola del servidor)                                                                                                |
+| Dispositivo  | Escritorio                                                                                                                     |
+| Automatizado | parcial: `scripts/ops/tests/whatsapp-remote.test.sh`                                                                           |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación de prueba con `WHATSAPP_PROVIDER=lebytek` (con sus tres variables ya configuradas) y sin grupo.
+
+**Pasos:**
+
+1. En «Grupo de avisos» escribe un id válido (`120363430624584328@g.us`) y toca «Guardar grupo».
+2. En la revisión toca «Ejecutar».
+3. Mira la bitácora y el `.env`. Anota si los contenedores `web` y `worker` se recrearon (`docker ps`, tiempo de actividad).
+4. Toca «Quitar grupo» y ejecútalo.
+
+**Resultado esperado:** Paso 1: la revisión sí se muestra (la consola no conoce el proveedor al validar). Paso 2: el trabajo termina en 2 con «RESULTADO: sin cambios (los grupos solo funcionan con Green API)». Paso 3: el `.env` no cambió, no se creó `.env.antes-whatsapp` por este intento y los contenedores no se recrearon. Paso 4: quitar sí se permite con Lebytek y termina en 0.
+
+### QA-OPE-20 — Si la app no sana tras guardar el grupo, el script vuelve al `.env` anterior
+
+| Campo        | Valor                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                           |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) |
+| Rol          | Operador (terminal)                                                                                                            |
+| Dispositivo  | Escritorio                                                                                                                     |
+| Automatizado | parcial: `scripts/ops/tests/whatsapp-remote.test.sh` (con Docker simulado)                                                     |
+
+**Estado:** no ejecutado a mano (1.2.0); la suite de shell lo recorre con Docker simulado.
+
+**Precondición:** una instalación de ensayo con Docker (no una con clientes) con `WHATSAPP_PROVIDER=greenapi` y, opcionalmente, un grupo ya guardado. Hay que lograr que `web` no sane tras la recreación, por ejemplo deteniendo la base de datos de esa instalación justo antes de tocar «Ejecutar», o usar la suite de shell.
+
+**Pasos:**
+
+1. Anota `grep WHATSAPP_GROUP_ID .env` (puede no existir).
+2. Guarda un id de grupo desde la consola con la base detenida.
+3. Revisa la bitácora del trabajo, el `.env` y los mensajes de alerta.
+
+**Resultado esperado:** el trabajo termina con código 4 («no sanó con el grupo de avisos; de vuelta en el .env anterior»); el `.env` conserva lo anotado en el paso 1 (sin la variable, o con el grupo anterior); la bitácora dice si la instalación sanó con el `.env` anterior; hay una alerta «FALLA whatsapp <cliente>: la app no sanó con el grupo de avisos; de vuelta en el .env anterior» por `alerta.sh`. Los tokens no aparecen en ninguna de las tres cosas.
+
+### QA-OPE-21 — «Enviar prueba» manda el mensaje al grupo sin recrear nada
+
+| Campo        | Valor                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                            |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) · [comandos del CLI](../../tecnica/trabajos.md#comandos-del-cli) |
+| Rol          | Operador (consola del servidor)                                                                                                                                                                 |
+| Dispositivo  | Escritorio                                                                                                                                                                                      |
+| Automatizado | parcial: `scripts/ops/tests/grupo-prueba-remote.test.sh`, `scripts/ops/consola-acciones.test.mjs` y `tests/unit/cli-whatsapp.test.ts`                                                           |
+
+**Estado:** no ejecutado (1.2.0; falta correrlo con Green API y un grupo real).
+
+**Precondición:** una instalación de prueba (staging) con Green API conectada y el grupo guardado (QA-OPE-16). Tú tienes el grupo abierto en WhatsApp.
+
+**Pasos:**
+
+1. En la ficha, sección «Grupo de avisos», toca «Enviar prueba».
+2. Espera a que termine el trabajo y abre su bitácora.
+3. Mira el grupo en WhatsApp.
+4. En el servidor, revisa que el `.env` no cambió y el tiempo de actividad de `web` y `worker` (`docker ps`).
+
+**Resultado esperado:** Paso 1: no hay pantalla de revisión; la consola lanza el trabajo directo. Paso 2: termina en 0 con «RESULTADO: aceptado: el mensaje de prueba salió al grupo»; el token no aparece. Paso 3: llega el mensaje «Avisos de Cita Ágil conectados». Paso 4: el `.env` no cambió y los contenedores no se recrearon. La prueba no crea una fila de aviso del sistema.
+
+**Negativos:**
+
+- Con el número de la instancia fuera del grupo, o con el grupo borrado, el trabajo termina en 1 con «RESULTADO: rechazado (…)» y su página ofrece «Reintentar».
+- Si otro comando del CLI ocupa la instalación (la consola refrescando métricas), el trabajo termina en 3 («sin cambios …; vuelve a intentarlo») y no manda nada.
+
+### QA-OPE-22 — «Enviar prueba» sin grupo configurado no manda nada
+
+| Campo        | Valor                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                                                          |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [El grupo de avisos](../../tecnica/operacion.md#el-grupo-de-avisos) · [comandos del CLI](../../tecnica/trabajos.md#comandos-del-cli) |
+| Rol          | Operador (consola del servidor y terminal)                                                                                                                                                      |
+| Dispositivo  | Escritorio                                                                                                                                                                                      |
+| Automatizado | parcial: `scripts/ops/tests/grupo-prueba-remote.test.sh` y `tests/unit/cli-whatsapp.test.ts`                                                                                                    |
+
+**Estado:** no ejecutado (1.2.0).
+
+**Precondición:** una instalación de prueba sin `WHATSAPP_GROUP_ID`. Para el paso 3, el entorno local de [Preparación](../preparacion.md) (`WHATSAPP_PROVIDER=fake`).
+
+**Pasos:**
+
+1. En la ficha toca «Enviar prueba».
+2. Abre la bitácora del trabajo.
+3. En local, ejecuta `pnpm cli whatsapp group-test` sin `WHATSAPP_GROUP_ID` y vuelve a ejecutarlo con `WHATSAPP_GROUP_ID=120363430624584328@g.us`.
+
+**Resultado esperado:** Pasos 1 y 2: el trabajo termina en 1 con «RESULTADO: sin grupo configurado» y su página ofrece «Reintentar»; no sale ningún mensaje. Paso 3: sin grupo, escribe «Sin grupo configurado» en la salida de error y sale con 1; con el grupo y el proveedor simulado, imprime «accepted» y sale con 0.
