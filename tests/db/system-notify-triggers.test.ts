@@ -7,11 +7,13 @@ import type { PlanName } from '@/lib/plan'
 import type { SystemNotificationPayload } from '@/modules/system-notifications/domain/payload'
 import { acceptPayment } from '@/usecases/accept-payment'
 import { quickCapture } from '@/usecases/quick-capture'
+import { registerExpense } from '@/usecases/register-expense'
 import { registerPayment } from '@/usecases/register-payment'
 import { jobsOf } from '../helpers/appointments-seed'
 import { withPgClient } from '../helpers/db'
 import { removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
 import {
+  adminOf,
   owner,
   resetScheduling,
   seedHeldEvent,
@@ -241,6 +243,100 @@ describe('disparadores de avisos del sistema', () => {
       const event = await heldEvent()
       env.WHATSAPP_GROUP_ID = undefined
       await registerPayment(ctx, event.id, cash('1000.00'))
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+    })
+  })
+
+  describe('Tarea 2.4: gasto registrado (registerExpense, D-4)', () => {
+    const expenseRows = async () => (await rows()).filter((n) => n.kind === 'expense.registered')
+    const payloadOf = (n: { payload: unknown }) => n.payload as SystemNotificationPayload
+    const eventExpense = (eventId: string, key = randomUUID()) => ({
+      idempotencyKey: key,
+      amount: '2500.00',
+      category: 'EVENT_SUPPLIERS' as const,
+      method: 'CASH' as const,
+      concept: 'DJ de la boda',
+      eventId,
+    })
+    const venueExpense = (key = randomUUID()) => ({
+      idempotencyKey: key,
+      amount: '500.00',
+      category: 'MAINTENANCE' as const,
+      method: 'CASH' as const,
+      concept: 'Foco',
+      venueId,
+    })
+
+    it('un gasto con evento avisa con concepto, importe, evento y quien lo registró', async () => {
+      const event = await seedHeldEvent(venueId, {
+        holdExpiresAt: new Date(Date.now() + 3_600_000),
+      })
+      const { expenseId } = await registerExpense(adminOf(venueId), eventExpense(event.id))
+      const all = await expenseRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id, status: 'PENDING' })
+      const payload = payloadOf(all[0]!)
+      expect(payload).toMatchObject({
+        kind: 'expense.registered',
+        actor: 'Admin',
+        concept: 'DJ de la boda',
+        amount: '250000',
+      })
+      if (payload.kind !== 'expense.registered') throw new Error('se esperaba expense.registered')
+      expect(payload.event?.customerName).toMatch(/^Cliente \d+$/)
+      expect(await prisma.expense.count({ where: { id: expenseId } })).toBe(1)
+      expect(await jobs()).toBe(1)
+    })
+
+    it('un gasto sin evento avisa con event: null', async () => {
+      await registerExpense(adminOf(venueId), venueExpense())
+      const all = await expenseRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]!.eventId).toBeNull()
+      expect(payloadOf(all[0]!)).toMatchObject({
+        kind: 'expense.registered',
+        actor: 'Admin',
+        concept: 'Foco',
+        amount: '50000',
+        event: null,
+      })
+      expect(await jobs()).toBe(1)
+    })
+
+    it('repetir el gasto con la misma clave de idempotencia avisa una sola vez', async () => {
+      const input = venueExpense()
+      await registerExpense(adminOf(venueId), input)
+      await registerExpense(adminOf(venueId), input)
+      expect(await prisma.expense.count()).toBe(1)
+      expect(await expenseRows()).toHaveLength(1)
+      expect(await jobs()).toBe(1)
+    })
+
+    it('repetir el gasto de un evento con la misma clave avisa una sola vez', async () => {
+      const event = await seedHeldEvent(venueId, {
+        holdExpiresAt: new Date(Date.now() + 3_600_000),
+      })
+      const input = eventExpense(event.id)
+      await registerExpense(adminOf(venueId), input)
+      await registerExpense(adminOf(venueId), input)
+      expect(await prisma.expense.count()).toBe(1)
+      expect(await expenseRows()).toHaveLength(1)
+      expect(await jobs()).toBe(1)
+    })
+
+    it('sin grupo configurado el gasto no deja fila ni trabajo', async () => {
+      env.WHATSAPP_GROUP_ID = undefined
+      await registerExpense(adminOf(venueId), venueExpense())
+      expect(await prisma.expense.count()).toBe(1)
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+    })
+
+    it('con plan Plus el gasto no se registra y no deja fila ni trabajo', async () => {
+      active.name = 'plus'
+      await expect(registerExpense(adminOf(venueId), venueExpense())).rejects.toThrow()
+      expect(await prisma.expense.count()).toBe(0)
       expect(await rows()).toHaveLength(0)
       expect(await jobs()).toBe(0)
     })
