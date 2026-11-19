@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { MessageCircle } from 'lucide-react'
 import { Page } from '@/components/layout/page'
 import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
 import { PageHeader } from '@/components/ui/page-header'
@@ -72,6 +73,14 @@ export default async function MensajesPage({
       <PageHeader
         title="Mensajes"
         description="Avisos de WhatsApp: pendientes, enviados y fallidos"
+        actions={
+          <Link
+            href="/mensajes/avisos-del-grupo"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Avisos del grupo
+          </Link>
+        }
       />
       <nav
         aria-label="Estado de los avisos"

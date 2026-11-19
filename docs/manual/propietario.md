@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0288fc5` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -339,9 +339,11 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
    - **Gasto registrado:** se registra un gasto. Dice el concepto, el importe y, si lo tiene, el evento.
    - **Cambio en el evento:** cambia la fecha, el horario, el salón, los asistentes o el total (al agregar o quitar una línea), o se cancela. Dice qué era y qué quedó. Cambiar las notas, el tipo de evento o el vendedor no avisa.
 
-**Al terminar ves:** los avisos llegan al grupo desde el número de WhatsApp de la instalación. Los textos son fijos: no los editas ni apagas uno por uno.
+4. Para revisar lo que se mandó, toca «Más», «Mensajes» y el botón «Avisos del grupo». Ves los últimos 50 avisos, el más reciente primero, cada uno con su tipo, la fecha y la hora, su estado (Pendiente, Enviado, Falló, Incierto…) y el texto tal como salió. Es solo lectura: no hay botones para reintentar.
+
+**Al terminar ves:** los avisos llegan al grupo desde el número de WhatsApp de la instalación y quedan listados en «Avisos del grupo». Los textos son fijos: no los editas ni apagas uno por uno.
 **Ten en cuenta:** los importes de abonos, gastos y totales los ve **cualquiera que esté en el grupo**, aunque su rol (por ejemplo, un vendedor) no vea Cobros en la aplicación. La aplicación no controla quién está en el grupo: decídelo tú al armarlo. Anular un abono o un gasto no avisa. Las importaciones del sistema anterior tampoco avisan.
-**Si algo sale mal:** si no llega ningún aviso, revisa que tu plan sea Max y pídele al equipo de Cita Ágil que revise el grupo (por ejemplo, si el número salió del grupo o el grupo se borró, el aviso falla). Un fallo del grupo no afecta lo que tu equipo registró ni los avisos de citas ([reglas MSG-RN-27 a MSG-RN-33](../funciones/mensajes-whatsapp.md#reglas)).
+**Si algo sale mal:** si no llega ningún aviso, abre «Avisos del grupo»: si dice «El operador aún no configuró el grupo de avisos.», falta el grupo; si un aviso dice «Falló», debajo se lee la causa. Revisa que tu plan sea Max y pídele al equipo de Cita Ágil que revise el grupo (por ejemplo, si el número salió del grupo o el grupo se borró, el aviso falla). Un fallo del grupo no afecta lo que tu equipo registró ni los avisos de citas ([reglas MSG-RN-27 a MSG-RN-34](../funciones/mensajes-whatsapp.md#reglas)).
 
 ### Ayudar a alguien que olvidó su contraseña
 

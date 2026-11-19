@@ -1,6 +1,6 @@
 # Mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (conexión del número por QR y Green API, y avisos del sistema al grupo de WhatsApp: salen en la 1.2.0) · Revisado: 2026-11-19 contra `308121c`; MSG-RN-27 a MSG-RN-33 (avisos del sistema al grupo): 2026-11-19 contra `0288fc5` (rama `feat/avisos-sistema`) · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, D-29, CA-1, CA-7, CA-19; alcance de V5; [diseño de la conexión de WhatsApp](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md); [diseño de los avisos del sistema](../superpowers/specs/2026-11-19-avisos-del-sistema-design.md)
+> Estado: Disponible (V5); En construcción (conexión del número por QR y Green API, y avisos del sistema al grupo de WhatsApp: salen en la 1.2.0) · Revisado: 2026-11-19 contra `308121c`; MSG-RN-27 a MSG-RN-34 (avisos del sistema al grupo): 2026-11-19 contra `0d8dd85` (rama `feat/avisos-sistema`) · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, D-29, CA-1, CA-7, CA-19; alcance de V5; [diseño de la conexión de WhatsApp](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md); [diseño de los avisos del sistema](../superpowers/specs/2026-11-19-avisos-del-sistema-design.md)
 
 ## Qué resuelve
 
@@ -8,7 +8,7 @@ Cuando se agenda una cita, el sistema avisa por WhatsApp al vendedor (y, si el P
 
 Cada instalación manda los avisos desde su propio número de WhatsApp. El operador da de alta el proveedor, la instancia y el token en su consola, y el Propietario vincula su teléfono escaneando un código QR en Configuración → WhatsApp, donde también ve si el número está conectado (MSG-RN-24 a MSG-RN-26).
 
-Aparte de los avisos de citas, hay un segundo tipo: los **avisos del sistema**. Cuando alguien registra un evento, un abono o un gasto, o cambia los detalles de un evento, llega un aviso corto a **un grupo de WhatsApp** de la instalación, para que el dueño se entere sin entrar a la aplicación. No tocan los avisos de citas, no se editan y no se apagan. El grupo lo configura el operador (MSG-RN-27 a MSG-RN-33). Es una función En construcción: sale en la 1.2.0.
+Aparte de los avisos de citas, hay un segundo tipo: los **avisos del sistema**. Cuando alguien registra un evento, un abono o un gasto, o cambia los detalles de un evento, llega un aviso corto a **un grupo de WhatsApp** de la instalación, para que el dueño se entere sin entrar a la aplicación. No tocan los avisos de citas, no se editan y no se apagan. El grupo lo configura el operador y lo enviado se lee en «Avisos del grupo», dentro de Mensajes (MSG-RN-27 a MSG-RN-34). Es una función En construcción: sale en la 1.2.0.
 
 V5 está en `main`. Las reglas de abajo se escribieron desde el alcance y el plan; al usarlas en QA, contrastar con el código y anotar hallazgos si difieren.
 
@@ -133,6 +133,7 @@ stateDiagram-v2
 - **MSG-RN-31** En construcción (1.2.0). **Cuándo no se crea ningún aviso.** (a) Si la instalación no tiene grupo configurado. (b) Si el plan no incluye avisos de WhatsApp (solo Max): en Starter y Plus no nace nada. (c) Si quien hace la acción no es una persona: las importaciones del sistema anterior, las siembras y el worker no avisan, aunque registren cientos de eventos, abonos o gastos. Si el aviso ya nació y después se quita el grupo o el plan baja de Max, no sale: queda «Falló» con «Sin grupo configurado» o «Cancelado» con «Tu plan no incluye avisos de WhatsApp». Con `APP_MODE=rehearsal` o en desarrollo el proveedor es el simulado y nada sale a WhatsApp. Fuente: diseño de los avisos del sistema §4.2, §11.
 - **MSG-RN-32** En construcción (1.2.0). **Quién ve los importes.** Un aviso de abono, de gasto o de total lo ve **cualquier miembro del grupo**, aunque su rol no vea Cobros en la aplicación (por ejemplo, un Vendedor). La aplicación no controla quién está en el grupo: lo decide el Propietario al armarlo, y conviene que lo sepa antes de pedirlo. Fuente: diseño de los avisos del sistema §10; manual: [Propietario](../manual/propietario.md#los-avisos-del-sistema-al-grupo-de-whatsapp).
 - **MSG-RN-33** En construcción (1.2.0). **Si un aviso del sistema falla.** La acción de la persona (el abono, el gasto, el cambio) ya quedó guardada y no se deshace; el envío ocurre aparte, en el worker. Un fallo no afecta los avisos de citas. Si el proveedor rechaza el envío (el grupo se borró o el número salió del grupo), el aviso queda «Falló» con la causa. Los errores transitorios y el límite del proveedor se reintentan solos hasta cinco intentos con espera creciente; sin respuesta del proveedor, con Green API (que no admite clave de idempotencia) el aviso queda «Incierto» y no se reintenta solo, para no mandarlo dos veces (MSG-RN-26). Si el grupo cambia mientras hay avisos pendientes, salen al grupo nuevo. No hay reintento manual en esta versión. Fuente: diseño de los avisos del sistema §4.1, §11.
+- **MSG-RN-34** En construcción (1.2.0). **La pantalla «Avisos del grupo».** Dentro de Mensajes hay un botón «Avisos del grupo» (`/mensajes/avisos-del-grupo`) que lista, de solo lectura, los últimos 50 avisos del sistema, el más reciente primero. Cada uno muestra su tipo, la fecha y hora en la zona horaria de la empresa, el estado en texto (Pendiente, Enviando, Aceptado por el proveedor, Enviado, Falló, El proveedor no lo entregó o Incierto) y el texto tal como salió; si aún no sale, el texto que saldrá; si falló, la causa. No hay reintento ni ningún botón de acción. La ven los mismos roles que Mensajes (Propietario y Administrador) y solo con plan Max; para los demás no existe (página no encontrada). Si la instalación no tiene grupo configurado, la pantalla lo dice («El operador aún no configuró el grupo de avisos.») y, si quedan avisos de antes, los sigue mostrando, para que se vea que fallaron con «Sin grupo configurado». Con grupo y sin avisos dice «Todavía no hay avisos del grupo». Fuente: diseño de los avisos del sistema §9, §10, §11.
 
 ## Límites actuales
 
@@ -140,7 +141,7 @@ stateDiagram-v2
 - **Sin panel del proveedor simulado**: el spec prevé un panel de inspección en desarrollo; V5 lo omite (H-33).
 - **Sin versiones de plantilla**: se editan en su sitio (H-33).
 - **En construcción (1.2.0)**: Configuración → WhatsApp y Green API están implementados y no desplegados; falta la revisión renderizada de la pantalla y repetir en staging la prueba de envío real. La primera prueba mostró que Green API no reconoce `52` más 10 dígitos pero sí `521` más 10 dígitos, y el adaptador ya comprueba el prefijo antes de enviar.
-- **En construcción (1.2.0), avisos del sistema al grupo**: los cuatro avisos y sus disparadores están implementados y probados con el proveedor simulado; faltan el modo «solo grupo» de la consola y la sección «Avisos del grupo» en Mensajes, y confirmar en staging, con Green API y un grupo real, que llegan y que su estado pasa a Enviado. Mientras no exista esa sección, el estado de un aviso solo se ve en la base de datos.
+- **En construcción (1.2.0), avisos del sistema al grupo**: los cuatro avisos, sus disparadores, el modo «solo grupo» de la consola y la pantalla «Avisos del grupo» están implementados y probados con el proveedor simulado; falta confirmar en staging, con Green API y un grupo real, que llegan y que su estado pasa a Enviado.
 - **Sin avisos del sistema por anular un abono o un gasto, por cambiar notas, tipo o vendedor, ni por teléfonos individuales o correo**: fuera de esta versión.
 - **Sin desvincular ni cambiar de número desde la aplicación**: lo hace el operador en el panel del proveedor.
 - **Sin recordatorios de cobro, avisos de evento al cliente ni envío de PDF por la API**: entregas posteriores (spec §2.2).
@@ -152,7 +153,7 @@ stateDiagram-v2
 - Mensajes: `/mensajes`, dentro del menú «Más».
 - Detalle de una cita (`/citas/[id]`): los avisos de la cita con estado, motivo y marca de cambio.
 - Configuración → WhatsApp (`/configuracion/whatsapp`), solo en Max y solo el Propietario: estado del número y QR.
-- Avisos del sistema: llegan al grupo de WhatsApp de la instalación. La lista de lo enviado («Avisos del grupo» en Mensajes) todavía no existe.
+- Avisos del sistema: llegan al grupo de WhatsApp de la instalación. Lo enviado se lee en «Avisos del grupo» (`/mensajes/avisos-del-grupo`), con el botón del mismo nombre en Mensajes, solo en Max y para quien ve Mensajes.
 - Configuración → Plantillas de WhatsApp (`/configuracion/plantillas-whatsapp`), solo en Max, y Equipo (`/configuracion/equipo`), para el teléfono del usuario.
 
 ## Referencias

@@ -1,12 +1,12 @@
 # Casos de QA: mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, y QA-MSG-31 a QA-MSG-42, avisos del sistema al grupo, ambos de la 1.2.0) · Revisado: 2026-11-19 contra `308121c`; QA-MSG-31 a QA-MSG-42: 2026-11-19 contra `0288fc5` (rama `feat/avisos-sistema`) · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, y QA-MSG-31 a QA-MSG-43, avisos del sistema al grupo, ambos de la 1.2.0) · Revisado: 2026-11-19 contra `308121c`; QA-MSG-31 a QA-MSG-43: 2026-11-19 contra `0d8dd85` (rama `feat/avisos-sistema`) · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
 Los casos QA-MSG-22 a QA-MSG-30 son de la conexión de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y el código, y **no se han ejecutado**. Piden un proveedor real de prueba o un servidor local que imite sus respuestas; la prueba con un envío real y con el teléfono la hace el responsable del proyecto en staging.
 
-Los casos QA-MSG-31 a QA-MSG-42 son de los avisos del sistema al grupo de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-19-avisos-del-sistema-design.md) y el código, y **ninguno se ha ejecutado**. Su fuente son las reglas MSG-RN-27 a MSG-RN-33. Lo que sí corrió son las pruebas automáticas que cada caso menciona, con el proveedor simulado. Cuando el estado de un aviso se pueda ver en la pantalla «Avisos del grupo» (Lote 4, todavía sin construir), se mira ahí; mientras tanto se mira en la base de datos, como dicen los casos.
+Los casos QA-MSG-31 a QA-MSG-43 son de los avisos del sistema al grupo de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-19-avisos-del-sistema-design.md) y el código, y **ninguno se ha ejecutado a mano**. Su fuente son las reglas MSG-RN-27 a MSG-RN-34. Lo que sí corrió son las pruebas automáticas que cada caso menciona, con el proveedor simulado. El estado y el texto de un aviso se pueden ver en la pantalla «Avisos del grupo» (QA-MSG-43); los casos anteriores también dan la consulta a la base, que sirve para comprobarlo sin la pantalla.
 
 Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
@@ -907,3 +907,25 @@ Paso 3: no nace otro aviso si nada cambió; si cambia solo el salón, el aviso l
 4. Agenda una cita con vendedor con teléfono (como en QA-MSG-01) y mira «Mensajes».
 
 **Resultado esperado:** Paso 1: el abono y el saldo ya se ven, aunque el aviso siga «Pendiente». Paso 3: el aviso queda `FAILED` con «Sin grupo configurado» (con un rechazo del proveedor, `FAILED` con su causa). El abono no se deshace. Paso 4: los avisos de la cita nacen y salen normalmente en «Mensajes»: un aviso del sistema fallido no los afecta.
+
+### QA-MSG-43 — Avisos del grupo: lista de solo lectura, con estado en texto y causa de la falla
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-33](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-34](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba; Vendedor Prueba (para el 404)                                                                 |
+| Dispositivo  | Ambos (390 y 1280 px)                                                                                               |
+| Automatizado | parcial: `tests/db/system-notifications-queries.test.ts` y `tests/e2e/avisos-del-grupo.spec.ts`                     |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Ya hay avisos de QA-MSG-31 a QA-MSG-39 y uno que falló (como en QA-MSG-42).
+
+**Pasos:**
+
+1. Como Administrador Prueba, abre «Más», «Mensajes» y toca «Avisos del grupo».
+2. Revisa el orden, el estado de cada aviso, su texto y el aviso que falló. Busca botones dentro de las tarjetas.
+3. A 390 px y a 1280 px, comprueba que no hay desplazamiento horizontal, aunque un concepto de gasto sea muy largo y sin espacios, y que «Volver a Mensajes» mide al menos 44 px de alto. Repite con el esquema de menú oscuro.
+4. Quita `WHATSAPP_GROUP_ID` y reinicia la aplicación; abre la pantalla otra vez. Luego, con grupo y sin avisos (base limpia), ábrela de nuevo.
+5. Como Vendedor Prueba, escribe `/mensajes/avisos-del-grupo` en la barra de direcciones. Repite como Administrador con el plan Plus.
+
+**Resultado esperado:** Paso 2: el aviso más reciente va arriba; cada tarjeta dice su tipo («Evento registrado», «Abono registrado», «Gasto registrado» o «Cambio de detalles»), la fecha y hora de la empresa y el estado en texto, no solo en color («Pendiente», «Enviado», «Falló», «Incierto»); el texto es el del aviso y el que falló muestra «No se pudo enviar: …» con la causa; no hay botones. Paso 3: sin desplazamiento horizontal y legible en claro y oscuro. Paso 4: sin grupo dice «El operador aún no configuró el grupo de avisos.» (y sigue listando los avisos que ya existían); con grupo y sin avisos dice «Todavía no hay avisos del grupo». Paso 5: «página no encontrada».
