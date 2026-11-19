@@ -28,7 +28,7 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
-  await page.getByRole('button', { name: 'Devolver de este abono' }).click()
+  await page.getByRole('button', { name: 'Devolución parcial' }).click()
   await page.getByLabel('Importe a devolver').fill('1000.00')
   await page.getByLabel('Motivo de la devolución').fill('Quitó la mesa de dulces')
   await page.getByRole('button', { name: 'Confirmar devolución' }).click()

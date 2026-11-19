@@ -1,5 +1,6 @@
 'use client'
 
+import { ReceiptText } from 'lucide-react'
 import { formatShortDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
 import type { RenderStatusName } from '@/modules/documents/domain/labels'
@@ -26,8 +27,11 @@ export function ReceiptChip({
     ? `Recibo de pago anulado el ${formatShortDate(reversedOn as LocalDate)} · ${receipt.folio}`
     : `Recibo ${receipt.folio}`
   return (
-    <div className="mt-2 grid gap-1 border-l-2 border-border pl-3">
-      <p className="text-sm font-semibold [overflow-wrap:anywhere]">{heading}</p>
+    <div className="grid gap-2 rounded-card bg-muted/50 p-3">
+      <p className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">
+        <ReceiptText className="size-4 shrink-0 text-primary-on-page" aria-hidden />
+        {heading}
+      </p>
       <DocumentActions
         eventId={eventId}
         documentId={receipt.id}

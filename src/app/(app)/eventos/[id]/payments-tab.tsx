@@ -6,7 +6,11 @@ import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
-import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/modules/payments/domain/labels'
+import {
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_STATUS_LABEL,
+  paymentStatusDisplay,
+} from '@/modules/payments/domain/labels'
 import type { PaymentStatusName } from '@/modules/payments/domain/review'
 import { voidRefundAction } from './actions'
 import { ReceiptChip, type DocumentsView, type ReceiptView } from './receipt-chip'
@@ -14,12 +18,29 @@ import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Button } from '@/components/ui/button'
-import { Wallet } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Banknote,
+  CalendarDays,
+  HandCoins,
+  FileText,
+  Hash,
+  Landmark,
+  Paperclip,
+  Undo2,
+  UserRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
+import { Callout } from '@/components/ui/callout'
+import { IconTile, TabSection, detailCardClass } from './detail-section'
 import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
 import { PaymentEntry, PaymentEntryButton } from './payment-entry'
 import type { PaymentEntryKind } from './payment-entry-kind'
 import type { HoldEntryProps } from './scheduling-actions'
-import { listStackClass, raisedStackClass } from '@/components/ui/surface'
+import { listStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
 import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
@@ -133,6 +154,24 @@ function VoidRefundForm({ eventId, refund }: { eventId: string; refund: RefundVi
   )
 }
 
+const METHOD_ICON: Record<PaymentView['method'], LucideIcon> = {
+  CASH: Banknote,
+  TRANSFER: ArrowLeftRight,
+  OTHER: Landmark,
+}
+
+const STATUS_TONE = { PENDING_REVIEW: 'warning', REJECTED: 'danger', REVERSED: 'danger' } as const
+
+/** Un dato del abono con su icono: método, fecha, concepto, quién lo registró, referencia. */
+function DetailLine({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2 text-sm text-muted-foreground">
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span className="[overflow-wrap:anywhere]">{children}</span>
+    </li>
+  )
+}
+
 function PaymentItem({
   eventId,
   payment,
@@ -153,119 +192,156 @@ function PaymentItem({
   today: string
 }) {
   const posted = payment.status === 'POSTED'
-  const reversed = payment.status === 'REVERSED'
   const pendingReview = payment.status === 'PENDING_REVIEW'
   const rejected = payment.status === 'REJECTED'
+  const display = paymentStatusDisplay(payment.status)
+  const showReverse = canReverse && posted
+  const showRefund = canRefund && refundAllowed && posted && BigInt(payment.available) > 0n
   return (
-    <li className={raisedStackClass}>
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-semibold [overflow-wrap:anywhere]">
-          {formatShortDate(payment.paidOn as LocalDate)}
-        </p>
-        <p
-          className={`whitespace-nowrap tabular-nums ${reversed || rejected ? 'line-through' : ''}`}
-        >
-          {formatMoney(BigInt(payment.amount))}
-        </p>
+    <li className={cn(detailCardClass, 'grid gap-3 p-inset')}>
+      <div className="flex gap-3">
+        <IconTile
+          icon={METHOD_ICON[payment.method]}
+          className={
+            payment.status === 'REVERSED'
+              ? 'bg-warning/20 text-warning'
+              : display.struck
+                ? 'bg-muted text-muted-foreground'
+                : ''
+          }
+        />
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p
+              className={cn(
+                'text-lg font-semibold whitespace-nowrap tabular-nums',
+                display.struck && 'text-muted-foreground line-through',
+              )}
+            >
+              {formatMoney(BigInt(payment.amount))}
+            </p>
+            {payment.status !== 'POSTED' ? (
+              <Badge tone={STATUS_TONE[payment.status]} filled>
+                {display.label}
+              </Badge>
+            ) : null}
+          </div>
+          <ul className="grid gap-1">
+            <DetailLine icon={METHOD_ICON[payment.method]}>
+              {PAYMENT_METHOD_LABEL[payment.method]}
+            </DetailLine>
+            <DetailLine icon={CalendarDays}>
+              Pagado el {formatShortDate(payment.paidOn as LocalDate)}
+              {payment.recordedOn !== payment.paidOn
+                ? ` · Registrado el ${formatShortDate(payment.recordedOn as LocalDate)}`
+                : ''}
+            </DetailLine>
+            {payment.note ? <DetailLine icon={FileText}>{payment.note}</DetailLine> : null}
+            <DetailLine icon={UserRound}>Registrado por {payment.registeredByName}</DetailLine>
+            {payment.reference ? (
+              <DetailLine icon={Hash}>Referencia: {payment.reference}</DetailLine>
+            ) : null}
+          </ul>
+          {pendingReview ? (
+            <p className="text-sm font-semibold text-warning">
+              {PAYMENT_STATUS_LABEL.PENDING_REVIEW} · todavía no cuenta como cobrado
+            </p>
+          ) : null}
+          {rejected && payment.review ? (
+            <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
+              {PAYMENT_STATUS_LABEL.REJECTED} el {formatShortDate(payment.review.on as LocalDate)} ·
+              Motivo: {payment.review.reason}
+            </p>
+          ) : null}
+          {posted && payment.review?.decision === 'ACCEPTED' ? (
+            <p className="text-sm text-muted-foreground">
+              Aceptado el {formatShortDate(payment.review.on as LocalDate)} por{' '}
+              {payment.review.byName}
+            </p>
+          ) : null}
+          {payment.reversal ? (
+            <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
+              Anulado el {formatShortDate(payment.reversal.on as LocalDate)} · Motivo:{' '}
+              {payment.reversal.reason}
+            </p>
+          ) : null}
+          {payment.hasProof ? (
+            <ProofViewer
+              href={`/api/payment-proofs/${payment.id}`}
+              label={`Comprobante del abono de ${formatMoney(BigInt(payment.amount))}`}
+              kind={payment.proofKind === 'PDF' ? 'pdf' : 'image'}
+              className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-semibold text-primary-on-page underline-offset-4 hover:underline"
+            >
+              <Paperclip className="size-4" aria-hidden />
+              Ver comprobante
+            </ProofViewer>
+          ) : null}
+        </div>
       </div>
-      <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-        {PAYMENT_METHOD_LABEL[payment.method]} · {payment.registeredByName}
-        {payment.reference ? ` · ${payment.reference}` : ''}
-      </p>
-      {pendingReview ? (
-        <p className="text-sm font-semibold text-warning">
-          {PAYMENT_STATUS_LABEL.PENDING_REVIEW} · todavía no cuenta como cobrado
-        </p>
-      ) : null}
-      {rejected && payment.review ? (
-        <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
-          {PAYMENT_STATUS_LABEL.REJECTED} el {formatShortDate(payment.review.on as LocalDate)} ·
-          Motivo: {payment.review.reason}
-        </p>
-      ) : null}
-      {posted && payment.review?.decision === 'ACCEPTED' ? (
-        <p className="text-sm text-muted-foreground">
-          Aceptado el {formatShortDate(payment.review.on as LocalDate)} por {payment.review.byName}
-        </p>
-      ) : null}
-      {payment.recordedOn !== payment.paidOn ? (
-        <p className="text-sm text-muted-foreground">
-          Registrado el {formatShortDate(payment.recordedOn as LocalDate)}
-        </p>
-      ) : null}
-      {payment.note ? <p className="text-sm [overflow-wrap:anywhere]">{payment.note}</p> : null}
-      {payment.reversal ? (
-        <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
-          Anulado el {formatShortDate(payment.reversal.on as LocalDate)} · Motivo:{' '}
-          {payment.reversal.reason}
-        </p>
-      ) : null}
-      {payment.hasProof ? (
-        <ProofViewer
-          href={`/api/payment-proofs/${payment.id}`}
-          label={`Comprobante del abono de ${formatMoney(BigInt(payment.amount))}`}
-          kind={payment.proofKind === 'PDF' ? 'pdf' : 'image'}
-          className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-on-page underline-offset-4 hover:underline"
-        >
-          Ver comprobante
-        </ProofViewer>
-      ) : null}
       {documents.enabled ? (
         payment.receipt ? (
-          <ReceiptChip
-            eventId={eventId}
-            receipt={payment.receipt}
-            reversedOn={payment.reversal?.on ?? null}
-            shareText={shareText(
-              'RECEIPT',
-              payment.receipt.folio,
-              documents.companyName,
-              formatMoney(BigInt(payment.amount)),
-            )}
-            phone={documents.customerPhone}
-          />
+          <div>
+            <ReceiptChip
+              eventId={eventId}
+              receipt={payment.receipt}
+              reversedOn={payment.reversal?.on ?? null}
+              shareText={shareText(
+                'RECEIPT',
+                payment.receipt.folio,
+                documents.companyName,
+                formatMoney(BigInt(payment.amount)),
+              )}
+              phone={documents.customerPhone}
+            />
+          </div>
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Sin recibo</p>
+          <p className="text-sm text-muted-foreground">Sin recibo</p>
         )
       ) : null}
       {payment.refunds.length > 0 ? (
-        <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">
+        <ul className="grid gap-2">
           {payment.refunds.map((refund) => (
-            <li key={refund.id}>
-              <p
-                className={`text-sm [overflow-wrap:anywhere] ${refund.status === 'VOIDED' ? 'line-through' : ''}`}
-              >
-                Devuelto {formatShortDate(refund.refundedOn as LocalDate)} ·{' '}
-                {formatMoney(BigInt(refund.amount))} · {refund.reason}
-              </p>
-              {refund.void ? (
-                <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
-                  Devolución anulada el {formatShortDate(refund.void.on as LocalDate)} · Motivo:{' '}
-                  {refund.void.reason}
+            <li key={refund.id} className="flex gap-2 rounded-card bg-muted/50 p-3">
+              <Undo2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <div className="grid min-w-0 flex-1 gap-1">
+                <p
+                  className={cn(
+                    'text-sm [overflow-wrap:anywhere]',
+                    refund.status === 'VOIDED' && 'line-through',
+                  )}
+                >
+                  Devuelto {formatShortDate(refund.refundedOn as LocalDate)} ·{' '}
+                  {formatMoney(BigInt(refund.amount))} · {refund.reason}
                 </p>
-              ) : canRefund ? (
-                <div className="mt-1">
-                  <VoidRefundForm eventId={eventId} refund={refund} />
-                </div>
-              ) : null}
+                {refund.void ? (
+                  <p className="text-sm font-semibold text-destructive [overflow-wrap:anywhere]">
+                    Devolución anulada el {formatShortDate(refund.void.on as LocalDate)} · Motivo:{' '}
+                    {refund.void.reason}
+                  </p>
+                ) : canRefund ? (
+                  <div className="mt-1">
+                    <VoidRefundForm eventId={eventId} refund={refund} />
+                  </div>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
-      {canReverse && posted ? (
-        <div className="mt-2">
-          <ReversePaymentForm eventId={eventId} paymentId={payment.id} amount={payment.amount} />
-        </div>
-      ) : null}
-      {canRefund && refundAllowed && posted && BigInt(payment.available) > 0n ? (
-        <div className="mt-2">
-          <RefundPaymentForm
-            eventId={eventId}
-            paymentId={payment.id}
-            available={payment.available}
-            canBackdate={canBackdate}
-            today={today}
-          />
+      {showReverse || showRefund ? (
+        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+          {showRefund ? (
+            <RefundPaymentForm
+              eventId={eventId}
+              paymentId={payment.id}
+              available={payment.available}
+              canBackdate={canBackdate}
+              today={today}
+            />
+          ) : null}
+          {showReverse ? (
+            <ReversePaymentForm eventId={eventId} paymentId={payment.id} amount={payment.amount} />
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -279,58 +355,68 @@ export function EventExpensesSection({
   eventId: string
   view: EventExpensesView
 }) {
-  if (view.kind === 'pending') {
-    return (
-      <section className="mt-8 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold">Gastos del evento</h2>
-        <p className="mt-2 text-muted-foreground">
-          Los gastos se registran cuando la fecha está apartada.
-        </p>
-      </section>
-    )
-  }
+  const action =
+    view.kind === 'active' ? (
+      <ExpenseSheet
+        venues={[]}
+        allowGeneral={false}
+        canBackdate={view.canBackdate}
+        today={view.today}
+        eventId={eventId}
+      />
+    ) : undefined
   return (
-    <section className="mt-8 border-t border-border pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Gastos del evento</h2>
-        <ExpenseSheet
-          venues={[]}
-          allowGeneral={false}
-          canBackdate={view.canBackdate}
-          today={view.today}
-          eventId={eventId}
+    <TabSection id="pagos-gastos" icon={HandCoins} title="Gastos del evento" action={action}>
+      {view.kind === 'pending' || view.expenses.length === 0 ? (
+        <IllustratedEmpty
+          compact
+          icon={<HandCoins className="relative size-7" />}
+          title="Sin gastos"
+          description={
+            view.kind === 'pending'
+              ? 'Los gastos se registran cuando la fecha está apartada.'
+              : 'Todavía no hay gastos en este evento.'
+          }
         />
-      </div>
-      {view.expenses.length === 0 ? (
-        <p className="mt-2 text-muted-foreground">Todavía no hay gastos en este evento.</p>
       ) : (
-        <ul className={`mt-3 ${listStackClass}`}>
+        <ul className={listStackClass}>
           {view.expenses.map((expense) => {
             const voided = expense.status === 'VOIDED'
             const note = expenseNoteLine(expense.note)
             return (
-              <li key={expense.id} className={raisedStackClass}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-semibold [overflow-wrap:anywhere]">{expense.concept}</p>
-                  <p className={`whitespace-nowrap tabular-nums ${voided ? 'line-through' : ''}`}>
-                    {formatMoney(BigInt(expense.amount))}
-                  </p>
-                </div>
-                <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
-                </p>
-                {note ? <p className="mt-0.5 text-sm [overflow-wrap:anywhere]">{note}</p> : null}
-                {voided ? null : (
-                  <div className="mt-2">
-                    <VoidExpenseForm expenseId={expense.id} eventId={eventId} />
+              <li key={expense.id} className={cn(detailCardClass, 'flex gap-3 p-inset')}>
+                <IconTile
+                  icon={HandCoins}
+                  className={voided ? 'bg-muted text-muted-foreground' : ''}
+                />
+                <div className="grid min-w-0 flex-1 gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-semibold [overflow-wrap:anywhere]">{expense.concept}</p>
+                    <p
+                      className={cn(
+                        'font-semibold whitespace-nowrap tabular-nums',
+                        voided && 'text-muted-foreground line-through',
+                      )}
+                    >
+                      {formatMoney(BigInt(expense.amount))}
+                    </p>
                   </div>
-                )}
+                  <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {expense.categoryLabel} · {EXPENSE_STATUS_LABEL[expense.status]}
+                  </p>
+                  {note ? <p className="text-sm [overflow-wrap:anywhere]">{note}</p> : null}
+                  {voided ? null : (
+                    <div className="mt-1 border-t border-border pt-3">
+                      <VoidExpenseForm expenseId={expense.id} eventId={eventId} />
+                    </div>
+                  )}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
-    </section>
+    </TabSection>
   )
 }
 
@@ -393,60 +479,64 @@ export function PaymentsTab({
     payments.some((p) => p.receipt?.status === 'PENDING' || p.receipt?.status === 'MISSING')
   const { timedOut, refresh } = useRefreshWhile(waiting)
   return (
-    <div>
-      {payments.length === 0 ? (
-        <>
-          {entryPanel}
-          {entryOpen ? null : (
-            <IllustratedEmpty
-              icon={<Wallet className="relative size-12" strokeWidth={1.5} aria-hidden="true" />}
-              title="Todavía no hay abonos"
-              description={
-                effectiveKind === 'hold'
-                  ? 'El primer abono aparta la fecha.'
-                  : effectiveKind === 'none'
-                    ? (availabilityMessage ?? 'Aquí verás cada abono con su recibo.')
-                    : 'Aquí verás cada abono con su recibo.'
-              }
-              {...(entryButton ? { action: entryButton } : {})}
-            />
-          )}
-        </>
-      ) : (
-        <>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Abonos</h2>
-            {entryOpen ? null : entryButton}
-          </div>
-          {entryPanel ? <div className={entryOpen ? 'mb-4' : undefined}>{entryPanel}</div> : null}
-          <ul className={listStackClass}>
-            {payments.map((payment) => (
-              <PaymentItem
-                key={payment.id}
-                eventId={eventId}
-                payment={payment}
-                documents={documents}
-                canReverse={canReverse}
-                canRefund={canRefund}
-                refundAllowed={refundAllowed}
-                canBackdate={canBackdate}
-                today={today}
+    <div className="grid gap-6">
+      <TabSection
+        id="pagos-abonos"
+        icon={Banknote}
+        title="Abonos"
+        action={payments.length > 0 && !entryOpen ? entryButton : null}
+      >
+        {payments.length === 0 ? (
+          <>
+            {entryPanel}
+            {entryOpen ? null : (
+              <IllustratedEmpty
+                compact
+                icon={<Wallet className="relative size-7" aria-hidden="true" />}
+                title="Todavía no hay abonos"
+                description={
+                  effectiveKind === 'hold'
+                    ? 'El primer abono aparta la fecha.'
+                    : effectiveKind === 'none'
+                      ? (availabilityMessage ?? 'Aquí verás cada abono con su recibo.')
+                      : 'Aquí verás cada abono con su recibo.'
+                }
+                {...(entryButton ? { action: entryButton } : {})}
               />
-            ))}
-          </ul>
-        </>
-      )}
-      {timedOut ? (
-        <p className="mt-2 text-sm">
-          El recibo tarda más de lo normal.{' '}
-          <Button variant="link" type="button" onClick={refresh}>
-            Actualizar
-          </Button>
-        </p>
-      ) : null}
-      {effectiveKind === 'none' && payments.length > 0 && availabilityMessage ? (
-        <p className="mt-6 text-muted-foreground">{availabilityMessage}</p>
-      ) : null}
+            )}
+          </>
+        ) : (
+          <>
+            {entryPanel ? <div className={entryOpen ? 'mb-1' : undefined}>{entryPanel}</div> : null}
+            <ul className={listStackClass}>
+              {payments.map((payment) => (
+                <PaymentItem
+                  key={payment.id}
+                  eventId={eventId}
+                  payment={payment}
+                  documents={documents}
+                  canReverse={canReverse}
+                  canRefund={canRefund}
+                  refundAllowed={refundAllowed}
+                  canBackdate={canBackdate}
+                  today={today}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+        {timedOut ? (
+          <Callout tone="info" className="flex flex-wrap items-center gap-x-2">
+            El recibo tarda más de lo normal.
+            <Button variant="link" type="button" onClick={refresh}>
+              Actualizar
+            </Button>
+          </Callout>
+        ) : null}
+        {effectiveKind === 'none' && payments.length > 0 && availabilityMessage ? (
+          <p className="text-muted-foreground">{availabilityMessage}</p>
+        ) : null}
+      </TabSection>
       {reservation}
       {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>

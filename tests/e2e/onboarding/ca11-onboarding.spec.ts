@@ -4,6 +4,7 @@ import { E2E_EMAIL, E2E_PASSWORD } from '../global-setup'
 import {
   addFreeLine,
   createDraftAndOpen,
+  currentContract,
   eventStatus,
   openPaymentEntry,
   renderPendingDocuments,
@@ -109,9 +110,9 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
 
   // Contrato PDF READY
   await page.getByRole('tab', { name: 'Documentos' }).click()
-  await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+  await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
   renderPendingDocuments()
-  const contract = page.getByRole('listitem').filter({ hasText: /^Contrato C-\d{6} · versión 1/ })
+  const contract = currentContract(page)
   const download = contract.getByRole('link', { name: 'Descargar' })
   await expect(download).toBeVisible({ timeout: 15_000 })
   const res = await page.request.get(String(await download.getAttribute('href')))

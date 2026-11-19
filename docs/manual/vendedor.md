@@ -350,10 +350,10 @@ La pestaña «Documentos» del evento existe en Plus y Max. En Starter nadie la 
 1. Abre el evento Confirmado o Realizado, y toca «Documentos».
 2. En la sección «Contrato», toca «Emitir contrato».
 
-**Al terminar ves:** el contrato con su folio («Contrato C-… · versión 1») y el estado «Generando…», y luego «Descargar» y «Compartir».
+**Al terminar ves:** la tarjeta «Contrato vigente» con su folio («Contrato C-…») y «Versión 1» y el estado «Generando…», y luego «Descargar» y «Compartir».
 **Si algo sale mal:**
 
-- «Aún no hay documentos. El contrato se emite al confirmar el evento.» significa que el contrato sale solo al confirmar; espera a que se confirme.
+- «Sin contrato» con «El contrato se emite al confirmar el evento.» significa que el contrato sale solo al confirmar; espera a que se confirme.
 - «El contrato se emite cuando el evento está confirmado o realizado» significa que el evento aún no está en esos estados.
 - «Este evento ya tiene contrato. Para cambiarlo, emite una nueva versión.» significa que ya hay uno; la nueva versión la emite un administrador ([regla DCM-RN-06](../funciones/documentos.md#reglas) y [regla DCM-RN-07](../funciones/documentos.md#reglas)).
 - ⚠ Para el contrato manual, el diseño original no limitaba los estados (hallazgo H-29).

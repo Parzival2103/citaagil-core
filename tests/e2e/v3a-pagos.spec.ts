@@ -34,7 +34,7 @@ test('V3a: abonos desde la pestaña Pagos → confirmación por anticipo → anu
     page.getByText('Saldo después de este abono: pendiente $14,000.00 · a favor $0.00'),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Registrar abono' }).click()
-  await expect(page.getByText('Efectivo · E2E')).toBeVisible()
+  await expect(page.getByText('Registrado por E2E')).toBeVisible()
   await expect(page.getByText('Registrado el')).toHaveCount(0)
   await expect(eventStatus(page, 'Apartado')).toBeVisible()
 
@@ -84,7 +84,7 @@ test('CA-11 (tramo V3): cotizar → Apartar y abonar el anticipo → Confirmado 
   await page.getByRole('button', { name: 'Apartar y abonar' }).click()
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
   await page.getByRole('tab', { name: 'Pagos' }).click()
-  await expect(page.getByText('Efectivo · E2E · SPEI 778')).toBeVisible()
+  await expect(page.getByText('Referencia: SPEI 778')).toBeVisible()
 
   const counts = await withPgClient(async (c) => {
     const r = await c.query<{ payments: number; accruals: number; occupancies: number }>(

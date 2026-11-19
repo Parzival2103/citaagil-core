@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { CalendarCheck } from 'lucide-react'
+import { cn } from 'cn'
+import { TabSection, detailCardClass } from './detail-section'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { useToast } from '@/components/toast'
@@ -364,38 +367,34 @@ export function SchedulingActions({
   if (!showForm && !showHoldManagement) return null
 
   return (
-    <section
-      aria-labelledby="reserva-acciones"
-      className="mt-8 grid max-w-md gap-5 border-t border-border pt-6"
-    >
-      <h2 id="reserva-acciones" className="text-sm font-semibold">
-        Reserva
-      </h2>
-      {showForm ? (
-        <HoldForm
-          event={event}
-          canManage={canManage}
-          canBackdate={canBackdate}
-          today={today}
-          requireProof={requireProof}
-        />
-      ) : null}
-      {showHoldManagement ? (
-        <>
-          <ReasonForm
-            title="Confirmar sin anticipo"
-            submitLabel="Confirmar sin anticipo"
-            pendingLabel="Confirmando…"
-            run={(fd) => confirmWithoutDepositAction(event.id, fd)}
-          />
-          <ExtendForm
-            eventId={event.id}
+    <TabSection id="reserva-acciones" icon={CalendarCheck} title="Reserva">
+      <div className={cn(detailCardClass, 'grid gap-5 p-inset sm:p-card')}>
+        {showForm ? (
+          <HoldForm
+            event={event}
+            canManage={canManage}
             canBackdate={canBackdate}
             today={today}
             requireProof={requireProof}
           />
-        </>
-      ) : null}
-    </section>
+        ) : null}
+        {showHoldManagement ? (
+          <>
+            <ReasonForm
+              title="Confirmar sin anticipo"
+              submitLabel="Confirmar sin anticipo"
+              pendingLabel="Confirmando…"
+              run={(fd) => confirmWithoutDepositAction(event.id, fd)}
+            />
+            <ExtendForm
+              eventId={event.id}
+              canBackdate={canBackdate}
+              today={today}
+              requireProof={requireProof}
+            />
+          </>
+        ) : null}
+      </div>
+    </TabSection>
   )
 }

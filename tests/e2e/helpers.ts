@@ -107,6 +107,11 @@ export async function addFreeLine(page: Page, description: string, amount: strin
   await expect(page.getByText(description)).toBeVisible()
 }
 
+/** Tarjeta del contrato vigente en la pestaña Documentos (su nombre es «Contrato C-000123»). */
+export function currentContract(page: Page) {
+  return page.getByRole('article', { name: /^Contrato C-\d{6}$/ })
+}
+
 /** El worker no corre en e2e: el mismo render lo hace la CLI, contra la base y FILES_DIR de la app. */
 export function renderPendingDocuments(): void {
   execSync('node --import tsx src/cli/index.ts render-pending', {

@@ -140,7 +140,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 - El Vendedor no ve este campo: ver QA-PAG-13.
 
-### QA-PAG-06 — Pagar de más deja saldo a favor y se devuelve con «Devolver de este abono»
+### QA-PAG-06 — Pagar de más deja saldo a favor y se devuelve con «Devolución parcial»
 
 | Campo        | Valor                                                                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -157,7 +157,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 1. Como Administrador Prueba, abre «Pagos» y registra `4500`.
 2. Escribe «Importe» `11000` y lee la línea de saldo.
 3. Toca «Registrar abono». Mira la cabecera.
-4. Debajo del abono de `$11,000.00`, toca «Devolver de este abono». Escribe «Importe a devolver» `500` y «Motivo de la devolución» `Devolución del saldo a favor`. Toca «Confirmar devolución».
+4. Debajo del abono de `$11,000.00`, toca «Devolución parcial». Escribe «Importe a devolver» `500` y «Motivo de la devolución» `Devolución del saldo a favor`. Toca «Confirmar devolución».
 5. Mira la cabecera.
 
 **Resultado esperado:** Paso 1: el evento queda «Confirmado». Paso 2: «Saldo después de este abono: pendiente $0.00 · a favor $500.00». Paso 3: «Cobrado» `$15,500.00`, «Pendiente» `$0.00`, «Saldo a favor» `$500.00`; el abono se aceptó completo. Paso 4: el formulario dice «Disponible para devolver: $11,000.00». Paso 5: «Cobrado» `$15,000.00`, «Pendiente» `$0.00`, «Saldo a favor» `$0.00`. Un saldo a favor no se devuelve solo: hizo falta este paso.
@@ -197,9 +197,9 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos».
-2. Debajo del abono de `$3,500.00`, toca «Anular abono de $3,500.00». Lee el resumen.
+2. Debajo del abono de `$3,500.00`, toca «Anular abono». Lee el resumen.
 3. Toca «No anular».
-4. Vuelve a tocar «Anular abono de $3,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
+4. Vuelve a tocar «Anular abono», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 5. Mira la lista, la cabecera y el recibo del abono anulado.
 
 **Resultado esperado:** Paso 2: se abre una ventana al centro de la pantalla, con el fondo atenuado, con «Anular abono de $3,500.00» y «El abono queda en la lista como anulado y el cobrado baja $3,500.00. El estado del evento no cambia.». Paso 3: la ventana se cierra y no pasa nada. Paso 4: mientras se envía, «Anulando…»; cuando el servidor confirma, un aviso al centro dice «Abono anulado» y se va solo. Paso 5: el abono sigue en la lista con el importe tachado y «Anulado el» con la fecha de hoy y «Motivo: Se capturó por error»; ya no tiene botón «Anular abono». «Cobrado» baja a `$1,000.00` y «Pendiente» sube a `$14,000.00`. El evento sigue «Confirmado» y la cabecera avisa, en negritas, «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»: el sistema no lo regresa a Apartado, lo decide una persona. El recibo no desaparece: dice «Recibo de pago anulado el» con la fecha y su folio, y sigue con «Descargar».
@@ -224,18 +224,18 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos».
-2. Debajo del abono, toca «Devolver de este abono». Lee el texto. En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón, que no se sale de la pantalla.
+2. Debajo del abono, toca «Devolución parcial». Lee el texto. En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón, que no se sale de la pantalla.
 3. Escribe «Importe a devolver» `4500.01`, deja el «Método de la devolución» en «Efectivo», escribe «Motivo de la devolución» `Quitó la mesa de dulces` y toca «Confirmar devolución».
 4. Escribe `10.005` en el importe y mira el campo.
 5. Cambia el importe a `1000`, elige la «Fecha efectiva de la devolución» de hace un día y toca «Confirmar devolución».
-6. Mira la lista, la cabecera y el botón «Devolver de este abono».
+6. Mira la lista, la cabecera y el botón «Devolución parcial».
 
 **Resultado esperado:** Paso 2: aparece «Devolver dinero de este abono» con «Disponible para devolver: $4,500.00. El cobrado baja lo que devuelvas; el estado del evento no cambia.» y los campos «Importe a devolver», «Método de la devolución», «Fecha efectiva de la devolución» («Déjala vacía si la devolución es de hoy.») y «Motivo de la devolución». Paso 3: «La devolución no puede pasar del disponible del abono ($4,500.00)». Paso 4: el campo se queda con `10.00`: el tercer decimal no se escribe. Paso 5: mientras se envía, «Devolviendo…». Paso 6: debajo del abono, «Devuelto» con la fecha elegida, `$1,000.00` y «Quitó la mesa de dulces». El abono sigue vigente, con su importe `$4,500.00` sin tachar. «Cobrado» `$3,500.00` y «Pendiente» `$11,500.00`. El evento sigue «Confirmado», sin aviso de anticipo incompleto: `$3,500.00` todavía alcanza el anticipo de `$3,000.00`. El formulario de una nueva devolución dice «Disponible para devolver: $3,500.00».
 
 **Negativos:**
 
 - Una nueva devolución de `3500.01` → «La devolución no puede pasar del disponible del abono ($3,500.00)».
-- El Vendedor no ve «Devolver de este abono»: ver QA-PAG-13.
+- El Vendedor no ve «Devolución parcial»: ver QA-PAG-13.
 
 ### QA-PAG-10 — Un abono con devolución vigente no se anula
 
@@ -252,7 +252,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos».
-2. Toca «Anular abono de $4,500.00», escribe «Motivo de la anulación» `Prueba` y toca «Confirmar anulación».
+2. Toca «Anular abono», escribe «Motivo de la anulación» `Prueba` y toca «Confirmar anulación».
 3. Toca «No anular».
 
 **Resultado esperado:** Paso 2: «Este abono tiene devoluciones vigentes; anúlalas antes de anular el abono» en rojo, y el abono sigue vigente. Paso 3: se cierra el formulario sin cambios.
@@ -275,7 +275,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Toca «No anular».
 3. Vuelve a tocarlo, escribe «Motivo para anular la devolución» `No se entregó el dinero` y toca «Confirmar anulación de la devolución».
 4. Mira la lista y la cabecera.
-5. Ahora toca «Anular abono de $4,500.00», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
+5. Ahora toca «Anular abono», escribe «Motivo de la anulación» `Se capturó por error` y toca «Confirmar anulación».
 
 **Resultado esperado:** Paso 1: se abre una ventana al centro de la pantalla, con el fondo atenuado, con «Anular devolución de $1,000.00» y «Úsalo si la devolución no se hizo: el cobrado vuelve a subir $1,000.00.». Paso 2: la ventana se cierra sin cambios. Paso 3: mientras se envía, «Anulando…». Paso 4: la línea «Devuelto…» queda tachada y debajo dice «Devolución anulada el» con la fecha y «Motivo: No se entregó el dinero»; ya no hay botón para anularla otra vez y «Cobrado» vuelve a `$4,500.00`. Paso 5: ahora sí se anula el abono: queda tachado con «Anulado el» y su motivo, y «Cobrado» baja a `$0.00`.
 
@@ -329,7 +329,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 2. Lee la lista debajo del abono.
 3. Mira el formulario «Registrar abono».
 
-**Resultado esperado:** Paso 2: se ve el abono, el recibo y la línea «Devuelto…» con el motivo, como texto. No hay «Anular abono de $4,500.00», «Devolver de este abono» ni «Anular devolución de $1,000.00». Paso 3: el formulario trae «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha, y dice «Fecha efectiva: hoy.».
+**Resultado esperado:** Paso 2: se ve el abono, el recibo y la línea «Devuelto…» con el motivo, como texto. No hay «Anular abono», «Devolución parcial» ni «Anular devolución de $1,000.00». Paso 3: el formulario trae «Importe», «Método», «Referencia (opcional)» y «Nota (opcional)», sin campo de fecha, y dice «Fecha efectiva: hoy.».
 
 **Negativos:**
 
@@ -548,9 +548,9 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 **Pasos:**
 
-1. Como Administrador Prueba, abre «Pagos» del Cancelado. Debajo del abono, toca «Devolver de este abono», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Cliente pidió reembolso` y toca «Confirmar devolución».
+1. Como Administrador Prueba, abre «Pagos» del Cancelado. Debajo del abono, toca «Devolución parcial», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Cliente pidió reembolso` y toca «Confirmar devolución».
 2. Mira el estado del evento.
-3. Abre «Pagos» del Realizado. Debajo del abono, toca «Devolver de este abono», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Ajuste posterior` y toca «Confirmar devolución».
+3. Abre «Pagos» del Realizado. Debajo del abono, toca «Devolución parcial», escribe «Importe a devolver» `500`, «Motivo de la devolución» `Ajuste posterior` y toca «Confirmar devolución».
 4. Mira el estado del evento.
 
 **Resultado esperado:** Paso 1: debajo del abono aparece «Devuelto» con `$500.00` y el motivo; «Cobrado» baja `$500.00`. Paso 2: el evento sigue «Cancelado». Paso 3: igual, con la devolución listada. Paso 4: el evento sigue «Realizado». Devolver no cambia el estado.

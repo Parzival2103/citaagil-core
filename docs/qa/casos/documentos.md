@@ -72,7 +72,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 **Pasos:**
 
 1. Como Administrador Prueba, abre «Pagos» y toca «Descargar» en el recibo. Anota el folio y cierra la pestaña.
-2. Anula el abono: «Anular abono de $4,500.00», «Motivo de la anulación» `Se capturó por error`, «Confirmar anulación».
+2. Anula el abono: «Anular abono», «Motivo de la anulación» `Se capturó por error`, «Confirmar anulación».
 3. Mira el recibo del abono anulado, en «Pagos» y en «Documentos» → «Recibos».
 4. Toca «Descargar» otra vez.
 
@@ -118,7 +118,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 5. Lee el PDF.
 6. Registra otro abono de `100` y vuelve a «Documentos».
 
-**Resultado esperado:** Paso 1: con el evento Apartado y un recibo emitido, la pestaña trae tres secciones: «Contrato» con «Sin contrato.», «Estados de cuenta» con «Sin estados de cuenta.» y «Recibos» con el recibo del abono de `1000`. Paso 3: «Contrato» trae «Contrato C-» con seis dígitos y «· versión 1», «Emitido el» con la fecha y «Generando…», que se actualiza sola hasta mostrar «Descargar» y «Compartir». «Recibos» trae dos recibos. Paso 5: el PDF del contrato, en tamaño carta, trae el nombre de la empresa, «Contrato» y el folio, el «Cliente» «Ana Ejemplo» con su «Teléfono» `5500000000`, la «Fecha del evento», el «Horario», el «Salón» «Salón Jardín Demo», los «Asistentes», el «Tipo de evento» y «Atiende» «Vendedor Prueba»; un texto con las cláusulas de objeto, precio, anticipo y liquidación, cancelación, cambio de fecha y responsabilidad; la tabla «Concepto», «Cant.», «Unitario» e «Importe» con «Renta del salón» y `$15,000.00`; los totales «Total contratado» `$15,000.00`, «Pagado a la fecha» `$4,500.00`, «Pendiente» `$10,500.00`, «Anticipo mínimo» `$3,000.00` y «Liquidar antes del»; las firmas «El Salón» y «El Cliente»; y al pie «C-… · Página 1 de 1». Paso 6: sigue habiendo un solo contrato: sale una sola vez por evento.
+**Resultado esperado:** Paso 1: con el evento Apartado y un recibo emitido, la pestaña trae tres secciones: «Contrato» con «Sin contrato», «Estados de cuenta» con «Sin estados de cuenta» y «Recibos» con el recibo del abono de `1000`. Paso 3: la tarjeta «Contrato vigente» trae «Contrato C-» con seis dígitos y la insignia «Versión 1», «Emitido el» con la fecha y «Generando…», que se actualiza sola hasta mostrar «Descargar» y «Compartir». «Recibos» trae dos recibos. Paso 5: el PDF del contrato, en tamaño carta, trae el nombre de la empresa, «Contrato» y el folio, el «Cliente» «Ana Ejemplo» con su «Teléfono» `5500000000`, la «Fecha del evento», el «Horario», el «Salón» «Salón Jardín Demo», los «Asistentes», el «Tipo de evento» y «Atiende» «Vendedor Prueba»; un texto con las cláusulas de objeto, precio, anticipo y liquidación, cancelación, cambio de fecha y responsabilidad; la tabla «Concepto», «Cant.», «Unitario» e «Importe» con «Renta del salón» y `$15,000.00`; los totales «Total contratado» `$15,000.00`, «Pagado a la fecha» `$4,500.00`, «Pendiente» `$10,500.00`, «Anticipo mínimo» `$3,000.00` y «Liquidar antes del»; las firmas «El Salón» y «El Cliente»; y al pie «C-… · Página 1 de 1». Paso 6: sigue habiendo un solo contrato: sale una sola vez por evento.
 
 ### QA-DCM-06 — Qué dice «Documentos» cuando todavía no hay nada
 
@@ -140,7 +140,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 4. Con el interruptor apagado, abre «Documentos» del Confirmado.
 5. Vuelve a encender el interruptor.
 
-**Resultado esperado:** Paso 1: «Aún no hay documentos. El contrato se emite al confirmar el evento.» y ningún botón de emitir. Paso 2: «Aún no hay documentos.». Paso 3: «Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.», sin botón. Paso 4: «Aún no hay documentos. Usa Emitir contrato.», con «Sin contrato.» y el botón «Emitir contrato». En los cuatro, «Estados de cuenta» dice «Sin estados de cuenta.» y «Recibos», «Sin recibos.».
+**Resultado esperado:** En los cuatro, «Contrato» dice «Sin contrato» con una línea debajo. Paso 1: «El contrato se emite al confirmar el evento.» y ningún botón de emitir. Paso 2: «Este evento no tiene contrato.». Paso 3: «Con el evento confirmado, podrás emitir el contrato.», sin botón. Paso 4: «Emite el contrato para compartirlo con el cliente.» y el botón «Emitir contrato». En los cuatro, «Estados de cuenta» dice «Sin estados de cuenta» y «Recibos», «Sin recibos».
 
 ### QA-DCM-07 — Emitir el contrato a mano
 
@@ -162,7 +162,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 4. Mira si queda algún botón «Emitir contrato».
 5. Enciende el interruptor otra vez (como Propietario).
 
-**Resultado esperado:** Paso 1: «Aún no hay documentos. Usa Emitir contrato.» y «Sin contrato.». Paso 2: mientras se envía, el botón dice «Emitiendo…»; después aparece «Contrato C-… · versión 1» con «Generando…». Paso 3: «Descargar» y «Compartir». Paso 4: ya no hay botón «Emitir contrato»; para cambiarlo hay que emitir una nueva versión (la hace un administrador, QA-DCM-08).
+**Resultado esperado:** Paso 1: «Sin contrato» con «Emite el contrato para compartirlo con el cliente.». Paso 2: mientras se envía, el botón dice «Emitiendo…»; después aparece la tarjeta «Contrato vigente» con «Contrato C-…», «Versión 1» y «Generando…». Paso 3: «Descargar» y «Compartir». Paso 4: ya no hay botón «Emitir contrato»; para cambiarlo hay que emitir una nueva versión (la hace un administrador, QA-DCM-08).
 
 **Negativos:**
 
@@ -189,7 +189,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 5. Toca «Nueva versión» otra vez, escribe «Motivo de la nueva versión» `Cambió el precio` y toca «Emitir nueva versión».
 6. Descarga el contrato nuevo y el anterior.
 
-**Resultado esperado:** Paso 3: el PDF no cambió; sigue diciendo «Total contratado» `$15,000.00`: un documento ya emitido no cambia aunque cambie el precio. Paso 4: el formulario dice «El contrato C-… queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen pudiendo descargar.» y «No emitir» lo cierra sin cambios. Paso 5: mientras se envía, «Emitiendo…»; luego «Contrato C-… · versión 2» con folio nuevo (mayor), «Motivo: Cambió el precio» y «Generando…»; el anterior pasa a «Versiones anteriores (1)» y, al abrir la lista, dice «Contrato C-… · versión 1» con «Sustituido por C-…». Paso 6: el nuevo trae «Sustituye al contrato C-… emitido el …» y «Total contratado» `$14,000.00`; el anterior sigue con `$15,000.00`.
+**Resultado esperado:** Paso 3: el PDF no cambió; sigue diciendo «Total contratado» `$15,000.00`: un documento ya emitido no cambia aunque cambie el precio. Paso 4: el formulario dice «El contrato C-… queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen pudiendo descargar.» y «No emitir» lo cierra sin cambios. Paso 5: mientras se envía, «Emitiendo…»; luego la tarjeta «Contrato vigente» con «Contrato C-…» de folio nuevo (mayor), «Versión 2», «Motivo: Cambió el precio» y «Generando…»; el anterior pasa a «Versiones anteriores (1)» y, al abrir la lista, dice «Contrato C-…» con «Versión 1» y «Sustituido por C-…». Paso 6: el nuevo trae «Sustituye al contrato C-… emitido el …» y «Total contratado» `$14,000.00`; el anterior sigue con `$15,000.00`.
 
 **Negativos:**
 
@@ -399,7 +399,7 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 6. Abre «Documentos» del evento sin documentos.
 7. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga y vuélvelo a levantar al terminar con `docker compose --profile dev start postgres`.
 
-**Resultado esperado:** Paso 1: la página aparece completa al terminar de cargar. Paso 3: «Estados de cuenta» lista primero el más reciente; cada tarjeta trae «Emitido el»; el nombre largo del cliente en la cabecera se parte en líneas. En ninguno de los dos tamaños hay desplazamiento horizontal de la página, y los botones «Descargar», «Compartir» y «Generar estado de cuenta» se pueden tocar. Paso 4: el contrato ocupa varias páginas; el pie de cada una dice «C-… · Página n de m» con el mismo folio; la tabla de líneas se reparte entre páginas y las firmas «El Salón» y «El Cliente» no quedan partidas. Paso 6: «Contrato» dice «Sin contrato.», «Estados de cuenta» dice «Sin estados de cuenta.» y «Recibos» dice «Sin recibos.». Paso 7: con la base detenida se ve una pantalla de error; hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next (H-48); anota lo que ves.
+**Resultado esperado:** Paso 1: la página aparece completa al terminar de cargar. Paso 3: «Estados de cuenta» lista primero el más reciente; cada tarjeta trae «Emitido el»; el nombre largo del cliente en la cabecera se parte en líneas. En ninguno de los dos tamaños hay desplazamiento horizontal de la página, y los botones «Descargar», «Compartir» y «Generar estado de cuenta» se pueden tocar. Paso 4: el contrato ocupa varias páginas; el pie de cada una dice «C-… · Página n de m» con el mismo folio; la tabla de líneas se reparte entre páginas y las firmas «El Salón» y «El Cliente» no quedan partidas. Paso 6: «Contrato» dice «Sin contrato», «Estados de cuenta» dice «Sin estados de cuenta» y «Recibos» dice «Sin recibos». Paso 7: con la base detenida se ve una pantalla de error; hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next (H-48); anota lo que ves.
 
 ### QA-DCM-18 — El logo en los PDF y la plantilla que no se edita en la app
 

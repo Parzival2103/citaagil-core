@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Undo2 } from 'lucide-react'
 import { MoneyField } from '@/components/money-field'
 import { formatMoney } from '@/lib/money'
 import { registerRefundAction } from './actions'
@@ -36,8 +37,14 @@ export function RefundPaymentForm({
       title="Devolver dinero de este abono"
       locked={pending}
       trigger={
-        <Button variant="outline" type="button">
-          Devolver de este abono
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          aria-label="Devolución parcial de este abono"
+        >
+          <Undo2 aria-hidden />
+          Devolución parcial
         </Button>
       }
     >
