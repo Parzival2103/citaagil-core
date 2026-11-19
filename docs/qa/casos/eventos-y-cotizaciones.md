@@ -178,7 +178,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 4. Agrega otra línea de «Importe libre»: «Cantidad» `1`, «Descripción» `Renta del salón`, «Importe unitario» `10000.50`.
 5. Mira la cabecera.
 
-**Resultado esperado:** Paso 1: «Sin líneas todavía» y «Contratado: $0.00». Paso 3: mientras se envía, el botón dice «Agregando…»; luego aparece «Servicio de mesas × 3» con `$3,000.00` y «Contratado: $3,000.00», y la insignia pasa de «Borrador» a «Cotizado». El formulario se vacía. Paso 4: «Renta del salón» con `$10,000.50` y «Contratado: $13,000.50». Paso 5: «Contratado» de la cabecera dice `$13,000.50`.
+**Resultado esperado:** Paso 1: «Sin líneas todavía» y «Total contratado» `$0.00`. Paso 3: mientras se envía, el botón dice «Agregando…»; luego aparece «Servicio de mesas × 3» con `$3,000.00` y «Total contratado» `$3,000.00`, y la insignia pasa de «Borrador» a «Cotizado». El formulario se vacía. Paso 4: «Renta del salón» con `$10,000.50` y «Total contratado» `$13,000.50`. Paso 5: «Contratado» de la cabecera dice `$13,000.50`.
 
 **Negativos:**
 
@@ -203,7 +203,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 3. Elige «Paquete del catálogo». Abre la lista «Paquete». Escribe «Cantidad» `2`.
 4. Toca «Agregar línea».
 
-**Resultado esperado:** Paso 2: las opciones son «Paquete del catálogo», «Servicio del catálogo» y «Descuento»; no está «Importe libre». Paso 3: la lista «Paquete» trae «Paquete Básico Demo · $12,000.00». Paso 4: aparece «Paquete Básico Demo × 2» con `$24,000.00`, «Contratado: $24,000.00» y la insignia «Cotizado».
+**Resultado esperado:** Paso 2: las opciones son «Paquete del catálogo», «Servicio del catálogo» y «Descuento»; no está «Importe libre». Paso 3: la lista «Paquete» trae «Paquete Básico Demo · $12,000.00». Paso 4: aparece «Paquete Básico Demo × 2» con `$24,000.00`, «Total contratado» `$24,000.00` y la insignia «Cotizado».
 
 ### QA-EVT-09 — Catálogo vacío: nadie cotiza con paquetes
 
@@ -247,7 +247,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Elige «Descuento», «Descripción» `Otro`, «Importe» `99999` y toca «Agregar línea».
 6. Elige «Descuento» y en «Importe» escribe `-500`; mira lo que queda en el campo.
 
-**Resultado esperado:** Paso 1: «El total contratado no puede quedar negativo»; un descuento solo no cotiza y el evento sigue «Borrador». Paso 3: la línea `-$500.00` aparece (se escribió en positivo y se guarda como importe negativo) y «Contratado: $9,500.00». Paso 4: «El descuento debe ser mayor a cero». Paso 5: «El total contratado no puede quedar negativo». En los pasos 4 y 5 no se agrega ninguna línea. Paso 6: el campo se queda con `500`: no deja escribir el signo menos.
+**Resultado esperado:** Paso 1: «El total contratado no puede quedar negativo»; un descuento solo no cotiza y el evento sigue «Borrador». Paso 3: la línea `-$500.00` aparece (se escribió en positivo y se guarda como importe negativo) y «Total contratado» `$9,500.00`. Paso 4: «El descuento debe ser mayor a cero». Paso 5: «El total contratado no puede quedar negativo». En los pasos 4 y 5 no se agrega ninguna línea. Paso 6: el campo se queda con `500`: no deja escribir el signo menos.
 
 **Negativos:**
 
@@ -314,7 +314,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 4. Agrega un «Descuento» de `9500.00` y luego toca «Quitar» junto a «Renta del salón».
 5. Quita primero el descuento y después «Renta del salón».
 
-**Resultado esperado:** Paso 1: no existe; cada línea solo tiene «Quitar» (se quita y se agrega otra, H-25). Paso 2: la línea sale de la lista y «Contratado» baja `$1,000.00`. Paso 3: dice «Línea quitada · Administrador Prueba». Paso 4: «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» y la línea sigue. Paso 5: la lista queda con «Sin líneas todavía», «Contratado: $0.00» y el evento sigue «Cotizado» (no regresa a «Borrador»).
+**Resultado esperado:** Paso 1: no existe; cada línea solo tiene «Quitar» (se quita y se agrega otra, H-25). Paso 2: la línea sale de la lista y «Contratado» baja `$1,000.00`. Paso 3: dice «Línea quitada · Administrador Prueba». Paso 4: «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» y la línea sigue. Paso 5: la lista queda con «Sin líneas todavía», «Total contratado» `$0.00` y el evento sigue «Cotizado» (no regresa a «Borrador»).
 
 ### QA-EVT-14 — Cambiar el precio con abonos o con el evento confirmado
 
@@ -445,7 +445,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Abre «Datos» y escribe 30 líneas en «Notas». Toca «Guardar datos».
 6. Haz los pasos 1 al 5 en móvil (390×844) y en escritorio (1280 o más).
 
-**Resultado esperado:** El nombre del cliente se parte en líneas en la cabecera. Cada línea con su importe cabe en la pantalla: la descripción larga se parte y el importe y «Quitar» siguen visibles y tocables. Con 30 líneas el contenido se desplaza hacia abajo sin tapar nada y «Contratado: $1,237,467.89» (1 234 567.89 más 29 × 100) se lee completo. Las cifras de la cabecera no se cortan. En ningún tamaño hay desplazamiento horizontal de la página.
+**Resultado esperado:** El nombre del cliente se parte en líneas en la cabecera. Cada línea con su importe cabe en la pantalla: la descripción larga se parte y el importe y «Quitar» siguen visibles y tocables. Con 30 líneas el contenido se desplaza hacia abajo sin tapar nada y «Total contratado» `$1,237,467.89` (1 234 567.89 más 29 × 100) se lee completo. Las cifras de la cabecera no se cortan. En ningún tamaño hay desplazamiento horizontal de la página.
 
 ### QA-EVT-20 — Evento inexistente, carga y sin conexión
 

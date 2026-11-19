@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { BadgePercent, Plus, ReceiptText, Tag, Trash2, Wallet } from 'lucide-react'
 import { submitFailureMessage } from '@/app/(app)/submit-failure'
 import { MoneyField } from '@/components/money-field'
 import { cn } from 'cn'
@@ -9,9 +10,12 @@ import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { FormError } from '@/components/ui/form-alert'
-import { listStackClass, raisedStackClass } from '@/components/ui/surface'
+import { Callout } from '@/components/ui/callout'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
+import { listStackClass } from '@/components/ui/surface'
 import { formatMoney } from '@/lib/money'
 import { addLineAction, removeLineAction } from './actions'
+import { IconTile, TabSection, detailCardClass } from './detail-section'
 import type { CatalogOption, EventDetail } from './event-types'
 
 export function EventPriceTab({
@@ -120,19 +124,25 @@ export function EventPriceTab({
   }
 
   return (
-    <div className="grid gap-4">
-      {lockedMessage ? <p className="text-muted-foreground">{lockedMessage}</p> : null}
-      <div>
-        <ul className={listStackClass}>
-          {event.lines.map((line) => (
-            <li key={line.id} className={raisedStackClass}>
-              <div className="flex items-center justify-between gap-3">
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {line.description} {line.quantity > 1 ? `× ${line.quantity}` : ''}
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <Amount value={line.amount} className="whitespace-nowrap" />
-                  {canRemove ? (
+    <div className="grid gap-6">
+      {lockedMessage ? <Callout tone="info">{lockedMessage}</Callout> : null}
+      <TabSection id="precio-lineas" icon={ReceiptText} title="Líneas del evento">
+        {event.lines.length > 0 ? (
+          <ul className={listStackClass}>
+            {event.lines.map((line) => (
+              <li key={line.id} className={cn(detailCardClass, 'grid gap-3 p-inset')}>
+                <div className="flex items-center gap-3">
+                  <IconTile icon={BigInt(line.amount) < 0n ? BadgePercent : Tag} />
+                  <div className="grid min-w-0 flex-1 gap-0.5">
+                    <p className="font-semibold [overflow-wrap:anywhere]">{line.description}</p>
+                    {line.quantity > 1 ? (
+                      <p className="text-sm text-muted-foreground">Cantidad: {line.quantity}</p>
+                    ) : null}
+                  </div>
+                  <Amount value={line.amount} className="text-lg font-semibold whitespace-nowrap" />
+                </div>
+                {canRemove ? (
+                  <div className="flex border-t border-border pt-3">
                     <Button
                       type="button"
                       variant="destructive"
@@ -144,17 +154,28 @@ export function EventPriceTab({
                       }}
                       disabled={removingId !== null}
                     >
+                      <Trash2 aria-hidden />
                       Quitar
                     </Button>
-                  ) : null}
-                </span>
-              </div>
-            </li>
-          ))}
-          {event.lines.length === 0 ? (
-            <li className={cn(raisedStackClass, 'text-muted-foreground')}>Sin líneas todavía</li>
-          ) : null}
-        </ul>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <IllustratedEmpty
+            compact
+            icon={<ReceiptText className="relative size-7" />}
+            title="Sin líneas todavía"
+            {...(editable
+              ? {
+                  description: singlePrice
+                    ? 'Guarda el precio del evento en el formulario de abajo.'
+                    : 'Agrega un paquete o un servicio en el formulario de abajo.',
+                }
+              : {})}
+          />
+        )}
         {confirmLine ? null : <FormError message={removeError} />}
         {reasonToRemove ? (
           <ConfirmDialog
@@ -205,135 +226,150 @@ export function EventPriceTab({
             }}
           />
         )}
-        <p className="mt-2 text-lg font-semibold tabular-nums">
-          Contratado: {formatMoney(contracted)}
-        </p>
-      </div>
+        <div
+          role="group"
+          aria-label="Total contratado"
+          className={cn(detailCardClass, 'flex items-center gap-3 p-inset sm:p-card')}
+        >
+          <IconTile icon={Wallet} />
+          <p className="min-w-0 flex-1 font-semibold">Total contratado</p>
+          <Amount value={contracted} className="text-xl font-semibold whitespace-nowrap" />
+        </div>
+      </TabSection>
 
       {editable && !singlePrice && noCatalogAtAll ? (
-        <p className="text-muted-foreground">El catálogo aún no tiene precios.</p>
+        <Callout tone="info">El catálogo aún no tiene precios.</Callout>
       ) : null}
 
       {editable && !singlePrice && !canRemove ? (
-        <p className="text-sm text-muted-foreground">
+        <Callout tone="info">
           Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un
           administrador, con motivo.
-        </p>
+        </Callout>
       ) : null}
 
       {editable && singlePrice && catalogOnly ? (
-        <p className="text-sm text-muted-foreground">
-          Con abonos, el precio lo cambia un administrador, con motivo.
-        </p>
+        <Callout tone="info">Con abonos, el precio lo cambia un administrador, con motivo.</Callout>
       ) : null}
 
       {editable && !(singlePrice && catalogOnly) ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            const form = e.currentTarget
-            const fd = new FormData(form)
-            if (singlePrice) {
-              fd.set('kind', 'BASE')
-              fd.set('quantity', '1')
-              fd.set('description', 'Precio del evento')
-            } else {
-              fd.set('kind', kind)
-            }
-            sendAdd(fd, form, false)
-          }}
-          className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
+        <TabSection
+          id="precio-agregar"
+          icon={Plus}
+          title={singlePrice ? 'Precio del evento' : 'Agregar línea'}
         >
-          {singlePrice ? (
-            <Field label="Importe" htmlFor="precio-unitario">
-              <MoneyField name="unitAmount" required />
-            </Field>
-          ) : null}
-          {singlePrice ? null : (
-            <Field label="Tipo de línea" htmlFor="precio-tipo">
-              <select
-                value={kind}
-                onChange={(e) => setKind(e.target.value as typeof kind)}
-                className={controlClass}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const form = e.currentTarget
+              const fd = new FormData(form)
+              if (singlePrice) {
+                fd.set('kind', 'BASE')
+                fd.set('quantity', '1')
+                fd.set('description', 'Precio del evento')
+              } else {
+                fd.set('kind', kind)
+              }
+              sendAdd(fd, form, false)
+            }}
+            className={cn(detailCardClass, 'grid gap-3 p-inset sm:grid-cols-2 sm:p-card')}
+          >
+            {singlePrice ? (
+              <Field label="Importe" htmlFor="precio-unitario">
+                <MoneyField name="unitAmount" required />
+              </Field>
+            ) : null}
+            {singlePrice ? null : (
+              <Field label="Tipo de línea" htmlFor="precio-tipo">
+                <select
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as typeof kind)}
+                  className={controlClass}
+                >
+                  <option value="PACKAGE">Paquete del catálogo</option>
+                  <option value="SERVICE">Servicio del catálogo</option>
+                  {canFreePrice && !catalogOnly ? (
+                    <option value="BASE">Importe libre</option>
+                  ) : null}
+                  {catalogOnly ? null : <option value="DISCOUNT">Descuento</option>}
+                </select>
+              </Field>
+            )}
+            {!singlePrice && kind === 'PACKAGE' && packages.length > 0 ? (
+              <Field label="Paquete" htmlFor="precio-paquete">
+                <select name="sourceId" className={controlClass}>
+                  {packages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {formatMoney(BigInt(p.price))}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            {!singlePrice && kind === 'SERVICE' && services.length > 0 ? (
+              <Field label="Servicio" htmlFor="precio-servicio">
+                <select name="sourceId" className={controlClass}>
+                  {services.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} · {formatMoney(BigInt(s.price))}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            {!singlePrice && noOptionsForKind ? (
+              <p className="text-muted-foreground sm:col-span-2">
+                El catálogo aún no tiene precios.
+              </p>
+            ) : null}
+            {!singlePrice &&
+            (kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') &&
+            !noOptionsForKind ? (
+              <Field label="Cantidad" htmlFor="precio-cantidad">
+                <input
+                  name="quantity"
+                  type="number"
+                  min={1}
+                  defaultValue={1}
+                  className={controlClass}
+                />
+              </Field>
+            ) : null}
+            {!singlePrice && (kind === 'BASE' || kind === 'DISCOUNT') ? (
+              <Field label="Descripción" htmlFor="precio-descripcion">
+                <input name="description" required className={controlClass} />
+              </Field>
+            ) : null}
+            {!singlePrice && kind === 'BASE' ? (
+              <Field label="Importe unitario" htmlFor="precio-unitario">
+                <MoneyField name="unitAmount" required />
+              </Field>
+            ) : null}
+            {!singlePrice && kind === 'DISCOUNT' ? (
+              <Field label="Importe" htmlFor="precio-importe">
+                <MoneyField name="amount" required placeholder="500.00" />
+              </Field>
+            ) : null}
+            <div className="grid gap-3 sm:col-span-2">
+              <FormError message={addError} />
+              <Button
+                type="submit"
+                loading={pending}
+                disabled={!singlePrice && noOptionsForKind}
+                className="w-fit"
               >
-                <option value="PACKAGE">Paquete del catálogo</option>
-                <option value="SERVICE">Servicio del catálogo</option>
-                {canFreePrice && !catalogOnly ? <option value="BASE">Importe libre</option> : null}
-                {catalogOnly ? null : <option value="DISCOUNT">Descuento</option>}
-              </select>
-            </Field>
-          )}
-          {!singlePrice && kind === 'PACKAGE' && packages.length > 0 ? (
-            <Field label="Paquete" htmlFor="precio-paquete">
-              <select name="sourceId" className={controlClass}>
-                {packages.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {formatMoney(BigInt(p.price))}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : null}
-          {!singlePrice && kind === 'SERVICE' && services.length > 0 ? (
-            <Field label="Servicio" htmlFor="precio-servicio">
-              <select name="sourceId" className={controlClass}>
-                {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} · {formatMoney(BigInt(s.price))}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : null}
-          {!singlePrice && noOptionsForKind ? (
-            <p className="text-muted-foreground sm:col-span-2">El catálogo aún no tiene precios.</p>
-          ) : null}
-          {!singlePrice &&
-          (kind === 'PACKAGE' || kind === 'SERVICE' || kind === 'BASE') &&
-          !noOptionsForKind ? (
-            <Field label="Cantidad" htmlFor="precio-cantidad">
-              <input
-                name="quantity"
-                type="number"
-                min={1}
-                defaultValue={1}
-                className={controlClass}
-              />
-            </Field>
-          ) : null}
-          {!singlePrice && (kind === 'BASE' || kind === 'DISCOUNT') ? (
-            <Field label="Descripción" htmlFor="precio-descripcion">
-              <input name="description" required className={controlClass} />
-            </Field>
-          ) : null}
-          {!singlePrice && kind === 'BASE' ? (
-            <Field label="Importe unitario" htmlFor="precio-unitario">
-              <MoneyField name="unitAmount" required />
-            </Field>
-          ) : null}
-          {!singlePrice && kind === 'DISCOUNT' ? (
-            <Field label="Importe" htmlFor="precio-importe">
-              <MoneyField name="amount" required placeholder="500.00" />
-            </Field>
-          ) : null}
-          <div className="grid gap-3 sm:col-span-2">
-            <FormError message={addError} />
-            <Button
-              type="submit"
-              loading={pending}
-              disabled={!singlePrice && noOptionsForKind}
-              className="w-fit"
-            >
-              {pending
-                ? singlePrice
-                  ? 'Guardando…'
-                  : 'Agregando…'
-                : singlePrice
-                  ? 'Guardar precio'
-                  : 'Agregar línea'}
-            </Button>
-          </div>
-        </form>
+                {pending ? null : <Plus aria-hidden />}
+                {pending
+                  ? singlePrice
+                    ? 'Guardando…'
+                    : 'Agregando…'
+                  : singlePrice
+                    ? 'Guardar precio'
+                    : 'Agregar línea'}
+              </Button>
+            </div>
+          </form>
+        </TabSection>
       ) : null}
 
       <ConfirmDialog
