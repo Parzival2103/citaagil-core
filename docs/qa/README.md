@@ -30,7 +30,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Operación](casos/operacion.md)                                     | Disponible (V0); En construcción (consola: WhatsApp y plantillas, 1.2.0) | 15 (`QA-OPE`) |
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)                                                          | 2 (`QA-REC`)  |
 | [Citas](casos/citas.md)                                             | Disponible (V5)                                                          | 18 (`QA-CIT`) |
-| [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5); En construcción (conexión, 1.2.0)                       | 29 (`QA-MSG`) |
+| [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5); En construcción (conexión y avisos del sistema, 1.2.0)  | 42 (`QA-MSG`) |
 | [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Disponible (V6b)                                                         | 12 (`QA-CAJ`) |
 | [Importación](casos/importacion.md)                                 | En construcción (importador)                                             | 1 (`QA-IMP`)  |
 | [Página pública](casos/pagina-publica.md)                           | En construcción (página pública)                                         | 1 (`QA-PUB`)  |
