@@ -34,7 +34,6 @@ DOBLE
 chmod +x "$tmp/bin/docker"
 export PATH="$tmp/bin:$PATH"
 
-NL=$'\n'
 fresca() {
   rm -rf "$D"; mkdir -p "$D"
   printf 'APP_URL=https://salonpedro.com\nWEB_PORT=3101\nAPP_VERSION=1.2.3\nWHATSAPP_PROVIDER=greenapi\nGREENAPI_API_TOKEN=%s\nWHATSAPP_GROUP_ID=120363430624584328@g.us\n' "$TOK" > "$D/.env"
