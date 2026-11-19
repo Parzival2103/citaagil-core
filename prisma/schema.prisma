@@ -842,6 +842,31 @@ model OutboundMessage {
   @@map("outbound_messages")
 }
 
+model SystemNotification {
+  id                     String        @id @default(uuid(7))
+  kind                   String
+  eventId                String?       @map("event_id")
+  payload                Json
+  dedupeKey              String        @unique @map("dedupe_key")
+  status                 MessageStatus @default(PENDING)
+  providerIdempotencyKey String        @map("provider_idempotency_key")
+  providerMessageId      String?       @map("provider_message_id")
+  renderedBody           String?       @map("rendered_body")
+  attempts               Int           @default(0)
+  firstAttemptAt         DateTime?     @map("first_attempt_at")
+  lastErrorKind          String?       @map("last_error_kind")
+  lastErrorDetail        String?       @map("last_error_detail")
+  claimedAt              DateTime?     @map("claimed_at")
+  acceptedAt             DateTime?     @map("accepted_at")
+  sentAt                 DateTime?     @map("sent_at")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([eventId])
+  @@map("system_notifications")
+}
+
 model FakeWhatsAppMessage {
   id                String   @id @default(uuid(7))
   idempotencyKey    String   @unique @map("idempotency_key")
