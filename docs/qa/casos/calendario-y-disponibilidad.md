@@ -136,7 +136,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 6. Abre «Historial».
 7. Si este es el primer apartado de la instalación, entra como Propietario y mira «Zona horaria» en «Empresa».
 
-**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada · Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
+**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada» con «Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
 
 **Negativos:**
 
@@ -262,7 +262,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar un tercer evento sobre la misma fecha del segundo.
 6. Recarga el segundo evento.
 
-**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Pendiente» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido · worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado». Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
+**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Pendiente» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido» con «worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado». Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
 
 ### QA-CAL-12 — Apartado vencido con abono: lo decide un administrador
 
@@ -305,7 +305,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. En el segundo evento, escribe «Motivo», marca «Registrar abono ahora», escribe «Importe» `3000` y toca «Extender y abonar».
 4. Abre «Historial» del primer evento.
 
-**Resultado esperado:** Paso 2: «Apartado vence:» pasa a 48 horas después de ahora, no del vencimiento anterior. Paso 3: el evento queda «Confirmado», sin «Apartado vence:», con el abono en «Pagos». Paso 4: «Apartado extendido · Administrador Prueba» con «Motivo: Cliente pidió más tiempo».
+**Resultado esperado:** Paso 2: «Apartado vence:» pasa a 48 horas después de ahora, no del vencimiento anterior. Paso 3: el evento queda «Confirmado», sin «Apartado vence:», con el abono en «Pagos». Paso 4: «Apartado extendido» con «Administrador Prueba» con «Motivo: Cliente pidió más tiempo».
 
 **Negativos:**
 
@@ -331,7 +331,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. En «Pagos», registra un abono de `3000`.
 5. Abre «Historial».
 
-**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo · Administrador Prueba» con el motivo.
+**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo» con «Administrador Prueba» con el motivo.
 
 ### QA-CAL-15 — Reprogramar un apartado o un confirmado
 
@@ -383,11 +383,11 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar otro evento del Jardín en esa misma fecha pasada (requiere datos preparados: un evento con esa fecha pasada que aún no esté apartado).
 6. En «Pagos» del evento Realizado, mira «Registrar abono».
 
-**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: aparece el aviso «Evento marcado como realizado» al centro unos segundos y la insignia cambia a «Realizado». Paso 4: «Marcado como realizado · Administrador Prueba»; el día trae el punto de «Apartado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
+**Resultado esperado:** Paso 1: «Podrás marcarlo como realizado cuando termine la ocupación del salón.», sin botón. Paso 2: se ve «Evento realizado» con «Marcar realizado». Paso 3: aparece el aviso «Evento marcado como realizado» al centro unos segundos y la insignia cambia a «Realizado». Paso 4: «Marcado como realizado» con «Administrador Prueba»; el día trae el punto de «Apartado». Paso 5: «Elige hoy o un día posterior»: ya no se aparta un día que pasó. Que el Realizado sigue ocupando su fecha lo cubre `tests/db/complete-event.test.ts`, que corre con el reloj en ese día. Paso 6: se pueden seguir registrando abonos. «Datos» y «Precio» ya no se editan (QA-EVT-06 y QA-EVT-15).
 
 **Negativos:**
 
-- Sin hacer nada, a la siguiente hora en punto el worker lo marca solo: «Marcado como realizado · worker:events.complete» (requiere esperar).
+- Sin hacer nada, a la siguiente hora en punto el worker lo marca solo: «Marcado como realizado» con «worker:events.complete» (requiere esperar).
 
 ### QA-CAL-17 — Cancelar un evento
 

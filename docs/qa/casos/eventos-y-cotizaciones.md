@@ -131,7 +131,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Toca «Guardar datos».
 6. Recarga y abre «Historial».
 
-**Resultado esperado:** Paso 4: con `200` aparece «Este salón cabe 150 personas. Puedes guardar de todas formas.»; con `120` el aviso desaparece. Mientras se guarda, el botón dice «Guardando…» y un aviso al centro dice «Datos guardados» y se va solo. Tras recargar, los campos conservan lo escrito y la cabecera muestra la nueva fecha. El «Historial» trae «Datos actualizados · Vendedor Prueba».
+**Resultado esperado:** Paso 4: con `200` aparece «Este salón cabe 150 personas. Puedes guardar de todas formas.»; con `120` el aviso desaparece. Mientras se guarda, el botón dice «Guardando…» y un aviso al centro dice «Datos guardados» y se va solo. Tras recargar, los campos conservan lo escrito y la cabecera muestra la nueva fecha. El «Historial» trae «Datos actualizados» con «Vendedor Prueba».
 
 **Negativos:**
 
@@ -314,7 +314,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 4. Agrega un «Descuento» de `9500.00` y luego toca «Quitar» junto a «Renta del salón».
 5. Quita primero el descuento y después «Renta del salón».
 
-**Resultado esperado:** Paso 1: no existe; cada línea solo tiene «Quitar» (se quita y se agrega otra, H-25). Paso 2: la línea sale de la lista y «Contratado» baja `$1,000.00`. Paso 3: dice «Línea quitada · Administrador Prueba». Paso 4: «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» y la línea sigue. Paso 5: la lista queda con «Sin líneas todavía», «Total contratado» `$0.00` y el evento sigue «Cotizado» (no regresa a «Borrador»).
+**Resultado esperado:** Paso 1: no existe; cada línea solo tiene «Quitar» (se quita y se agrega otra, H-25). Paso 2: la línea sale de la lista y «Contratado» baja `$1,000.00`. Paso 3: dice «Línea quitada» con «Administrador Prueba». Paso 4: «Quitar esta línea dejaría el total contratado en negativo; quita antes el descuento» y la línea sigue. Paso 5: la lista queda con «Sin líneas todavía», «Total contratado» `$0.00` y el evento sigue «Cotizado» (no regresa a «Borrador»).
 
 ### QA-EVT-14 — Cambiar el precio con abonos o con el evento confirmado
 
@@ -339,7 +339,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 7. Como Vendedor, abre el primer evento y «Precio»; mira las opciones, los botones y los textos; agrega «Paquete del catálogo» «Paquete Básico Demo».
 8. Como Vendedor, abre el segundo evento y «Precio».
 
-**Resultado esperado:** Paso 1: no hay un campo «Motivo del cambio» fijo en la pestaña. Paso 2: la línea se agrega sin pedir motivo y «Contratado» sube `$500.00`. Paso 3: el descuento se agrega sin pedir motivo y «Contratado» baja `$200.00`. Paso 4: se abre una ventana al centro con el título «Quitar Servicio extra», el campo «Motivo del cambio» y los botones «No quitar» y «Quitar línea» (rojo); sin motivo no se quita (la ventana marca el campo o dice «Escribe el motivo del cambio» dentro de ella); «No quitar» la cierra y la línea sigue. Paso 5: la ventana se cierra solo después de guardar, la línea sale de la lista y «Contratado» baja `$500.00`. Paso 6: «Línea agregada · Administrador Prueba» dos veces, sin motivo, y «Línea quitada · Administrador Prueba» con «Motivo: Ya no lleva mesas extra». Paso 7: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 8: dice «Solo un administrador cambia el precio.» y no hay formulario.
+**Resultado esperado:** Paso 1: no hay un campo «Motivo del cambio» fijo en la pestaña. Paso 2: la línea se agrega sin pedir motivo y «Contratado» sube `$500.00`. Paso 3: el descuento se agrega sin pedir motivo y «Contratado» baja `$200.00`. Paso 4: se abre una ventana al centro con el título «Quitar Servicio extra», el campo «Motivo del cambio» y los botones «No quitar» y «Quitar línea» (rojo); sin motivo no se quita (la ventana marca el campo o dice «Escribe el motivo del cambio» dentro de ella); «No quitar» la cierra y la línea sigue. Paso 5: la ventana se cierra solo después de guardar, la línea sale de la lista y «Contratado» baja `$500.00`. Paso 6: «Línea agregada» con «Administrador Prueba» dos veces, sin motivo, y «Línea quitada» con «Administrador Prueba» con «Motivo: Ya no lleva mesas extra». Paso 7: el Vendedor ve «Puedes agregar paquetes y servicios del catálogo. Quitar una línea la hace un administrador, con motivo.»; no ve botones «Quitar», ni «Descuento», ni «Importe libre»; el paquete se agrega sin pedir motivo. Paso 8: dice «Solo un administrador cambia el precio.» y no hay formulario.
 
 ### QA-EVT-15 — Un evento cancelado ya no admite cambios de precio
 
@@ -377,11 +377,11 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 1. Como Vendedor Prueba, abre el evento y la pestaña «Historial».
 2. Repite como Administrador y como Propietario.
 
-**Resultado esperado:** Encima de la lista dice «Orden de los hechos registrados para este evento.». Cada hecho muestra la fecha y la hora, luego «hecho · quién», y «Motivo: …» si lo hubo. Se ven, por ejemplo, «Creado como borrador · Vendedor Prueba», «Datos actualizados», «Línea agregada», «Línea quitada» y «Vendedor cambiado». El Vendedor también ve la pestaña: el diseño original la reservaba al Propietario (H-39), pero hoy la ve quien puede abrir el evento.
+**Resultado esperado:** La sección se llama «Historial del evento» y trae primero lo más reciente. Cada hecho es una tarjeta con su icono y su nombre; debajo trae quién lo hizo, la fecha y la hora, y «Motivo: …» si lo hubo. Se ven, por ejemplo, «Creado como borrador» con «Vendedor Prueba», «Datos actualizados», «Línea agregada», «Línea quitada» y «Vendedor cambiado». El Vendedor también ve la pestaña: el diseño original la reservaba al Propietario (H-39), pero hoy la ve quien puede abrir el evento.
 
 **Negativos:**
 
-- «Sin hechos registrados.» no se alcanza: todo evento nace con «Creado como borrador».
+- «Sin hechos registrados» no se alcanza: todo evento nace con «Creado como borrador».
 
 ### QA-EVT-17 — Cambiar el vendedor de una reserva
 
@@ -403,7 +403,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 4. Abre «Historial».
 5. Vuelve a elegir «Vendedor Dos» (el que ya tiene el evento), escribe un «Motivo» y toca «Cambiar vendedor».
 
-**Resultado esperado:** Paso 2: la lista trae a «Propietario Prueba», a quienes tienen asignado «Salón Jardín Demo» y al vendedor actual; no trae a «Vendedor Terraza». Paso 3: la cabecera muestra «Vendedor Dos». Paso 4: «Vendedor cambiado · Administrador Prueba» y «Motivo: Reasignación por carga de trabajo». Paso 5: «Ese vendedor ya tiene asignado el evento» y no cambia nada.
+**Resultado esperado:** Paso 2: la lista trae a «Propietario Prueba», a quienes tienen asignado «Salón Jardín Demo» y al vendedor actual; no trae a «Vendedor Terraza». Paso 3: la cabecera muestra «Vendedor Dos». Paso 4: «Vendedor cambiado» con «Administrador Prueba» y «Motivo: Reasignación por carga de trabajo». Paso 5: «Ese vendedor ya tiene asignado el evento» y no cambia nada.
 
 ### QA-EVT-18 — El Vendedor no cambia el vendedor ni cancela
 

@@ -124,6 +124,30 @@ describe('events queries', () => {
     expect(agenda.map((a) => a.eventDate)).toEqual(['2026-11-14', '2026-11-20'])
   })
 
+  it('listHistory devuelve primero el hecho más reciente y desempata por id', async () => {
+    const { eventA } = await seed()
+    const owner: Ctx = {
+      actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' },
+      venueIds: 'ALL',
+    }
+    const base = { entity: 'Event', entityId: eventA.id, actorLabel: 'Sistema' }
+    const day1 = new Date('2026-11-03T18:25:00.000Z')
+    const day2 = new Date('2026-11-19T11:50:00.000Z')
+    await prisma.auditLog.createMany({
+      data: [
+        { ...base, id: 'a-1', action: 'event.createDraft', at: day1 },
+        { ...base, id: 'a-2', action: 'event.addLine', at: day1 },
+        { ...base, id: 'a-3', action: 'payment.reverse', at: day2 },
+      ],
+    })
+    const history = await eventsQueries.listHistory(owner, eventA.id)
+    expect(history.map((h) => h.action)).toEqual([
+      'payment.reverse',
+      'event.addLine',
+      'event.createDraft',
+    ])
+  })
+
   it('getDetailInScope incluye líneas/cliente/salón y respeta Forbidden', async () => {
     const { venueB, eventA } = await seed()
     const owner: Ctx = {

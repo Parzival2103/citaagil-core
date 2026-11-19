@@ -5,18 +5,60 @@ import { cn } from 'cn'
 /** Tarjeta de una fila (abono, documento, gasto) sobre el fondo de la pestaña. */
 export const detailCardClass = 'rounded-card bg-card shadow-sm ring-1 ring-foreground/10'
 
-/** Cuadro con el icono del tipo de fila, en el acento primario. */
-export function IconTile({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+const TILE_TONE = {
+  primary: 'bg-primary/10 text-primary-on-page',
+  muted: 'bg-muted text-muted-foreground',
+  warning: 'bg-warning/20 text-warning',
+  danger: 'bg-[color-mix(in_oklab,var(--danger)_18%,transparent)] text-[var(--danger)]',
+} as const
+
+/** Cuadro con el icono del tipo de fila; por omisión en el acento primario. */
+export function IconTile({
+  icon: Icon,
+  tone = 'primary',
+  className,
+}: {
+  icon: LucideIcon
+  tone?: keyof typeof TILE_TONE
+  className?: string
+}) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-11 shrink-0 place-items-center rounded-control bg-primary/10 text-primary-on-page',
+        'grid size-11 shrink-0 place-items-center rounded-control',
+        TILE_TONE[tone],
         className,
       )}
     >
       <Icon className="size-5" />
     </span>
+  )
+}
+
+/** Tarjeta de una acción con formulario (reprogramar, cancelar, cambiar vendedor…). */
+export const actionCardClass = cn(detailCardClass, 'grid gap-3 p-inset sm:p-card')
+
+/** Cabecera de una acción: icono, título (h4 dentro de la sección) y una línea de qué hace. */
+export function ActionHeader({
+  icon,
+  title,
+  description,
+  tone = 'primary',
+}: {
+  icon: LucideIcon
+  title: string
+  description?: string
+  tone?: keyof typeof TILE_TONE
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <IconTile icon={icon} tone={tone} />
+      <div className="grid min-w-0 gap-0.5">
+        <h4 className="font-semibold [overflow-wrap:anywhere]">{title}</h4>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+    </div>
   )
 }
 

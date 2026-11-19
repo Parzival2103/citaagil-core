@@ -152,8 +152,8 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 
 1. Abre el evento y toca la pestaña «Historial».
 
-**Al terminar ves:** una lista ordenada con fecha, hecho (por ejemplo «Creado como borrador», «Línea agregada», «Abono registrado»), quién lo hizo y, si lo hubo, el «Motivo:».
-**Si algo sale mal:** «Sin hechos registrados.» significa que todavía no pasó nada que guardar ([regla EVT-RN-22](../funciones/eventos-y-cotizaciones.md#reglas)). ⚠ El diseño original reservaba la consulta de la auditoría al propietario; hoy el historial de cada evento lo ve quien puede abrir el evento (hallazgo H-39).
+**Al terminar ves:** una lista con lo más reciente arriba: cada tarjeta trae el hecho (por ejemplo «Creado como borrador», «Línea agregada», «Abono registrado»), quién lo hizo y, si lo hubo, el «Motivo:».
+**Si algo sale mal:** «Sin hechos registrados» significa que todavía no pasó nada que guardar ([regla EVT-RN-22](../funciones/eventos-y-cotizaciones.md#reglas)). ⚠ El diseño original reservaba la consulta de la auditoría al propietario; hoy el historial de cada evento lo ve quien puede abrir el evento (hallazgo H-39).
 
 ## Citas
 

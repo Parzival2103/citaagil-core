@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarCheck } from 'lucide-react'
+import { Ban, CalendarCheck, CalendarClock, CircleCheck } from 'lucide-react'
 import { cn } from 'cn'
-import { TabSection, detailCardClass } from './detail-section'
+import { ActionHeader, TabSection, actionCardClass, detailCardClass } from './detail-section'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { useToast } from '@/components/toast'
@@ -30,8 +30,13 @@ export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge:
     onSuccess: () => toast('Evento cancelado'),
   })
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4">
-      <h3 className="font-semibold">Cancelar evento</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={Ban}
+        tone="danger"
+        title="Cancelar evento"
+        description="La fecha queda libre. Los abonos ya recibidos no se tocan."
+      />
       <Field label="Motivo de cancelación" htmlFor="sched-1">
         <input name="reason" required minLength={3} className={controlClass} />
       </Field>
@@ -48,7 +53,8 @@ export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge:
         Máximo {formatMoney(BigInt(maxCharge))}. Vacío = sin cargo.
       </p>
       <FormError message={error} />
-      <Button variant="destructive" loading={pending} type="submit">
+      <Button variant="destructive" loading={pending} type="submit" className="w-fit">
+        {pending ? null : <Ban aria-hidden />}
         {pending ? 'Cancelando…' : 'Cancelar evento'}
       </Button>
     </form>
@@ -280,8 +286,12 @@ export function RescheduleForm({
   const selected = venues.find((v) => v.id === venueId)
   if (!selected) return <p className="text-muted-foreground">{UNSUPPORTED_VENUE}</p>
   return (
-    <form onSubmit={onSubmit} className="grid gap-2">
-      <h3 className="font-semibold">Reprogramar</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={CalendarClock}
+        title="Reprogramar"
+        description="Cambia la fecha o el horario de la reserva."
+      />
       {venues.length > 1 ? (
         <Field label="Salón" htmlFor="sched-6">
           <select
@@ -317,7 +327,8 @@ export function RescheduleForm({
         />
       ) : null}
       <FormError message={error} />
-      <Button loading={pending} type="submit">
+      <Button loading={pending} type="submit" className="w-fit">
+        {pending ? null : <CalendarClock aria-hidden />}
         {pending ? 'Reprogramando…' : 'Reprogramar'}
       </Button>
     </form>
@@ -330,10 +341,15 @@ export function CompleteForm({ eventId }: { eventId: string }) {
     onSuccess: () => toast('Evento marcado como realizado'),
   })
   return (
-    <form onSubmit={onSubmit} className="grid gap-2">
-      <h3 className="font-semibold">Evento realizado</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={CircleCheck}
+        title="Evento realizado"
+        description="Se marca cuando termina la ocupación del salón."
+      />
       <FormError message={error} />
-      <Button loading={pending} type="submit">
+      <Button loading={pending} type="submit" className="w-fit">
+        {pending ? null : <CircleCheck aria-hidden />}
         {pending ? 'Guardando…' : 'Marcar realizado'}
       </Button>
     </form>
