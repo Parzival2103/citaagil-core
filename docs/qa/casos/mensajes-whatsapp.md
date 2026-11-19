@@ -1,6 +1,6 @@
 # Casos de QA: mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-19 contra `308121c` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
@@ -450,7 +450,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 2. Toca «WhatsApp» («Número que manda los avisos»).
 3. Repite con la instalación del otro proveedor.
 
-**Resultado esperado:** Paso 2: la etiqueta «Conectado» con su ícono, el texto «Los avisos salen desde este número.». No hay código QR ni botón «Actualizar código». La pantalla no muestra el nombre del proveedor, el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el otro proveedor.
+**Resultado esperado:** Paso 2: un icono grande de palomita sobre un círculo verde suave, el título «WhatsApp conectado», la etiqueta «Conectado» y el texto «Los avisos salen desde este número.»; debajo, «Qué sale desde aquí» con dos puntos (los avisos de citas al personal y que cada uno se puede editar o apagar) y los botones «Editar plantillas» (lleva a «Plantillas de WhatsApp») y «Ver mensajes enviados» (lleva a «Mensajes»), de al menos 44 px. En móvil van en una columna, uno bajo otro; en escritorio la tarjeta no pasa de un ancho cómodo y los botones van lado a lado. No hay código QR ni botón «Actualizar código». No aparece número de teléfono ni nombre de perfil. La pantalla no muestra el nombre del proveedor, el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el otro proveedor.
 
 ### QA-MSG-23 — Configuración → WhatsApp: Sin vincular, con el código QR y actualización sola
 

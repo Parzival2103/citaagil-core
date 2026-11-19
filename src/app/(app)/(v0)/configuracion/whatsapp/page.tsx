@@ -1,7 +1,9 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AlertTriangle, CheckCircle2, Clock, FlaskConical, Loader2, Unplug } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
@@ -9,6 +11,7 @@ import { PageSkeleton } from '@/components/ui/skeleton'
 import { authorize } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import { areaOn, currentPlan } from '@/lib/plan'
+import { cn } from 'cn'
 import { describeWhatsApp } from '@/modules/notifications/providers'
 import { ConnectionRefresher } from './connection-refresher'
 import { connectionView, type ConnectionView } from './connection-view'
@@ -46,6 +49,7 @@ async function Connection() {
   // Llamada al proveedor en servidor, fuera de transacción; nunca lanza. Al navegador solo llega
   // el QR (data URL ya validada), nunca el token ni la URL de la instancia.
   const view = connectionView(await describeWhatsApp())
+  if (view.kind === 'connected') return <ConnectedPanel view={view} />
   const Icon = ICON[view.kind]
   return (
     <Card>
@@ -57,6 +61,54 @@ async function Connection() {
           </Badge>
         </div>
         <Body view={view} />
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Estado «Conectado»: icono grande, título, qué sale desde aquí y accesos. Sin datos que el proveedor no entrega. */
+function ConnectedPanel({ view }: { view: Extract<ConnectionView, { kind: 'connected' }> }) {
+  return (
+    <Card className="w-full max-w-2xl">
+      <CardContent className="grid gap-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="flex size-24 items-center justify-center rounded-full bg-success/15 text-success">
+            <CheckCircle2 aria-hidden="true" className="size-14" />
+          </span>
+          <div className="grid justify-items-center gap-2">
+            <h2 className="text-xl font-semibold">WhatsApp conectado</h2>
+            <Badge tone={view.badge.tone} filled>
+              {view.badge.label}
+            </Badge>
+          </div>
+          <p>{view.message}</p>
+        </div>
+        <section aria-labelledby="whatsapp-sale" className="grid gap-2 border-t pt-4">
+          <h3 id="whatsapp-sale" className="font-semibold">
+            Qué sale desde aquí
+          </h3>
+          <ul className="grid list-disc gap-1 pl-5">
+            <li>
+              Avisos de citas para el personal: al registrar, 1 hora antes, 30 minutos antes, al
+              inicio y al reprogramar.
+            </li>
+            <li>Cada aviso se puede editar o apagar en las plantillas.</li>
+          </ul>
+        </section>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link
+            href="/configuracion/plantillas-whatsapp"
+            className={cn(buttonVariants({ variant: 'outline' }), 'w-full sm:w-fit')}
+          >
+            Editar plantillas
+          </Link>
+          <Link
+            href="/mensajes"
+            className={cn(buttonVariants({ variant: 'outline' }), 'w-full sm:w-fit')}
+          >
+            Ver mensajes enviados
+          </Link>
+        </div>
       </CardContent>
     </Card>
   )

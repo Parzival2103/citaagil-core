@@ -315,7 +315,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 
 1. Abre Más → Configuración y toca «WhatsApp» («Número que manda los avisos»).
 2. Mira la etiqueta de arriba:
-   - **Conectado**: «Los avisos salen desde este número.» No hay nada más que hacer.
+   - **Conectado**: un icono grande de palomita verde, el título «WhatsApp conectado» y «Los avisos salen desde este número.» No hay nada más que hacer. Debajo, «Qué sale desde aquí» recuerda qué avisos salen, y dos botones te llevan a «Editar plantillas» y a «Ver mensajes enviados».
    - **Sin vincular**: aparece el código QR. En tu teléfono, abre WhatsApp, entra a «Dispositivos vinculados», toca «Vincular un dispositivo» y apunta la cámara al código de la pantalla.
    - **Iniciando**: «Preparando tu número…». Espera; la página se actualiza sola cada 15 segundos.
    - **Con problema**: la pantalla dice el motivo (por ejemplo, token inválido o instancia borrada en el proveedor).
@@ -323,7 +323,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
    - **Simulado**: «Modo de prueba: los avisos no salen por WhatsApp.» Solo pasa en instalaciones de prueba o ensayo.
 3. Si el código QR ya venció o no cargó, toca «Actualizar código». Mientras esperas, la página se actualiza sola cada 15 segundos y deja de hacerlo al conectar. Si pasan unos 10 minutos sin conectar, dice «Dejamos de actualizar solos. Toca el botón para revisar otra vez.»
 
-**Al terminar ves:** la etiqueta «Conectado». Desde ese momento los avisos de citas salen desde tu número.
+**Al terminar ves:** el icono de palomita, «WhatsApp conectado» y la etiqueta «Conectado». Desde ese momento los avisos de citas salen desde tu número.
 **Si algo sale mal:** con «Con problema» o «Sin configurar», avísale al equipo de Cita Ágil: el proveedor, la instancia y el token los cambia el operador, no tú. Si el código no aparece («El código todavía no está listo. Toca «Actualizar código» en unos segundos.»), vuelve a intentar en unos segundos. Esta pantalla no desvincula el teléfono ni cambia de número ([regla MSG-RN-24](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-25](../funciones/mensajes-whatsapp.md#reglas)). Un aviso que quedó Incierto con Green API no se reintenta solo: revisa en el teléfono si salió y usa «Confirmar enviado» o «Reenviar como nuevo» en Mensajes ([regla MSG-RN-26](../funciones/mensajes-whatsapp.md#reglas)).
 
 ### Ayudar a alguien que olvidó su contraseña
