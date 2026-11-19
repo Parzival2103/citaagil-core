@@ -12,6 +12,7 @@ import { lockEventInScope } from '@/modules/events/lock'
 import { resolveEffectiveDate } from '@/modules/payments/domain/movements'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
+import { notifyExpenseInTx } from '@/usecases/system-notify'
 
 function mapSpentOnError(e: unknown): never {
   if (e instanceof AppError && e.code === 'PAID_AT_INVALID') {
@@ -116,6 +117,7 @@ export async function registerExpense(
               concept: input.concept,
             },
           })
+          await notifyExpenseInTx(tx, ctx, expenseId)
           return { expenseId }
         },
       )
@@ -191,6 +193,7 @@ export async function registerExpense(
             concept: input.concept,
           },
         })
+        await notifyExpenseInTx(tx, ctx, expenseId)
         return { expenseId }
       },
     )

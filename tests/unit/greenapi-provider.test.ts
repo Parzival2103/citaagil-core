@@ -316,3 +316,25 @@ describe('GreenApiProvider.connection (§3)', () => {
     expect(JSON.stringify(r)).not.toContain('tok-prueba')
   })
 })
+
+describe('GreenApiProvider.send: grupos', () => {
+  const G = '120363430624584328@g.us'
+
+  it('manda tal cual al grupo, sin comprobar el número', async () => {
+    const { p, calls } = withSteps([{ status: 200, body: { idMessage: 'A' } }])
+    expect(await send(p, G)).toEqual({ kind: 'accepted', providerMessageId: `${G}|A` })
+    expect(methods(calls)).toEqual(['sendMessage'])
+    expect(calls[0]!.body).toEqual({ chatId: G, message: 'Hola' })
+  })
+
+  it('un 5xx del grupo sigue siendo transient', async () => {
+    const { p } = withSteps([{ status: 503 }])
+    expect(await send(p, G)).toEqual({ kind: 'transient', detail: 'HTTP 503' })
+  })
+
+  it('el estado se consulta con el chatId del grupo', async () => {
+    const { p, calls } = withSteps([{ status: 200, body: { statusMessage: 'delivered' } }])
+    expect(await p.getStatus(`${G}|A`)).toBe('sent')
+    expect(calls[0]!.body).toEqual({ chatId: G, idMessage: 'A' })
+  })
+})

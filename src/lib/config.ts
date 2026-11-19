@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { z } from 'zod'
+import { GROUP_CHAT_ID } from '@/modules/notifications/domain/group-id'
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -20,6 +21,10 @@ const schema = z.object({
   GREENAPI_ID_INSTANCE: z.string().regex(/^\d+$/).optional(),
   GREENAPI_API_TOKEN: z.string().min(1).optional(),
   WHATSAPP_HTTP_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
+  WHATSAPP_GROUP_ID: z
+    .string()
+    .regex(GROUP_CHAT_ID, 'WHATSAPP_GROUP_ID debe terminar en @g.us')
+    .optional(),
   SMTP_URL: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   APP_VERSION: z.string().default('dev'),
@@ -66,6 +71,11 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
   ) {
     throw new Error(
       'Configuración inválida: WHATSAPP_PROVIDER=greenapi requiere GREENAPI_API_URL, GREENAPI_ID_INSTANCE y GREENAPI_API_TOKEN',
+    )
+  }
+  if (e.WHATSAPP_GROUP_ID && e.WHATSAPP_PROVIDER === 'lebytek') {
+    throw new Error(
+      'Configuración inválida: WHATSAPP_GROUP_ID solo funciona con WHATSAPP_PROVIDER=greenapi o fake',
     )
   }
   return e

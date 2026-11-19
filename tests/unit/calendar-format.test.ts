@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   dayOf,
   daysInMonth,
+  formatDayMonthDate,
   formatLongDate,
   formatMonthTitle,
   formatShortDate,
+  formatTime12h,
   mondayOffset,
   monthAbbrOf,
   monthNameOf,
@@ -22,6 +24,25 @@ describe('calendar-format', () => {
   })
   it('formato largo', () => {
     expect(formatLongDate('2026-10-18')).toBe('domingo 18 de octubre de 2026')
+  })
+  it('fecha sin año: día de la semana, día y mes', () => {
+    expect(formatDayMonthDate('2026-11-19')).toBe('jueves 19 de noviembre')
+    expect(formatDayMonthDate('2026-10-18')).toBe('domingo 18 de octubre')
+  })
+  it('hora en 12 h con am/pm en minúscula', () => {
+    expect(formatTime12h('11:15')).toBe('11:15 am')
+    expect(formatTime12h('17:30')).toBe('5:30 pm')
+    expect(formatTime12h('12:00')).toBe('12:00 pm')
+    expect(formatTime12h('00:00')).toBe('12:00 am')
+    expect(formatTime12h('00:05')).toBe('12:05 am')
+    expect(formatTime12h('09:05')).toBe('9:05 am')
+    expect(formatTime12h('12:59')).toBe('12:59 pm')
+    expect(formatTime12h('13:00')).toBe('1:00 pm')
+    expect(formatTime12h('23:59')).toBe('11:59 pm')
+  })
+  it('hora inválida se rechaza', () => {
+    expect(() => formatTime12h('24:00')).toThrow()
+    expect(() => formatTime12h('9:5')).toThrow()
   })
   it('formato corto', () => {
     expect(formatShortDate('2026-10-18')).toBe('18 oct')

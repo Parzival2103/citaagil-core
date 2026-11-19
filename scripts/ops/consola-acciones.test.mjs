@@ -609,3 +609,95 @@ test('lanzar whatsapp: el token llega por stdin y no queda en disco, en el entor
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+// Grupo de avisos (avisos-del-sistema §7): el id no es un secreto; el script vuelve a validar.
+const GRUPO_ID = '120363430624584328@g.us'
+
+test('armar grupo: el id va por la entrada estándar de whatsapp-remote.sh', () => {
+  const ctx = ctxDe('/opt/ops')
+  const r = armar('grupo', { cliente: 'c1', grupo: GRUPO_ID }, ctx)
+  assert.equal(r.ok, true)
+  assert.equal(r.cliente, 'c1')
+  assert.deepEqual(r.pasos, [
+    {
+      script: '/opt/ops/whatsapp-remote.sh',
+      args: ['c1'],
+      largo: true,
+      secreto: false,
+      entrada: `WHATSAPP_GROUP_ID=${GRUPO_ID}\n`,
+    },
+  ])
+  // Con guion y sufijo numérico (grupos viejos) y con espacios alrededor (se recortan).
+  const v = armar('grupo', { cliente: 'c1', grupo: '  120363999999999999-1600000000@g.us ' }, ctx)
+  assert.equal(v.pasos[0].entrada, 'WHATSAPP_GROUP_ID=120363999999999999-1600000000@g.us\n')
+  // staging sí (está en la lista).
+  assert.deepEqual(armar('grupo', { cliente: 'staging', grupo: GRUPO_ID }, ctx).pasos[0].args, [
+    'staging',
+  ])
+})
+
+test('armar grupo: quitar manda WHATSAPP_GROUP_ID=- y no exige id', () => {
+  const ctx = ctxDe('/opt/ops')
+  const r = armar('grupo', { cliente: 'c1', quitar: '1' }, ctx)
+  assert.equal(r.ok, true)
+  assert.equal(r.pasos[0].entrada, 'WHATSAPP_GROUP_ID=-\n')
+  assert.equal(r.pasos[0].script, '/opt/ops/whatsapp-remote.sh')
+  // Con quitar, lo que haya en la caja se ignora.
+  assert.equal(
+    armar('grupo', { cliente: 'c1', quitar: '1', grupo: '123@c.us' }, ctx).pasos[0].entrada,
+    'WHATSAPP_GROUP_ID=-\n',
+  )
+  // Otro valor de `quitar` no quita: se valida el id.
+  assert.equal(armar('grupo', { cliente: 'c1', quitar: '0' }, ctx).ok, false)
+})
+
+test('armar grupo: cada regla rechaza con su motivo', () => {
+  const ctx = ctxDe('/opt/ops')
+  const casos = [
+    [{ grupo: '123@c.us' }, /grupo inválido/], // chat individual
+    [{ grupo: '' }, /grupo inválido/], // vacío sin quitar
+    [{ grupo: undefined }, /grupo inválido/],
+    [{ grupo: '1203634306 @g.us' }, /grupo inválido/], // espacio
+    [{ grupo: '12345@g.us' }, /grupo inválido/], // menos de 8 dígitos
+    [{ grupo: '1203634306@G.US' }, /grupo inválido/],
+    [{ grupo: '1203634306@g.us\nWHATSAPP_PROVIDER=fake' }, /grupo inválido/], // otra línea
+    [{ grupo: '"1203634306@g.us"' }, /grupo inválido/],
+    [{ grupo: '--' }, /grupo inválido/],
+    [{ cliente: 'citaagil-x' }, /reservado/],
+    [{ cliente: 'nadie' }, /no existe/],
+    [{ cliente: '../c1' }, /nombre inválido/],
+  ]
+  for (const [cambio, motivo] of casos) {
+    const r = armar('grupo', { cliente: 'c1', grupo: GRUPO_ID, ...cambio }, ctx)
+    assert.equal(r.ok, false, JSON.stringify(cambio))
+    assert.match(r.error, motivo, JSON.stringify(cambio))
+  }
+})
+
+test('armar grupo-prueba: grupo-prueba-remote.sh con solo el cliente, sin entrada', () => {
+  const ctx = ctxDe('/opt/ops')
+  const r = armar('grupo-prueba', { cliente: 'c1' }, ctx)
+  assert.equal(r.ok, true)
+  assert.equal(r.cliente, 'c1')
+  assert.deepEqual(r.pasos, [
+    { script: '/opt/ops/grupo-prueba-remote.sh', args: ['c1'], largo: false, secreto: false },
+  ])
+  assert.equal(comoTexto(r.pasos[0]), '/opt/ops/grupo-prueba-remote.sh c1')
+  assert.equal(armar('grupo-prueba', { cliente: 'staging' }, ctx).pasos[0].args[0], 'staging')
+  for (const cliente of ['nadie', 'citaagil-x', '../c1', '']) {
+    assert.equal(armar('grupo-prueba', { cliente }, ctx).ok, false, cliente)
+  }
+})
+
+test('comoTexto de grupo: el comando lleva solo el cliente; el id va por la entrada estándar', () => {
+  const r = armar('grupo', { cliente: 'c1', grupo: GRUPO_ID }, ctxDe('/opt/ops'))
+  assert.equal(comoTexto(r.pasos[0]), '/opt/ops/whatsapp-remote.sh c1')
+  assert.ok(!comoTexto(r.pasos[0]).includes('@g.us'))
+})
+
+test('significado de grupo-prueba-remote.sh', () => {
+  assert.equal(significado('/x/grupo-prueba-remote.sh', 0), 'aceptado')
+  assert.equal(significado('grupo-prueba-remote.sh', 1), 'rechazado o sin grupo')
+  assert.equal(significado('grupo-prueba-remote.sh', 2), 'uso')
+  assert.equal(significado('grupo-prueba-remote.sh', 3), 'no existe u otra operación en curso')
+})

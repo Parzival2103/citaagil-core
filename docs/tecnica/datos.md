@@ -2,11 +2,11 @@
 
 El esquema vive en [`prisma/schema.prisma`](../../prisma/schema.prisma) y sus migraciones en `prisma/migrations/`. Esta página es el mapa: qué entidades hay y cómo se relacionan. Las columnas exactas se leen en el esquema; el modelo conceptual y las invariantes, en el [spec §5.1–§5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#51-entidades).
 
-Revisado: 2026-10-24 contra `4bf9087` (V6b). `document_templates.data`: 2026-11-17 contra `fe9dd94` (1.2.0). Marcas del asistente de arranque y valores de fábrica: 2026-11-02 contra `be7246f` (V8, rama `v8-onboarding`).
+Revisado: 2026-10-24 contra `4bf9087` (V6b). Tabla `system_notifications` (avisos del sistema, en construcción): 2026-11-19 contra `3ce67ce` (rama `feat/avisos-sistema`). `document_templates.data`: 2026-11-17 contra `fe9dd94` (1.2.0). Marcas del asistente de arranque y valores de fábrica: 2026-11-02 contra `be7246f` (V8, rama `v8-onboarding`).
 
 ## Diagrama
 
-Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Landing`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`) se declaran sueltas.
+Solo relaciones, sin columnas. Las entidades sin relación con otras (`Company`, `Settings`, `Landing`, `Package`, `Service`, `Verification`, `IdempotencyRecord`, `AuditLog`, `WorkerHeartbeat`, `MessageTemplate`, `FakeWhatsAppMessage`, `SystemNotification`) se declaran sueltas.
 
 ```mermaid
 erDiagram
@@ -55,6 +55,7 @@ erDiagram
     WorkerHeartbeat
     MessageTemplate
     FakeWhatsAppMessage
+    SystemNotification
     Landing
 ```
 
@@ -110,6 +111,20 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`OutboundMessage`**: aviso de salida ligado a una cita y a una plantilla. Guarda destinatario (rol), hora programada, clave de deduplicación, estado del envío, clave de idempotencia del proveedor, teléfono y cuerpo renderizados, intentos y motivos de cancelación o error. Tabla `outbound_messages`.
 - **`FakeWhatsAppMessage`**: registro del proveedor simulado en desarrollo y pruebas (idempotencia, destinatario, cuerpo e id de proveedor). Tabla `fake_whatsapp_messages`. No se usa con un proveedor real (Lebytek o Green API).
 
+### Avisos del sistema (en construcción)
+
+- **`SystemNotification`**: aviso de sistema que se manda al grupo de WhatsApp de la instalación (`WHATSAPP_GROUP_ID`), distinto de `OutboundMessage`, que sigue siendo solo de citas. Tabla `system_notifications`, migración `20261120120000_system_notifications`. Tiene estas columnas:
+  - `id` (UUID v7), `kind` (texto) y `event_id` (texto, nulo). `event_id` no es clave foránea: solo sirve para consultar, de modo que el aviso sobrevive a cualquier cambio del evento y un gasto sin evento lo deja nulo.
+  - `payload` (JSONB): los datos del aviso congelados cuando ocurrió la acción (nombres, importes como cadena de centavos, fechas locales, antes y después, quién lo hizo). El texto se arma desde el `payload` en cada envío y se guarda en `rendered_body`; editar el evento después no cambia un aviso ya creado.
+  - `dedupe_key` (texto, único): segunda guarda contra duplicados. `systemNotificationsService.insert` la usa con `ON CONFLICT DO NOTHING` y avisa si la fila ya existía (`created: false`).
+  - `status` (`MessageStatus`, el mismo enum que `outbound_messages`, por omisión `PENDING`), `provider_idempotency_key` (se crea al insertar y solo cambia tras un `throttled`), `provider_message_id`, `rendered_body`.
+  - `attempts` (entero, por omisión 0), `first_attempt_at`, `last_error_kind`, `last_error_detail` y `claimed_at` (la hora en que un trabajo reclamó el envío; la guarda de «en vuelo» de [trabajos](trabajos.md#avisos-del-sistema-al-grupo) la lee).
+  - `accepted_at`, `sent_at`, `created_at` y `updated_at`.
+- **No guarda el destino.** El grupo se lee de `WHATSAPP_GROUP_ID` cada vez que se envía; un aviso pendiente usa el grupo vigente en ese momento, no el que había al crearlo.
+- Restricciones e índices (SQL de la migración): `CHECK` de `attempts >= 0`, `CHECK` de que `kind` sea uno de `event.created`, `payment.registered`, `expense.registered` o `event.changed`, índice único de `dedupe_key`, índice de `(status, created_at)` e índice de `event_id`.
+- Sin borrado físico: el disparador `system_notifications_no_delete` reutiliza la función `forbid_history_delete()` que creó V5 para `outbound_messages` ([spec §5.2](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#52-invariantes)).
+- Sus `lastErrorKind` los escriben el envío y la consulta de estado: `PLAN`, `NO_GROUP`, `REJECTED_<código>`, `TRANSIENT`, `THROTTLED`, `UNCERTAIN` y `PROVIDER_FAILED`. Ver [trabajos](trabajos.md#avisos-del-sistema-al-grupo).
+
 ### Transversales
 
 - **`IdempotencyRecord`**: claves de idempotencia con el hash de la petición y la respuesta guardada. Se conservan 30 días.
@@ -151,6 +166,7 @@ Estas garantías están en SQL de las migraciones, no en `schema.prisma`:
 - Restricciones de fila única en `company` y `settings` (`id = 1`).
 - Importes positivos en `payments` y `refunds`, y disparadores (`triggers`) que impiden actualizar los campos inmutables o borrar pagos, anulaciones, devoluciones, asientos de comisión, plantillas y documentos emitidos.
 - El disparador `payments_guard` solo deja pasar `PENDING_REVIEW → POSTED | REJECTED` y `POSTED → REVERSED` (I-03); `payment_reviews` no se edita ni se borra, y un rechazo exige motivo; `payment_proofs_guard` protege el comprobante adjunto (I-10).
+- Una tabla de históricos más sin borrado: en `system_notifications` el disparador `system_notifications_no_delete` impide borrar filas, y las restricciones `CHECK` de `attempts` y de `kind` solo existen en SQL (el esquema de Prisma declara `kind` como texto libre).
 - Tres secuencias de folio (contrato, recibo y estado de cuenta) que usa `documentsService.insertIssued`.
 - Vista **`cash_movements`**: unión de abonos, anulaciones, devoluciones, gastos y pagos de comisión con signo y fechas; se crea en la migración de V6b y **no está declarada en `schema.prisma`**. La lee `src/modules/reports/` con `$queryRaw`. V7 no agrega tablas: los reportes leen las que ya existen y la vista `cash_movements`.
 

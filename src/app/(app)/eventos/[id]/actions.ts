@@ -17,6 +17,7 @@ import { reversePayment } from '@/usecases/reverse-payment'
 import { retryRender } from '@/usecases/document-access'
 import { issueContract, reissueContract } from '@/usecases/issue-contract'
 import { issueStatement } from '@/usecases/issue-statement'
+import { updateEventData } from '@/usecases/update-event-data'
 import { voidRefund } from '@/usecases/void-refund'
 import { adjustCommission } from '@/usecases/adjust-commission'
 import type { PostedPayment } from '@/usecases/post-payment'
@@ -94,7 +95,7 @@ export async function updateNonMonetaryAction(
 ): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()
-    await eventsService.updateNonMonetary(ctx, eventId, {
+    await updateEventData(ctx, eventId, {
       ...(fd.has('interestDate')
         ? { interestDate: String(fd.get('interestDate') ?? '') || undefined }
         : {}),

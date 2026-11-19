@@ -1,4 +1,5 @@
-import { formatLongDate } from '@/lib/calendar-format'
+import { formatDayMonthDate, formatLongDate, formatTime12h } from '@/lib/calendar-format'
+import { formatMxPhone } from '@/lib/phone-mx'
 import { instantToLocal } from '@/lib/time'
 
 /** §8.1: las cinco plantillas de aviso de cita. */
@@ -11,18 +12,50 @@ export const TEMPLATE_KEYS = [
 ] as const
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number]
 
-/** Mismo texto que siembra la migración de V5 (decisión 13 del alcance). */
+/**
+ * Textos de fábrica (decisión 13 del alcance de V5, formato nuevo de la migración `avisos_formato`):
+ * encabezado, línea en blanco y una línea por dato con su icono. Los saltos de línea son `\n` reales.
+ */
 export const MESSAGE_TEMPLATE_DEFAULTS: Record<TemplateKey, string> = {
-  'appointment.created':
-    'Nueva cita: {{cita.tipo}} con {{cliente.nombre}} ({{cliente.telefono}}) el {{cita.fecha}} a las {{cita.hora}}, {{salon.nombre}}. Atiende {{vendedor.nombre}}.',
-  'appointment.h1':
-    'En 1 hora: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.',
-  'appointment.m30':
-    'En 30 minutos: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.',
-  'appointment.start':
-    'Es la hora: {{cita.tipo}} con {{cliente.nombre}} ({{cliente.telefono}}), {{salon.nombre}}.',
-  'appointment.rescheduled':
-    'Cita reprogramada: {{cita.tipo}} con {{cliente.nombre}}, ahora el {{cita.fecha}} a las {{cita.hora}}, {{salon.nombre}}.',
+  'appointment.created': [
+    'Nueva cita:',
+    '',
+    '📌 {{cita.tipo}} con {{cliente.nombre}}',
+    '📞 Tel: {{cliente.telefono}}',
+    '🗓️ {{cita.fecha}}',
+    '🕥 {{cita.hora}}',
+    '🗺️ {{salon.nombre}}',
+    '👤 Atiende: {{vendedor.nombre}}',
+  ].join('\n'),
+  'appointment.h1': [
+    'En 1 hora:',
+    '',
+    '📌 {{cita.tipo}} con {{cliente.nombre}}',
+    '🕥 {{cita.hora}}',
+    '🗺️ {{salon.nombre}}',
+  ].join('\n'),
+  'appointment.m30': [
+    'En 30 minutos:',
+    '',
+    '📌 {{cita.tipo}} con {{cliente.nombre}}',
+    '🕥 {{cita.hora}}',
+    '🗺️ {{salon.nombre}}',
+  ].join('\n'),
+  'appointment.start': [
+    'Es la hora:',
+    '',
+    '📌 {{cita.tipo}} con {{cliente.nombre}}',
+    '📞 Tel: {{cliente.telefono}}',
+    '🗺️ {{salon.nombre}}',
+  ].join('\n'),
+  'appointment.rescheduled': [
+    'Cita reprogramada, ahora:',
+    '',
+    '📌 {{cita.tipo}} con {{cliente.nombre}}',
+    '🗓️ {{cita.fecha}}',
+    '🕥 {{cita.hora}}',
+    '🗺️ {{salon.nombre}}',
+  ].join('\n'),
 }
 
 /** §8.1: variables cerradas. */
@@ -65,7 +98,10 @@ export function renderTemplate(body: string, values: TemplateValues): string {
   )
 }
 
-/** Decisión 13: cada variable produce texto; lo que falta usa su respaldo. */
+/**
+ * Decisión 13: cada variable produce texto; lo que falta usa su respaldo. El teléfono sale con la
+ * máscara de México si son 10 dígitos (si no, tal cual), la fecha sin año y la hora en 12 h.
+ */
 export function templateValues(p: {
   customerName: string
   customerPhone: string
@@ -79,9 +115,9 @@ export function templateValues(p: {
   const local = instantToLocal(p.startsAt, p.timeZone)
   return {
     'cliente.nombre': p.customerName,
-    'cliente.telefono': p.customerPhone,
-    'cita.fecha': formatLongDate(local.date),
-    'cita.hora': local.time,
+    'cliente.telefono': formatMxPhone(p.customerPhone),
+    'cita.fecha': formatDayMonthDate(local.date),
+    'cita.hora': formatTime12h(local.time),
     'cita.tipo': p.kind === 'CALL' ? 'Llamada' : 'Visita',
     'salon.nombre': p.venueName ?? 'sin salón',
     'vendedor.nombre': p.sellerName,
@@ -92,9 +128,9 @@ export function templateValues(p: {
 /** Vista previa del editor (Configuración → Plantillas de WhatsApp). */
 export const SAMPLE_VALUES: TemplateValues = {
   'cliente.nombre': 'María Fernanda López',
-  'cliente.telefono': '6645550101',
-  'cita.fecha': 'jueves 22 de octubre de 2026',
-  'cita.hora': '17:30',
+  'cliente.telefono': '(664) 555-0101',
+  'cita.fecha': 'jueves 22 de octubre',
+  'cita.hora': '5:30 pm',
   'cita.tipo': 'Visita',
   'salon.nombre': 'Salón Jardín',
   'vendedor.nombre': 'Laura',

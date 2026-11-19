@@ -9,10 +9,13 @@ import { applyBps, parseMoney } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { lockEventInScope, stateChanged } from '@/modules/events/lock'
 import { addLineSchema, type AddLineInput } from '@/modules/events/schemas'
+import { contracted } from '@/modules/payments/domain/balance'
 import { lineChangePolicy } from '@/modules/payments/domain/movements'
 import { paymentsService } from '@/modules/payments/service'
 import { idempotencyKeySchema, parseInput, reasonSchema } from '@/modules/scheduling/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
+import { compact, textChange, totalChange } from './event-changes'
+import { notifyEventChangedInTx } from './system-notify'
 
 type ParsedAddLine = z.output<typeof addLineSchema>
 
@@ -257,6 +260,15 @@ export async function quoteEventLine(
         after: { kind: resolved.kind, amount: resolved.amount.toString() },
         ...(reason ? { reason } : {}),
       })
+      await notifyEventChangedInTx(
+        tx,
+        ctx,
+        eventId,
+        compact([
+          textChange('line', null, `Se agregó: ${resolved.description}`),
+          totalChange(contracted(event.lines), activeTotal + resolved.amount),
+        ]),
+      )
 
       return { lineId: line.id }
     }
@@ -331,6 +343,15 @@ export async function removeEventLine(
         before: { lineId, amount: line.amount.toString() },
         ...(reason ? { reason } : {}),
       })
+      await notifyEventChangedInTx(
+        tx,
+        ctx,
+        eventId,
+        compact([
+          textChange('line', `Se quitó: ${line.description}`, null),
+          totalChange(contracted([...rest, line]), contracted(rest)),
+        ]),
+      )
       return { lineId }
     }
     if (!key) return run()

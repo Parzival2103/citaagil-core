@@ -1,10 +1,12 @@
 # Casos de QA: mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
+> Estado: Disponible (V5); En construcción (QA-MSG-22 a QA-MSG-30, conexión de WhatsApp, y QA-MSG-31 a QA-MSG-43, avisos del sistema al grupo, ambos de la 1.2.0) · Revisado: 2026-11-19 contra `308121c`; QA-MSG-31 a QA-MSG-43: 2026-11-19 contra `0d8dd85` (rama `feat/avisos-sistema`) · Fuente: spec §2.1, §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24; catálogo de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md); alcance y plan de implementación de V5; [permisos](../permisos.md)
 
 V5 ya está en `main`, pero estos casos todavía no se contrastaron con la pantalla real: ejecútalos y corrige lo que difiera.
 
 Los casos QA-MSG-22 a QA-MSG-30 son de la conexión de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-16-whatsapp-conexion-design.md) y el código, y **no se han ejecutado**. Piden un proveedor real de prueba o un servidor local que imite sus respuestas; la prueba con un envío real y con el teléfono la hace el responsable del proyecto en staging.
+
+Los casos QA-MSG-31 a QA-MSG-43 son de los avisos del sistema al grupo de WhatsApp (1.2.0, en construcción): están escritos desde el [diseño](../../superpowers/specs/2026-11-19-avisos-del-sistema-design.md) y el código, y **ninguno se ha ejecutado a mano**. Su fuente son las reglas MSG-RN-27 a MSG-RN-34. Lo que sí corrió son las pruebas automáticas que cada caso menciona, con el proveedor simulado. El estado y el texto de un aviso se pueden ver en la pantalla «Avisos del grupo» (QA-MSG-43); los casos anteriores también dan la consulta a la base, que sirve para comprobarlo sin la pantalla.
 
 Estos casos están escritos antes del código: salen de la página de [mensajes de WhatsApp](../../funciones/mensajes-whatsapp.md) y del plan de implementación de V5 (se escribieron antes de que V5 llegara a `main`). Los textos que la página de funciones fija van entre comillas; los que solo trae el plan llevan «el plan prevé». Al ejecutar cada caso, corrige lo que la pantalla real diga distinto y pasa «Automatizado» de `no` a la prueba que lo cubra, si existe (hay pruebas de V5 en `tests/db`, `tests/unit` y `tests/e2e/v5-citas.spec.ts`).
 
@@ -227,7 +229,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 1. En «Configuración» abre «Plantillas de WhatsApp».
 2. Lee las cinco plantillas.
 
-**Resultado esperado:** Hay cinco, «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación», y no se pueden agregar ni borrar. Cada tarjeta nace cerrada, con destinatarios («Vendedor») e insignia «Habilitada». Al abrir una, se ve su texto con variables entre dobles llaves, el selector «Insertar variable» (nombres como «Nombre de cliente», no la lista completa de marcadores), «Habilitar mensaje automático» encendido y una vista previa con datos de ejemplo. Por ejemplo, «1 hora antes» dice «En 1 hora: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.». Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`. Solo una tarjeta está abierta a la vez.
+**Resultado esperado:** Hay cinco, «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación», y no se pueden agregar ni borrar. Cada tarjeta nace cerrada, con destinatarios («Vendedor») e insignia «Habilitada». Al abrir una, se ve su texto con variables entre dobles llaves, el selector «Insertar variable» (nombres como «Nombre de cliente», no la lista completa de marcadores), «Habilitar mensaje automático» encendido y una vista previa con datos de ejemplo. Por ejemplo, «1 hora antes» dice «En 1 hora:», una línea en blanco y las líneas «📌 {{cita.tipo}} con {{cliente.nombre}}», «🕥 {{cita.hora}}» y «🗺️ {{salon.nombre}}» ([MSG-RN-15](../../funciones/mensajes-whatsapp.md#reglas)); la vista previa las muestra en líneas separadas. Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`. Solo una tarjeta está abierta a la vez.
 
 ### QA-MSG-12 — Editar una plantilla: variables, vista previa y textos de respaldo
 
@@ -249,7 +251,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 4. Agenda una cita sin salón y sin fecha de interés y mira el cuerpo del aviso nuevo en «Mensajes».
 5. Abre el aviso enviado antes de editar.
 
-**Resultado esperado:** Paso 2: «Insertar» deja `{{vendedor.nombre}}` en el texto; el selector sigue mostrando el nombre, no el marcador. Paso 3: la vista previa sustituye las variables por datos de ejemplo; el plan prevé «Guardar» y que el botón diga «Guardando…» mientras se envía. Paso 4: el aviso nuevo dice «sin salón» y «sin fecha» donde faltan esos datos; «cita.tipo» sale como «Visita» o «Llamada», la fecha como fecha larga con el día de la semana y la hora como `HH:mm`. Paso 5: el aviso viejo conserva el texto exacto con que se envió: editar la plantilla no cambia lo ya enviado.
+**Resultado esperado:** Paso 2: «Insertar» deja `{{vendedor.nombre}}` en el texto; el selector sigue mostrando el nombre, no el marcador. Paso 3: la vista previa sustituye las variables por datos de ejemplo; el plan prevé «Guardar» y que el botón diga «Guardando…» mientras se envía. Paso 4: el aviso nuevo dice «sin salón» y «sin fecha» donde faltan esos datos; «cita.tipo» sale como «Visita» o «Llamada», la fecha con el día de la semana y sin año (`jueves 19 de noviembre`) y la hora en 12 horas con am/pm en minúscula (`11:15 am`); el teléfono del cliente con la máscara `(811) 664-2117` si son 10 dígitos. Paso 5: el aviso viejo conserva el texto exacto con que se envió: editar la plantilla no cambia lo ya enviado.
 
 ### QA-MSG-13 — Una variable desconocida se rechaza al guardar
 
@@ -450,7 +452,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 2. Toca «WhatsApp» («Número que manda los avisos»).
 3. Repite con la instalación del otro proveedor.
 
-**Resultado esperado:** Paso 2: la etiqueta «Conectado» con su ícono, el texto «Los avisos salen desde este número.». No hay código QR ni botón «Actualizar código». La pantalla no muestra el nombre del proveedor, el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el otro proveedor.
+**Resultado esperado:** Paso 2: un icono grande de palomita sobre un círculo verde suave, el título «WhatsApp conectado», la etiqueta «Conectado» y el texto «Los avisos salen desde este número.»; debajo, «Qué sale desde aquí» con dos puntos (los avisos de citas al personal y que cada uno se puede editar o apagar) y los botones «Editar plantillas» (lleva a «Plantillas de WhatsApp») y «Ver mensajes enviados» (lleva a «Mensajes»), de al menos 44 px. En móvil van en una columna, uno bajo otro; en escritorio la tarjeta no pasa de un ancho cómodo y los botones van lado a lado. No hay código QR ni botón «Actualizar código». No aparece número de teléfono ni nombre de perfil. La pantalla no muestra el nombre del proveedor, el token, la URL ni el identificador de la instancia. Paso 3: lo mismo con el otro proveedor.
 
 ### QA-MSG-23 — Configuración → WhatsApp: Sin vincular, con el código QR y actualización sola
 
@@ -614,3 +616,316 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 4. Repite con Lebytek (o el simulado) en lugar de Green API.
 
 **Resultado esperado:** Paso 2: el servidor local no recibe un segundo envío. Paso 3: el aviso está «Incierto» con el motivo «El proveedor no permite reintentar sin duplicar; concilia en Mensajes» y solo ofrece «Confirmar enviado» y «Reenviar como nuevo» (QA-MSG-28). Paso 4: con un proveedor idempotente el trabajo reenvía con la misma clave y el aviso termina aceptado.
+
+### QA-MSG-31 — Evento registrado: al crear el borrador desde el Calendario y desde la ficha del cliente
+
+| Campo        | Valor                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                                                                           |
+| Cubre        | [MSG-RN-27](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-28](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-30](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Vendedor Prueba                                                                                                                                                                |
+| Dispositivo  | Ambos                                                                                                                                                                          |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.2), `tests/db/quick-capture.test.ts` y `tests/unit/system-notifications-render.test.ts`                            |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un usuario Vendedor Prueba con nombre «Vendedor Prueba».
+
+**Pasos:**
+
+1. Como Vendedor Prueba, en el Calendario toca el día 2026-12-12 en «Salón Jardín Demo» y usa la captura rápida con cliente nuevo «Edson Ejemplo» y teléfono `5500000050`. Guarda.
+2. Consulta `fake_whatsapp_messages` y `system_notifications`.
+3. Abre la ficha de «Ana Ejemplo» y crea una «Nueva reserva» para el 2026-12-19 en el mismo salón.
+4. Consulta otra vez las dos tablas.
+5. Repite el paso 1 con el mismo teléfono `5500000050`: la pantalla avisa del cliente duplicado; toca «Cancelar» sin confirmar.
+
+**Resultado esperado:** Paso 2: una fila de `system_notifications` con `kind = event.created` y estado `ACCEPTED` o `SENT` (puede pasar un instante en `PENDING`), y un mensaje en `fake_whatsapp_messages` con `recipient = 120363430624584328@g.us` y este texto exacto, con una línea por dato:
+
+```text
+🆕 Nuevo evento registrado
+
+📌 Borrador
+👤 Edson Ejemplo · (550) 000-0050
+🗓️ sábado 12 de diciembre
+🗺️ Salón Jardín Demo
+✍️ Registró: Vendedor Prueba
+```
+
+Sin tipo de evento, la línea «📌» dice solo «Borrador». Paso 4: un segundo aviso igual, con «👤 Ana Ejemplo» y «🗓️ sábado 19 de diciembre». Paso 5: no nace ningún aviso nuevo, porque no se creó el borrador.
+
+### QA-MSG-32 — Abono en efectivo: avisa el importe y lo pendiente, sin decir «confirmado»
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-28](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-30](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Ambos                                                                                                               |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.3)                                                      |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento de «Ana Ejemplo» el 2026-12-12 en «Salón Jardín Demo» apartado, con un paquete de `$20,000.00` y sin abonos.
+
+**Pasos:**
+
+1. Como Administrador Prueba, abre el evento y registra un abono en efectivo de `$1,000.00`.
+2. Consulta `fake_whatsapp_messages`.
+
+**Resultado esperado:** Un aviso con este texto exacto (el abono no alcanza el anticipo, así que el evento no se confirma):
+
+```text
+💰 Nuevo abono registrado
+
+👤 Ana Ejemplo · sábado 12 de diciembre
+💵 Abono: $1,000.00 (Efectivo)
+📊 Pagado $1,000.00 de $20,000.00 · Pendiente $19,000.00
+✍️ Registró: Administrador Prueba
+```
+
+No hay línea «El evento quedó confirmado».
+
+### QA-MSG-33 — Abono que confirma el evento: el mismo aviso lo dice
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-28](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-30](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.3)                                                      |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento apartado de «Ana Ejemplo», con paquete de `$20,000.00`, un anticipo requerido menor a `$5,000.00` y sin abonos.
+
+**Pasos:**
+
+1. Como Administrador Prueba, registra un abono en efectivo de `$5,000.00` que cubre el anticipo.
+2. Consulta `fake_whatsapp_messages` y mira el estado del evento en la pantalla.
+
+**Resultado esperado:** El evento pasa a Confirmado y llega **un solo** aviso de abono con la línea «✅ El evento quedó confirmado» antes de «✍️ Registró: Administrador Prueba». No llega un aviso aparte de «confirmado».
+
+### QA-MSG-34 — Abono por transferencia: no avisa al subir el comprobante, sí al aceptarlo
+
+| Campo        | Valor                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Prioridad    | alta                                                           |
+| Cubre        | [MSG-RN-28](../../funciones/mensajes-whatsapp.md#reglas)       |
+| Rol          | Administrador Prueba                                           |
+| Dispositivo  | Escritorio                                                     |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.3) |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento apartado de «Ana Ejemplo» con paquete de `$20,000.00`.
+
+**Pasos:**
+
+1. Como Administrador Prueba, registra un abono por transferencia de `$3,000.00` con su comprobante y otro de `$500.00` con el suyo: ambos quedan pendientes de revisión (como en [Pagos y saldo](pagos-y-saldo.md)).
+2. Consulta `fake_whatsapp_messages` y `system_notifications`.
+3. En la revisión de abonos por revisar, rechaza el de `$500.00` con un motivo y consulta de nuevo.
+4. Acepta el de `$3,000.00` y consulta.
+
+**Resultado esperado:** Paso 2: ningún aviso nuevo. Paso 3: ningún aviso nuevo (un abono rechazado no avisa). Paso 4: un aviso «💰 Nuevo abono registrado» con «💵 Abono: $3,000.00 (Transferencia)», con «✍️ Registró: Administrador Prueba» (quien lo aceptó) y, si ese abono confirma el evento, la línea «✅ El evento quedó confirmado».
+
+### QA-MSG-35 — Gasto registrado: con evento y sin evento
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-28](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-30](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Ambos                                                                                                               |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.4)                                                      |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento de «Ana Ejemplo» el 2026-12-12.
+
+**Pasos:**
+
+1. Como Administrador Prueba, en Cobros registra un gasto «Renta de sillas» de `$850.00` ligado al evento de Ana Ejemplo.
+2. Registra un gasto «Luz» de `$850.00` sin evento.
+3. Consulta `fake_whatsapp_messages`.
+
+**Resultado esperado:** Dos avisos. El primero:
+
+```text
+🧾 Nuevo gasto registrado
+
+📝 Renta de sillas
+💵 $850.00
+👤 Evento de Ana Ejemplo · sábado 12 de diciembre
+✍️ Registró: Administrador Prueba
+```
+
+El segundo (el de «Luz») no trae la línea «👤 Evento de …».
+
+### QA-MSG-36 — Cambio de detalles al reprogramar: fecha, horario y salón con antes y después
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-29](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-30](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.5)                                                      |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento de «Ana Ejemplo» el 2026-12-12 en «Salón Jardín Demo», con horario de 11:15 a 15:00.
+
+**Pasos:**
+
+1. Como Administrador Prueba, reprograma el evento al 2026-12-19 en «Salón Terraza Demo», con horario de 12:00 a 16:00.
+2. Consulta `fake_whatsapp_messages`.
+3. Reprograma de nuevo al mismo día, salón y horario en que ya está (sin cambio real) si la pantalla lo permite.
+
+**Resultado esperado:** Paso 2: **un solo** aviso:
+
+```text
+✏️ Cambio en el evento
+
+👤 Ana Ejemplo
+🗓️ Fecha: sábado 12 de diciembre → sábado 19 de diciembre
+🕐 Horario: 11:15 am – 3:00 pm → 12:00 pm – 4:00 pm
+🗺️ Salón: Salón Jardín Demo → Salón Terraza Demo
+✍️ Cambió: Administrador Prueba
+```
+
+Paso 3: no nace otro aviso si nada cambió; si cambia solo el salón, el aviso lista solo el salón.
+
+### QA-MSG-37 — Cambio de detalles al agregar o quitar una línea: el total antes y después
+
+| Campo        | Valor                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Prioridad    | alta                                                           |
+| Cubre        | [MSG-RN-29](../../funciones/mensajes-whatsapp.md#reglas)       |
+| Rol          | Administrador Prueba                                           |
+| Dispositivo  | Escritorio                                                     |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.5) |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un borrador nuevo de «Ana Ejemplo» sin líneas (total `$0.00`) y otro evento con un paquete de `$20,000.00`.
+
+**Pasos:**
+
+1. En el borrador sin líneas, agrega el paquete «Paquete Boda» de `$20,000.00`.
+2. En el otro evento, agrega un extra «Barra libre» de `$5,000.00`.
+3. Quita el extra «Barra libre».
+4. Consulta `fake_whatsapp_messages`.
+
+**Resultado esperado:** Tres avisos de «✏️ Cambio en el evento», uno por acción. El primero lista «🧩 Se agregó: Paquete Boda» y «💲 Total: $0.00 → $20,000.00». El segundo, «🧩 Se agregó: Barra libre» y «💲 Total: $20,000.00 → $25,000.00». El tercero, «🧩 Se quitó: Barra libre» y «💲 Total: $25,000.00 → $20,000.00». Cada uno termina con «✍️ Cambió: Administrador Prueba».
+
+### QA-MSG-38 — Editar datos: asistentes, horario y fecha de interés avisan; notas y tipo no
+
+| Campo        | Valor                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Prioridad    | normal                                                         |
+| Cubre        | [MSG-RN-29](../../funciones/mensajes-whatsapp.md#reglas)       |
+| Rol          | Administrador Prueba                                           |
+| Dispositivo  | Escritorio                                                     |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.5) |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un borrador de «Ana Ejemplo» el 2026-12-12 sin horario, sin asistentes y sin notas.
+
+**Pasos:**
+
+1. Como Administrador Prueba, abre «Editar datos» del evento y cambia solo las «Notas» y el «Tipo de evento». Guarda.
+2. Consulta `fake_whatsapp_messages`.
+3. Vuelve a «Editar datos», pon 150 asistentes y guarda.
+4. Cambia el horario a 11:15–15:00 y la fecha de interés al 2026-12-19; guarda.
+5. Cambia el vendedor del evento a «Vendedor Dos».
+
+**Resultado esperado:** Paso 2: ningún aviso (notas y tipo no avisan). Paso 3: un aviso con «👥 Asistentes: — → 150». Paso 4: un aviso con «🕐 Horario: — → 11:15 am – 3:00 pm» y «🗓️ Fecha: sábado 12 de diciembre → sábado 19 de diciembre». Paso 5: ningún aviso nuevo: cambiar el vendedor no avisa.
+
+### QA-MSG-39 — Cancelar el evento avisa «Evento cancelado»
+
+| Campo        | Valor                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Prioridad    | normal                                                         |
+| Cubre        | [MSG-RN-29](../../funciones/mensajes-whatsapp.md#reglas)       |
+| Rol          | Administrador Prueba                                           |
+| Dispositivo  | Escritorio                                                     |
+| Automatizado | parcial: `tests/db/system-notify-triggers.test.ts` (Tarea 2.5) |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Un evento apartado de «Ana Ejemplo» el 2026-12-12.
+
+**Pasos:**
+
+1. Como Administrador Prueba, cancela el evento con un motivo.
+2. Consulta `fake_whatsapp_messages`.
+
+**Resultado esperado:** Un aviso «✏️ Cambio en el evento» con «👤 Ana Ejemplo», «🚫 Evento cancelado» y «✍️ Cambió: Administrador Prueba». No hay líneas de fecha ni de total.
+
+### QA-MSG-40 — Cuándo no avisa: sin grupo, en Plus, por importación, y anular abono o gasto
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-29](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-31](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | parcial: `tests/db/system-notify.test.ts` y `tests/db/system-notify-triggers.test.ts`                               |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y el worker en marcha. Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`. Se repite con tres configuraciones: con grupo, sin `WHATSAPP_GROUP_ID` (quita la variable y reinicia web y worker) y en Plus (`PLAN=plus`, `MAX_VENUES=3`, `MAX_USERS=8`, con grupo).
+
+**Pasos:**
+
+1. Con grupo y Max, registra un abono en efectivo y un gasto; luego **anula** ese abono y ese gasto (con motivo). Consulta `fake_whatsapp_messages`.
+2. Sin `WHATSAPP_GROUP_ID`, con Max, crea un borrador, registra un abono y un gasto y cambia la fecha de un evento. Consulta `system_notifications`.
+3. En Plus con grupo, repite el paso 2.
+4. Corre una importación del sistema anterior (o una siembra) con grupo y Max y consulta `system_notifications`.
+
+**Resultado esperado:** Paso 1: llegan los avisos del abono y del gasto al registrarse, y **ninguno** al anular. Paso 2: `system_notifications` queda vacía. Paso 3: queda vacía (en Plus no nace ningún aviso del sistema). Paso 4: la importación no crea avisos del sistema, aunque cree eventos, abonos o gastos.
+
+### QA-MSG-41 — Quien está en el grupo ve los importes aunque su rol no vea Cobros
+
+| Campo        | Valor                                                    |
+| ------------ | -------------------------------------------------------- |
+| Prioridad    | normal                                                   |
+| Cubre        | [MSG-RN-32](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Vendedor Prueba                                          |
+| Dispositivo  | Ambos                                                    |
+| Automatizado | no                                                       |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Ver a quien realmente está en un grupo solo se puede probar en staging con Green API y un grupo de prueba; con el proveedor simulado se revisa el texto guardado.
+
+**Pasos:**
+
+1. Como Vendedor Prueba, confirma que «Más» no trae «Cobros».
+2. Como Administrador Prueba, registra un abono de `$1,000.00` a un evento.
+3. Lee el aviso en `fake_whatsapp_messages` (o, en staging, en el grupo).
+
+**Resultado esperado:** Paso 1: el Vendedor no ve Cobros ni importes de abonos. Paso 3: el aviso lleva «💵 Abono: …» y «📊 Pagado … de … · Pendiente …». Es el comportamiento previsto (la aplicación no controla quién está en el grupo): se documenta en el manual del Propietario y no es un hallazgo.
+
+### QA-MSG-42 — Si el aviso falla: la acción queda guardada y los avisos de citas siguen
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-31](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-33](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba                                                                                                |
+| Dispositivo  | Escritorio                                                                                                          |
+| Automatizado | parcial: `tests/db/system-notifications-send.test.ts`                                                               |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Los avisos se leen en la base local con `docker compose --profile dev exec postgres psql -U citaagil -d citaagil_dev -c "SELECT recipient, body FROM fake_whatsapp_messages ORDER BY created_at;"`; el estado del aviso, con `SELECT kind, status, last_error_detail FROM system_notifications ORDER BY created_at;`.
+
+**Pasos:**
+
+1. Detén el worker. Registra un abono de `$1,000.00` y comprueba que el evento muestra el abono y el saldo nuevo.
+2. Quita `WHATSAPP_GROUP_ID` del entorno del worker y arráncalo (o, con un proveedor rechazando, simula el rechazo). Deja que procese el aviso.
+3. Consulta `system_notifications`.
+4. Agenda una cita con vendedor con teléfono (como en QA-MSG-01) y mira «Mensajes».
+
+**Resultado esperado:** Paso 1: el abono y el saldo ya se ven, aunque el aviso siga «Pendiente». Paso 3: el aviso queda `FAILED` con «Sin grupo configurado» (con un rechazo del proveedor, `FAILED` con su causa). El abono no se deshace. Paso 4: los avisos de la cita nacen y salen normalmente en «Mensajes»: un aviso del sistema fallido no los afecta.
+
+### QA-MSG-43 — Avisos del grupo: lista de solo lectura, con estado en texto y causa de la falla
+
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [MSG-RN-33](../../funciones/mensajes-whatsapp.md#reglas) · [MSG-RN-34](../../funciones/mensajes-whatsapp.md#reglas) |
+| Rol          | Administrador Prueba; Vendedor Prueba (para el 404)                                                                 |
+| Dispositivo  | Ambos (390 y 1280 px)                                                                                               |
+| Automatizado | parcial: `tests/db/system-notifications-queries.test.ts` y `tests/e2e/avisos-del-grupo.spec.ts`                     |
+
+**Precondición:** plan Max, `WHATSAPP_PROVIDER=fake` y `WHATSAPP_GROUP_ID=120363430624584328@g.us` (un grupo de prueba; con el proveedor simulado nada sale a WhatsApp), el worker en marcha (`pnpm worker`) y la preparación de [Preparación](../preparacion.md). Ya hay avisos de QA-MSG-31 a QA-MSG-39 y uno que falló (como en QA-MSG-42).
+
+**Pasos:**
+
+1. Como Administrador Prueba, abre «Más», «Mensajes» y toca «Avisos del grupo».
+2. Revisa el orden, el estado de cada aviso, su texto y el aviso que falló. Busca botones dentro de las tarjetas.
+3. A 390 px y a 1280 px, comprueba que no hay desplazamiento horizontal, aunque un concepto de gasto sea muy largo y sin espacios, y que «Volver a Mensajes» mide al menos 44 px de alto. Repite con el esquema de menú oscuro.
+4. Quita `WHATSAPP_GROUP_ID` y reinicia la aplicación; abre la pantalla otra vez. Luego, con grupo y sin avisos (base limpia), ábrela de nuevo.
+5. Como Vendedor Prueba, escribe `/mensajes/avisos-del-grupo` en la barra de direcciones. Repite como Administrador con el plan Plus.
+
+**Resultado esperado:** Paso 2: el aviso más reciente va arriba; cada tarjeta dice su tipo («Evento registrado», «Abono registrado», «Gasto registrado» o «Cambio de detalles»), la fecha y hora de la empresa y el estado en texto, no solo en color («Pendiente», «Enviado», «Falló», «Incierto»); el texto es el del aviso y el que falló muestra «No se pudo enviar: …» con la causa; no hay botones. Paso 3: sin desplazamiento horizontal y legible en claro y oscuro. Paso 4: sin grupo dice «El operador aún no configuró el grupo de avisos.» (y sigue listando los avisos que ya existían); con grupo y sin avisos dice «Todavía no hay avisos del grupo». Paso 5: «página no encontrada».

@@ -443,6 +443,8 @@ export function fila(datos, ahora, zona = ZONA) {
         url: env?.GREENAPI_API_URL ?? null,
         estado: cli?.state ?? null,
         detalle: cli?.detail ?? null,
+        // Grupo de avisos: el que informa el CLI (aunque sea null); si no respondió, el del .env.
+        grupo: cli && 'group' in cli ? (cli.group ?? null) : (env?.WHATSAPP_GROUP_ID ?? null),
         error: cli ? null : (W?.error ?? 'sin dato'),
       }
     })(),

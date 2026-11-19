@@ -41,7 +41,9 @@ export function MessageLine({ message: m }: { message: MessageRow }) {
       ) : null}
       {m.staleAt ? <p className="text-sm font-semibold">La cita cambió después del envío</p> : null}
       {m.staleAt && m.renderedBody ? (
-        <p className="text-sm [overflow-wrap:anywhere]">Texto enviado: «{m.renderedBody}»</p>
+        <p className="text-sm whitespace-pre-line [overflow-wrap:anywhere]">
+          Texto enviado: «{m.renderedBody}»
+        </p>
       ) : null}
       {m.reconcileNote ? <p className="text-sm">Nota de conciliación: {m.reconcileNote}</p> : null}
     </div>

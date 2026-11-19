@@ -8,6 +8,10 @@ import { recordHeartbeat } from './handlers/heartbeat'
 import { runHoldsExpire } from './handlers/holds-expire'
 import { runMaintenanceCleanup } from './handlers/maintenance-cleanup'
 import { runRemindersReconcile, runRemindersSend, runRemindersStatus } from './handlers/reminders'
+import {
+  runSystemNotificationsSend,
+  runSystemNotificationsStatus,
+} from './handlers/system-notifications'
 
 export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   const boss = await getBoss()
@@ -40,6 +44,12 @@ export async function startWorker(): Promise<{ stop(): Promise<void> }> {
   })
   await boss.work<{ messageId: string }>(QUEUES.remindersStatus, async (jobs) => {
     await runRemindersStatus(jobs)
+  })
+  await boss.work<{ notificationId: string }>(QUEUES.systemNotificationsSend, async (jobs) => {
+    await runSystemNotificationsSend(jobs)
+  })
+  await boss.work<{ notificationId: string }>(QUEUES.systemNotificationsStatus, async (jobs) => {
+    await runSystemNotificationsStatus(jobs)
   })
   // 09:30 UTC: madrugada en México todo el año.
   await boss.schedule(QUEUES.remindersReconcile, '30 9 * * *', {}, { missed: 'once' })

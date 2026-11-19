@@ -9,6 +9,9 @@ export const QUEUES = {
   remindersStatus: 'reminders.status',
   remindersReconcile: 'reminders.reconcile',
   remindersDlq: 'reminders.dlq',
+  systemNotificationsSend: 'notifications.system.send',
+  systemNotificationsStatus: 'notifications.system.status',
+  systemNotificationsDlq: 'notifications.system.dlq',
 } as const
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 
@@ -16,3 +19,7 @@ export type QueueName = (typeof QUEUES)[keyof typeof QUEUES]
 export const REMINDERS_SEND_RETRY_LIMIT = 4
 /** §8.3: hasta 5 consultas de estado. */
 export const REMINDERS_STATUS_RETRY_LIMIT = 4
+
+/** Avisos del sistema al grupo: mismos límites que los recordatorios (5 intentos, 5 consultas). */
+export const SYSTEM_SEND_RETRY_LIMIT = 4
+export const SYSTEM_STATUS_RETRY_LIMIT = 4

@@ -1,3 +1,4 @@
+import { isGroupChatId } from '../domain/group-id'
 import { isTimeout, readJson } from './http'
 import { toQrDataUrl } from './qr'
 import type {
@@ -154,30 +155,35 @@ export function greenapiProvider(cfg: {
     },
 
     async send(input: SendInput): Promise<SendResult> {
-      const candidates = candidatesOf(input.to)
-      const memo = candidates.join(',')
-      let target: string | null = resolved.get(memo) ?? null
-      if (target === null && candidates.length === 1) {
-        target = candidates[0]!
-      } else if (target === null) {
-        for (const candidate of candidates) {
-          const found = await lookup(candidate, input.timeoutMs)
-          if (found.kind === 'failed') return found.result
-          if (found.kind === 'found') {
-            target = candidate
-            if (resolved.size >= 500) resolved.clear()
-            resolved.set(memo, candidate)
-            break
+      let chatId: string
+      if (isGroupChatId(input.to)) {
+        chatId = input.to
+      } else {
+        const candidates = candidatesOf(input.to)
+        const memo = candidates.join(',')
+        let target: string | null = resolved.get(memo) ?? null
+        if (target === null && candidates.length === 1) {
+          target = candidates[0]!
+        } else if (target === null) {
+          for (const candidate of candidates) {
+            const found = await lookup(candidate, input.timeoutMs)
+            if (found.kind === 'failed') return found.result
+            if (found.kind === 'found') {
+              target = candidate
+              if (resolved.size >= 500) resolved.clear()
+              resolved.set(memo, candidate)
+              break
+            }
           }
+          if (target === null)
+            return {
+              kind: 'rejected',
+              code: 'INVALID_RECIPIENT',
+              detail: 'El número no tiene WhatsApp',
+            }
         }
-        if (target === null)
-          return {
-            kind: 'rejected',
-            code: 'INVALID_RECIPIENT',
-            detail: 'El número no tiene WhatsApp',
-          }
+        chatId = `${target}@c.us`
       }
-      const chatId = `${target}@c.us`
       let res: Response
       try {
         res = await doFetch(

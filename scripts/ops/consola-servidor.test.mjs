@@ -64,6 +64,8 @@ const instalaciones = [
   { dir: '/docker/staging-citaagil', etiqueta: 'staging' },
 ]
 const HORA = Date.parse('2026-11-06T18:30:00Z') // 12:30 en Monterrey
+// `whatsapp status --json` de c1 ya trae el grupo de avisos; el de staging, no.
+const GRUPO_C1 = '120363430624584328@g.us'
 // `templates status --json` de c1: contrato en v3 con layout 2; recibo en v1; sin estado de cuenta.
 const PLANTILLAS_C1 = [
   { kind: 'contract', version: 3, layoutVersion: 2, fecha: '2026-11-06T17:00:00.000Z' },
@@ -74,7 +76,14 @@ const metricas = {
   ultima: () => ({
     hora: HORA,
     filas: [
-      fila({ ...datos('c1', '/srv/citaagil/c1', 3101, '1.2.3'), plantillas: PLANTILLAS_C1 }, HORA),
+      fila(
+        {
+          ...datos('c1', '/srv/citaagil/c1', 3101, '1.2.3'),
+          plantillas: PLANTILLAS_C1,
+          whatsapp: { ...datos('c1', '', 0, '').whatsapp, group: GRUPO_C1 },
+        },
+        HORA,
+      ),
       fila(datos('staging', '/docker/staging-citaagil', 3040, 'main-abc1234'), HORA),
     ],
     instalaciones,
@@ -115,6 +124,10 @@ before(async () => {
   escribir(
     'whatsapp-remote.sh',
     'cat > "$LLAMADAS/whatsapp.entrada"; env > "$LLAMADAS/whatsapp.env"; [[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: no sanó"; exit 4; }; echo "RESULTADO: whatsapp greenapi · waiting_qr"',
+  )
+  escribir(
+    'grupo-prueba-remote.sh',
+    '[[ -f "$LLAMADAS/falla" ]] && { echo "RESULTADO: sin grupo configurado"; exit 1; }; echo "RESULTADO: aceptado: el mensaje de prueba salió al grupo"',
   )
   fichasRuta = join(tmp, 'consola', 'clientes.json')
   // Plantilla de landing (misma que ops real) para GET /landing/plantilla.
@@ -1342,4 +1355,133 @@ test('whatsapp: un trabajo fallido no ofrece reintentar con los mismos datos', a
   } finally {
     rmSync(marca, { force: true })
   }
+})
+
+// Grupo de avisos (avisos-del-sistema §7): guardar o quitar el id por whatsapp-remote.sh y «Enviar prueba».
+test('GET /: la ficha muestra el grupo de avisos («sin grupo» si no hay) y su formulario con los tres botones', async () => {
+  const r = await pedir()
+  assert.match(r.texto, /<h4>Grupo de avisos<\/h4>/)
+  assert.match(r.texto, /Grupo de avisos: 120363430624584328@g\.us/)
+  assert.match(r.texto, /Grupo de avisos: sin grupo/)
+  // Guardar y quitar (dos formularios con la acción `grupo`) y la prueba, por instalación, staging incluido.
+  assert.equal((r.texto.match(/name="accion" value="grupo"/g) ?? []).length, 4)
+  assert.equal((r.texto.match(/name="quitar" value="1"/g) ?? []).length, 2)
+  assert.equal((r.texto.match(/name="accion" value="grupo-prueba"/g) ?? []).length, 2)
+  const guardar = r.texto.match(/<form[^]*?name="accion" value="grupo"[^]*?<\/form>/)?.[0]
+  assert.ok(guardar)
+  assert.match(guardar, /action="\/revisar"/)
+  assert.match(guardar, /<input name="grupo" value="120363430624584328@g\.us"/)
+  assert.match(guardar, /<button type="submit">Guardar grupo<\/button>/)
+  const quitar = r.texto.match(
+    /<form[^>]*>(?:(?!<\/form>)[^])*name="quitar" value="1"(?:(?!<\/form>)[^])*<\/form>/,
+  )?.[0]
+  assert.ok(quitar)
+  assert.match(quitar, /action="\/revisar"/)
+  assert.match(quitar, /name="accion" value="grupo"/)
+  assert.match(quitar, /<button type="submit">Quitar grupo<\/button>/)
+  const prueba = r.texto.match(
+    /<form[^>]*>(?:(?!<\/form>)[^])*name="accion" value="grupo-prueba"(?:(?!<\/form>)[^])*<\/form>/,
+  )?.[0]
+  assert.ok(prueba)
+  assert.match(prueba, /action="\/ejecutar"/)
+  assert.match(prueba, /name="cliente" value="c1"/)
+  assert.match(prueba, /<button type="submit">Enviar prueba<\/button>/)
+  // El grupo no es un secreto, pero la ficha tampoco trae ningún token.
+  assert.ok(!r.texto.includes('tok-prueba'))
+})
+
+test('grupo: la revisión muestra el comando sin el id (va por la entrada estándar) y ejecutar lo manda', async () => {
+  const rev = await post('/revisar', { accion: 'grupo', cliente: 'c1', grupo: GRUPO_C1 })
+  assert.equal(rev.status, 200)
+  assert.match(rev.texto, /Revisar: Grupo de avisos/)
+  assert.match(rev.texto, /whatsapp-remote\.sh c1/)
+  assert.match(rev.texto, /entrada estándar/)
+  assert.match(rev.texto, /web y worker se recrean/)
+  assert.doesNotMatch(rev.texto, /<code>[^<]*@g\.us/)
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.match(f, /name="accion" value="grupo"/)
+  assert.match(f, /name="cliente" value="c1"/)
+  assert.match(f, new RegExp(`name="grupo" value="${esc(GRUPO_C1)}"`))
+
+  await libre()
+  await siguienteSegundo()
+  const ej = await post('/ejecutar', { accion: 'grupo', cliente: 'c1', grupo: GRUPO_C1 })
+  assert.equal(ej.status, 303)
+  const id = ej.headers.location.split('/').pop()
+  assert.match(id, /-grupo-c1$/)
+  const fin = await terminado(ej.headers.location)
+  assert.equal(
+    readFileSync(join(ll, 'whatsapp.entrada'), 'utf8'),
+    `WHATSAPP_GROUP_ID=${GRUPO_C1}\n`,
+  )
+  assert.deepEqual(lineas('whatsapp-remote.sh').at(-1), 'c1')
+  assert.match(fin.texto, /Grupo de avisos: c1/)
+  assert.match(fin.texto, /código 0, listo/)
+  const datos = JSON.parse(readFileSync(join(tmp, 'logs', `${id}.datos.json`), 'utf8'))
+  assert.equal(datos.accion, 'grupo')
+  assert.equal(datos.campos.grupo, GRUPO_C1)
+})
+
+test('grupo: quitar manda WHATSAPP_GROUP_ID=- y la revisión lo dice', async () => {
+  const rev = await post('/revisar', { accion: 'grupo', cliente: 'c1', quitar: '1' })
+  assert.equal(rev.status, 200)
+  assert.match(rev.texto, /Se quita el grupo de avisos/)
+  const f = formDe(rev.texto, '/ejecutar')
+  assert.match(f, /name="quitar" value="1"/)
+  await libre()
+  await siguienteSegundo()
+  const ej = await post('/ejecutar', { accion: 'grupo', cliente: 'c1', quitar: '1', grupo: '' })
+  assert.equal(ej.status, 303)
+  await terminado(ej.headers.location)
+  assert.equal(readFileSync(join(ll, 'whatsapp.entrada'), 'utf8'), 'WHATSAPP_GROUP_ID=-\n')
+})
+
+test('grupo: un id inválido o un cliente que no existe vuelven con el motivo y no corren nada', async () => {
+  const antes = lineas('whatsapp-remote.sh').length
+  for (const [campos, motivo] of [
+    [{ cliente: 'c1', grupo: '123@c.us' }, /grupo inválido/],
+    [{ cliente: 'c1', grupo: '' }, /grupo inválido/],
+    [{ cliente: 'c1', grupo: '1203634306 @g.us' }, /grupo inválido/],
+    [{ cliente: 'nadie', grupo: GRUPO_C1 }, /no existe/],
+  ]) {
+    const r = await post('/revisar', { accion: 'grupo', ...campos })
+    assert.equal(r.status, 400, JSON.stringify(campos))
+    assert.match(r.texto, motivo)
+    const e = await post('/ejecutar', { accion: 'grupo', ...campos })
+    assert.equal(e.status, 400, JSON.stringify(campos))
+  }
+  assert.equal(lineas('whatsapp-remote.sh').length, antes)
+})
+
+test('grupo-prueba: corre grupo-prueba-remote.sh con el cliente y un fallo ofrece reintentar directo', async () => {
+  await libre()
+  await siguienteSegundo()
+  const ej = await post('/ejecutar', { accion: 'grupo-prueba', cliente: 'c1' })
+  assert.equal(ej.status, 303)
+  assert.match(ej.headers.location, /-grupo-prueba-c1$/)
+  const fin = await terminado(ej.headers.location)
+  assert.deepEqual(lineas('grupo-prueba-remote.sh').at(-1), 'c1')
+  assert.match(fin.texto, /Enviar prueba al grupo: c1/)
+  assert.match(fin.texto, /código 0, aceptado/)
+  assert.doesNotMatch(fin.texto, /Reintentar con los mismos datos/)
+
+  const marca = join(ll, 'falla')
+  writeFileSync(marca, '')
+  try {
+    await libre()
+    await siguienteSegundo()
+    const mal = await post('/ejecutar', { accion: 'grupo-prueba', cliente: 'c1' })
+    assert.equal(mal.status, 303)
+    const f2 = await terminado(mal.headers.location)
+    assert.match(f2.texto, /código 1, rechazado o sin grupo/)
+    assert.match(f2.texto, />Reintentar con los mismos datos</)
+    assert.match(formDe(f2.texto, '/ejecutar'), /name="accion" value="grupo-prueba"/)
+  } finally {
+    rmSync(marca, { force: true })
+  }
+  // Cliente que no existe: no corre nada.
+  const n = lineas('grupo-prueba-remote.sh').length
+  const no = await post('/ejecutar', { accion: 'grupo-prueba', cliente: 'nadie' })
+  assert.equal(no.status, 400)
+  assert.equal(lineas('grupo-prueba-remote.sh').length, n)
 })

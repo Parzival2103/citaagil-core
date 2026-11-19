@@ -1,3 +1,4 @@
+import type { Event } from '@/generated/prisma/client'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
@@ -96,7 +97,16 @@ export const eventsService = {
     })
     return ev
   },
-  async updateNonMonetary(ctx: Ctx, id: string, raw: UpdateNonMonetaryInput): Promise<void> {
+  /**
+   * `hooks.afterUpdate` corre en la misma transacción, tras el `audit.record`: un caso de uso puede
+   * encolar ahí un aviso y, si lanza, el cambio completo se revierte.
+   */
+  async updateNonMonetary(
+    ctx: Ctx,
+    id: string,
+    raw: UpdateNonMonetaryInput,
+    hooks: { afterUpdate?: (tx: Tx, before: Event, after: Event) => Promise<void> } = {},
+  ): Promise<void> {
     authorize(ctx, 'event.write')
     const input = parseWith(updateNonMonetarySchema, raw)
     await withTx(async (tx) => {
@@ -129,7 +139,7 @@ export const eventsService = {
       if (input.interestDate !== undefined && input.interestDate !== before.eventDate) {
         assertNotPastDate(input.interestDate, before.timeZone, new Date())
       }
-      await tx.event.update({
+      const after = await tx.event.update({
         where: { id },
         data: {
           ...(input.interestDate !== undefined ? { eventDate: input.interestDate } : {}),
@@ -150,6 +160,7 @@ export const eventsService = {
         before,
         after: input,
       })
+      await hooks.afterUpdate?.(tx, before, after)
     })
   },
   async changeSeller(ctx: Ctx, id: string, raw: ChangeSellerInput): Promise<void> {

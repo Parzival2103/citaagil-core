@@ -1,6 +1,8 @@
 import { systemCtx } from '@/lib/authz'
 import { pollReminder, reconcileReminders } from '@/usecases/poll-reminder'
+import { reconcileSystemNotifications } from '@/usecases/poll-system-notification'
 import { REMINDER_ACTOR, sendReminder } from '@/usecases/send-reminder'
+import { SYSTEM_NOTIFICATIONS_ACTOR } from '@/usecases/send-system-notification'
 import { REMINDERS_SEND_RETRY_LIMIT, REMINDERS_STATUS_RETRY_LIMIT } from '../queues'
 
 /**
@@ -36,4 +38,6 @@ export async function runRemindersStatus(
 
 export async function runRemindersReconcile(): Promise<void> {
   await reconcileReminders(systemCtx(REMINDER_ACTOR))
+  // Mismo cron diario, sin cola nueva: los avisos del grupo que quedaron en ACCEPTED.
+  await reconcileSystemNotifications(systemCtx(SYSTEM_NOTIFICATIONS_ACTOR))
 }

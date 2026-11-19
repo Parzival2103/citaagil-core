@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c`; «Ver y conciliar avisos de WhatsApp» (paso de «Avisos del grupo», 1.2.0 en construcción): 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -96,9 +96,10 @@ Lo que cambia para ti respecto al vendedor:
 2. Elige una pestaña: Pendientes, Aceptados, Enviados, Fallidos, Inciertos o Cancelados.
 3. En un aviso Fallido (o «El proveedor no lo entregó»), toca «Reintentar» y confirma con «Sí, reintentar» (o «No reintentar»).
 4. En un aviso Incierto, toca «Confirmar enviado», escribe «Cómo lo confirmaste» y «Sí, marcar enviado»; o «Reenviar como nuevo» y «Sí, reenviar».
+5. Para ver lo que el sistema mandó al grupo de WhatsApp (evento, abono, gasto o cambio de detalles), toca «Avisos del grupo», arriba en Mensajes. Es una lista de solo lectura de los últimos 50, el más reciente primero, con su estado y el texto enviado; si uno falló, se ve la causa.
 
 **Al terminar ves:** el aviso en la pestaña que corresponde a su nuevo estado. También puedes ver los avisos de una cita abriéndola (sección de avisos del detalle).
-**Si algo sale mal:** sin permiso o con Notificaciones apagado, `/mensajes` responde como página no encontrada. «Este aviso no se puede reintentar.» significa que ya no admite reintento ([regla MSG-RN-19](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-20](../funciones/mensajes-whatsapp.md#reglas)).
+**Si algo sale mal:** sin permiso o con Notificaciones apagado, `/mensajes` responde como página no encontrada. Lo mismo pasa con «Avisos del grupo». Si dice «El operador aún no configuró el grupo de avisos.», pídele al Propietario que lo solicite al equipo de Cita Ágil ([regla MSG-RN-34](../funciones/mensajes-whatsapp.md#reglas)). «Este aviso no se puede reintentar.» significa que ya no admite reintento ([regla MSG-RN-19](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-20](../funciones/mensajes-whatsapp.md#reglas)).
 
 ## Corregir y cancelar
 

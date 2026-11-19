@@ -56,7 +56,9 @@ describe('reminders.send (§8.1, CA-7)', () => {
     const m = await row(created.id)
     expect(m).toMatchObject({ status: 'ACCEPTED', attempts: 1, recipientPhone: '526645550101' })
     expect(m.providerMessageId).toMatch(/^fake-/)
-    expect(m.renderedBody).toContain('Nueva cita: Visita con Cliente Cita (6645550900)')
+    expect(m.renderedBody).toContain(
+      'Nueva cita:\n\n📌 Visita con Cliente Cita\n📞 Tel: (664) 555-0900',
+    )
     expect(fakeCalls()[0]).toMatchObject({
       to: '526645550101',
       idempotencyKey: m.providerIdempotencyKey,

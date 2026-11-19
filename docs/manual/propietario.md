@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp, sale en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -305,7 +305,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 5. Enciende o apaga «Habilitar mensaje automático».
 6. Toca «Guardar». «Cancelar» cierra la tarjeta sin guardar.
 
-**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
+**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo, con cada dato en su línea. Lo ya enviado no cambia. Los textos de partida traen un icono por dato; la fecha sale sin año, la hora en 12 horas («11:15 am») y el teléfono con máscara ([regla MSG-RN-14](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-15](../funciones/mensajes-whatsapp.md#reglas)).
 **Si algo sale mal:** si el plan no incluye avisos de WhatsApp, esta pantalla no está: el plan lo fija quien opera la instalación ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
 
 ### Vincular el teléfono de WhatsApp
@@ -315,7 +315,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 
 1. Abre Más → Configuración y toca «WhatsApp» («Número que manda los avisos»).
 2. Mira la etiqueta de arriba:
-   - **Conectado**: «Los avisos salen desde este número.» No hay nada más que hacer.
+   - **Conectado**: un icono grande de palomita verde, el título «WhatsApp conectado» y «Los avisos salen desde este número.» No hay nada más que hacer. Debajo, «Qué sale desde aquí» recuerda qué avisos salen, y dos botones te llevan a «Editar plantillas» y a «Ver mensajes enviados».
    - **Sin vincular**: aparece el código QR. En tu teléfono, abre WhatsApp, entra a «Dispositivos vinculados», toca «Vincular un dispositivo» y apunta la cámara al código de la pantalla.
    - **Iniciando**: «Preparando tu número…». Espera; la página se actualiza sola cada 15 segundos.
    - **Con problema**: la pantalla dice el motivo (por ejemplo, token inválido o instancia borrada en el proveedor).
@@ -323,8 +323,27 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
    - **Simulado**: «Modo de prueba: los avisos no salen por WhatsApp.» Solo pasa en instalaciones de prueba o ensayo.
 3. Si el código QR ya venció o no cargó, toca «Actualizar código». Mientras esperas, la página se actualiza sola cada 15 segundos y deja de hacerlo al conectar. Si pasan unos 10 minutos sin conectar, dice «Dejamos de actualizar solos. Toca el botón para revisar otra vez.»
 
-**Al terminar ves:** la etiqueta «Conectado». Desde ese momento los avisos de citas salen desde tu número.
+**Al terminar ves:** el icono de palomita, «WhatsApp conectado» y la etiqueta «Conectado». Desde ese momento los avisos de citas salen desde tu número.
 **Si algo sale mal:** con «Con problema» o «Sin configurar», avísale al equipo de Cita Ágil: el proveedor, la instancia y el token los cambia el operador, no tú. Si el código no aparece («El código todavía no está listo. Toca «Actualizar código» en unos segundos.»), vuelve a intentar en unos segundos. Esta pantalla no desvincula el teléfono ni cambia de número ([regla MSG-RN-24](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-25](../funciones/mensajes-whatsapp.md#reglas)). Un aviso que quedó Incierto con Green API no se reintenta solo: revisa en el teléfono si salió y usa «Confirmar enviado» o «Reenviar como nuevo» en Mensajes ([regla MSG-RN-26](../funciones/mensajes-whatsapp.md#reglas)).
+
+### Los avisos del sistema al grupo de WhatsApp
+
+**Para qué:** enterarte por WhatsApp, sin abrir la aplicación, de lo que pasa en el negocio. Es una función En construcción (sale en la 1.2.0).
+**Quién:** Propietario. Funciona solo con el plan Max y solo si el equipo de Cita Ágil dejó configurado el grupo de tu instalación. En la aplicación no hay una pantalla para activarlo ni para elegir el grupo.
+
+1. Crea en WhatsApp el grupo al que quieres que lleguen los avisos y mete a las personas que deben enterarse.
+2. Pídele al equipo de Cita Ágil que lo configure, y avísale cuál es el grupo. Ellos hacen la configuración; tú no tienes que escribir nada en la aplicación.
+3. Cuando esté listo, cada vez que alguien de tu equipo haga una de estas cosas, llega un aviso corto al grupo:
+   - **Evento registrado:** se crea el borrador de un evento (desde el Calendario o desde la ficha del cliente). Dice el tipo y el estado, el cliente, la fecha, el salón y quién lo registró.
+   - **Abono registrado:** se contabiliza un abono. Dice el importe y la forma de pago, lo pagado, el total y lo pendiente, y si ese abono dejó el evento Confirmado. Un abono por transferencia o depósito avisa cuando se acepta, no cuando se sube el comprobante.
+   - **Gasto registrado:** se registra un gasto. Dice el concepto, el importe y, si lo tiene, el evento.
+   - **Cambio en el evento:** cambia la fecha, el horario, el salón, los asistentes o el total (al agregar o quitar una línea), o se cancela. Dice qué era y qué quedó. Cambiar las notas, el tipo de evento o el vendedor no avisa.
+
+4. Para revisar lo que se mandó, toca «Más», «Mensajes» y el botón «Avisos del grupo». Ves los últimos 50 avisos, el más reciente primero, cada uno con su tipo, la fecha y la hora, su estado (Pendiente, Enviado, Falló, Incierto…) y el texto tal como salió. Es solo lectura: no hay botones para reintentar.
+
+**Al terminar ves:** los avisos llegan al grupo desde el número de WhatsApp de la instalación y quedan listados en «Avisos del grupo». Los textos son fijos: no los editas ni apagas uno por uno.
+**Ten en cuenta:** los importes de abonos, gastos y totales los ve **cualquiera que esté en el grupo**, aunque su rol (por ejemplo, un vendedor) no vea Cobros en la aplicación. La aplicación no controla quién está en el grupo: decídelo tú al armarlo. Anular un abono o un gasto no avisa. Las importaciones del sistema anterior tampoco avisan.
+**Si algo sale mal:** si no llega ningún aviso, abre «Avisos del grupo»: si dice «El operador aún no configuró el grupo de avisos.», falta el grupo; si un aviso dice «Falló», debajo se lee la causa. Revisa que tu plan sea Max y pídele al equipo de Cita Ágil que revise el grupo (por ejemplo, si el número salió del grupo o el grupo se borró, el aviso falla). Un fallo del grupo no afecta lo que tu equipo registró ni los avisos de citas ([reglas MSG-RN-27 a MSG-RN-34](../funciones/mensajes-whatsapp.md#reglas)).
 
 ### Ayudar a alguien que olvidó su contraseña
 

@@ -8,6 +8,7 @@ import { customersService } from '@/modules/customers/service'
 import { createDraftSchema, type CreateDraftInput } from '@/modules/events/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { notifyEventCreatedInTx } from './system-notify'
 
 export type QuickCaptureResult =
   | { kind: 'duplicate'; matches: DuplicateMatch[] }
@@ -73,6 +74,8 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
       entityId: event.id,
       after: { customerId, venueId, eventDate: input.interestDate },
     })
+    // Los actores de sistema (siembras, importaciones) no generan avisos: lo garantiza `shouldNotify`.
+    await notifyEventCreatedInTx(tx, ctx, event.id)
     return { kind: 'created' as const, eventId: event.id, customerId }
   })
 }

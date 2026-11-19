@@ -169,6 +169,9 @@ export const CAMPOS = {
   'plantillas-traer': ['cliente', 'tipo'],
   'plantillas-vista': ['cliente', 'tipo'],
   'plantillas-publicar': ['cliente', 'tipo'],
+  // Grupo de avisos (avisos-del-sistema §7): el id no es un secreto, así que vuelve a la revisión.
+  grupo: ['cliente', 'grupo', 'quitar'],
+  'grupo-prueba': ['cliente'],
 }
 
 // Acciones que se reintentan con los datos guardados.
@@ -182,9 +185,11 @@ const REINTENTABLES = [
   'plantillas-traer',
   'plantillas-vista',
   'plantillas-publicar',
+  'grupo',
+  'grupo-prueba',
 ]
 // Reintentables que corren directo, sin pantalla de revisión.
-const DIRECTAS = ['landing-simular', 'plantillas-traer', 'plantillas-vista']
+const DIRECTAS = ['landing-simular', 'plantillas-traer', 'plantillas-vista', 'grupo-prueba']
 
 // Tipos de plantilla de documentos, en el orden de la ficha.
 const NOMBRE_TIPO = {
@@ -203,6 +208,8 @@ const NOMBRE_ACCION = {
   'plantillas-vista': 'Vista previa de la plantilla',
   'plantillas-publicar': 'Publicar plantilla',
   whatsapp: 'Configurar WhatsApp',
+  grupo: 'Grupo de avisos',
+  'grupo-prueba': 'Enviar prueba al grupo',
 }
 
 // WhatsApp (diseño whatsapp-conexion §5). Sin «Reintentar»: el token no se guarda y hay que volver a escribirlo.
@@ -472,6 +479,7 @@ function whatsappDe(token, fila) {
   const partes = [
     '<h4>WhatsApp</h4>',
     `<p>Proveedor: ${esc(PROVEEDOR[w.proveedor] ?? w.proveedor ?? '—')}. Instancia: ${esc(w.instancia ?? '—')}. Estado: ${esc(estado)}.</p>`,
+    `<p>Grupo de avisos: ${esc(w.grupo ?? 'sin grupo')}.</p>`,
   ]
   partes.push(
     formulario(
@@ -509,7 +517,39 @@ function whatsappDe(token, fila) {
       'Revisar',
     ),
   )
+  partes.push(grupoDe(token, c, w))
   return partes.join('\n')
+}
+
+/**
+ * Grupo de avisos del sistema (diseño avisos-del-sistema §7): el id se pega (no es un secreto), se guarda o
+ * se quita con `whatsapp-remote.sh` (modo «solo grupo») y «Enviar prueba» manda un mensaje de prueba.
+ */
+function grupoDe(token, c, w) {
+  const ocultos = [oculto('cliente', c)]
+  return [
+    '<h4>Grupo de avisos</h4>',
+    '<p class="muted">Los avisos del sistema (borradores, abonos, gastos y cambios de eventos) llegan a un grupo de WhatsApp. Solo con Green API: Lebytek no admite grupos. Copia el id del grupo del panel de Green API (termina en <code>@g.us</code>).</p>',
+    formulario(
+      '/revisar',
+      token,
+      [
+        oculto('accion', 'grupo'),
+        ...ocultos,
+        entrada('Id del grupo (termina en @g.us)', 'grupo', w.grupo ?? '', ' autocomplete="off"'),
+      ].join('\n'),
+      'Guardar grupo',
+    ),
+    `<div class="fila-acciones">${[
+      boton(
+        '/revisar',
+        token,
+        [oculto('accion', 'grupo'), ...ocultos, oculto('quitar', '1')],
+        'Quitar grupo',
+      ),
+      boton('/ejecutar', token, [oculto('accion', 'grupo-prueba'), ...ocultos], 'Enviar prueba'),
+    ].join('\n')}</div>`,
+  ].join('\n')
 }
 
 function accionesDe(token, fila, ficha, { work, plantillas, enCurso } = {}) {
@@ -695,6 +735,9 @@ export function revision({
     accion === 'plantillas-publicar'
       ? `<p>${esc(NOMBRE_TIPO[campos.tipo] ?? campos.tipo)} de ${esc(campos.cliente)}: se publica lo que hay en su carpeta de trabajo como una versión nueva.</p>`
       : '',
+    accion === 'grupo'
+      ? `<p>${campos.quitar === '1' ? 'Se quita el grupo de avisos' : `Grupo de avisos: ${esc(campos.grupo)}`} de ${esc(campos.cliente)}. El .env de la instalación cambia y web y worker se recrean (un momento sin servicio); si la app no sana, vuelve al .env anterior.</p>`
+      : '',
     `</header>`,
   ]
   if (whatsapp) {
@@ -728,7 +771,7 @@ export function revision({
   bloques.push(
     tarjeta(
       'Se va a correr',
-      `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}${typeof p.entrada === 'string' ? ' (proveedor, instancia y token van por la entrada estándar, no en el comando)' : ''}</li>`).join('\n')}\n</ol>`,
+      `<ol>\n${pasos.map((p) => `<li><code>${esc(comoTexto(p))}</code>${p.secreto ? ' (la salida se ve una vez y no se guarda)' : ''}${typeof p.entrada === 'string' ? (accion === 'grupo' ? ' (el id del grupo va por la entrada estándar, no en el comando)' : ' (proveedor, instancia y token van por la entrada estándar, no en el comando)') : ''}</li>`).join('\n')}\n</ol>`,
     ),
   )
   const acciones = []
