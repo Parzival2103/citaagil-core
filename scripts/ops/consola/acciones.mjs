@@ -55,6 +55,9 @@ const VARIABLES = {
   greenapi: ['GREENAPI_API_URL', 'GREENAPI_ID_INSTANCE', 'GREENAPI_API_TOKEN'],
 }
 
+// Grupo de avisos (diseño avisos-del-sistema §7). Mismo formato que la app (group-id.ts); el script vuelve a validar.
+const GRUPO = /^\d{8,}(-\d+)?@g\.us$/
+
 const mal = (error) => ({ ok: false, error })
 const campo = (campos, k) => String(campos?.[k] ?? '').trim()
 
@@ -184,11 +187,23 @@ function validarWhatsapp(campos) {
 }
 
 /**
+ * Valida el formulario del grupo de avisos. → `{ ok, v: { grupo }, entrada }`. Con `quitar=1` la entrada
+ * es `WHATSAPP_GROUP_ID=-` (borra la variable) y la caja se ignora. El id no es un secreto.
+ */
+function validarGrupo(campos) {
+  if (campo(campos, 'quitar') === '1')
+    return { ok: true, v: { grupo: '' }, entrada: 'WHATSAPP_GROUP_ID=-\n' }
+  const grupo = campo(campos, 'grupo')
+  if (!GRUPO.test(grupo)) return mal(`grupo inválido: «${grupo}» (dígitos y termina en @g.us)`)
+  return { ok: true, v: { grupo }, entrada: `WHATSAPP_GROUP_ID=${grupo}\n` }
+}
+
+/**
  * Arma los pasos de una acción.
  * `ctx = { ops, registro, instalaciones: [{ dir, etiqueta }], raiz, existe }` (`existe(ruta)` es
  * `existsSync` en producción; solo la baja lo usa).
  * → `{ ok: true, cliente, pasos: [{ script, args, largo, secreto, entrada? }] }` o `{ ok: false, error }`.
- * `entrada` (solo WhatsApp) va a la entrada estándar del script: nunca a argumentos ni a disco.
+ * `entrada` (WhatsApp y grupo de avisos) va a la entrada estándar del script: nunca a argumentos ni a disco.
  */
 export function armar(accion, campos, ctx) {
   const s = (nombre) => `${ctx.ops}/${nombre}`
@@ -363,6 +378,39 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (accion === 'grupo' || accion === 'grupo-prueba') {
+    const cliente = campo(campos, 'cliente')
+    // Como whatsapp-remote.sh y grupo-prueba-remote.sh: validar_cliente, salvo staging.
+    const e = cliente === 'staging' ? null : errorCliente(cliente)
+    if (e) return mal(e)
+    if (!dirDe(ctx, cliente)) return mal(`no existe la instalación «${cliente}»`)
+    if (accion === 'grupo-prueba')
+      // Solo manda un mensaje al grupo: no toca el .env ni recrea nada, así que corre en segundos.
+      return {
+        ok: true,
+        cliente,
+        pasos: [
+          { script: s('grupo-prueba-remote.sh'), args: [cliente], largo: false, secreto: false },
+        ],
+      }
+    const g = validarGrupo(campos)
+    if (!g.ok) return g
+    return {
+      ok: true,
+      cliente,
+      pasos: [
+        {
+          script: s('whatsapp-remote.sh'),
+          args: [cliente],
+          // Guardar o quitar el grupo recrea web y worker y espera la salud, como WhatsApp.
+          largo: true,
+          secreto: false,
+          entrada: g.entrada,
+        },
+      ],
+    }
+  }
+
   return mal(`acción desconocida: «${accion}»`)
 }
 
@@ -419,6 +467,12 @@ const SIGNIFICADOS = {
     2: 'uso o datos inválidos',
     3: 'sin cambios (no existe u otra operación en curso)',
     4: 'no sanó; volvió al .env anterior',
+  },
+  'grupo-prueba-remote.sh': {
+    0: 'aceptado',
+    1: 'rechazado o sin grupo',
+    2: 'uso',
+    3: 'no existe u otra operación en curso',
   },
   'landing-remote.sh': {
     0: 'lista',

@@ -471,6 +471,7 @@ test('fila: whatsapp con proveedor, instancia y estado; sin CLI, lo del .env', (
     instance: '7103000001',
     state: 'error',
     detail: 'bloqueado',
+    group: '120363430624584328@g.us',
   }
   assert.deepEqual(fila(d, ahora).whatsapp, {
     proveedor: 'greenapi',
@@ -478,6 +479,7 @@ test('fila: whatsapp con proveedor, instancia y estado; sin CLI, lo del .env', (
     url: null,
     estado: 'error',
     detalle: 'bloqueado',
+    grupo: '120363430624584328@g.us',
     error: null,
   })
   d.env.GREENAPI_API_URL = 'https://7103.api.greenapi.com'
@@ -488,8 +490,18 @@ test('fila: whatsapp con proveedor, instancia y estado; sin CLI, lo del .env', (
     url: 'https://7103.api.greenapi.com',
     estado: null,
     detalle: null,
+    grupo: null,
     error: 'sin dato (código 1)',
   })
+  // Sin respuesta del CLI, el grupo sale del .env; con un CLI viejo (sin `group`), también.
+  d.env.WHATSAPP_GROUP_ID = '120363999999999999@g.us'
+  assert.equal(fila(d, ahora).whatsapp.grupo, '120363999999999999@g.us')
+  d.whatsapp = { v: 1, provider: 'greenapi', instance: '7103000001', state: 'connected' }
+  assert.equal(fila(d, ahora).whatsapp.grupo, '120363999999999999@g.us')
+  // Si el CLI responde con `group`, manda él (aunque sea null).
+  d.whatsapp = { ...d.whatsapp, group: null }
+  assert.equal(fila(d, ahora).whatsapp.grupo, null)
+  d.whatsapp = { error: 'sin dato (código 1)' }
   // Lebytek: la instancia sale de su variable; sin nada en el .env, «fake» no se inventa.
   d.env = { ...bien().env, WHATSAPP_PROVIDER: 'lebytek', LEBYTEK_INSTANCE_ID: 'inst-1' }
   assert.equal(fila(d, ahora).whatsapp.instancia, 'inst-1')

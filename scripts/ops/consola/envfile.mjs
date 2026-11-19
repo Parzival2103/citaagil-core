@@ -12,6 +12,8 @@ export const CLAVES = [
   'LEBYTEK_INSTANCE_ID',
   'GREENAPI_ID_INSTANCE',
   'GREENAPI_API_URL',
+  // Grupo de avisos del sistema (diseño avisos-del-sistema §7): un id de chat, no un secreto.
+  'WHATSAPP_GROUP_ID',
 ]
 
 /** Lee del texto de un .env solo las claves de `CLAVES`, sin comillas. El resto ni se guarda. */

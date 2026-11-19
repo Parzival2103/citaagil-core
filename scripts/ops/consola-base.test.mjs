@@ -68,6 +68,7 @@ test('leerEnv: proveedor e instancia de WhatsApp sí; ningún *_TOKEN', () => {
       'GREENAPI_API_TOKEN=tok-prueba-green',
       'LEBYTEK_INSTANCE_ID=inst-1',
       'LEBYTEK_API_TOKEN=tok-prueba-leby',
+      'WHATSAPP_GROUP_ID=120363430624584328@g.us',
     ].join('\n'),
   )
   assert.deepEqual(env, {
@@ -75,6 +76,8 @@ test('leerEnv: proveedor e instancia de WhatsApp sí; ningún *_TOKEN', () => {
     GREENAPI_API_URL: 'https://7103.api.greenapi.com',
     GREENAPI_ID_INSTANCE: '7103000001',
     LEBYTEK_INSTANCE_ID: 'inst-1',
+    // El id del grupo de avisos no es un secreto.
+    WHATSAPP_GROUP_ID: '120363430624584328@g.us',
   })
   assert.ok(!JSON.stringify(env).includes('tok-prueba'))
   assert.ok(!CLAVES.some((c) => c.endsWith('_TOKEN')))
