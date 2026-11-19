@@ -5,10 +5,17 @@ import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import type { PlanName } from '@/lib/plan'
 import type { SystemNotificationPayload } from '@/modules/system-notifications/domain/payload'
+import { eventsService } from '@/modules/events/service'
 import { acceptPayment } from '@/usecases/accept-payment'
+import { cancelEvent } from '@/usecases/cancel-event'
+import { holdEvent } from '@/usecases/hold-event'
+import { notifyEventChangedInTx } from '@/usecases/system-notify'
 import { quickCapture } from '@/usecases/quick-capture'
+import { quoteEventLine, removeEventLine } from '@/usecases/quote-event-line'
 import { registerExpense } from '@/usecases/register-expense'
 import { registerPayment } from '@/usecases/register-payment'
+import { rescheduleEvent } from '@/usecases/reschedule-event'
+import { updateEventData } from '@/usecases/update-event-data'
 import { jobsOf } from '../helpers/appointments-seed'
 import { withPgClient } from '../helpers/db'
 import { removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
@@ -16,6 +23,7 @@ import {
   adminOf,
   owner,
   resetScheduling,
+  seedEvent,
   seedHeldEvent,
   seedVenue,
   sellerOf,
@@ -337,6 +345,211 @@ describe('disparadores de avisos del sistema', () => {
       active.name = 'plus'
       await expect(registerExpense(adminOf(venueId), venueExpense())).rejects.toThrow()
       expect(await prisma.expense.count()).toBe(0)
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+    })
+  })
+
+  describe('Tarea 2.5: cambio de detalles del evento (D-5)', () => {
+    const changedRows = async () => (await rows()).filter((n) => n.kind === 'event.changed')
+    const changesOf = (n: { payload: unknown }) => {
+      const p = n.payload as SystemNotificationPayload
+      if (p.kind !== 'event.changed') throw new Error('se esperaba event.changed')
+      return p.changes
+    }
+    const key = () => ({ idempotencyKey: randomUUID() })
+
+    it('(a) cambiar la fecha de interés de un borrador avisa con antes y después', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await updateEventData(ctx, event.id, { interestDate: '2030-03-23' })
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id, status: 'PENDING' })
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-16', after: '2030-03-23' },
+      ])
+      expect((all[0]!.payload as SystemNotificationPayload & { actor: string }).actor).toBe(
+        'Vendedora',
+      )
+      expect(await jobs()).toBe(1)
+    })
+
+    it('(b) guardar sin cambios reales no avisa', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await updateEventData(ctx, event.id, { interestDate: '2030-03-16', attendees: null })
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+    })
+
+    it('(c) cambiar solo notas o tipo no avisa (el cambio sí se guarda)', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await updateEventData(ctx, event.id, { notes: 'Pide mariachi', type: 'Boda' })
+      const saved = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(saved).toMatchObject({ notes: 'Pide mariachi', type: 'Boda' })
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+    })
+
+    it('(d) cambiar los asistentes avisa con antes y después', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await updateEventData(ctx, event.id, { attendees: 120 })
+      await updateEventData(ctx, event.id, { attendees: 150 })
+      const all = await changedRows()
+      expect(all).toHaveLength(2)
+      const bySize = all.map((n) => changesOf(n)[0])
+      expect(bySize).toContainEqual({ field: 'attendees', before: '—', after: '120' })
+      expect(bySize).toContainEqual({ field: 'attendees', before: '120', after: '150' })
+    })
+
+    it('el horario cambiado llega legible en 12 horas, junto con la fecha', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await updateEventData(ctx, event.id, {
+        interestDate: '2030-03-17',
+        startLocal: '11:15',
+        endLocal: '15:00',
+      })
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-16', after: '2030-03-17' },
+        { field: 'time', before: null, after: '11:15 am – 3:00 pm' },
+      ])
+    })
+
+    it('(e) reprogramar a otro salón y fecha avisa fecha, horario y salón', async () => {
+      const a = await seedVenue({ name: 'Salón A', occupancyMode: 'TIME_RANGE' })
+      const b = await seedVenue({ name: 'Salón B', occupancyMode: 'TIME_RANGE' })
+      const event = await seedEvent(a.id, { eventDate: '2030-03-16' })
+      await holdEvent(owner, event.id, { ...key(), startLocal: '14:00', endLocal: '18:00' })
+      expect(await rows()).toHaveLength(0)
+      await rescheduleEvent(owner, event.id, {
+        ...key(),
+        venueId: b.id,
+        eventDate: '2030-03-23',
+        startLocal: '16:00',
+        endLocal: '20:00',
+      })
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id })
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-16', after: '2030-03-23' },
+        { field: 'time', before: '2:00 pm – 6:00 pm', after: '4:00 pm – 8:00 pm' },
+        { field: 'venue', before: 'Salón A', after: 'Salón B' },
+      ])
+      expect(await jobs()).toBe(1)
+    })
+
+    it('reprogramar solo la fecha en el mismo salón avisa solo la fecha', async () => {
+      const event = await seedHeldEvent(venueId, {
+        eventDate: '2030-03-16',
+        holdExpiresAt: new Date(Date.now() + 3_600_000),
+      })
+      await rescheduleEvent(owner, event.id, { ...key(), venueId, eventDate: '2030-03-23' })
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-16', after: '2030-03-23' },
+      ])
+    })
+
+    describe('líneas', () => {
+      async function lineSetup() {
+        const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+        const pkg = await prisma.package.create({
+          data: { name: 'Paquete Oro', price: 1_000_000n },
+        })
+        return { event, pkg }
+      }
+
+      it('(f) agregar un paquete avisa la línea y el total', async () => {
+        const { event, pkg } = await lineSetup()
+        await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+        const all = await changedRows()
+        expect(all).toHaveLength(1)
+        expect(changesOf(all[0]!)).toEqual([
+          { field: 'line', before: null, after: 'Se agregó: Paquete Oro' },
+          { field: 'total', before: '0', after: '1000000' },
+        ])
+        expect(await jobs()).toBe(1)
+      })
+
+      it('(g) quitar una línea avisa la línea y el total baja', async () => {
+        const { event, pkg } = await lineSetup()
+        await quoteEventLine(owner, event.id, { kind: 'PACKAGE', sourceId: pkg.id, quantity: 1 })
+        const second = await quoteEventLine(owner, event.id, {
+          kind: 'PACKAGE',
+          sourceId: pkg.id,
+          quantity: 1,
+        })
+        expect(await changedRows()).toHaveLength(2)
+        await removeEventLine(owner, event.id, second.lineId)
+        const all = (await changedRows()).sort(
+          (x, y) => x.createdAt.getTime() - y.createdAt.getTime(),
+        )
+        expect(all).toHaveLength(3)
+        expect(changesOf(all[2]!)).toEqual([
+          { field: 'line', before: 'Se quitó: Paquete Oro', after: null },
+          { field: 'total', before: '2000000', after: '1000000' },
+        ])
+      })
+
+      it('agregar un importe libre avisa la línea y el total', async () => {
+        const { event } = await lineSetup()
+        await quoteEventLine(owner, event.id, {
+          kind: 'BASE',
+          description: 'Renta',
+          unitAmount: '5000.00',
+          quantity: 1,
+        })
+        const all = await changedRows()
+        expect(all).toHaveLength(1)
+        expect(changesOf(all[0]!).map((c) => c.field)).toEqual(['line', 'total'])
+      })
+    })
+
+    it('(h) cancelar el evento avisa { field: cancelled }', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await cancelEvent(owner, event.id, { ...key(), reason: 'Cliente desistió' })
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id })
+      expect(changesOf(all[0]!)).toEqual([{ field: 'cancelled' }])
+      expect(await jobs()).toBe(1)
+    })
+
+    it('sin grupo configurado o con plan Plus ningún cambio deja fila ni trabajo', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      env.WHATSAPP_GROUP_ID = undefined
+      await updateEventData(ctx, event.id, { attendees: 80 })
+      env.WHATSAPP_GROUP_ID = GROUP
+      active.name = 'plus'
+      await updateEventData(ctx, event.id, { attendees: 90 })
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).attendees).toBe(90)
+    })
+
+    it('(i) si el gancho lanza después de encolar, el cambio y el aviso no persisten', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await expect(
+        eventsService.updateNonMonetary(
+          ctx,
+          event.id,
+          { interestDate: '2030-03-23' },
+          {
+            afterUpdate: async (tx, _before, after) => {
+              await notifyEventChangedInTx(tx, ctx, event.id, [
+                { field: 'date', before: '2030-03-16', after: after.eventDate },
+              ])
+              throw new Error('falla del gancho')
+            },
+          },
+        ),
+      ).rejects.toThrow('falla del gancho')
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).eventDate).toBe(
+        '2030-03-16',
+      )
       expect(await rows()).toHaveLength(0)
       expect(await jobs()).toBe(0)
     })

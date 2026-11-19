@@ -13,7 +13,9 @@ import {
 } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
 import { lockVenue } from '@/modules/venues/lock'
+import { compact, dateChange, textChange, timeLabel } from './event-changes'
 import { withInlineExpiry } from './inline-expiry'
+import { notifyEventChangedInTx } from './system-notify'
 
 export type RescheduleEventResult = {
   eventId: string
@@ -67,6 +69,10 @@ export async function rescheduleEvent(
                 timeZone: true,
                 holdExpiresAt: true,
               },
+            })
+            const beforeVenue = await tx.venue.findUnique({
+              where: { id: before.venueId },
+              select: { name: true },
             })
             // D-A (2026-10-16): un apartado vencido ya no bloquea (P-03); moverlo daría un éxito que
             // el cron deshace al minuto. P/A lo extienden primero.
@@ -122,6 +128,20 @@ export async function rescheduleEvent(
                 end: period.end,
               },
             })
+            await notifyEventChangedInTx(
+              tx,
+              ctx,
+              eventId,
+              compact([
+                dateChange(before.eventDate, input.eventDate),
+                textChange(
+                  'time',
+                  timeLabel(before.startLocal, before.endLocal),
+                  timeLabel(times.startLocal, times.endLocal),
+                ),
+                textChange('venue', beforeVenue?.name ?? null, venue.name),
+              ]),
+            )
             return {
               eventId,
               venueId: venue.id,

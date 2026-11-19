@@ -8,6 +8,7 @@ import { assertStatus, lockEventInScope, stateChanged } from '@/modules/events/l
 import { cancelEventSchema, parseInput, type CancelEventInput } from '@/modules/scheduling/schemas'
 import { schedulingService } from '@/modules/scheduling/service'
 import { markCustomerLostInTx } from './customer-stage'
+import { notifyEventChangedInTx } from './system-notify'
 
 export type CancelEventResult = { eventId: string; cancellationChargeAmount: string }
 
@@ -83,6 +84,7 @@ export async function cancelEvent(
           after: { status: 'CANCELLED', cancellationChargeAmount: charge },
           reason: input.reason,
         })
+        await notifyEventChangedInTx(tx, ctx, eventId, [{ field: 'cancelled' }])
         return { eventId, cancellationChargeAmount: charge.toString() }
       },
     )
