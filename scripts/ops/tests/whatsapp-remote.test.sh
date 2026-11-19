@@ -157,4 +157,138 @@ cmp -s "$D/.env" "$tmp/env-antes"
 no grep -q 'whatsapp status' "$LLAMADAS"
 grep -q 'FALLA whatsapp salonpedro' "$ALERTA_ARCHIVO"
 sin_token; no grep -qF "$TOK" "$ALERTA_ARCHIVO"
+
+# 8. Modo «solo grupo» (avisos-del-sistema §7): la entrada trae solo WHATSAPP_GROUP_ID. No toca al proveedor.
+GRUPO=120363430624584328@g.us
+con_green() { # .env de una instalación con Green API ya configurado (y, a veces, un grupo previo)
+  fresca
+  printf 'WHATSAPP_PROVIDER=greenapi\nGREENAPI_API_URL=https://7103.api.greenapi.com\nGREENAPI_ID_INSTANCE=7103000001\nGREENAPI_API_TOKEN=%s\n' "$TOK" > "$D/.env.tmp"
+  grep -v '^WHATSAPP_PROVIDER=fake$' "$D/.env" > "$D/.env.base"; cat "$D/.env.base" "$D/.env.tmp" > "$D/.env"; rm -f "$D/.env.base" "$D/.env.tmp"
+  chmod 600 "$D/.env"
+}
+
+# 8.1 Guardar: sale 0, el grupo queda en el .env y el proveedor, la instancia y el token siguen intactos.
+con_green; cp "$D/.env" "$tmp/env-antes"
+wa "WHATSAPP_GROUP_ID=$GRUPO" salonpedro
+[[ $rc == 0 ]] || { echo "$out"; exit 1; }
+[[ "$(tail -n 1 <<< "$out")" == "RESULTADO: grupo $GRUPO · whatsapp waiting_qr" ]]
+grep -qx "WHATSAPP_GROUP_ID=$GRUPO" "$D/.env"
+[[ "$(grep -c '^WHATSAPP_GROUP_ID=' "$D/.env")" == 1 ]]
+grep -qx 'WHATSAPP_PROVIDER=greenapi' "$D/.env"
+grep -qx 'GREENAPI_API_URL=https://7103.api.greenapi.com' "$D/.env"
+grep -qx 'GREENAPI_ID_INSTANCE=7103000001' "$D/.env"
+grep -qxF "GREENAPI_API_TOKEN=$TOK" "$D/.env"
+# El .env nuevo es el anterior más la línea del grupo, y el anterior quedó respaldado.
+diff <(grep -v '^WHATSAPP_GROUP_ID=' "$D/.env") "$tmp/env-antes"
+cmp -s "$D/.env.antes-whatsapp" "$tmp/env-antes"
+[[ "$(modo "$D/.env")" == 600 && "$(modo "$D/.env.antes-whatsapp")" == 600 ]]
+[[ "$(recreaciones)" == 1 ]]
+grep -q 'exec -T web node --import tsx src/cli/index.ts whatsapp status --json' "$LLAMADAS"
+# 8.7 La bitácora trae el id del grupo y jamás un token (ni el de Green API que sigue en el .env).
+[[ "$out" == *"WHATSAPP_GROUP_ID=$GRUPO"* ]]
+sin_token
+# Cambiar el grupo reemplaza la línea, sin duplicarla.
+wa "WHATSAPP_GROUP_ID=120363999999999999-1600000000@g.us" salonpedro
+[[ $rc == 0 && "$(tail -n 1 <<< "$out")" == 'RESULTADO: grupo 120363999999999999-1600000000@g.us · whatsapp waiting_qr' ]]
+[[ "$(grep -c '^WHATSAPP_GROUP_ID=' "$D/.env")" == 1 ]]
+grep -qx 'WHATSAPP_GROUP_ID=120363999999999999-1600000000@g.us' "$D/.env"
+grep -qxF "GREENAPI_API_TOKEN=$TOK" "$D/.env"
+sin_token
+
+# 8.2 Quitar: WHATSAPP_GROUP_ID=- borra la línea y deja lo demás.
+con_green; printf 'WHATSAPP_GROUP_ID=%s\n' "$GRUPO" >> "$D/.env"
+wa $'WHATSAPP_GROUP_ID=-\n' salonpedro
+[[ $rc == 0 ]] || { echo "$out"; exit 1; }
+[[ "$(tail -n 1 <<< "$out")" == 'RESULTADO: grupo quitado · whatsapp waiting_qr' ]]
+no grep -q '^WHATSAPP_GROUP_ID' "$D/.env"
+grep -qx 'WHATSAPP_PROVIDER=greenapi' "$D/.env"
+grep -qxF "GREENAPI_API_TOKEN=$TOK" "$D/.env"
+[[ "$(recreaciones)" == 1 ]]
+sin_token
+# Quitar un grupo que no estaba también sale bien.
+wa 'WHATSAPP_GROUP_ID=-' salonpedro
+[[ $rc == 0 && "$(tail -n 1 <<< "$out")" == 'RESULTADO: grupo quitado · whatsapp waiting_qr' ]]
+
+# 8.3 Formato inválido: sale 2 sin tocar el .env ni recrear nada.
+con_green; cp "$D/.env" "$tmp/env-antes"
+malos=(
+  "WHATSAPP_GROUP_ID=123@c.us"$'\n'                         # chat individual, no grupo
+  "WHATSAPP_GROUP_ID=abc"$'\n'
+  "WHATSAPP_GROUP_ID=12345@g.us"$'\n'                       # menos de 8 dígitos
+  "WHATSAPP_GROUP_ID=1203634306@G.US"$'\n'                  # mayúsculas
+  "WHATSAPP_GROUP_ID=@g.us"$'\n'
+  "WHATSAPP_GROUP_ID=1203634306@g.us-1"$'\n'
+  "WHATSAPP_GROUP_ID=1203634306-@g.us"$'\n'
+  "WHATSAPP_GROUP_ID=1203634306 @g.us"$'\n'                 # espacio
+  "WHATSAPP_GROUP_ID=\"1203634306@g.us\""$'\n'              # comillas
+  "WHATSAPP_GROUP_ID='1203634306@g.us'"$'\n'
+  "WHATSAPP_GROUP_ID=1203634306@g.us\$HOME"$'\n'
+  "WHATSAPP_GROUP_ID=--"$'\n'
+  "WHATSAPP_GROUP_ID="$'\n'                                 # vacío
+  "WHATSAPP_GROUP_ID=$GRUPO"$'\n'"WHATSAPP_GROUP_ID=$GRUPO"$'\n'   # repetida
+)
+for m in "${malos[@]}"; do
+  wa "$m" salonpedro
+  [[ $rc == 2 ]] || { echo "rc $rc con: $m"; echo "$out"; exit 1; }
+  [[ "$(tail -n 1 <<< "$out")" == 'RESULTADO: sin cambios ('* ]]
+  sin_token
+  [[ "$(recreaciones)" == 0 ]]
+  cmp -s "$D/.env" "$tmp/env-antes"
+done
+[[ ! -e "$D/.env.antes-whatsapp" ]]
+
+# 8.4 Con Lebytek en el .env: sale 2, sin tocar nada. Quitar el grupo sí se permite.
+fresca
+printf 'WHATSAPP_PROVIDER=lebytek\nLEBYTEK_API_URL=https://api.lebytek.com/api/v1\nLEBYTEK_INSTANCE_ID=inst_salon-1\nLEBYTEK_API_TOKEN=%s\n' "$TOK" > "$D/.env.tmp"
+grep -v '^WHATSAPP_PROVIDER=fake$' "$D/.env" > "$D/.env.base"; cat "$D/.env.base" "$D/.env.tmp" > "$D/.env"; rm -f "$D/.env.base" "$D/.env.tmp"
+cp "$D/.env" "$tmp/env-antes"
+wa "WHATSAPP_GROUP_ID=$GRUPO" salonpedro
+[[ $rc == 2 && "$out" == *'los grupos solo funcionan con Green API'* ]] || { echo "rc $rc: $out"; exit 1; }
+[[ "$(tail -n 1 <<< "$out")" == 'RESULTADO: sin cambios ('* ]]
+sin_token
+[[ "$(recreaciones)" == 0 ]]
+cmp -s "$D/.env" "$tmp/env-antes"
+[[ ! -e "$D/.env.antes-whatsapp" ]]
+wa 'WHATSAPP_GROUP_ID=-' salonpedro
+[[ $rc == 0 && "$(tail -n 1 <<< "$out")" == 'RESULTADO: grupo quitado · whatsapp waiting_qr' ]]
+grep -qx 'WHATSAPP_PROVIDER=lebytek' "$D/.env"
+
+# 8.5 Mezclar el grupo con otras claves, en cualquier orden: sale 2 («el grupo se guarda solo»).
+con_green; cp "$D/.env" "$tmp/env-antes"
+mezclas=(
+  "${GREEN}WHATSAPP_GROUP_ID=$GRUPO"$'\n'
+  "WHATSAPP_GROUP_ID=$GRUPO"$'\n'"WHATSAPP_PROVIDER=fake"$'\n'
+  "WHATSAPP_GROUP_ID=$GRUPO"$'\n'"GREENAPI_API_URL=https://7103.api.greenapi.com"$'\n'
+  "WHATSAPP_GROUP_ID=-"$'\n'"WHATSAPP_PROVIDER=greenapi"$'\n'
+)
+for m in "${mezclas[@]}"; do
+  wa "$m" salonpedro
+  [[ $rc == 2 && "$out" == *'el grupo se guarda solo'* ]] || { echo "rc $rc con: $m"; echo "$out"; exit 1; }
+  sin_token
+  [[ "$(recreaciones)" == 0 ]]
+  cmp -s "$D/.env" "$tmp/env-antes"
+done
+# Sin el grupo, el modo de siempre sigue exigiendo el proveedor.
+wa $'GREENAPI_API_URL=https://7103.api.greenapi.com\n' salonpedro; [[ $rc == 2 && "$out" == *'falta WHATSAPP_PROVIDER'* ]]
+
+# 8.6 Si no sana: vuelve al .env anterior (sin grupo), recrea otra vez, avisa y sale 4.
+con_green; cp "$D/.env" "$tmp/env-antes"
+SALUD_MALA=1 wa "WHATSAPP_GROUP_ID=$GRUPO" salonpedro
+[[ $rc == 4 ]] || { echo "rc $rc: $out"; exit 1; }
+[[ "$(tail -n 1 <<< "$out")" == 'RESULTADO: no sanó con el grupo '* && "$(tail -n 1 <<< "$out")" == *'de vuelta en el .env anterior' ]] || { echo "$out"; exit 1; }
+cmp -s "$D/.env" "$tmp/env-antes"
+no grep -q '^WHATSAPP_GROUP_ID' "$D/.env"
+[[ "$(modo "$D/.env")" == 600 ]]
+[[ "$(recreaciones)" == 2 ]]
+no grep -q 'whatsapp status' "$LLAMADAS"
+grep -q 'FALLA whatsapp salonpedro' "$ALERTA_ARCHIVO"
+sin_token; no grep -qF "$TOK" "$ALERTA_ARCHIVO"
+
+# 8.8 Con el candado ocupado: 3, sin cambios. Cliente inexistente: 3.
+con_green; cp "$D/.env" "$tmp/env-antes"
+exec 7>"$D/.ops.lock"; flock -n 7
+wa "WHATSAPP_GROUP_ID=$GRUPO" salonpedro; [[ $rc == 3 && "$out" == *'otra operación'* ]]
+exec 7>&-
+cmp -s "$D/.env" "$tmp/env-antes"
+wa "WHATSAPP_GROUP_ID=$GRUPO" nadie; [[ $rc == 3 ]]
 echo ok
