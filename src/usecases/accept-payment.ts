@@ -13,6 +13,7 @@ import { paymentsService } from '@/modules/payments/service'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { autoIssueContractInTx, reissueReceiptInTx } from './issue-document'
 import { EVENT_FOR_PAYMENT, settlePaymentInTx } from './post-payment'
+import { notifyPaymentPostedInTx } from './system-notify'
 
 export type AcceptPaymentResult = { paymentId: string; eventId: string; confirmed: boolean }
 
@@ -99,6 +100,7 @@ export async function acceptPayment(
           event,
           confirmable: !holdExpired,
         })
+        await notifyPaymentPostedInTx(tx, ctx, { eventId, paymentId, confirmed })
         await reissueReceiptInTx(tx, ctx, { eventId, paymentId, reviewStatus: 'ACCEPTED' })
         if (confirmed) await autoIssueContractInTx(tx, ctx, eventId)
         await audit.record(tx, {

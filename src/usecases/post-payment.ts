@@ -20,6 +20,7 @@ import type { PaymentDraft } from '@/modules/payments/schemas'
 import { paymentsService } from '@/modules/payments/service'
 import { markCustomerWonInTx } from './customer-stage'
 import { autoIssueContractInTx, issueReceiptInTx } from './issue-document'
+import { notifyPaymentPostedInTx } from './system-notify'
 
 /** El abono en efectivo conserva la forma de siempre; el pendiente agrega `pendingReview`. */
 export type PostedPayment = { paymentId: string; confirmed: boolean; pendingReview?: true }
@@ -182,6 +183,8 @@ export async function postPaymentInTx(
       event,
       confirmable: plan !== 'starter',
     })
+    // §5 / D-3: avisa el abono ya contabilizado; el pendiente de revisión avisa al aceptarse.
+    await notifyPaymentPostedInTx(tx, ctx, { eventId, paymentId: payment.id, confirmed })
   }
   // §5.4 y decisión 5 de V4: recibo PENDING (render) + trabajo, en esta misma transacción.
   // Starter no tiene documentos: el abono queda en la cuenta corta, sin recibo ni contrato.

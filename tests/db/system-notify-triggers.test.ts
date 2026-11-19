@@ -1,13 +1,23 @@
+import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QUEUES } from '@/jobs/boss'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import type { PlanName } from '@/lib/plan'
 import type { SystemNotificationPayload } from '@/modules/system-notifications/domain/payload'
+import { acceptPayment } from '@/usecases/accept-payment'
 import { quickCapture } from '@/usecases/quick-capture'
+import { registerPayment } from '@/usecases/register-payment'
 import { jobsOf } from '../helpers/appointments-seed'
 import { withPgClient } from '../helpers/db'
-import { resetScheduling, seedVenue, sellerOf } from '../helpers/scheduling-seed'
+import { removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
+import {
+  owner,
+  resetScheduling,
+  seedHeldEvent,
+  seedVenue,
+  sellerOf,
+} from '../helpers/scheduling-seed'
 
 // Disparadores de los avisos del sistema (§5): cada caso de uso que registra algo avisa al grupo.
 // Mismo mecanismo que `system-notify.test.ts`: el plan activo se cambia sin reimportar `env`.
@@ -102,6 +112,137 @@ describe('disparadores de avisos del sistema', () => {
       expect(confirmed.kind).toBe('created')
       expect(await rows()).toHaveLength(2)
       expect(await jobs()).toBe(2)
+    })
+  })
+
+  describe('Tarea 2.3: abono contabilizado (registerPayment / acceptPayment, D-3)', () => {
+    afterEach(removeTestProofFiles)
+
+    /** HOLD vigente, contratado 15 000.00 y anticipo del 30 % (4 500.00) por la regla de Settings. */
+    async function heldEvent() {
+      const event = await seedHeldEvent(venueId, {
+        holdExpiresAt: new Date(Date.now() + 3_600_000),
+      })
+      await prisma.eventLine.create({
+        data: {
+          eventId: event.id,
+          kind: 'BASE',
+          description: 'Renta',
+          unitAmount: 1_500_000n,
+          amount: 1_500_000n,
+        },
+      })
+      return event
+    }
+    const cash = (amount: string, key = randomUUID()) => ({
+      idempotencyKey: key,
+      amount,
+      method: 'CASH' as const,
+    })
+    const payloadOf = (n: { payload: unknown }) => n.payload as SystemNotificationPayload
+    const paymentRows = async () => (await rows()).filter((n) => n.kind === 'payment.registered')
+    async function transfer(eventId: string, amount: string) {
+      const proof = await stageTestProof(owner)
+      const r = await registerPayment(owner, eventId, {
+        idempotencyKey: randomUUID(),
+        amount,
+        method: 'TRANSFER',
+        proofId: proof.proofId,
+      })
+      return r.paymentId
+    }
+
+    it('un abono en efectivo que no alcanza el anticipo avisa con confirmed:false y los totales', async () => {
+      const event = await heldEvent()
+      await registerPayment(ctx, event.id, cash('1000.00'))
+      const all = await paymentRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id, status: 'PENDING' })
+      expect(payloadOf(all[0]!)).toMatchObject({
+        kind: 'payment.registered',
+        actor: 'Vendedora',
+        amount: '100000',
+        method: 'CASH',
+        collected: '100000',
+        contracted: '1500000',
+        pending: '1400000',
+        confirmed: false,
+      })
+      expect(await jobs()).toBe(1)
+    })
+
+    it('el abono que alcanza el anticipo avisa con confirmed:true y el evento queda CONFIRMED', async () => {
+      const event = await heldEvent()
+      await registerPayment(ctx, event.id, cash('4500.00'))
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).status).toBe(
+        'CONFIRMED',
+      )
+      const all = await paymentRows()
+      expect(all).toHaveLength(1)
+      expect(payloadOf(all[0]!)).toMatchObject({
+        amount: '450000',
+        collected: '450000',
+        pending: '1050000',
+        confirmed: true,
+      })
+    })
+
+    it('una transferencia (PENDING_REVIEW) no avisa al registrarse; avisa al aceptarla, con la confirmación', async () => {
+      const event = await heldEvent()
+      const paymentId = await transfer(event.id, '4500.00')
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+      await acceptPayment(owner, paymentId, { idempotencyKey: randomUUID() })
+      const all = await paymentRows()
+      expect(all).toHaveLength(1)
+      expect(payloadOf(all[0]!)).toMatchObject({
+        actor: 'Dueña',
+        amount: '450000',
+        method: 'TRANSFER',
+        collected: '450000',
+        pending: '1050000',
+        confirmed: true,
+      })
+      expect(await jobs()).toBe(1)
+    })
+
+    it('aceptar una transferencia que no alcanza el anticipo avisa con confirmed:false', async () => {
+      const event = await heldEvent()
+      const paymentId = await transfer(event.id, '1000.00')
+      await acceptPayment(owner, paymentId, { idempotencyKey: randomUUID() })
+      const all = await paymentRows()
+      expect(all).toHaveLength(1)
+      expect(payloadOf(all[0]!)).toMatchObject({ amount: '100000', confirmed: false })
+    })
+
+    it('repetir el abono con la misma clave de idempotencia avisa una sola vez', async () => {
+      const event = await heldEvent()
+      const input = cash('1000.00')
+      await registerPayment(ctx, event.id, input)
+      await registerPayment(ctx, event.id, input)
+      expect(await paymentRows()).toHaveLength(1)
+      expect(await prisma.payment.count({ where: { eventId: event.id } })).toBe(1)
+      expect(await jobs()).toBe(1)
+    })
+
+    it.each(['starter', 'plus'] as const)(
+      'con plan %s el abono no deja fila ni trabajo',
+      async (name) => {
+        const event = await heldEvent()
+        active.name = name
+        await registerPayment(ctx, event.id, cash('1000.00'))
+        expect(await prisma.payment.count({ where: { eventId: event.id } })).toBe(1)
+        expect(await rows()).toHaveLength(0)
+        expect(await jobs()).toBe(0)
+      },
+    )
+
+    it('sin grupo configurado el abono no deja fila ni trabajo', async () => {
+      const event = await heldEvent()
+      env.WHATSAPP_GROUP_ID = undefined
+      await registerPayment(ctx, event.id, cash('1000.00'))
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
     })
   })
 })
