@@ -110,7 +110,16 @@ describe('plantillas (decisión 13)', () => {
       interestDate: null,
     })
     expect(renderTemplate(MESSAGE_TEMPLATE_DEFAULTS['appointment.created'], values)).toBe(
-      'Nueva cita: Llamada con Ana López (6645550900) el jueves 10 de enero de 2030 a las 10:00, sin salón. Atiende Vendedora.',
+      [
+        'Nueva cita:',
+        '',
+        '📌 Llamada con Ana López',
+        '📞 Tel: (664) 555-0900',
+        '🗓️ jueves 10 de enero',
+        '🕥 10:00 am',
+        '🗺️ sin salón',
+        '👤 Atiende: Vendedora',
+      ].join('\n'),
     )
     expect(values['evento.fechaInteres']).toBe('sin fecha')
   })
@@ -119,8 +128,34 @@ describe('plantillas (decisión 13)', () => {
     // 8 de marzo de 2026: Tijuana pasa a UTC−7 a las 02:00.
     const startsAt = localToInstant('2026-03-08', '10:00', TZ)
     const values = templateValues({ ...SAMPLE_INPUT, startsAt })
-    expect(values['cita.hora']).toBe('10:00')
-    expect(values['cita.fecha']).toBe('domingo 8 de marzo de 2026')
+    expect(values['cita.hora']).toBe('10:00 am')
+    expect(values['cita.fecha']).toBe('domingo 8 de marzo')
+  })
+
+  it('el teléfono lleva la máscara de México solo si son 10 dígitos; si no, queda como está', () => {
+    const phone = (customerPhone: string) =>
+      templateValues({ ...SAMPLE_INPUT, customerPhone })['cliente.telefono']
+    expect(phone('8116642117')).toBe('(811) 664-2117')
+    expect(phone('+1 305 555 0100')).toBe('+1 305 555 0100')
+    expect(phone('12345')).toBe('12345')
+    expect(phone('')).toBe('')
+  })
+
+  it('la hora sale en 12 h con am/pm en minúscula, a cualquier hora del día', () => {
+    const at = (time: string) =>
+      templateValues({ ...SAMPLE_INPUT, startsAt: localToInstant('2030-01-10', time, TZ) })[
+        'cita.hora'
+      ]
+    expect(at('11:15')).toBe('11:15 am')
+    expect(at('17:30')).toBe('5:30 pm')
+    expect(at('12:00')).toBe('12:00 pm')
+    expect(at('00:05')).toBe('12:05 am')
+    expect(at('23:59')).toBe('11:59 pm')
+  })
+
+  it('la fecha de interés conserva el año', () => {
+    const values = templateValues({ ...SAMPLE_INPUT, interestDate: '2026-12-12' })
+    expect(values['evento.fechaInteres']).toBe('sábado 12 de diciembre de 2026')
   })
 
   it('SAMPLE_VALUES tiene todas las variables', () => {

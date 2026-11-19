@@ -230,7 +230,7 @@ function TemplateForm(props: {
               <Eye className="size-4" aria-hidden="true" />
               Vista previa
             </p>
-            <p className="rounded-card bg-muted p-3 text-sm [overflow-wrap:anywhere]">
+            <p className="rounded-card bg-muted p-3 text-sm whitespace-pre-line [overflow-wrap:anywhere]">
               {renderTemplate(body, SAMPLE_VALUES)}
             </p>
             <p className="text-sm text-muted-foreground">

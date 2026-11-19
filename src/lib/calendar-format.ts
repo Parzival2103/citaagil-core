@@ -41,6 +41,19 @@ export function formatLongDate(date: LocalDate): string {
   return `${weekdayOf(date)} ${day} de ${monthNameOf(date)} de ${year}`
 }
 
+/** `jueves 19 de noviembre`: como la fecha larga, sin el año (avisos de WhatsApp). */
+export function formatDayMonthDate(date: LocalDate): string {
+  return `${weekdayOf(date)} ${dayOf(date)} de ${monthNameOf(date)}`
+}
+
+/** `HH:mm` → `11:15 am`, `5:30 pm`. Medianoche es `12:xx am` y mediodía `12:xx pm`. */
+export function formatTime12h(time: string): string {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time)
+  if (!m) throw new ValidationError('Hora inválida (HH:mm)', 'time')
+  const hour = Number(m[1])
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${m[2]} ${hour < 12 ? 'am' : 'pm'}`
+}
+
 export function formatShortDate(date: LocalDate): string {
   return `${dayOf(date)} ${monthNameOf(date).slice(0, 3)}`
 }

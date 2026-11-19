@@ -305,7 +305,7 @@ Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas d
 5. Enciende o apaga «Habilitar mensaje automático».
 6. Toca «Guardar». «Cancelar» cierra la tarjeta sin guardar.
 
-**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo. Lo ya enviado no cambia.
+**Al terminar ves:** un aviso al centro, «Guardado», que se va solo a los 4 segundos. La vista previa debajo muestra el texto con datos de ejemplo, con cada dato en su línea. Lo ya enviado no cambia. Los textos de partida traen un icono por dato; la fecha sale sin año, la hora en 12 horas («11:15 am») y el teléfono con máscara ([regla MSG-RN-14](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-15](../funciones/mensajes-whatsapp.md#reglas)).
 **Si algo sale mal:** si el plan no incluye avisos de WhatsApp, esta pantalla no está: el plan lo fija quien opera la instalación ([regla MSG-RN-13](../funciones/mensajes-whatsapp.md#reglas) y [regla MSG-RN-22](../funciones/mensajes-whatsapp.md#reglas)). Una variable desconocida en el texto se rechaza al guardar.
 
 ### Vincular el teléfono de WhatsApp

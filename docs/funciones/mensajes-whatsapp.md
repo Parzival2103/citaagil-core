@@ -1,6 +1,6 @@
 # Mensajes de WhatsApp
 
-> Estado: Disponible (V5); En construcción (conexión del número por QR y Green API, sale en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3` · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, D-29, CA-1, CA-7, CA-19; alcance de V5; [diseño de la conexión de WhatsApp](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md)
+> Estado: Disponible (V5); En construcción (conexión del número por QR y Green API, sale en la 1.2.0) · Revisado: 2026-11-19 contra `63af277` · Fuente: spec §2.1 (fila Notificaciones WhatsApp), §3.7, §4.3, §7.2, §8.1, §8.3, D-06, D-21, D-24, D-29, CA-1, CA-7, CA-19; alcance de V5; [diseño de la conexión de WhatsApp](../superpowers/specs/2026-11-16-whatsapp-conexion-design.md)
 
 ## Qué resuelve
 
@@ -76,18 +76,29 @@ stateDiagram-v2
 - **MSG-RN-11** El número de destino se normaliza a `52` seguido de 10 dígitos: se quitan espacios, guiones, paréntesis y el signo `+`; un número de 10 dígitos recibe el `52` al inicio (por ejemplo, `5500000000` sale como `525500000000`); uno de 12 o 13 dígitos que ya empieza con `52` se deja igual; cualquier otro valor es inválido, el aviso queda Falló y no se reintenta solo. Fuente: alcance de V5 (decisión 4); spec §8.1.
 - **MSG-RN-12** Si el vendedor y el cliente tienen el mismo teléfono para un mismo aviso, solo se envía el del vendedor y el del cliente queda Cancelado («Mismo teléfono que el vendedor»). Fuente: spec §8.1.
 - **MSG-RN-13** Hay cinco plantillas fijas: «Al registrar», «1 hora antes», «30 minutos antes», «Al inicio» y «Reprogramación». Solo el Propietario las edita, en Configuración → Plantillas de WhatsApp, y solo si el plan es Max. La lista nace cerrada; se abre una plantilla a la vez. Puede cambiar el texto, los destinatarios y si la plantilla está habilitada, y ve una vista previa con datos de ejemplo. Las variables se eligen en «Insertar variable» por su nombre (por ejemplo «Nombre de cliente») y el texto guarda el marcador. Los marcadores son `{{cliente.nombre}}`, `{{cliente.telefono}}`, `{{cita.fecha}}`, `{{cita.hora}}`, `{{cita.tipo}}`, `{{salon.nombre}}`, `{{vendedor.nombre}}` y `{{evento.fechaInteres}}`; una variable desconocida se rechaza al guardar. Fuente: spec §8.1, §4.3, D-06, D-21; alcance de V5 (decisión 13).
-- **MSG-RN-14** Las variables siempre producen texto: sin salón dicen «sin salón»; sin fecha de interés, «sin fecha»; el tipo dice «Visita» o «Llamada»; la fecha es larga con el día de la semana; la hora va como `HH:mm`. Fuente: alcance de V5 (decisión 13).
-- **MSG-RN-15** Los textos de partida de las plantillas son los siguientes, todos dirigidos al Vendedor y habilitados:
+- **MSG-RN-14** Las variables siempre producen texto: sin salón dicen «sin salón»; sin fecha de interés, «sin fecha»; el tipo dice «Visita» o «Llamada». El teléfono del cliente sale con la máscara de México, `(811) 664-2117`, si son 10 dígitos; si no lo son, sale como está guardado. La fecha de la cita sale sin año y con el día de la semana, `jueves 19 de noviembre`; la fecha de interés conserva el año. La hora de la cita va en 12 horas con «am» o «pm» en minúscula: `11:15 am`, `5:30 pm`, `12:00 pm`, `12:05 am` (la medianoche es `12:xx am`). Fuente: alcance de V5 (decisión 13); ajuste de formato del 2026-11-19.
+- **MSG-RN-15** Los textos de partida de las plantillas llevan un encabezado, una línea en blanco y una línea por dato con su icono, y van dirigidos al Vendedor y habilitados. Con datos de ejemplo, «Al registrar» sale así:
 
-  | Plantilla        | Texto                                                                                                                                                         |
-  | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Al registrar     | Nueva cita: {{cita.tipo}} con {{cliente.nombre}} ({{cliente.telefono}}) el {{cita.fecha}} a las {{cita.hora}}, {{salon.nombre}}. Atiende {{vendedor.nombre}}. |
-  | 1 hora antes     | En 1 hora: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.                                                                        |
-  | 30 minutos antes | En 30 minutos: {{cita.tipo}} con {{cliente.nombre}} a las {{cita.hora}}, {{salon.nombre}}.                                                                    |
-  | Al inicio        | Es la hora: {{cita.tipo}} con {{cliente.nombre}} ({{cliente.telefono}}), {{salon.nombre}}.                                                                    |
-  | Reprogramación   | Cita reprogramada: {{cita.tipo}} con {{cliente.nombre}}, ahora el {{cita.fecha}} a las {{cita.hora}}, {{salon.nombre}}.                                       |
+  ```text
+  Nueva cita:
 
-  Fuente: alcance de V5 (modelo de datos, siembra de las cinco plantillas).
+  📌 Visita con Edson malo
+  📞 Tel: (811) 664-2117
+  🗓️ jueves 19 de noviembre
+  🕥 11:15 am
+  🗺️ Quinta la playita
+  👤 Atiende: Brandon Martínez
+  ```
+
+  | Plantilla        | Encabezado                | Líneas (en este orden)                                                              |
+  | ---------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+  | Al registrar     | Nueva cita:               | 📌 tipo con cliente · 📞 Tel · 🗓️ fecha · 🕥 hora · 🗺️ salón · 👤 Atiende: vendedor |
+  | 1 hora antes     | En 1 hora:                | 📌 tipo con cliente · 🕥 hora · 🗺️ salón                                            |
+  | 30 minutos antes | En 30 minutos:            | 📌 tipo con cliente · 🕥 hora · 🗺️ salón                                            |
+  | Al inicio        | Es la hora:               | 📌 tipo con cliente · 📞 Tel · 🗺️ salón                                             |
+  | Reprogramación   | Cita reprogramada, ahora: | 📌 tipo con cliente · 🗓️ fecha · 🕥 hora · 🗺️ salón                                 |
+
+  Las instalaciones que ya existían traen el texto de una sola línea de V5; una migración (`avisos_formato`) lo cambia al formato nuevo solo en las plantillas cuyo texto sigue siendo exactamente el de fábrica. Una plantilla que el Propietario ya editó no se toca. El texto exacto de cada una está en `MESSAGE_TEMPLATE_DEFAULTS`. Fuente: alcance de V5 (modelo de datos, siembra de las cinco plantillas); ajuste de formato del 2026-11-19.
 
 - **MSG-RN-16** Editar una plantilla actualiza la plantilla en su sitio, sin versiones, y queda en la auditoría con el valor anterior y el nuevo. Cada aviso guarda el texto exacto que se envió, así que editar una plantilla no cambia lo ya enviado. Con la plantilla deshabilitada al momento de enviar, el aviso queda Cancelado («Plantilla deshabilitada») y no Falló. ⚠ difiere del spec: la tabla de §8.1 pone este caso a la vez en Falló y en Cancelado; el alcance elige Cancelado (H-31). Fuente: alcance de V5 (decisiones 5 y 9); spec §8.1.
 - **MSG-RN-17** Al enviarse, un aviso pasa a Aceptado cuando el proveedor lo recibe. Un minuto después el worker consulta su estado, hasta cinco veces: si el proveedor lo entregó pasa a Enviado; si informa que falló, a «El proveedor no lo entregó»; si no se resuelve, queda Aceptado. Una conciliación diaria revisa los Aceptados de más de 24 horas. Fuente: spec §8.1, §8.3, CA-7; alcance de V5 (worker).
