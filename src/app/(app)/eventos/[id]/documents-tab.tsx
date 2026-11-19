@@ -107,7 +107,8 @@ function DocumentRow({
   doc: DocumentView
   share: DocumentsView
 }) {
-  // Lo histórico (sustituido o anulado) baja de tono: Compartir deja de ser la acción principal.
+  // Lo histórico (sustituido o anulado) baja de tono en el ícono, pero conserva los mismos botones
+  // que el vigente: Compartir (principal) y Descargar.
   const historic = doc.supersededByFolio !== null || doc.reversedOn !== null
   return (
     <li className={cn(detailCardClass, 'flex gap-3 p-inset')}>
@@ -136,7 +137,7 @@ function DocumentRow({
           <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p>
         ) : null}
         <div className="mt-1 grid gap-1.5">
-          <DocActions eventId={eventId} doc={doc} share={share} prominent={!historic} />
+          <DocActions eventId={eventId} doc={doc} share={share} prominent />
         </div>
       </div>
     </li>

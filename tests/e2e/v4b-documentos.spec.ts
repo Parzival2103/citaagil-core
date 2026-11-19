@@ -74,6 +74,24 @@ test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ 
   renderPendingDocuments()
   await expect(page.getByRole('link', { name: 'Descargar' })).toHaveCount(4, { timeout: 15_000 })
 
+  // Un documento sustituido usa los mismos botones que el vigente: Compartir (principal) y luego
+  // Descargar (con borde), en ese orden.
+  const superseded = page.getByRole('listitem').filter({ hasText: /Sustituido por C-\d{6}/ })
+  const sharePrimary = superseded.getByRole('button', { name: 'Compartir' })
+  const sharePrimaryDisplay = currentContract(page).getByRole('button', { name: 'Compartir' })
+  await expect(sharePrimary).toBeVisible()
+  const order = await superseded
+    .locator('button, a')
+    .evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()))
+  expect(order).toEqual(['Compartir', 'Descargar'])
+  const bg = (loc: typeof sharePrimary) =>
+    loc.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await bg(sharePrimary)).toBe(await bg(sharePrimaryDisplay))
+  const transparent = await superseded
+    .getByRole('link', { name: 'Descargar' })
+    .evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await bg(sharePrimary)).not.toBe(transparent)
+
   const kinds = await withPgClient(async (c) => {
     const r = await c.query<{ kind: string; n: number }>(
       `SELECT d.kind::text AS kind, count(*)::int AS n FROM issued_documents d

@@ -24,7 +24,7 @@ export function DocumentActions({
   status: RenderStatusName
   shareText: string
   phone: string | null
-  /** Compartir como acción principal (documento vigente en la pestaña Documentos). */
+  /** Compartir como acción principal y primero (todo documento de la pestaña Documentos). */
   prominent?: boolean
   /** Acción extra al final de la fila (p. ej. Nueva versión del contrato). */
   trailing?: ReactNode
