@@ -4,6 +4,7 @@ import { e2eDate } from './dates'
 import {
   addFreeLine,
   createDraftAndOpen,
+  currentContract,
   login,
   openPaymentEntry,
   renderPendingDocuments,
@@ -35,11 +36,11 @@ test('CA-11 (tramo V4): apartar y abonar → confirmado → contrato READY desca
     date: e2eDate('v4bContrato'),
   })
   await page.getByRole('tab', { name: 'Documentos' }).click()
-  await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+  await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
   await expect(page.getByText('Generando…').first()).toBeVisible()
 
   renderPendingDocuments()
-  const contract = page.getByRole('listitem').filter({ hasText: /^Contrato C-\d{6} · versión 1/ })
+  const contract = currentContract(page)
   const download = contract.getByRole('link', { name: 'Descargar' })
   await expect(download).toBeVisible({ timeout: 15_000 })
   const res = await page.request.get(String(await download.getAttribute('href')))
@@ -56,13 +57,13 @@ test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ 
     date: e2eDate('v4bVersiones'),
   })
   await page.getByRole('tab', { name: 'Documentos' }).click()
-  await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+  await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Nueva versión' }).click()
   await expect(page.getByText(/El contrato C-\d{6} queda sustituido/)).toBeVisible()
   await page.getByLabel('Motivo de la nueva versión').fill('Cambió el horario')
   await page.getByRole('button', { name: 'Emitir nueva versión' }).click()
-  await expect(page.getByText(/^Contrato C-\d{6} · versión 2$/)).toBeVisible()
+  await expect(currentContract(page).getByText('Versión 2', { exact: true })).toBeVisible()
   await expect(page.getByText('Motivo: Cambió el horario')).toBeVisible()
   await page.getByText('Versiones anteriores (1)').click()
   await expect(page.getByText(/^Sustituido por C-\d{6}$/)).toBeVisible()
@@ -108,9 +109,9 @@ test('O-02 en pantalla: con el interruptor apagado el contrato se emite a mano',
       date: e2eDate('v4bManual'),
     })
     await page.getByRole('tab', { name: 'Documentos' }).click()
-    await expect(page.getByText('Sin contrato.')).toBeVisible()
+    await expect(page.getByText('Sin contrato', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Emitir contrato' }).click()
-    await expect(page.getByText(/^Contrato C-\d{6} · versión 1$/)).toBeVisible()
+    await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
   } finally {
     await page.goto('/configuracion/empresa')
     await page.getByLabel('Emitir el contrato automáticamente al confirmar').check()

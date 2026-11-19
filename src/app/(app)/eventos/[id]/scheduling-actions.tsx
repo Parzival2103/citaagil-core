@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { Ban, CalendarCheck, CalendarClock, CircleCheck } from 'lucide-react'
+import { cn } from 'cn'
+import { ActionHeader, TabSection, actionCardClass, detailCardClass } from './detail-section'
 import type { EventStatus } from '@/generated/prisma/enums'
 import { TimeRangeFields } from '@/components/scheduling/time-range-fields'
 import { useToast } from '@/components/toast'
@@ -27,8 +30,13 @@ export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge:
     onSuccess: () => toast('Evento cancelado'),
   })
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border-t border-border pt-4">
-      <h3 className="font-semibold">Cancelar evento</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={Ban}
+        tone="danger"
+        title="Cancelar evento"
+        description="La fecha queda libre. Los abonos ya recibidos no se tocan."
+      />
       <Field label="Motivo de cancelación" htmlFor="sched-1">
         <input name="reason" required minLength={3} className={controlClass} />
       </Field>
@@ -45,7 +53,8 @@ export function CancelForm({ eventId, maxCharge }: { eventId: string; maxCharge:
         Máximo {formatMoney(BigInt(maxCharge))}. Vacío = sin cargo.
       </p>
       <FormError message={error} />
-      <Button variant="destructive" loading={pending} type="submit">
+      <Button variant="destructive" loading={pending} type="submit" className="w-fit">
+        {pending ? null : <Ban aria-hidden />}
         {pending ? 'Cancelando…' : 'Cancelar evento'}
       </Button>
     </form>
@@ -277,8 +286,12 @@ export function RescheduleForm({
   const selected = venues.find((v) => v.id === venueId)
   if (!selected) return <p className="text-muted-foreground">{UNSUPPORTED_VENUE}</p>
   return (
-    <form onSubmit={onSubmit} className="grid gap-2">
-      <h3 className="font-semibold">Reprogramar</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={CalendarClock}
+        title="Reprogramar"
+        description="Cambia la fecha o el horario de la reserva."
+      />
       {venues.length > 1 ? (
         <Field label="Salón" htmlFor="sched-6">
           <select
@@ -314,7 +327,8 @@ export function RescheduleForm({
         />
       ) : null}
       <FormError message={error} />
-      <Button loading={pending} type="submit">
+      <Button loading={pending} type="submit" className="w-fit">
+        {pending ? null : <CalendarClock aria-hidden />}
         {pending ? 'Reprogramando…' : 'Reprogramar'}
       </Button>
     </form>
@@ -327,10 +341,15 @@ export function CompleteForm({ eventId }: { eventId: string }) {
     onSuccess: () => toast('Evento marcado como realizado'),
   })
   return (
-    <form onSubmit={onSubmit} className="grid gap-2">
-      <h3 className="font-semibold">Evento realizado</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={CircleCheck}
+        title="Evento realizado"
+        description="Se marca cuando termina la ocupación del salón."
+      />
       <FormError message={error} />
-      <Button loading={pending} type="submit">
+      <Button loading={pending} type="submit" className="w-fit">
+        {pending ? null : <CircleCheck aria-hidden />}
         {pending ? 'Guardando…' : 'Marcar realizado'}
       </Button>
     </form>
@@ -364,38 +383,34 @@ export function SchedulingActions({
   if (!showForm && !showHoldManagement) return null
 
   return (
-    <section
-      aria-labelledby="reserva-acciones"
-      className="mt-8 grid max-w-md gap-5 border-t border-border pt-6"
-    >
-      <h2 id="reserva-acciones" className="text-sm font-semibold">
-        Reserva
-      </h2>
-      {showForm ? (
-        <HoldForm
-          event={event}
-          canManage={canManage}
-          canBackdate={canBackdate}
-          today={today}
-          requireProof={requireProof}
-        />
-      ) : null}
-      {showHoldManagement ? (
-        <>
-          <ReasonForm
-            title="Confirmar sin anticipo"
-            submitLabel="Confirmar sin anticipo"
-            pendingLabel="Confirmando…"
-            run={(fd) => confirmWithoutDepositAction(event.id, fd)}
-          />
-          <ExtendForm
-            eventId={event.id}
+    <TabSection id="reserva-acciones" icon={CalendarCheck} title="Reserva">
+      <div className={cn(detailCardClass, 'grid gap-5 p-inset sm:p-card')}>
+        {showForm ? (
+          <HoldForm
+            event={event}
+            canManage={canManage}
             canBackdate={canBackdate}
             today={today}
             requireProof={requireProof}
           />
-        </>
-      ) : null}
-    </section>
+        ) : null}
+        {showHoldManagement ? (
+          <>
+            <ReasonForm
+              title="Confirmar sin anticipo"
+              submitLabel="Confirmar sin anticipo"
+              pendingLabel="Confirmando…"
+              run={(fd) => confirmWithoutDepositAction(event.id, fd)}
+            />
+            <ExtendForm
+              eventId={event.id}
+              canBackdate={canBackdate}
+              today={today}
+              requireProof={requireProof}
+            />
+          </>
+        ) : null}
+      </div>
+    </TabSection>
   )
 }

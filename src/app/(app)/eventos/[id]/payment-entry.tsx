@@ -10,7 +10,7 @@ import { HoldForm, type HoldEntryProps } from './scheduling-actions'
 
 export function PaymentEntryButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button type="button" variant="outline" onClick={onClick}>
+    <Button type="button" onClick={onClick}>
       <Plus className="size-4" aria-hidden="true" />
       Registrar abono
     </Button>

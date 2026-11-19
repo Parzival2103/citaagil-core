@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Download, RefreshCw, Share } from 'lucide-react'
 import { receiptStatusText, type RenderStatusName } from '@/modules/documents/domain/labels'
 import { retryRenderAction } from './actions'
 import { shareDocument } from './share-document'
@@ -14,6 +15,8 @@ export function DocumentActions({
   status,
   shareText,
   phone,
+  prominent = false,
+  trailing,
 }: {
   eventId: string
   documentId: string
@@ -21,6 +24,10 @@ export function DocumentActions({
   status: RenderStatusName
   shareText: string
   phone: string | null
+  /** Compartir como acción principal (documento vigente en la pestaña Documentos). */
+  prominent?: boolean
+  /** Acción extra al final de la fila (p. ej. Nueva versión del contrato). */
+  trailing?: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,30 +59,47 @@ export function DocumentActions({
     }
   }
 
+  const download = (
+    <a
+      key="download"
+      href={url}
+      target="_blank"
+      rel="noopener"
+      className={buttonVariants({ variant: 'outline' })}
+    >
+      <Download aria-hidden />
+      Descargar
+    </a>
+  )
+  const shareButton = (
+    <Button
+      key="share"
+      variant={prominent ? 'default' : 'outline'}
+      type="button"
+      onClick={share}
+      disabled={busy}
+    >
+      <Share aria-hidden />
+      {busy ? 'Preparando…' : 'Compartir'}
+    </Button>
+  )
+
   return (
     <>
       {statusText ? <p className="text-sm text-muted-foreground">{statusText}</p> : null}
-      <div className="flex flex-wrap gap-2">
-        {status === 'READY' ? (
-          <>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener"
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              Descargar
-            </a>
-            <Button variant="outline" type="button" onClick={share} disabled={busy}>
-              {busy ? 'Preparando…' : 'Compartir'}
-            </Button>
-          </>
-        ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {status === 'READY'
+          ? prominent
+            ? [shareButton, download]
+            : [download, shareButton]
+          : null}
         {status === 'FAILED' ? (
           <Button variant="outline" type="button" onClick={retry} disabled={busy}>
+            <RefreshCw aria-hidden />
             {busy ? 'Reintentando…' : 'Reintentar'}
           </Button>
         ) : null}
+        {trailing ? <div className="sm:ml-auto">{trailing}</div> : null}
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

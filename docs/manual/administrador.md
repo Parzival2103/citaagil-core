@@ -182,7 +182,7 @@ Lo que cambia para ti respecto al vendedor:
 3. Si vas a cobrar un cargo, escríbelo en «Cargo por cancelación (opcional)». Debajo ves el máximo permitido, que es lo contratado. Vacío significa sin cargo.
 4. Toca «Cancelar evento».
 
-**Al terminar ves:** el aviso «Evento cancelado» al centro de la pantalla por unos segundos y la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolver de este abono» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
+**Al terminar ves:** el aviso «Evento cancelado» al centro de la pantalla por unos segundos y la insignia Cancelado. La fecha queda libre. Los abonos ya recibidos no se tocan: si hay que regresar dinero, se hace aparte con «Devolución parcial» (ver «Devolver dinero de un abono»). No hay penalizaciones automáticas.
 **Si algo sale mal:** «El cargo no puede exceder lo contratado (…)» significa que el cargo es mayor al total contratado ([regla CAL-RN-17](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cambiar el vendedor de una reserva
@@ -241,7 +241,7 @@ Lo que cambia para ti respecto al vendedor:
 4. Si quieres, llena la «Referencia (opcional)» y la «Nota (opcional)».
 5. Toca «Registrar abono».
 
-**Al terminar ves:** el abono con la fecha que elegiste y, debajo, «Registrado el …» con el día en que lo capturaste.
+**Al terminar ves:** el abono con «Pagado el …» y la fecha que elegiste y, en la misma línea, «Registrado el …» con el día en que lo capturaste.
 **Si algo sale mal:** «La fecha efectiva no puede ser futura» significa que elegiste un día posterior a hoy ([regla PAG-RN-08](../funciones/pagos-y-saldo.md#reglas)).
 
 ### Cobrar el cargo de un evento cancelado
@@ -261,7 +261,7 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. Debajo del abono, toca «Anular abono de $…» (con el importe del abono).
+2. Debajo del abono, toca «Anular abono» (el botón rojo con un basurero, junto a «Devolución parcial»).
 3. Se abre una ventana al centro de la pantalla, con el fondo atenuado. Lee el resumen: el abono queda tachado en la lista, el cobrado baja y el estado del evento no cambia.
 4. Escribe el «Motivo de la anulación» (de 3 a 500 caracteres).
 5. Toca «Confirmar anulación». Si cambias de idea, toca «No anular», toca el fondo o pulsa Esc.
@@ -275,7 +275,7 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento y toca «Pagos».
-2. Debajo del abono, toca «Devolver de este abono». En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón. Ves «Disponible para devolver: $…».
+2. Debajo del abono, toca «Devolución parcial». En el teléfono se abre como una hoja desde abajo; en la computadora, como una ventana flotante junto al botón. Ves «Disponible para devolver: $…».
 3. Escribe el «Importe a devolver».
 4. Elige el «Método de la devolución»: Efectivo, Transferencia o Depósito u otro.
 5. Si fue otro día, elige la «Fecha efectiva de la devolución»; vacía es hoy.
@@ -307,7 +307,7 @@ Lo que cambia para ti respecto al vendedor:
 2. Elige una de estas tres salidas:
    - Si el cliente va a continuar, usa «Extender apartado» (con «Registrar abono ahora» si deja otro abono). Ver «Extender un apartado».
    - Si decides asegurar la fecha, usa «Confirmar sin anticipo».
-   - Si el cliente ya no va a continuar, usa «Cancelar evento» y luego «Devolver de este abono» en cada abono que haya que regresar (ver «Devolver dinero de un abono»).
+   - Si el cliente ya no va a continuar, usa «Cancelar evento» y luego «Devolución parcial» en cada abono que haya que regresar (ver «Devolver dinero de un abono»).
 
 **Al terminar ves:** el aviso desaparece cuando el evento deja de estar en ese caso.
 **Si algo sale mal:** si intentas registrar un abono suelto en un apartado vencido, ves «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» ([regla PAG-RN-04](../funciones/pagos-y-saldo.md#reglas) y [regla CAL-RN-11](../funciones/calendario-y-disponibilidad.md#reglas)). ⚠ Este aviso solo se ve al abrir el evento: no hay lista de pendientes en Inicio ni aviso al vendedor, salvo el apartado vencido con dinero solo en revisión, que Inicio sí lista (hallazgo H-23). Si todos los abonos se anulan o se devuelven, el apartado vuelve a vencer solo (hallazgo H-22).
@@ -345,7 +345,7 @@ Lo que cambia para ti respecto al vendedor:
 4. Escribe el «Motivo de la nueva versión» (de 3 a 500 caracteres).
 5. Toca «Emitir nueva versión». Si cambias de idea, toca «No emitir».
 
-**Al terminar ves:** el contrato nuevo, «Contrato C-… · versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
+**Al terminar ves:** el contrato nuevo en la tarjeta «Contrato vigente», con «Versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
 **Si algo sale mal:** «Una nueva versión del contrato solo se emite con el evento confirmado» significa que el evento no está Confirmado; «Este evento aún no tiene contrato. Emítelo primero.» significa que primero se emite el contrato ([regla DCM-RN-08](../funciones/documentos.md#reglas)). Los documentos ya emitidos no cambian por sí solos: la nueva versión es la manera de reflejar el cambio ([regla DCM-RN-09](../funciones/documentos.md#reglas)).
 
 ## Revisar abonos

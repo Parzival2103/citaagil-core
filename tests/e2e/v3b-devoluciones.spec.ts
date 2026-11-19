@@ -28,7 +28,7 @@ test('V3b: devolver parte de un abono, no anular el abono con devolución vigent
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Pagos' }).click()
-  await page.getByRole('button', { name: 'Devolver de este abono' }).click()
+  await page.getByRole('button', { name: 'Devolución parcial' }).click()
   await page.getByLabel('Importe a devolver').fill('1000.00')
   await page.getByLabel('Motivo de la devolución').fill('Quitó la mesa de dulces')
   await page.getByRole('button', { name: 'Confirmar devolución' }).click()
@@ -78,7 +78,7 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await page.getByLabel('Importe').fill('1000.00')
   // Agregar un descuento no pide motivo (cambio aprobado por el usuario, 2026-11-14).
   await page.getByRole('button', { name: 'Agregar línea' }).click()
-  await expect(page.getByText('Contratado: $14,000.00')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Total contratado' })).toContainText('$14,000.00')
   await expect(page.getByLabel('Motivo del cambio')).toHaveCount(0)
 })
 

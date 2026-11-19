@@ -66,7 +66,7 @@ export function AppShell({
       </a>
       <nav
         aria-label="Principal"
-        className="hidden shrink-0 flex-col overflow-y-auto border-r border-border bg-background p-3 md:flex md:w-60"
+        className="hidden shrink-0 flex-col overflow-y-auto border-r border-border bg-card p-3 shadow-[2px_0_8px_rgb(0_0_0/0.04)] dark:shadow-[2px_0_10px_rgb(0_0_0/0.35)] md:flex md:w-60"
       >
         <div className="flex items-center gap-2.5 px-3 pt-1 pb-4">
           <ShellMark
@@ -87,7 +87,7 @@ export function AppShell({
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {banner}
-        <header className="shrink-0 border-b border-border">
+        <header className="shrink-0 border-b border-border bg-card shadow-[0_2px_8px_rgb(0_0_0/0.04)] md:bg-transparent md:shadow-none dark:shadow-[0_2px_10px_rgb(0_0_0/0.35)] md:dark:shadow-none">
           <div className="grid gap-2.5 px-4 py-3 md:hidden">
             <div className="flex min-w-0 items-center gap-3">
               <ShellMark
@@ -123,7 +123,7 @@ export function AppShell({
         </main>
         <nav
           aria-label="Principal"
-          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-background pb-[var(--bottom-nav-pb)] touch-none md:hidden"
+          className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-card pb-[var(--bottom-nav-pb)] shadow-[0_-2px_8px_rgb(0_0_0/0.06)] dark:shadow-[0_-2px_10px_rgb(0_0_0/0.35)] touch-none md:hidden"
         >
           <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
             <NavLinks

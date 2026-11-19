@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { formatMoney } from '@/lib/money'
 import { reversePaymentAction } from './actions'
 import { ConfirmDialog } from '@/components/ui/floating-dialog'
@@ -31,8 +32,15 @@ export function ReversePaymentForm({
   const formatted = formatMoney(BigInt(amount))
   return (
     <>
-      <Button variant="destructive" type="button" onClick={() => setOpen(true)}>
-        Anular abono de {formatted}
+      <Button
+        variant="destructive"
+        size="sm"
+        type="button"
+        aria-label={`Anular abono de ${formatted}`}
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 aria-hidden />
+        Anular abono
       </Button>
       <ConfirmDialog
         open={open}

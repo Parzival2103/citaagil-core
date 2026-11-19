@@ -348,7 +348,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 5. Toca «Pagos». En «Registrar abono» escribe «Importe» `1999.99` y mira la línea «Saldo después de este abono». Toca «Registrar abono».
 6. Escribe «Importe» `0.01`, mira la línea y toca «Registrar abono».
 
-**Resultado esperado:** Paso 1: no existe ningún campo de política; el único interruptor es el contrato automático. Paso 2: «Contratado: $10,000.00» y el evento pasa a Cotizado. Paso 4: «Apartado vence:» marca una hora 48 horas después de la que anotaste, y «Liquidar antes del …» marca la fecha 14 días antes del evento. Paso 5: dice «Saldo después de este abono: pendiente $8,000.01 · a favor $0.00», sin «Con este abono el evento queda confirmado.»; tras registrar, el evento sigue Apartado. Paso 6: ahora la línea dice «Con este abono el evento queda confirmado.» y, tras registrar, el evento queda Confirmado (20 % de $10,000.00 son $2,000.00, que ya se alcanzan).
+**Resultado esperado:** Paso 1: no existe ningún campo de política; el único interruptor es el contrato automático. Paso 2: «Total contratado» `$10,000.00` y el evento pasa a Cotizado. Paso 4: «Apartado vence:» marca una hora 48 horas después de la que anotaste, y «Liquidar antes del …» marca la fecha 14 días antes del evento. Paso 5: dice «Saldo después de este abono: pendiente $8,000.01 · a favor $0.00», sin «Con este abono el evento queda confirmado.»; tras registrar, el evento sigue Apartado. Paso 6: ahora la línea dice «Con este abono el evento queda confirmado.» y, tras registrar, el evento queda Confirmado (20 % de $10,000.00 son $2,000.00, que ya se alcanzan).
 
 **Negativos:**
 

@@ -5,10 +5,11 @@ import { MoneyField } from '@/components/money-field'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
-import { Section } from '@/components/ui/section'
+import { CircleCheck, Percent, Settings2, UserRoundCog } from 'lucide-react'
 import { adjustCommissionAction, changeSellerAction } from './actions'
 import { useSubmit } from '../../use-submit'
 import { CANCELLABLE, SELLER_CHANGEABLE } from './event-action-rules'
+import { ActionHeader, TabSection, actionCardClass } from './detail-section'
 import type { EventDetail, SellerOption } from './event-types'
 import { CancelForm, CompleteForm, RescheduleForm, type VenueOption } from './scheduling-actions'
 
@@ -25,8 +26,12 @@ function AdjustCommissionForm({
     idempotent: true,
   })
   return (
-    <form onSubmit={onSubmit} className="grid gap-3">
-      <h3 className="font-semibold">Ajustar comisión</h3>
+    <form onSubmit={onSubmit} className={actionCardClass}>
+      <ActionHeader
+        icon={Percent}
+        title="Ajustar comisión"
+        description="Corrige el saldo de comisión con un motivo."
+      />
       <Field label="Beneficiario" htmlFor="ajuste-beneficiario">
         <select
           id="ajuste-beneficiario"
@@ -63,6 +68,7 @@ function AdjustCommissionForm({
       </Field>
       <FormError message={error} />
       <Button type="submit" loading={pending} className="w-fit">
+        {pending ? null : <Percent aria-hidden />}
         {pending ? 'Guardando…' : 'Registrar ajuste'}
       </Button>
     </form>
@@ -89,9 +95,13 @@ function ChangeSellerForm({
         setPending(false)
         if (!result.ok) setError(result.error.message)
       }}
-      className="grid gap-3"
+      className={actionCardClass}
     >
-      <h3 className="font-semibold">Cambiar vendedor</h3>
+      <ActionHeader
+        icon={UserRoundCog}
+        title="Cambiar vendedor"
+        description="El motivo queda en el historial del evento."
+      />
       <Field label="Vendedor" htmlFor="cambio-vendedor">
         <select name="sellerId" defaultValue={currentSellerId} className={controlClass}>
           {sellers.map((s) => (
@@ -106,6 +116,7 @@ function ChangeSellerForm({
       </Field>
       <FormError message={error} />
       <Button type="submit" loading={pending} className="w-fit">
+        {pending ? null : <UserRoundCog aria-hidden />}
         {pending ? 'Guardando…' : 'Cambiar vendedor'}
       </Button>
     </form>
@@ -143,8 +154,8 @@ export function EventActions({
   if (!showReschedule && !showComplete && !showSeller && !showCancel && !showCommission) return null
   const reschedulable = venues.filter((v) => v.occupancyMode !== 'SHIFTS')
   return (
-    <Section id="acciones-reserva" title="Acciones de la reserva">
-      <div className="grid gap-6">
+    <TabSection id="acciones-reserva" icon={Settings2} title="Acciones de la reserva">
+      <div className="grid gap-3">
         {showReschedule ? (
           <RescheduleForm
             event={{
@@ -165,9 +176,14 @@ export function EventActions({
           canComplete ? (
             <CompleteForm eventId={event.id} />
           ) : (
-            <p className="text-muted-foreground">
-              Podrás marcarlo como realizado cuando termine la ocupación del salón.
-            </p>
+            <div className={actionCardClass}>
+              <ActionHeader
+                icon={CircleCheck}
+                tone="muted"
+                title="Evento realizado"
+                description="Podrás marcarlo como realizado cuando termine la ocupación del salón."
+              />
+            </div>
           )
         ) : null}
         {showCommission ? (
@@ -187,6 +203,6 @@ export function EventActions({
         ) : null}
         {showCancel ? <CancelForm eventId={event.id} maxCharge={maxCharge} /> : null}
       </div>
-    </Section>
+    </TabSection>
   )
 }

@@ -122,7 +122,8 @@ export const eventsQueries = {
       throw new ForbiddenError('Este salón está fuera de tu alcance')
     const rows = await prisma.auditLog.findMany({
       where: { entity: 'Event', entityId: eventId },
-      orderBy: [{ at: 'asc' }, { id: 'asc' }],
+      // El más reciente primero; el id (UUIDv7) desempata los hechos del mismo instante.
+      orderBy: [{ at: 'desc' }, { id: 'desc' }],
       select: { id: true, action: true, actorId: true, actorLabel: true, reason: true, at: true },
     })
     const actorIds = [...new Set(rows.flatMap((row) => (row.actorId ? [row.actorId] : [])))]

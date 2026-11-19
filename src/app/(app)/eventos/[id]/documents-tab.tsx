@@ -1,6 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import {
+  CalendarDays,
+  FileText,
+  Files,
+  Layers,
+  Plus,
+  ReceiptText,
+  RefreshCw,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from 'cn'
 import { formatShortDate } from '@/lib/calendar-format'
 import type { LocalDate } from '@/lib/time'
 import { shareText } from '@/modules/documents/domain/share'
@@ -11,9 +22,13 @@ import type { DocumentsView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Callout } from '@/components/ui/callout'
 import { Field, controlClass } from '@/components/ui/field'
-import { listStackClass, raisedStackClass } from '@/components/ui/surface'
+import { IllustratedEmpty } from '@/components/ui/illustrated-empty'
+import { listStackClass } from '@/components/ui/surface'
+import { IconTile, TabIntro, TabSection, detailCardClass } from './detail-section'
 
 export type DocumentView = {
   id: string
@@ -40,8 +55,50 @@ export type DocumentsTabView = {
 }
 
 const TITLE = { CONTRACT: 'Contrato', RECEIPT: 'Recibo', STATEMENT: 'Estado de cuenta' } as const
+const ICON: Record<DocumentView['kind'], LucideIcon> = {
+  CONTRACT: FileText,
+  RECEIPT: ReceiptText,
+  STATEMENT: Layers,
+}
 
-function DocumentItem({
+function IssuedLine({ label }: { label: string }) {
+  return (
+    <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+      <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span className="[overflow-wrap:anywhere]">Emitido el {label}</span>
+    </p>
+  )
+}
+
+function DocActions({
+  eventId,
+  doc,
+  share,
+  prominent,
+  trailing,
+}: {
+  eventId: string
+  doc: DocumentView
+  share: DocumentsView
+  prominent: boolean
+  trailing?: ReactNode
+}) {
+  return (
+    <DocumentActions
+      eventId={eventId}
+      documentId={doc.id}
+      filename={`${TITLE[doc.kind]} ${doc.folio}.pdf`}
+      status={doc.status}
+      shareText={shareText(doc.kind, doc.folio, share.companyName, doc.amount ?? undefined)}
+      phone={share.customerPhone}
+      prominent={prominent}
+      trailing={trailing}
+    />
+  )
+}
+
+/** Fila de un documento: recibo, estado de cuenta o versión anterior del contrato. */
+function DocumentRow({
   eventId,
   doc,
   share,
@@ -50,29 +107,107 @@ function DocumentItem({
   doc: DocumentView
   share: DocumentsView
 }) {
-  const heading =
-    doc.kind === 'CONTRACT' && doc.version !== null
-      ? `Contrato ${doc.folio} · versión ${doc.version}`
-      : doc.kind === 'RECEIPT' && doc.reversedOn
-        ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
-        : `${TITLE[doc.kind]} ${doc.folio}`
+  // Lo histórico (sustituido o anulado) baja de tono: Compartir deja de ser la acción principal.
+  const historic = doc.supersededByFolio !== null || doc.reversedOn !== null
   return (
-    <li className={raisedStackClass}>
-      <p className="font-semibold [overflow-wrap:anywhere]">{heading}</p>
-      <p className="text-sm text-muted-foreground">Emitido el {doc.issuedLabel}</p>
-      {doc.reason ? <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p> : null}
-      {doc.supersededByFolio ? (
-        <p className="text-sm font-semibold">Sustituido por {doc.supersededByFolio}</p>
-      ) : null}
-      <DocumentActions
-        eventId={eventId}
-        documentId={doc.id}
-        filename={`${TITLE[doc.kind]} ${doc.folio}.pdf`}
-        status={doc.status}
-        shareText={shareText(doc.kind, doc.folio, share.companyName, doc.amount ?? undefined)}
-        phone={share.customerPhone}
+    <li className={cn(detailCardClass, 'flex gap-3 p-inset')}>
+      <IconTile
+        icon={ICON[doc.kind]}
+        className={historic ? 'bg-muted text-muted-foreground' : ''}
       />
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="font-semibold [overflow-wrap:anywhere]">
+            {doc.kind === 'RECEIPT' && doc.reversedOn
+              ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
+              : `${TITLE[doc.kind]} ${doc.folio}`}
+          </p>
+          {doc.kind === 'CONTRACT' && doc.version !== null ? (
+            <Badge tone="neutral" filled>
+              Versión {doc.version}
+            </Badge>
+          ) : null}
+        </div>
+        {doc.supersededByFolio ? (
+          <p className="text-sm font-semibold">Sustituido por {doc.supersededByFolio}</p>
+        ) : null}
+        <IssuedLine label={doc.issuedLabel} />
+        {doc.reason ? (
+          <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p>
+        ) : null}
+        <div className="mt-1 grid gap-1.5">
+          <DocActions eventId={eventId} doc={doc} share={share} prominent={!historic} />
+        </div>
+      </div>
     </li>
+  )
+}
+
+/** Tarjeta destacada del contrato vigente, con Nueva versión en la misma fila de acciones. */
+function CurrentContractCard({
+  eventId,
+  doc,
+  share,
+  canReissue,
+}: {
+  eventId: string
+  doc: DocumentView
+  share: DocumentsView
+  canReissue: boolean
+}) {
+  const [reissueOpen, setReissueOpen] = useState(false)
+  const titleId = useId()
+  return (
+    <article
+      aria-labelledby={titleId}
+      className={cn(detailCardClass, 'grid gap-4 p-inset sm:p-card')}
+    >
+      <div className="flex items-start gap-3">
+        <IconTile icon={FileText} className="size-12 sm:size-14" />
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <Badge tone="primary" filled className="justify-self-start">
+            Contrato vigente
+          </Badge>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 id={titleId} className="text-lg font-semibold [overflow-wrap:anywhere]">
+              Contrato {doc.folio}
+            </h3>
+            {doc.version !== null ? (
+              <Badge tone="primary" filled>
+                Versión {doc.version}
+              </Badge>
+            ) : null}
+          </div>
+          <IssuedLine label={doc.issuedLabel} />
+          {doc.reason ? (
+            <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="grid gap-1.5">
+        <DocActions
+          eventId={eventId}
+          doc={doc}
+          share={share}
+          prominent
+          trailing={
+            canReissue && !reissueOpen ? (
+              <Button variant="secondary" type="button" onClick={() => setReissueOpen(true)}>
+                <RefreshCw aria-hidden />
+                Nueva versión
+              </Button>
+            ) : null
+          }
+        />
+      </div>
+      {canReissue && reissueOpen ? (
+        <ReissueContractForm
+          eventId={eventId}
+          currentFolio={doc.folio}
+          onClose={() => setReissueOpen(false)}
+        />
+      ) : null}
+    </article>
   )
 }
 
@@ -81,30 +216,34 @@ function IssueContractForm({ eventId }: { eventId: string }) {
     idempotent: true,
   })
   return (
-    <form onSubmit={onSubmit} className="mt-2 grid gap-2">
+    <form onSubmit={onSubmit} className="grid justify-items-center gap-2">
       <FormError message={error} />
       <Button loading={pending} type="submit">
+        {pending ? null : <Plus aria-hidden />}
         {pending ? 'Emitiendo…' : 'Emitir contrato'}
       </Button>
     </form>
   )
 }
 
-function ReissueContractForm({ eventId, currentFolio }: { eventId: string; currentFolio: string }) {
-  const [open, setOpen] = useState(false)
+function ReissueContractForm({
+  eventId,
+  currentFolio,
+  onClose,
+}: {
+  eventId: string
+  currentFolio: string
+  onClose: () => void
+}) {
   const { onSubmit, pending, error } = useSubmit((fd) => reissueContractAction(eventId, fd), {
     idempotent: true,
-    onSuccess: () => setOpen(false),
+    onSuccess: onClose,
   })
-  if (!open) {
-    return (
-      <Button variant="outline" type="button" onClick={() => setOpen(true)}>
-        Nueva versión
-      </Button>
-    )
-  }
   return (
-    <form onSubmit={onSubmit} className="mt-2 grid max-w-md gap-2 border border-border p-3">
+    <form
+      onSubmit={onSubmit}
+      className="grid gap-3 rounded-card bg-muted/50 p-inset ring-1 ring-foreground/10"
+    >
       <p className="font-semibold">Nueva versión del contrato</p>
       <p className="text-sm">
         El contrato {currentFolio} queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen
@@ -118,7 +257,7 @@ function ReissueContractForm({ eventId, currentFolio }: { eventId: string; curre
         <Button loading={pending} type="submit">
           {pending ? 'Emitiendo…' : 'Emitir nueva versión'}
         </Button>
-        <Button variant="ghost" type="button" onClick={() => setOpen(false)}>
+        <Button variant="ghost" type="button" onClick={onClose}>
           No emitir
         </Button>
       </div>
@@ -126,14 +265,18 @@ function ReissueContractForm({ eventId, currentFolio }: { eventId: string; curre
   )
 }
 
-function IssueStatementForm({ eventId }: { eventId: string }) {
+function IssueStatementForm({ eventId, primary }: { eventId: string; primary: boolean }) {
   const { onSubmit, pending, error } = useSubmit((fd) => issueStatementAction(eventId, fd), {
     idempotent: true,
   })
   return (
-    <form onSubmit={onSubmit} className="mt-2 grid gap-2">
+    <form
+      onSubmit={onSubmit}
+      className={cn('grid gap-2', primary ? 'justify-items-center' : 'justify-items-start')}
+    >
       <FormError message={error} />
-      <Button variant="outline" loading={pending} type="submit">
+      <Button variant={primary ? 'default' : 'outline'} loading={pending} type="submit">
+        {pending ? null : <Plus aria-hidden />}
         {pending ? 'Generando…' : 'Generar estado de cuenta'}
       </Button>
     </form>
@@ -158,83 +301,103 @@ export function DocumentsTab({
   const waiting = view.rows.some((d) => d.status === 'PENDING' || d.status === 'MISSING')
   const { timedOut, refresh } = useRefreshWhile(waiting)
 
+  const noContractText = view.canIssueContract
+    ? 'Emite el contrato para compartirlo con el cliente.'
+    : view.autoIssueContract && !view.eventCancelled
+      ? 'El contrato se emite al confirmar el evento.'
+      : view.eventCancelled
+        ? 'Este evento no tiene contrato.'
+        : 'Con el evento confirmado, podrás emitir el contrato.'
+
   return (
     <div className="grid gap-6">
-      {view.rows.length === 0 ? (
-        <p className="text-muted-foreground">
-          {view.canIssueContract
-            ? 'Aún no hay documentos. Usa Emitir contrato.'
-            : view.autoIssueContract && !view.eventCancelled
-              ? 'Aún no hay documentos. El contrato se emite al confirmar el evento.'
-              : view.eventCancelled
-                ? 'Aún no hay documentos.'
-                : 'Aún no hay documentos. Con el evento confirmado, usa Emitir contrato.'}
-        </p>
-      ) : null}
+      <TabIntro
+        icon={Files}
+        title="Documentos"
+        description="Contratos, estados de cuenta y recibos del evento."
+      />
+
       {timedOut ? (
-        <p className="text-sm">
-          Un documento tarda más de lo normal.{' '}
+        <Callout tone="info" className="flex flex-wrap items-center gap-x-2">
+          Un documento tarda más de lo normal.
           <Button variant="link" type="button" onClick={refresh}>
             Actualizar
           </Button>
-        </p>
+        </Callout>
       ) : null}
 
-      <section>
-        <h2 className="text-sm font-semibold">Contrato</h2>
+      <section aria-label="Contrato" className="grid content-start gap-3">
         {current ? (
-          <ul className={listStackClass}>
-            <DocumentItem eventId={eventId} doc={current} share={share} />
-          </ul>
+          <CurrentContractCard
+            eventId={eventId}
+            doc={current}
+            share={share}
+            canReissue={view.canReissueContract && view.currentContractFolio !== null}
+          />
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Sin contrato.</p>
+          <IllustratedEmpty
+            compact
+            icon={<FileText className="relative size-7" />}
+            title="Sin contrato"
+            description={noContractText}
+            action={view.canIssueContract ? <IssueContractForm eventId={eventId} /> : undefined}
+          />
         )}
-        {view.canIssueContract ? <IssueContractForm eventId={eventId} /> : null}
-        {view.canReissueContract && view.currentContractFolio ? (
-          <div className="mt-2">
-            <ReissueContractForm eventId={eventId} currentFolio={view.currentContractFolio} />
-          </div>
-        ) : null}
         {previous.length > 0 ? (
-          <details className="mt-2">
-            <summary className="min-h-11 cursor-pointer py-2">
+          <details className="group">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
               Versiones anteriores ({previous.length})
             </summary>
             <ul className={listStackClass}>
               {previous.map((doc) => (
-                <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
+                <DocumentRow key={doc.id} eventId={eventId} doc={doc} share={share} />
               ))}
             </ul>
           </details>
         ) : null}
       </section>
 
-      <section>
-        <h2 className="text-sm font-semibold">Estados de cuenta</h2>
+      <TabSection id="docs-estados" icon={Layers} title="Estados de cuenta">
         {statements.length > 0 ? (
-          <ul className={listStackClass}>
-            {statements.map((doc) => (
-              <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
-            ))}
-          </ul>
+          <>
+            <ul className={listStackClass}>
+              {statements.map((doc) => (
+                <DocumentRow key={doc.id} eventId={eventId} doc={doc} share={share} />
+              ))}
+            </ul>
+            {view.canIssueStatement ? (
+              <IssueStatementForm eventId={eventId} primary={false} />
+            ) : null}
+          </>
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Sin estados de cuenta.</p>
+          <IllustratedEmpty
+            compact
+            icon={<Layers className="relative size-7" />}
+            title="Sin estados de cuenta"
+            description="Aún no se han generado estados de cuenta para este evento."
+            action={
+              view.canIssueStatement ? <IssueStatementForm eventId={eventId} primary /> : undefined
+            }
+          />
         )}
-        {view.canIssueStatement ? <IssueStatementForm eventId={eventId} /> : null}
-      </section>
+      </TabSection>
 
-      <section>
-        <h2 className="text-sm font-semibold">Recibos</h2>
+      <TabSection id="docs-recibos" icon={ReceiptText} title="Recibos">
         {receipts.length > 0 ? (
           <ul className={listStackClass}>
             {receipts.map((doc) => (
-              <DocumentItem key={doc.id} eventId={eventId} doc={doc} share={share} />
+              <DocumentRow key={doc.id} eventId={eventId} doc={doc} share={share} />
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Sin recibos.</p>
+          <IllustratedEmpty
+            compact
+            icon={<ReceiptText className="relative size-7" />}
+            title="Sin recibos"
+            description="Cada abono registrado genera su recibo aquí."
+          />
         )}
-      </section>
+      </TabSection>
     </div>
   )
 }
