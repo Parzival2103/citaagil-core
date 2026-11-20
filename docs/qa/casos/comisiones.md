@@ -47,7 +47,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 1. En «Más», abre «Comisiones».
 
-**Resultado esperado:** la pantalla se llama algo como «Mis comisiones». Muestra su saldo por cobrar (`$450.00`), el evento con el asiento «Devengo» de `$450.00` y una sección de pagos recibidos vacía. No muestra a otros vendedores ni el botón «Pagar».
+**Resultado esperado:** la pantalla se llama algo como «Mis comisiones». Muestra su saldo por cobrar (`$450.00`), el evento con el asiento «Comisión generada» de `$450.00` y una sección de pagos recibidos vacía. No muestra a otros vendedores ni el botón «Pagar».
 
 **Negativos:**
 
