@@ -20,6 +20,8 @@ import { issueContractAction, issueStatementAction, reissueContractAction } from
 import { DocumentActions } from './document-actions'
 import type { DocumentsView } from './receipt-chip'
 import { FormError } from '@/components/ui/form-alert'
+import { ConfirmDialog } from '@/components/ui/floating-dialog'
+import { useToast } from '@/components/toast'
 import { useSubmit } from '../../use-submit'
 import { useRefreshWhile } from './use-refresh-while'
 import { Badge } from '@/components/ui/badge'
@@ -161,51 +163,50 @@ function CurrentContractCard({
   return (
     <article
       aria-labelledby={titleId}
-      className={cn(detailCardClass, 'grid gap-4 p-inset sm:p-card')}
+      className={cn(detailCardClass, 'flex items-start gap-3 p-inset sm:p-card')}
     >
-      <div className="flex items-start gap-3">
-        <IconTile icon={FileText} className="size-12 sm:size-14" />
-        <div className="grid min-w-0 flex-1 gap-1.5">
-          <Badge tone="primary" filled className="justify-self-start">
-            Contrato vigente
-          </Badge>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 id={titleId} className="text-lg font-semibold [overflow-wrap:anywhere]">
-              Contrato {doc.folio}
-            </h3>
-            {doc.version !== null ? (
-              <Badge tone="primary" filled>
-                Versión {doc.version}
-              </Badge>
-            ) : null}
-          </div>
-          <IssuedLine label={doc.issuedLabel} />
-          {doc.reason ? (
-            <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p>
+      <IconTile icon={FileText} className="size-12 sm:size-14" />
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <Badge tone="primary" filled className="justify-self-start">
+          Contrato vigente
+        </Badge>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 id={titleId} className="text-lg font-semibold [overflow-wrap:anywhere]">
+            Contrato {doc.folio}
+          </h3>
+          {doc.version !== null ? (
+            <Badge tone="primary" filled>
+              Versión {doc.version}
+            </Badge>
           ) : null}
         </div>
+        <IssuedLine label={doc.issuedLabel} />
+        {doc.reason ? (
+          <p className="text-sm [overflow-wrap:anywhere]">Motivo: {doc.reason}</p>
+        ) : null}
+        <div className="mt-1 grid gap-1.5">
+          <DocActions
+            eventId={eventId}
+            doc={doc}
+            share={share}
+            prominent
+            trailing={
+              canReissue ? (
+                <Button variant="secondary" type="button" onClick={() => setReissueOpen(true)}>
+                  <RefreshCw aria-hidden />
+                  Nueva versión
+                </Button>
+              ) : null
+            }
+          />
+        </div>
       </div>
-      <div className="grid gap-1.5">
-        <DocActions
-          eventId={eventId}
-          doc={doc}
-          share={share}
-          prominent
-          trailing={
-            canReissue && !reissueOpen ? (
-              <Button variant="secondary" type="button" onClick={() => setReissueOpen(true)}>
-                <RefreshCw aria-hidden />
-                Nueva versión
-              </Button>
-            ) : null
-          }
-        />
-      </div>
-      {canReissue && reissueOpen ? (
-        <ReissueContractForm
+      {canReissue ? (
+        <ReissueContractDialog
           eventId={eventId}
           currentFolio={doc.folio}
-          onClose={() => setReissueOpen(false)}
+          open={reissueOpen}
+          onOpenChange={setReissueOpen}
         />
       ) : null}
     </article>
@@ -227,42 +228,49 @@ function IssueContractForm({ eventId }: { eventId: string }) {
   )
 }
 
-function ReissueContractForm({
+function ReissueContractDialog({
   eventId,
   currentFolio,
-  onClose,
+  open,
+  onOpenChange,
 }: {
   eventId: string
   currentFolio: string
-  onClose: () => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const { onSubmit, pending, error } = useSubmit((fd) => reissueContractAction(eventId, fd), {
-    idempotent: true,
-    onSuccess: onClose,
-  })
+  const toast = useToast()
+  const { onSubmit, pending, error, clearError } = useSubmit(
+    (fd) => reissueContractAction(eventId, fd),
+    {
+      idempotent: true,
+      onSuccess: () => {
+        onOpenChange(false)
+        toast('Nueva versión emitida')
+      },
+    },
+  )
   return (
-    <form
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        // Un error de un intento anterior no debe reaparecer al volver a abrir la ventana.
+        if (next) clearError()
+        onOpenChange(next)
+      }}
+      title="Nueva versión del contrato"
+      description={`El contrato ${currentFolio} queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen pudiendo descargar.`}
+      confirmLabel="Emitir nueva versión"
+      pendingLabel="Emitiendo…"
+      cancelLabel="No emitir"
+      pending={pending}
+      error={error}
       onSubmit={onSubmit}
-      className="grid gap-3 rounded-card bg-muted/50 p-inset ring-1 ring-foreground/10"
     >
-      <p className="font-semibold">Nueva versión del contrato</p>
-      <p className="text-sm">
-        El contrato {currentFolio} queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen
-        pudiendo descargar.
-      </p>
       <Field label="Motivo de la nueva versión" htmlFor="docum-1">
         <input name="reason" required minLength={3} maxLength={500} className={controlClass} />
       </Field>
-      <FormError message={error} />
-      <div className="flex flex-wrap gap-2">
-        <Button loading={pending} type="submit">
-          {pending ? 'Emitiendo…' : 'Emitir nueva versión'}
-        </Button>
-        <Button variant="ghost" type="button" onClick={onClose}>
-          No emitir
-        </Button>
-      </div>
-    </form>
+    </ConfirmDialog>
   )
 }
 

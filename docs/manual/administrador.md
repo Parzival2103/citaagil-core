@@ -341,12 +341,12 @@ Lo que cambia para ti respecto al vendedor:
 **Quién:** Administrador (en sus salones) y Propietario.
 
 1. Abre el evento Confirmado y toca «Documentos».
-2. En la sección «Contrato», toca «Nueva versión».
-3. Lee el aviso: el contrato anterior queda sustituido; el nuevo tendrá folio nuevo y los dos se pueden descargar.
+2. En la sección «Contrato», toca «Nueva versión». Se abre una ventana al centro de la pantalla, con el fondo atenuado.
+3. Lee el aviso de la ventana: el contrato anterior queda sustituido; el nuevo tendrá folio nuevo y los dos se pueden descargar.
 4. Escribe el «Motivo de la nueva versión» (de 3 a 500 caracteres).
-5. Toca «Emitir nueva versión». Si cambias de idea, toca «No emitir».
+5. Toca «Emitir nueva versión». Si cambias de idea, toca «No emitir», toca el fondo o pulsa Esc.
 
-**Al terminar ves:** el contrato nuevo en la tarjeta «Contrato vigente», con «Versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
+**Al terminar ves:** el aviso «Nueva versión emitida», el contrato nuevo en la tarjeta «Contrato vigente», con «Versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
 **Si algo sale mal:** «Una nueva versión del contrato solo se emite con el evento confirmado» significa que el evento no está Confirmado; «Este evento aún no tiene contrato. Emítelo primero.» significa que primero se emite el contrato ([regla DCM-RN-08](../funciones/documentos.md#reglas)). Los documentos ya emitidos no cambian por sí solos: la nueva versión es la manera de reflejar el cambio ([regla DCM-RN-09](../funciones/documentos.md#reglas)).
 
 ## Revisar abonos
