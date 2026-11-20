@@ -60,32 +60,34 @@ export function EntriesDetail({
               return (
                 <li
                   key={p.id}
-                  className="flex min-h-14 items-center gap-3 rounded-card bg-background px-3 py-2 ring-1 ring-foreground/10"
+                  className="grid min-h-14 gap-1 rounded-card bg-background px-3 py-2 ring-1 ring-foreground/10"
                 >
-                  <span
-                    className={
-                      voided
-                        ? 'shrink-0 font-semibold text-muted-foreground line-through tabular-nums'
-                        : 'shrink-0 font-semibold tabular-nums'
-                    }
-                  >
-                    {formatMoney(p.amount)}
-                  </span>
-                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span
+                      className={
+                        voided
+                          ? 'min-w-0 font-semibold text-muted-foreground line-through tabular-nums'
+                          : 'min-w-0 font-semibold tabular-nums'
+                      }
+                    >
+                      {formatMoney(p.amount)}
+                    </span>
+                    {voided ? <span className="text-sm text-muted-foreground">Anulado</span> : null}
+                    {!voided && showVoidPayments ? (
+                      <VoidPaymentSheet
+                        paymentId={p.id}
+                        label={`${formatMoney(p.amount)} del ${local.date}`}
+                      />
+                    ) : null}
+                  </div>
+                  <p className="min-w-0 text-sm text-muted-foreground">
                     {method}
                     <span className="whitespace-nowrap"> · {shortDate(local.date)}</span>
-                  </span>
+                  </p>
                   {p.note ? (
-                    <span className="basis-full text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    <p className="min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                       {p.note}
-                    </span>
-                  ) : null}
-                  {voided ? <span className="text-sm text-muted-foreground">Anulado</span> : null}
-                  {!voided && showVoidPayments ? (
-                    <VoidPaymentSheet
-                      paymentId={p.id}
-                      label={`${formatMoney(p.amount)} del ${local.date}`}
-                    />
+                    </p>
                   ) : null}
                 </li>
               )
@@ -102,32 +104,40 @@ export function EntriesDetail({
           groups.map(([eventId, rows]) => {
             const head = rows[0]
             const when = head?.eventDate ? shortDate(head.eventDate as LocalDate) : null
+            const secondary = [head?.venueName, when].filter(Boolean).join(' · ')
             return (
               <div
                 key={eventId}
                 className="overflow-hidden rounded-card bg-card shadow-sm ring-1 ring-foreground/10"
               >
-                <div className="flex items-center gap-2 bg-muted/50 px-3 py-2.5">
+                <div className="flex items-start gap-2 bg-muted/50 px-3 py-2.5">
                   <CalendarDays
-                    className="size-4 shrink-0 text-muted-foreground"
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                    {[head?.eventLabel ?? 'Evento', head?.venueName, when]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">
+                      {head?.eventLabel ?? 'Evento'}
+                    </h3>
+                    {secondary ? (
+                      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                        {secondary}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
                 <ul className="divide-y divide-border">
                   {rows.map((e) => (
                     <li
                       key={e.id}
-                      className="flex items-center justify-between gap-3 px-3 py-3 text-sm"
+                      className="flex items-baseline justify-between gap-3 px-3 py-3 text-sm"
                     >
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
                         {commissionEntryLabel(e.kind, e.sourceType)}
                       </span>
-                      <span className={amountClass(e.amount)}>{formatMoney(e.amount)}</span>
+                      <span className={`shrink-0 whitespace-nowrap ${amountClass(e.amount)}`}>
+                        {formatMoney(e.amount)}
+                      </span>
                     </li>
                   ))}
                 </ul>
