@@ -1,35 +1,29 @@
 name: imagen
+# La imagen `main-<sha7>` se construye con cada push a `main`, sin esperar a la CI: la CI corre en el PR
+# (ci.yml) y no se repite al mergear. Un `vX.Y.Z` publica la versión (no se reescribe una existente).
 on:
   push:
-    tags: ['v*']
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
     branches: [main]
+    tags: ['v*']
 permissions:
   contents: read
   packages: write
 jobs:
   publicar:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - id: v
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else echo "tag=main-${SHA::7}" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else echo "tag=main-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Una versión no se reescribe
-        if: github.event_name == 'push'
+        if: github.ref_type == 'tag'
         run: |
           if docker manifest inspect "ghcr.io/parzival2103/citaagil:${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
             echo "La imagen ${{ steps.v.outputs.tag }} ya existe en ghcr.io" >&2; exit 1
