@@ -3,6 +3,18 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## 1.2.0 — 2026-11-19
+
+### Para el cliente
+
+- Salón de **Día completo**: la reserva ocupa el día exacto (00:00 a 00:00) y ya no suma montaje ni limpieza; dos eventos en días seguidos no chocan. **Por horario** sigue sumándolos. Solo aplica a reservas nuevas o reprogramadas: lo que ya estaba guardado conserva su tramo hasta que se reprograme.
+- Configuración → Salones: una nota avisa que «Montaje (min antes)» y «Limpieza (min después)» solo cuentan en «Por horario». Los minutos guardados no se borran.
+- Asistente: el paso del salón ya no pide «Montaje y limpieza» en día completo; el salón nuevo queda con 0.
+
+### Para el operador
+
+- Este cambio no trae migración ni variables nuevas. El worker completa los eventos de día completo a la medianoche local, sin limpieza.
+
 ## 1.1.3 — 2026-11-15
 
 ### Para el cliente

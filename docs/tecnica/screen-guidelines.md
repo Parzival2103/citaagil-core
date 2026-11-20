@@ -4,7 +4,7 @@ Lo que una pantalla hace distinto del [patrón general](ui-patterns.md). No se p
 
 Una fila de «Verificación» dice lo que `docs/status.md` anotó como recorrido, no lo que el código parece. Oscuro y un primario claro no se recorrieron en esta pasada.
 
-Revisado: 2026-10-28 contra `main` en `9880805` y el registro de `docs/status.md`. Sección «Asistente de arranque»: 2026-11-02 contra `be7246f` (rama `v8-onboarding`).
+Revisado: 2026-10-28 contra `main` en `9880805` y el registro de `docs/status.md`. Sección «Asistente de arranque»: 2026-11-02 contra `be7246f` (rama `v8-onboarding`); paso Salón: 2026-11-19 contra `62845af`.
 
 ## Inicio
 
@@ -88,7 +88,7 @@ El marco es común (`WizardFrame`): cabecera con el icono de la app, «Paso N de
 
 El pie (`WizardFooter`) va dentro del `<form>` del paso. En el teléfono queda fijo al borde inferior, con el margen del área segura, y el contenido deja `pb-32` para que el último campo se alcance con el desplazamiento. Desde `md` deja de ser fijo: queda dentro de la tarjeta, separado por una línea y pegado abajo. «Atrás» es un enlace de contorno a la izquierda (no existe en el primer paso); a la derecha va el botón principal («Continuar», «Guardar» si el paso se abrió desde Inicio, o «Ir a Inicio» en Listo) y, en Catálogo y Equipo, «Hacerlo después» como botón fantasma. En Equipo el pie no envía el formulario: es un enlace que dice «Hacerlo después» o «Continuar» según haya usuarios, y el alta tiene su propio botón de contorno punteado, «Agregar usuario».
 
-Cada formulario usa las primitivas de campo (`Field`, `controlClass`), muestra el error en el campo y cancela el `reset` del formulario para que lo escrito no se borre al fallar. «Montaje y limpieza» del paso Salón es un `<details>` plegado. Políticas, en escritorio, pone los campos a la izquierda y el anticipo en una superficie aparte a la derecha. Un paso fuera del plan usa la página `not-found` del grupo: «No encontramos esta página.» y «Ir a Inicio».
+Cada formulario usa las primitivas de campo (`Field`, `controlClass`), muestra el error en el campo y cancela el `reset` del formulario para que lo escrito no se borre al fallar. El paso Salón no pide «Montaje y limpieza» en día completo; si el salón ya se renta por horario o por turnos, va en un `<details>` plegado. Políticas, en escritorio, pone los campos a la izquierda y el anticipo en una superficie aparte a la derecha. Un paso fuera del plan usa la página `not-found` del grupo: «No encontramos esta página.» y «Ir a Inicio».
 
 La franja de Inicio (`OnboardingStrip`) es una tarjeta con un botón de ancho completo (`aria-expanded`, mínimo 56 px de alto) que pliega y despliega la lista en el mismo lugar; el estado es local y no se guarda. La lista (`OnboardingChecklist`) es la misma en la franja y en Listo: un renglón de 64 px por ítem con marca de color más la palabra «Hecho», «Pendiente» o «Tras apartar», y un botón de contorno de ancho fijo para el pendiente.
 

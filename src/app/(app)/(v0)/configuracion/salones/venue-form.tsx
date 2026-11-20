@@ -199,6 +199,12 @@ function VenueFormBody({
       ) : null}
 
       <div className="grid grid-cols-2 gap-4">
+        {occupancyMode === 'FULL_DAY' ? (
+          <p className="col-span-2 text-[0.8125rem] text-muted-foreground">
+            Montaje y limpieza solo cuentan en «Por horario». En «Día completo» se ignoran; los
+            minutos quedan guardados.
+          </p>
+        ) : null}
         <Field label="Montaje (min antes)" htmlFor={`${idPrefix}-montaje`}>
           <input
             id={`${idPrefix}-montaje`}

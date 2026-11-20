@@ -21,6 +21,7 @@ import { withPgClient } from '../helpers/db'
 import { removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
 import {
   adminOf,
+  occupancyOf,
   owner,
   resetScheduling,
   seedEvent,
@@ -451,6 +452,38 @@ describe('disparadores de avisos del sistema', () => {
       expect(changesOf(all[0]!)).toEqual([
         { field: 'date', before: '2030-03-16', after: '2030-03-23' },
       ])
+    })
+
+    it('reprogramar en un salón de día completo con montaje y limpieza avisa igual y cabe junto al día vecino (CAL-RN-09)', async () => {
+      const jardin = await seedVenue({
+        name: 'Jardín con margen',
+        bufferBeforeMin: 120,
+        bufferAfterMin: 120,
+      })
+      const vence = new Date(Date.now() + 3_600_000)
+      const vecino = await seedHeldEvent(jardin.id, {
+        eventDate: '2030-03-17',
+        holdExpiresAt: vence,
+      })
+      const event = await seedHeldEvent(jardin.id, {
+        eventDate: '2030-03-23',
+        holdExpiresAt: vence,
+      })
+      await rescheduleEvent(owner, event.id, {
+        ...key(),
+        venueId: jardin.id,
+        eventDate: '2030-03-18',
+      })
+      const vecinoOcupa = await occupancyOf(vecino.id)
+      const movidoOcupa = await occupancyOf(event.id)
+      expect(vecinoOcupa!.end.getTime()).toBe(movidoOcupa!.start.getTime())
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id })
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-23', after: '2030-03-18' },
+      ])
+      expect(await jobs()).toBe(1)
     })
 
     describe('líneas', () => {

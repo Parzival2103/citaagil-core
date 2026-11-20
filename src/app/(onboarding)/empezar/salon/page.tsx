@@ -3,6 +3,7 @@ import { NEW_VENUE_CAPACITY } from '@/modules/venues/schemas'
 import { loadWizard } from '../wizard'
 import { WizardFrame } from '../wizard-frame'
 import { VenueStepForm } from './venue-step-form'
+import { venueStepBuffers } from './parse'
 
 export const instant = false
 export const metadata = { title: 'Tu primer salón' }
@@ -27,8 +28,7 @@ export default async function VenueStepPage() {
           capacity: venue?.capacity ?? NEW_VENUE_CAPACITY,
           occupancyMode: venue?.occupancyMode ?? 'FULL_DAY',
           shifts: (venue?.shifts as Shift[] | undefined) ?? [],
-          bufferBeforeMin: venue?.bufferBeforeMin ?? 120,
-          bufferAfterMin: venue?.bufferAfterMin ?? 120,
+          ...venueStepBuffers(venue),
         }}
       />
     </WizardFrame>

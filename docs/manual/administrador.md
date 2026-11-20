@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V7) · Revisado: 2026-10-26 contra `bc51d4c`; «Ver y conciliar avisos de WhatsApp» (paso de «Avisos del grupo», 1.2.0 en construcción): 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V7) · Revisado: 2026-11-19 contra `62845af`; «Ver y conciliar avisos de WhatsApp» (paso de «Avisos del grupo», 1.2.0 en construcción): 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -171,7 +171,7 @@ Lo que cambia para ti respecto al vendedor:
 2. Toca «Marcar realizado».
 
 **Al terminar ves:** el aviso «Evento marcado como realizado» al centro de la pantalla por unos segundos, la insignia Realizado y, en «Historial», «Marcado como realizado». La fecha sigue ocupada. Realizado no significa que el cliente haya liquidado: los pagos y las devoluciones siguen permitidos.
-**Si algo sale mal:** «Podrás marcarlo como realizado cuando termine la ocupación del salón.» significa que todavía no termina la ocupación, limpieza incluida; el botón aparece cuando termine ([regla CAL-RN-18](../funciones/calendario-y-disponibilidad.md#reglas)).
+**Si algo sale mal:** «Podrás marcarlo como realizado cuando termine la ocupación del salón.» significa que todavía no termina la ocupación (en «Por horario», con la limpieza incluida; en «Día completo», a la medianoche); el botón aparece cuando termine ([regla CAL-RN-18](../funciones/calendario-y-disponibilidad.md#reglas)).
 
 ### Cancelar un evento
 

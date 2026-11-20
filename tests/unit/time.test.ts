@@ -34,16 +34,37 @@ describe('localToInstant', () => {
 
 describe('computePeriod', () => {
   const base = { timeZone: TJ, bufferBeforeMin: 0, bufferAfterMin: 0 }
-  it('FULL_DAY normal dura 24 h y con buffer termina a las 02:00 del día siguiente', () => {
+  it('FULL_DAY dura 24 h y ignora montaje y limpieza: es el día local exacto (CA-14)', () => {
     const p = computePeriod({ ...base, mode: 'FULL_DAY', eventDate: '2026-11-14' })
     expect(hours(p.start, p.end)).toBe(24)
     const q = computePeriod({
       ...base,
       mode: 'FULL_DAY',
       eventDate: '2026-11-14',
+      bufferBeforeMin: 120,
       bufferAfterMin: 120,
     })
-    expect(instantToLocal(q.end, TJ)).toEqual({ date: '2026-11-15', time: '02:00' })
+    expect(q).toEqual(p)
+    expect(instantToLocal(q.start, TJ)).toEqual({ date: '2026-11-14', time: '00:00' })
+    expect(instantToLocal(q.end, TJ)).toEqual({ date: '2026-11-15', time: '00:00' })
+  })
+  it('FULL_DAY de días seguidos con buffers es contiguo: el fin de uno es el inicio del otro', () => {
+    const buffers = { bufferBeforeMin: 120, bufferAfterMin: 120 }
+    const a = computePeriod({ ...base, ...buffers, mode: 'FULL_DAY', eventDate: '2026-11-14' })
+    const b = computePeriod({ ...base, ...buffers, mode: 'FULL_DAY', eventDate: '2026-11-15' })
+    expect(a.end.getTime()).toBe(b.start.getTime())
+  })
+  it('FULL_DAY en cambio de horario con buffers sigue durando 23 o 25 h', () => {
+    const buffers = { bufferBeforeMin: 120, bufferAfterMin: 120 }
+    const marzo = computePeriod({ ...base, ...buffers, mode: 'FULL_DAY', eventDate: '2026-03-08' })
+    const noviembre = computePeriod({
+      ...base,
+      ...buffers,
+      mode: 'FULL_DAY',
+      eventDate: '2026-11-01',
+    })
+    expect(hours(marzo.start, marzo.end)).toBe(23)
+    expect(hours(noviembre.start, noviembre.end)).toBe(25)
   })
   it('FULL_DAY en cambio de horario dura 23 o 25 h', () => {
     expect(

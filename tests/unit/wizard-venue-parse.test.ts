@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { venueStepFromForm } from '@/app/(onboarding)/empezar/salon/parse'
+import { venueStepBuffers, venueStepFromForm } from '@/app/(onboarding)/empezar/salon/parse'
 
 function form(entries: [string, string][]): FormData {
   const fd = new FormData()
@@ -53,5 +53,32 @@ describe('venueStepFromForm', () => {
         ]),
       ).capacity,
     ).toBe(0)
+  })
+})
+
+describe('venueStepFromForm sin campos de montaje', () => {
+  it('día completo sin bufferBeforeMin ni bufferAfterMin: vale 0', () => {
+    const v = venueStepFromForm(
+      form([
+        ['name', 'Jardín'],
+        ['capacity', '150'],
+        ['occupancyMode', 'FULL_DAY'],
+      ]),
+    )
+    expect(v.bufferBeforeMin).toBe(0)
+    expect(v.bufferAfterMin).toBe(0)
+  })
+})
+
+describe('venueStepBuffers (valor de fábrica del paso Salón)', () => {
+  it('sin salón: 0 y 0, no 120', () => {
+    expect(venueStepBuffers(null)).toEqual({ bufferBeforeMin: 0, bufferAfterMin: 0 })
+    expect(venueStepBuffers(undefined)).toEqual({ bufferBeforeMin: 0, bufferAfterMin: 0 })
+  })
+  it('con salón: conserva los minutos ya guardados', () => {
+    expect(venueStepBuffers({ bufferBeforeMin: 60, bufferAfterMin: 30 })).toEqual({
+      bufferBeforeMin: 60,
+      bufferAfterMin: 30,
+    })
   })
 })

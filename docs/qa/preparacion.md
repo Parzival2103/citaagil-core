@@ -1,6 +1,6 @@
 # Preparación del entorno de prueba
 
-> Estado: Disponible (V0–V4) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
+> Estado: Disponible (V0–V4) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
 
 Esta página deja listo el entorno para ejecutar los casos de QA: un usuario por rol, dos salones y un cliente. No hay semilla de los datos de estos casos (la instalación demo y `seed-demo` quedaron fuera de V9 y no existen), así que todo se captura a mano desde la aplicación. Para revisar pantallas con volumen existe la semilla local de desarrollo (`pnpm seed:local -- --profile metrics`, ver [operación](../tecnica/operacion.md#semilla-y-vaciado-locales)), pero no crea los nombres de estos casos. Para probar el asistente desde cero, `pnpm wipe:local` deja la instalación como recién creada y el Propietario vuelve a `/empezar`. Los casos usan los nombres de aquí («Salón Jardín Demo», «Ana Ejemplo»); si cambias un nombre, cámbialo también al leer el caso.
 
@@ -64,6 +64,8 @@ Se capturan en este orden, entrando como Propietario.
 | Cómo se renta          | Día completo      | Por horario        |
 | Montaje (min antes)    | 0                 | 60                 |
 | Limpieza (min después) | 0                 | 30                 |
+
+En «Día completo» el montaje y la limpieza no cuentan (CAL-RN-09), por eso el Jardín va con `0` y `0`; el paso Salón del asistente ya no los pide.
 
 Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos no admite apartar ni bloquear (CFG-RN-07). Si un valor queda mal, usa **Editar** en la lista de Salones en lugar de archivar y crear otro.
 

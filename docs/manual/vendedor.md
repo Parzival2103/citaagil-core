@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
+> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -210,7 +210,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Al terminar ves:** la insignia cambia a Apartado y la cabecera muestra «Apartado vence:» con la fecha y la hora límite, y «Ocupa el salón:» con el tramo que ocupa. El plazo normal es de 48 horas; si en ese plazo no entra un abono, la fecha se libera sola.
 **Si algo sale mal:**
 
-- «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario, incluyendo el montaje y la limpieza. Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario (en un salón «Por horario», con el montaje y la limpieza incluidos). Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Elige hoy o un día posterior» significa que la fecha del evento ya pasó; cambia la «Fecha de interés» en «Datos» si el evento es un borrador o una cotización; si ya está apartado, un administrador usa «Reprogramar» ([regla CAL-RN-05](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Indica la hora de inicio y la hora de fin», «El fin debe ser posterior al inicio (mínimo 15 min)» y «La ocupación no puede exceder 7 días» te dicen qué corregir del horario ([regla CAL-RN-07](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Este salón todavía no admite apartados desde la app.» significa que ese salón se renta por turnos, que aún no se pueden apartar desde la aplicación ([regla CAL-RN-24](../funciones/calendario-y-disponibilidad.md#reglas), hallazgo H-15).

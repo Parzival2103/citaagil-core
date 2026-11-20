@@ -22,7 +22,7 @@
 | Paso | Pide | Queda en Configuración | Plan |
 |---|---|---|---|
 | Empresa | Nombre comercial, zona horaria (sugerida `America/Tijuana`, aviso «Se fija al apartar la primera fecha»), logo opcional, color principal, claro/oscuro. Vista previa viva | Razón social, RFC, dirección, teléfono, correo | Todos |
-| Salón | Nombre, capacidad, cómo se renta (si es por turnos, los turnos). Montaje y limpieza plegados, 0 de fábrica | Anticipo propio del salón | Todos |
+| Salón | Nombre, capacidad, cómo se renta (si es por turnos, los turnos). Sin montaje ni limpieza en día completo (el salón nuevo queda con 0 y los minutos ya guardados se conservan); plegados solo si el salón ya existía con otro modo | Anticipo propio del salón | Todos |
 | Políticas | Starter: horas de apartado. Plus y Max: además anticipo, días para liquidar y descuento máximo del vendedor. Precargadas | Contrato automático | Todos |
 | Catálogo | Uno o varios renglones de nombre y precio. «Hacerlo después» | Edición y archivo | Plus, Max |
 | Equipo | Nombre, correo, rol, salón y contraseña temporal. Muestra «N de MAX_USERS usuarios». «Hacerlo después» | Teléfono de aviso, comisión | Plus, Max |

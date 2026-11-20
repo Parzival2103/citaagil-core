@@ -103,29 +103,35 @@ export type PeriodInput = {
   endLocal?: LocalTime
   endsNextDay?: boolean
   timeZone: string
-  bufferBeforeMin: number
-  bufferAfterMin: number
+  bufferBeforeMin: number // solo cuenta en TIME_RANGE
+  bufferAfterMin: number // solo cuenta en TIME_RANGE
 }
 
 const MIN_DURATION_MIN = 15
 const MAX_DURATION_MIN = 7 * 24 * 60
 
+/**
+ * Periodo `[start, end)` que ocupa un evento en el salón (I-02b: única función que lo deriva).
+ * `FULL_DAY` es el día local exacto (23, 24 o 25 h) y no suma montaje ni limpieza: el día
+ * completo ya los absorbe y así dos eventos en días seguidos no chocan (CAL-RN-09, CA-14).
+ * `TIME_RANGE` suma `bufferBeforeMin` antes y `bufferAfterMin` después del horario pedido.
+ */
 export function computePeriod(input: PeriodInput): { start: Date; end: Date } {
-  let start: Date, end: Date
   if (input.mode === 'FULL_DAY') {
-    start = startOfLocalDay(input.eventDate, input.timeZone)
-    end = startOfLocalDay(addLocalDays(input.eventDate, 1), input.timeZone)
-  } else {
-    if (!input.startLocal || !input.endLocal)
-      throw new ValidationError('Horario requerido', 'startLocal')
-    start = localToInstant(input.eventDate, input.startLocal, input.timeZone)
-    const endDate = input.endsNextDay ? addLocalDays(input.eventDate, 1) : input.eventDate
-    end = localToInstant(endDate, input.endLocal, input.timeZone)
-    // El horario pedido debe ser válido por sí mismo: los buffers no pueden "arreglar" un fin
-    // anterior al inicio (C-2).
-    if ((end.getTime() - start.getTime()) / MINUTE < MIN_DURATION_MIN)
-      throw new ValidationError('El fin debe ser posterior al inicio (mínimo 15 min)', 'endLocal')
+    return {
+      start: startOfLocalDay(input.eventDate, input.timeZone),
+      end: startOfLocalDay(addLocalDays(input.eventDate, 1), input.timeZone),
+    }
   }
+  if (!input.startLocal || !input.endLocal)
+    throw new ValidationError('Horario requerido', 'startLocal')
+  let start = localToInstant(input.eventDate, input.startLocal, input.timeZone)
+  const endDate = input.endsNextDay ? addLocalDays(input.eventDate, 1) : input.eventDate
+  let end = localToInstant(endDate, input.endLocal, input.timeZone)
+  // El horario pedido debe ser válido por sí mismo: los buffers no pueden "arreglar" un fin
+  // anterior al inicio (C-2).
+  if ((end.getTime() - start.getTime()) / MINUTE < MIN_DURATION_MIN)
+    throw new ValidationError('El fin debe ser posterior al inicio (mínimo 15 min)', 'endLocal')
   start = new Date(start.getTime() - input.bufferBeforeMin * MINUTE)
   end = new Date(end.getTime() + input.bufferAfterMin * MINUTE)
   const minutes = (end.getTime() - start.getTime()) / MINUTE

@@ -19,7 +19,7 @@ function errorOf(fn: () => unknown): unknown {
 }
 
 describe('periodFor (adaptador a computePeriod de V0)', () => {
-  it('FULL_DAY: día local completo ± buffers del salón', () => {
+  it('FULL_DAY: día local exacto; los buffers del salón se ignoran (CAL-RN-09)', () => {
     const plain = periodFor(
       { occupancyMode: 'FULL_DAY', bufferBeforeMin: 0, bufferAfterMin: 0 },
       { date: '2026-11-14', ...noTimes, timeZone: TZ },
@@ -30,8 +30,22 @@ describe('periodFor (adaptador a computePeriod de V0)', () => {
       { occupancyMode: 'FULL_DAY', bufferBeforeMin: 60, bufferAfterMin: 30 },
       { date: '2026-11-14', ...noTimes, timeZone: TZ },
     )
-    expect(buffered.start.toISOString()).toBe('2026-11-14T07:00:00.000Z')
-    expect(buffered.end.toISOString()).toBe('2026-11-15T08:30:00.000Z')
+    expect(buffered).toEqual(plain)
+  })
+
+  it('TIME_RANGE: los buffers del salón sí se suman', () => {
+    const p = periodFor(
+      { occupancyMode: 'TIME_RANGE', bufferBeforeMin: 60, bufferAfterMin: 30 },
+      {
+        date: '2026-11-14',
+        startLocal: '10:00',
+        endLocal: '12:00',
+        endsNextDay: false,
+        timeZone: TZ,
+      },
+    )
+    expect(p.start.toISOString()).toBe('2026-11-14T17:00:00.000Z')
+    expect(p.end.toISOString()).toBe('2026-11-14T20:30:00.000Z')
   })
 
   it('TIME_RANGE: usa hora de inicio, hora de fin y cruce de medianoche', () => {

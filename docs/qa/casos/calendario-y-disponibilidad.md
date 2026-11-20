@@ -1,6 +1,6 @@
 # Casos de QA: calendario y disponibilidad
 
-> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para ver el calendario, apartar una fecha (con o sin abono), extender, confirmar sin anticipo, reprogramar, marcar realizado, cancelar y bloquear. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para los casos que lo piden. Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» y llevan una línea de «Importe libre» `Renta del salón` de `10000` que agregó el Propietario, porque el catálogo no tiene pantalla (H-12). Usa fechas a 30 días o más. Para ver otro mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; también sirve abrir la dirección `/calendario?mes=AAAA-MM-01`.
 
@@ -116,15 +116,15 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 
 ### QA-CAL-06 — Apartar una fecha en un salón de día completo
 
-| Campo        | Valor                                                                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                                                                                                         |
-| Cubre        | [CAL-RN-05](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-06](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-25](../../funciones/calendario-y-disponibilidad.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                 |
-| Dispositivo  | Ambos                                                                                                                                                                                                        |
-| Automatizado | parcial: `tests/db/hold-event.test.ts`, `tests/e2e/quick-capture.spec.ts` (apartar desde el evento)                                                                                                          |
+| Campo        | Valor                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                              |
+| Cubre        | [CAL-RN-05](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-06](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-09](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-25](../../funciones/calendario-y-disponibilidad.md#reglas) |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                                                                                      |
+| Dispositivo  | Ambos                                                                                                                                                                                                                                                                             |
+| Automatizado | parcial: `tests/db/hold-event.test.ts`, `tests/e2e/quick-capture.spec.ts` (apartar desde el evento)                                                                                                                                                                               |
 
-**Precondición:** un evento Cotizado de «Ana Ejemplo» en «Salón Jardín Demo» con `10000` y sin abonos. Repite con un Borrador sin líneas.
+**Precondición:** un evento Cotizado de «Ana Ejemplo» en «Salón Jardín Demo» con `10000` y sin abonos. Repite con un Borrador sin líneas. Para el paso 8, un segundo evento Cotizado de «Ana Ejemplo» en «Salón Jardín Demo» con la fecha del día siguiente a la del primero, y el Propietario edita «Salón Jardín Demo» en Configuración → Salones con «Montaje (min antes)» `120` y «Limpieza (min después)» `120`; al terminar el caso, los deja en `0`.
 
 **Pasos:**
 
@@ -135,8 +135,9 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Abre «Calendario» en ese mes y mira el día.
 6. Abre «Historial».
 7. Si este es el primer apartado de la instalación, entra como Propietario y mira «Zona horaria» en «Empresa».
+8. Con el salón en montaje y limpieza `120`, abre el segundo evento y apártalo.
 
-**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada» con «Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual.
+**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada» con «Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual. Paso 8: se aparta sin error; «Ocupa el salón:» de los dos eventos marca de las 00:00 a las 00:00 de su día, así que el montaje y la limpieza no cuentan en día completo.
 
 **Negativos:**
 

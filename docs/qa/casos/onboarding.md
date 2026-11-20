@@ -1,10 +1,10 @@
 # Casos de QA: onboarding
 
-> Estado: Disponible (V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §7.2 (Onboarding), R-11, CA-11, D-22, D-23, D-24, D-25; diseño V8; catálogo de [configuración](../../funciones/configuracion.md) y de [panel y reportes](../../funciones/panel-y-reportes.md); [manual del propietario](../../manual/propietario.md#dejar-lista-la-instalación); [permisos](../permisos.md)
+> Estado: Disponible (V8) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §7.2 (Onboarding), R-11, CA-11, D-22, D-23, D-24, D-25; diseño V8; catálogo de [configuración](../../funciones/configuracion.md) y de [panel y reportes](../../funciones/panel-y-reportes.md); [manual del propietario](../../manual/propietario.md#dejar-lista-la-instalación); [permisos](../permisos.md)
 
 Casos del asistente de arranque (`/empezar`) y de la franja «Primeros pasos» de Inicio. Casi todos piden una **instalación nueva**: base vacía (`pnpm db:reset`) y solo el Propietario creado por consola, como en [Preparación, apartado 2](../preparacion.md#2-un-usuario-por-rol). Ahí no hay salones, políticas confirmadas, clientes ni eventos. El plan sale de las tres variables de [Preparación, apartado 1](../preparacion.md#1-requisitos-y-arranque-local); salvo que el caso diga otra cosa, es Max. Deja corriendo `pnpm worker`.
 
-Para que los salones queden como en Preparación, en el paso Salón escribe «Salón Jardín Demo», capacidad `150`, y en «Montaje y limpieza» cambia los dos valores a `0`.
+Para que los salones queden como en Preparación, en el paso Salón escribe «Salón Jardín Demo» y capacidad `150`; el paso ya no pide montaje ni limpieza y el salón queda con `0` en ambos.
 
 ### QA-ONB-01 — Una instalación nueva abre el asistente, guarda cada paso y retoma donde iba
 
@@ -26,9 +26,9 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 4. Cambia el nombre a `Salones Prueba QA` y toca «Continuar».
 5. En «Tu primer salón», cierra la pestaña sin tocar nada. Abre otra y entra a `/inicio`.
 6. Toca «Atrás».
-7. Toca «Continuar» y, en «Tu primer salón», baja hasta el último campo.
+7. Toca «Continuar» y, en «Tu primer salón», mira el último campo.
 
-**Resultado esperado:** Paso 1: se abre «Tu empresa» en `/empezar/empresa`, a pantalla completa, sin menú ni barra de navegación. Arriba dice «Paso 1 de 6» con una barra de seis segmentos; no hay botón «Atrás». Paso 2: las dos direcciones regresan a «Tu empresa». Paso 3: mientras se envía, el botón dice «Guardando…»; luego el campo dice «El nombre debe tener al menos 2 caracteres.», el paso no avanza y la `A` sigue escrita. Paso 4: se abre «Tu primer salón» con «Paso 2 de 6». Paso 5: llegas directo a «Tu primer salón», no a «Tu empresa»: la empresa ya quedó guardada. Paso 6: «Tu empresa» trae `Salones Prueba QA`. Paso 7: vuelve a «Tu primer salón». En 390, «Atrás» y «Continuar» quedan fijos abajo y no tapan el último campo, al que se llega bajando. En 1280, el asistente es una tarjeta centrada y el pie va dentro de ella. En ningún tamaño hay desplazamiento horizontal.
+**Resultado esperado:** Paso 1: se abre «Tu empresa» en `/empezar/empresa`, a pantalla completa, sin menú ni barra de navegación. Arriba dice «Paso 1 de 6» con una barra de seis segmentos; no hay botón «Atrás». Paso 2: las dos direcciones regresan a «Tu empresa». Paso 3: mientras se envía, el botón dice «Guardando…»; luego el campo dice «El nombre debe tener al menos 2 caracteres.», el paso no avanza y la `A` sigue escrita. Paso 4: se abre «Tu primer salón» con «Paso 2 de 6». Paso 5: llegas directo a «Tu primer salón», no a «Tu empresa»: la empresa ya quedó guardada. Paso 6: «Tu empresa» trae `Salones Prueba QA`. Paso 7: vuelve a «Tu primer salón». En 390, «Atrás» y «Continuar» quedan fijos abajo y no tapan el último campo. En 1280, el asistente es una tarjeta centrada y el pie va dentro de ella. En ningún tamaño hay desplazamiento horizontal.
 
 **Negativos:**
 
@@ -60,13 +60,13 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 ### QA-ONB-03 — Starter: cuatro pasos y Políticas solo pide las horas
 
-| Campo        | Valor                                                                                                                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                                                         |
-| Cubre        | [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-30](../../funciones/configuracion.md#reglas) · [CFG-RN-31](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) |
-| Rol          | Propietario                                                                                                                                                                                                                  |
-| Dispositivo  | Móvil 390×844                                                                                                                                                                                                                |
-| Automatizado | sí: `tests/e2e/onboarding/starter-onboarding.spec.ts`                                                                                                                                                                        |
+| Campo        | Valor                                                                                                                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                |
+| Cubre        | [CFG-RN-24](../../funciones/configuracion.md#reglas) · [CFG-RN-30](../../funciones/configuracion.md#reglas) · [CFG-RN-05](../../funciones/configuracion.md#reglas) · [CFG-RN-31](../../funciones/configuracion.md#reglas) · [REP-RN-11](../../funciones/panel-y-reportes.md#reglas) |
+| Rol          | Propietario                                                                                                                                                                                                                                                                         |
+| Dispositivo  | Móvil 390×844                                                                                                                                                                                                                                                                       |
+| Automatizado | sí: `tests/e2e/onboarding/starter-onboarding.spec.ts`                                                                                                                                                                                                                               |
 
 **Precondición:** instalación nueva arrancada con `PLAN=starter`, `MAX_VENUES=1` y `MAX_USERS=3`.
 
@@ -74,13 +74,14 @@ Para que los salones queden como en Preparación, en el paso Salón escribe «Sa
 
 1. Entra como Propietario y lee el encabezado de «Tu empresa».
 2. Llena «Nombre de empresa» y toca «Continuar».
-3. En «Tu primer salón», mira qué campos hay. Abre «Montaje y limpieza». Llena el salón como dice la introducción y toca «Continuar».
+3. En «Tu primer salón», mira qué campos hay. Llena el salón como dice la introducción y toca «Continuar».
 4. En «Políticas», mira qué campos hay y toca «Continuar».
 5. Lee «Listo para operar».
 6. Escribe en la barra `/empezar/catalogo`. Después, `/empezar/equipo`.
 7. Vuelve a `/empezar/listo` y toca «Ir a Inicio». Lee la franja.
+8. Entra a Configuración → Salones y toca «Editar» en «Salón Jardín Demo».
 
-**Resultado esperado:** Paso 1: «Paso 1 de 4» y una barra de cuatro segmentos. Paso 3: solo «Nombre del salón», «Capacidad (personas)» y «Montaje y limpieza» plegado; no hay «Cómo se renta» ni turnos. Al abrirlo, «Montaje (min antes)» y «Limpieza (min después)» traen `120`. Paso 4: solo «Horas de apartado», con `48`; no hay anticipo, días para liquidar ni descuento. Paso 5: «Paso 4 de 4»; la lista trae «Datos de tu empresa», «Tu primer salón» y «Políticas de apartado» como «Hecho», y no trae «Paquetes y servicios» ni «Tu equipo». Paso 6: las dos direcciones dicen «No encontramos esta página.» con «Ir a Inicio». Paso 7: «Primeros pasos · 3 de 6» y «Sigue: Registra a tu primer cliente».
+**Resultado esperado:** Paso 1: «Paso 1 de 4» y una barra de cuatro segmentos. Paso 3: solo «Nombre del salón» y «Capacidad (personas)»; no hay «Cómo se renta», turnos ni «Montaje y limpieza». Paso 4: solo «Horas de apartado», con `48`; no hay anticipo, días para liquidar ni descuento. Paso 5: «Paso 4 de 4»; la lista trae «Datos de tu empresa», «Tu primer salón» y «Políticas de apartado» como «Hecho», y no trae «Paquetes y servicios» ni «Tu equipo». Paso 6: las dos direcciones dicen «No encontramos esta página.» con «Ir a Inicio». Paso 7: «Primeros pasos · 3 de 6» y «Sigue: Registra a tu primer cliente». Paso 8: «Montaje (min antes)» y «Limpieza (min después)» valen `0` y la hoja dice «Montaje y limpieza solo cuentan en «Por horario». En «Día completo» se ignoran; los minutos quedan guardados.».
 
 **Negativos:**
 
