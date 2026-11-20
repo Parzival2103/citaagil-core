@@ -222,8 +222,8 @@ test('Inicio: cifra del mes, secciones y acciones sin datos inventados', async (
 test('calendario: el panel del día no oculta la retícula y Escape lo cierra', async ({ page }) => {
   await login(page)
   // Un día con un borrador abre el panel del día; un día libre abriría la captura rápida.
-  // Mismo día que el apartado de quick-capture (E2E_SLOTS.calendarioApartado).
-  const dia = e2eDate('calendarioApartado')
+  // Día propio: el salón E2E no admite otro borrador en el día del apartado de quick-capture.
+  const dia = e2eDate('v55Panel')
   const label = longDayLabel(dia)
   await createDraftAndOpen(page, { name: 'Cliente Panel', phone: '6645550704', date: dia })
   await page.goto(`/calendario?mes=${monthStart(dia)}&dia=${dia}`)
@@ -537,6 +537,7 @@ test('citas: Día/Semana con activo visible (M-8) y confirmación al cerrar (M-5
     phone: '6645550706',
     date: localDate(6),
     time: '09:00',
+    draftDate: e2eDate('v55CitaCierre'),
   })
   const id = new URL(url).pathname.split('/').pop()!
   await withPgClient((c) =>
@@ -571,6 +572,7 @@ test('mensajes: seis estados, resumen con destinatario, confirmación tras reint
     phone: '6645550707',
     date: localDate(7),
     time: '16:00',
+    draftDate: e2eDate('v55CitaAvisos'),
   })
   const id = new URL(url).pathname.split('/').pop()!
   const [failed, stale] = await withPgClient(async (c) => {
@@ -641,9 +643,9 @@ test('enlace de salto y títulos por página', async ({ page }) => {
   }
 })
 
-for (const [viewport, phone] of [
-  [{ width: 390, height: 844 }, '6645550708'],
-  [{ width: 1280, height: 900 }, '6645550709'],
+for (const [viewport, phone, slot] of [
+  [{ width: 390, height: 844 }, '6645550708', 'v55MedidasMovil'],
+  [{ width: 1280, height: 900 }, '6645550709', 'v55MedidasEscritorio'],
 ] as const) {
   test.describe(`detalle, citas y mensajes a ${viewport.width} px`, () => {
     test.use({ viewport, isMobile: viewport.width < 768, hasTouch: viewport.width < 768 })
@@ -653,7 +655,7 @@ for (const [viewport, phone] of [
       await createDraftAndOpen(page, {
         name: `Cliente Medidas Con Un Nombre Muy Largo Para Probar El Ajuste ${viewport.width}`,
         phone,
-        date: e2eDate('v55Medidas'),
+        date: e2eDate(slot),
       })
       const paths = [
         new URL(page.url()).pathname,

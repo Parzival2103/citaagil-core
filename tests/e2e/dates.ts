@@ -13,7 +13,7 @@
  *   Sumar días a hoy partiría esos grupos según el día del año en que se corra.
  * - Todos los specs comparten base y la única sede «Salón E2E»: cada `{ month, day }` es
  *   distinto en la tabla (lo comprueba `tests/unit/e2e-dates.test.ts`), así que dos usos no
- *   ocupan el mismo día. Un mismo nombre da la misma fecha en todos los workers.
+ *   ocupan el mismo día. Un mismo nombre da la misma fecha en todos los workers. Esto importa desde que la captura rápida rechaza un día ya tomado (EVT-RN-03): dos borradores creados por la interfaz en el mismo día chocarían.
  *
  * Correspondencia con las fechas fijas anteriores (escritas en octubre de 2026): `month` es
  * el número de meses entre octubre de 2026 y el mes original (nov = 1 … mar = 5); los días
@@ -40,9 +40,15 @@ export const E2E_SLOTS = {
   qcBorrador: { month: 2, day: 15 },
   qcRepetido: { month: 2, day: 16 },
   qcRepetidoOtro: { month: 2, day: 17 },
+  /** quick-capture: el día que ocupa el primer borrador y que la segunda captura intenta repetir. */
+  qcOcupada: { month: 2, day: 14 },
+  /** quick-capture: el día libre al que se corrige la captura rechazada. */
+  qcOcupadaLibre: { month: 2, day: 13 },
+  /** quick-capture: el día libre de la captura con teléfono repetido que antes choca con `qcOcupada`. */
+  qcOcupadaRepetido: { month: 2, day: 12 },
   /**
-   * quick-capture aparta aquí («Cliente Ficha») y v5.5-front abre el panel de este mismo día
-   * con su borrador «Cliente Panel»: antes los dos usaban la misma fecha fija.
+   * quick-capture aparta aquí («Cliente Ficha»); v5.5-front mira el mes de este día. El borrador
+   * «Cliente Panel» ya no comparte la fecha: el salón no admite dos reservas el mismo día.
    */
   calendarioApartado: { month: 2, day: 20 },
   qcBloqueo: { month: 2, day: 21 },
@@ -69,10 +75,13 @@ export const E2E_SLOTS = {
   // +4 meses (antes febrero de 2027): borradores del Detalle en v5.5-front.
   v55Pestanas: { month: 4, day: 10 },
   v55Riel: { month: 4, day: 11 },
-  /** Lo usan las dos medidas (390 y 1280 px): son borradores, no ocupan el día. */
-  v55Medidas: { month: 4, day: 12 },
+  /** Las dos medidas (390 y 1280 px) crean un borrador cada una: un día para cada una. */
+  v55MedidasMovil: { month: 4, day: 12 },
+  v55MedidasEscritorio: { month: 4, day: 13 },
   v55CancelaTab: { month: 4, day: 14 },
   v55UnaColumna: { month: 4, day: 15 },
+  /** v5.5-front: el borrador «Cliente Panel» cuyo día abre el panel del calendario. */
+  v55Panel: { month: 4, day: 16 },
   /** v5.5-front: borrador «Cliente Salto»; tocar su día abre la reserva (CAL-RN-04). */
   calendarioUnaReserva: { month: 4, day: 20 },
   /** pulido móvil: entrada de Pagos (apartar), Datos, Acciones y el panel de escritorio. */
@@ -84,8 +93,22 @@ export const E2E_SLOTS = {
   onboardingCa11: { month: 4, day: 27 },
 
   // +5 meses (antes marzo de 2027).
-  /** helpers.appointmentFromCustomer: borrador previo a la cita (no ocupa el día). */
-  citaBorrador: { month: 5, day: 15 },
+  /**
+   * Borradores previos a una cita (helpers.appointmentFromCustomer) y borradores sueltos de
+   * dialogo-central: cada uno con su día, porque el salón E2E es único y ya no admite dos
+   * reservas el mismo día (EVT-RN-03).
+   */
+  v5CitaUno: { month: 5, day: 1 },
+  v5CitaDos: { month: 5, day: 2 },
+  v5CitaTres: { month: 5, day: 3 },
+  v55CitaCierre: { month: 5, day: 4 },
+  v55CitaAvisos: { month: 5, day: 5 },
+  dcAvisoMovil: { month: 5, day: 6 },
+  dcAvisoEscritorio: { month: 5, day: 7 },
+  dcLineaMovil: { month: 5, day: 8 },
+  dcLineaEscritorio: { month: 5, day: 9 },
+  dcCitaMovil: { month: 5, day: 10 },
+  dcCitaEscritorio: { month: 5, day: 11 },
   v6aRevision: { month: 5, day: 20 },
   v6aRechazo: { month: 5, day: 21 },
   v6aReintento: { month: 5, day: 22 },
@@ -106,7 +129,16 @@ export type SlotName = keyof typeof E2E_SLOTS
  * (v5.5-front mira el mes de `calendarioApartado`, que ya está en el grupo de quick-capture.)
  */
 export const E2E_MONTH_GROUPS = {
-  quickCapture: ['qcBorrador', 'qcRepetido', 'qcRepetidoOtro', 'calendarioApartado', 'qcBloqueo'],
+  quickCapture: [
+    'qcBorrador',
+    'qcRepetido',
+    'qcRepetidoOtro',
+    'calendarioApartado',
+    'qcBloqueo',
+    'qcOcupada',
+    'qcOcupadaLibre',
+    'qcOcupadaRepetido',
+  ],
   v2Correcciones: ['v2DuplicadoPrimero', 'v2DuplicadoSegundo', 'v2Cancela', 'v2Bloqueo', 'v2Red'],
 } as const satisfies Record<string, readonly SlotName[]>
 

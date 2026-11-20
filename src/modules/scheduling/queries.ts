@@ -41,6 +41,15 @@ function venueClause(ctx: Ctx, venueId: string | 'todos'): Prisma.Sql {
 
 const isoRange = (p: Period) => [p.start.toISOString(), p.end.toISOString()] as const
 
+/** Estados de un evento «vivo» para la captura rápida: los que ya reservan o están en juego (L-0004). */
+const LIVE_EVENT_STATUSES = [
+  'DRAFT',
+  'QUOTED',
+  'HOLD',
+  'CONFIRMED',
+  'COMPLETED',
+] as const satisfies readonly EventStatus[]
+
 export const schedulingQueries = {
   /** D-31: estado de cada día del rango para la página pública. Sin ctx ni datos del evento. */
   async publicDayStates(p: {
@@ -155,6 +164,40 @@ export const schedulingQueries = {
         (d) => d >= from && d < toExclusive,
       ),
     }))
+  },
+
+  /**
+   * Interna (sin `ctx`; el salón ya pasó por `getInScope`): ¿la fecha local `date` ya está tomada
+   * en `venueId`? Cuenta (1) los eventos vivos con esa `eventDate`, de cualquier vendedor, (2) los
+   * bloqueos administrativos que toquen el día y (3) solo en `FULL_DAY`, las ocupaciones de evento
+   * que toquen el día (arrastre de un día vecino, posible solo con ocupaciones guardadas antes de
+   * L-0003). No lee citas, no mira pagos y no libera apartados vencidos (CAL-RN-10, CAL-RN-11). El
+   * intervalo del día es semiabierto: una ocupación que termina justo a medianoche no toca el día
+   * siguiente.
+   */
+  async isVenueDateTaken(p: {
+    venueId: string
+    date: LocalDate
+    occupancyMode: 'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE'
+    timeZone: string
+  }): Promise<boolean> {
+    const live = await prisma.event.findFirst({
+      where: { venueId: p.venueId, eventDate: p.date, status: { in: [...LIVE_EVENT_STATUSES] } },
+      select: { id: true },
+    })
+    if (live) return true
+    const [start, end] = isoRange({
+      start: startOfLocalDay(p.date, p.timeZone),
+      end: startOfLocalDay(addLocalDays(p.date, 1), p.timeZone),
+    })
+    const onlyBlocks =
+      p.occupancyMode === 'FULL_DAY' ? Prisma.empty : Prisma.sql`AND kind = 'ADMIN_BLOCK'`
+    const rows = await prisma.$queryRaw<{ one: number }[]>`
+      SELECT 1 AS one FROM occupancies
+      WHERE venue_id = ${p.venueId} ${onlyBlocks}
+        AND period && tstzrange(${start}::timestamptz, ${end}::timestamptz, '[)')
+      LIMIT 1`
+    return rows.length > 0
   },
 
   async getEventOccupancy(ctx: Ctx, eventId: string): Promise<Period | null> {

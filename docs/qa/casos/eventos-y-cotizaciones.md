@@ -16,7 +16,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 | Cubre        | [EVT-RN-01](../../funciones/eventos-y-cotizaciones.md#reglas) · [EVT-RN-02](../../funciones/eventos-y-cotizaciones.md#reglas) · [EVT-RN-03](../../funciones/eventos-y-cotizaciones.md#reglas) · [EVT-RN-04](../../funciones/eventos-y-cotizaciones.md#reglas) |
 | Rol          | Vendedor (Salón Jardín Demo)                                                                                                                                                                                                                                  |
 | Dispositivo  | Ambos                                                                                                                                                                                                                                                         |
-| Automatizado | sí: `tests/e2e/quick-capture.spec.ts` (cliente → captura rápida), `tests/db/quick-capture.test.ts`                                                                                                                                                            |
+| Automatizado | sí: `tests/e2e/quick-capture.spec.ts` (cliente → captura rápida; fecha tomada), `tests/db/quick-capture.test.ts`                                                                                                                                              |
 
 **Precondición:** sesión del Vendedor Prueba. No existe ningún cliente con el teléfono `5500000004`. El día que vas a tocar no tiene eventos.
 
@@ -29,8 +29,9 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Toca «Guardar borrador».
 6. Toca «Completar».
 7. Vuelve a «Calendario» y mira ese día.
+8. Toca «Nueva reserva» en la cabecera del calendario. Escribe «Nombre» `Dario Ejemplo` y «Teléfono» `5500000008`, escribe en «Fecha de interés» el mismo día del paso 2 y toca «Guardar borrador».
 
-**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: un aviso al centro dice «Guardado como borrador» y se va solo; la hoja dice «La fecha no está apartada.» y ofrece «Completar» (no «Apartar ahora»; H-07). Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Pendiente» y no está ocupado: otro evento puede apartar esa fecha.
+**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: un aviso al centro dice «Guardado como borrador» y se va solo; la hoja dice «La fecha no está apartada.» y ofrece «Completar» (no «Apartar ahora»; H-07). Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Pendiente» y no está ocupado, pero ya no admite otra reserva nueva en este salón. Paso 8: «Salón Jardín Demo ya está ocupado el …. Elige otra fecha.» con la fecha larga; el nombre, el teléfono y la fecha siguen escritos, no se crea el borrador y «Dario Ejemplo» no aparece en «Clientes».
 
 **Negativos:**
 
@@ -38,6 +39,9 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 - Repite con «Teléfono» `(550) 000-0005`, `+52 55 0000 0006` o `01 55 0000 0007`: se crea el borrador y el cliente queda con el teléfono en 10 dígitos (`5500000005`, `5500000006`, `5500000007`).
 - Toca «Nueva reserva» en la cabecera del calendario: la «Fecha de interés» viene en hoy y el selector no deja elegir un día anterior. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubre `tests/db/quick-capture.test.ts`.
 - La hoja no pide «Asistentes»: se capturan después, en «Datos».
+- Repite el paso 8 con la fecha de un evento Apartado, Confirmado o Realizado del Jardín, o de un día con bloqueo (datos preparados: [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón)): el mismo aviso. En «Salón Terraza Demo» (por horario) también avisa aunque el evento sea a otra hora.
+- Después del aviso, cambia la «Fecha de interés» a un día libre y toca «Guardar borrador»: se guarda con el nombre y el teléfono que ya estaban escritos.
+- Con un teléfono que ya existe y una fecha tomada, sale primero el aviso de fecha; el de teléfono repetido (con «Crear uno nuevo de todos modos») sigue en la hoja y se resuelve al corregir la fecha.
 
 ### QA-EVT-02 — Teléfono repetido en la captura rápida
 

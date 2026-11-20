@@ -647,7 +647,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Escritorio ≥1280                                                                                                                 |
 | Automatizado | parcial: `tests/db/expire-pending-review.test.ts`                                                                                |
 
-**Precondición:** requiere esperar el plazo del apartado con `pnpm worker` corriendo, porque la interfaz no permite acortarlo. Un evento Apartado con un abono en revisión (como en [QA-PAG-24](#qa-pag-24--una-transferencia-con-comprobante-queda-en-revisión)) y, para el negativo, otro apartado sobre la misma fecha.
+**Precondición:** requiere esperar el plazo del apartado con `pnpm worker` corriendo, porque la interfaz no permite acortarlo. Un evento Apartado con un abono en revisión (como en [QA-PAG-24](#qa-pag-24--una-transferencia-con-comprobante-queda-en-revisión)) y, para el negativo, otro apartado sobre la misma fecha. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 

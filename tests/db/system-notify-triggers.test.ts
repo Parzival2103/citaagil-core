@@ -78,10 +78,14 @@ describe('disparadores de avisos del sistema', () => {
   const jobs = () => jobsOf(QUEUES.systemNotificationsSend)
 
   describe('Tarea 2.2: borrador creado (quickCapture, D-2)', () => {
-    const capture = (phone = '6641112233', confirmDuplicate?: boolean) =>
+    const capture = (
+      phone = '6641112233',
+      confirmDuplicate?: boolean,
+      interestDate = '2030-11-21',
+    ) =>
       quickCapture(ctx, {
         newCustomer: { name: 'Luis Ortega', phone },
-        interestDate: '2030-11-21',
+        interestDate,
         confirmDuplicate,
       })
 
@@ -115,14 +119,23 @@ describe('disparadores de avisos del sistema', () => {
     it('un rechazo por teléfono repetido no crea fila; confirmarlo sí avisa una vez', async () => {
       await capture()
       expect(await rows()).toHaveLength(1)
-      const dup = await capture()
+      const dup = await capture('6641112233', undefined, '2030-11-22')
       expect(dup.kind).toBe('duplicate')
       expect(await rows()).toHaveLength(1)
       expect(await jobs()).toBe(1)
-      const confirmed = await capture('6641112233', true)
+      const confirmed = await capture('6641112233', true, '2030-11-23')
       expect(confirmed.kind).toBe('created')
       expect(await rows()).toHaveLength(2)
       expect(await jobs()).toBe(2)
+    })
+
+    it('un rechazo por fecha tomada no crea borrador, fila ni trabajo (L-0004)', async () => {
+      await capture()
+      expect(await rows()).toHaveLength(1)
+      await expect(capture('6642223344')).rejects.toMatchObject({ code: 'DATE_TAKEN' })
+      expect(await rows()).toHaveLength(1)
+      expect(await jobs()).toBe(1)
+      expect(await prisma.event.count()).toBe(1)
     })
   })
 

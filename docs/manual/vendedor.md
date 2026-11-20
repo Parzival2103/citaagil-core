@@ -86,7 +86,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
    Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
 3. Escribe el «Teléfono» (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos).
-4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón».
+4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón». Si ese salón ya tiene algo en esa fecha, no se guarda: elige otra.
 5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
 6. Toca «Guardar borrador».
 
@@ -96,6 +96,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 - «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos (un `+1` o un largo distinto se rechaza).
 - «Elige hoy o un día posterior» significa que la fecha de interés ya pasó.
 - «Fecha inválida» significa que la fecha no existe en el calendario, por ejemplo el 31 de febrero.
+- «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» significa que ese salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo. Lo que escribiste sigue en la hoja: cambia la «Fecha de interés» o el «Salón» y guarda de nuevo.
 - «Este salón está fuera de tu alcance» significa que ese salón no es de los que tienes asignados.
 - En la ficha, «No tienes salones asignados para crear una reserva.» significa que el propietario todavía no te asignó ninguno ([regla EVT-RN-03](../funciones/eventos-y-cotizaciones.md#reglas) y [regla CLI-RN-09](../funciones/clientes.md#reglas)).
 

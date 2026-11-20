@@ -77,6 +77,23 @@ Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos n
 
 Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 25 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 25 MB.
 
+### Dos reservas en la misma fecha y salón
+
+Desde la pantalla ya no se captura una segunda reserva en una fecha y un salón que ya tienen algo (EVT-RN-03): cada reserva nueva necesita una fecha libre del salón, así que en los casos que piden varias reservas elige fechas distintas. Los casos que de verdad necesitan dos eventos en la misma fecha (por ejemplo, para probar que apartar uno bloquea al otro, CAL-RN-08) preparan el segundo así, solo en tu base local:
+
+1. Captura la primera reserva desde la pantalla. Copia el identificador del evento de la dirección `/eventos/<identificador>` y el del cliente que quieras para la segunda de la dirección `/clientes/<identificador>` (puede ser el mismo cliente u otro).
+2. Abre la consola de la base local (el mismo comando del apartado 4) y ejecuta, con la fecha del segundo evento escrita entre comillas (la misma del primero para dos reservas en un día; la del bloqueo si el primero es de otro día). Salón, vendedor, comisión y zona horaria se toman del primer evento:
+
+   ```sql
+   INSERT INTO events (id, customer_id, venue_id, seller_id, commission_rate_bps, event_date, time_zone, updated_at)
+   SELECT gen_random_uuid()::text, '<identificador del cliente>', venue_id, seller_id, commission_rate_bps, '<fecha AAAA-MM-DD>', time_zone, now()
+   FROM events WHERE id = '<identificador del primer evento>';
+   ```
+
+3. Recarga el Calendario: el día muestra los dos borradores, en el mismo salón y con la fecha que indicaste. El segundo nace en Borrador: si el caso lo pide Cotizado, cotízalo desde su ficha.
+
+Para un bloqueo y un evento el mismo día, captura primero el borrador y bloquea después la fecha (el borrador no ocupa y el bloqueo se acepta), o bloquea primero y usa la sentencia de arriba con el identificador de cualquier evento del mismo salón e indica en ella la fecha del bloqueo para crear el segundo. Este camino edita datos a mano: no lo uses en staging ni en una instalación con datos reales; no es una función del producto.
+
 ## 4. Forzar un vencimiento
 
 Por defecto un apartado vence 48 horas después de apartarse (CFG-RN-10). Para probar el vencimiento sin esperar dos días, baja las horas en **Políticas** (mínimo 1 hora) **antes** de apartar; un apartado ya hecho no cambia de vencimiento al guardar políticas.

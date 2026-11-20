@@ -58,7 +58,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                          |
 | Automatizado | parcial: `tests/db/events-queries.test.ts` (ordena por fecha dentro del rango) |
 
-**Precondición:** eventos en el Jardín en 3 fechas distintas dentro de los próximos 60 días, dos de ellos el mismo día, uno a más de 60 días y un bloqueo. Para el estado vacío: requiere datos preparados (ningún evento en los próximos 60 días).
+**Precondición:** eventos en el Jardín en 3 fechas distintas dentro de los próximos 60 días, dos de ellos el mismo día, uno a más de 60 días y un bloqueo. Para el estado vacío: requiere datos preparados (ningún evento en los próximos 60 días). La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -80,7 +80,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                                     |
 | Automatizado | parcial: `tests/unit/calendar-days.test.ts` (un evento del mes anterior que ocupa el día 1); `tests/unit/day-link.test.ts` (a dónde lleva cada día); `tests/e2e/v5.5-front.spec.ts` (clic en un día con una sola reserva) |
 
-**Precondición:** el Administrador Prueba con los dos salones. Un apartado en «Salón Terraza Demo» de 20:00 a 02:00 (con «Termina al día siguiente (cruza la medianoche)», ver QA-CAL-07). Un día libre y un día con un borrador en el Jardín. Los pasos 5 y 6 requieren esperar o datos preparados: un evento de fecha pasada (Preparación, apartado 4, último párrafo); los pasos 1 a 4 no lo necesitan.
+**Precondición:** el Administrador Prueba con los dos salones. Un apartado en «Salón Terraza Demo» de 20:00 a 02:00 (con «Termina al día siguiente (cruza la medianoche)», ver QA-CAL-07). Un día libre y un día con un borrador en el Jardín. Los pasos 5 y 6 requieren esperar o datos preparados: un evento de fecha pasada (Preparación, apartado 4, último párrafo); los pasos 1 a 4 no lo necesitan. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -180,7 +180,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                          |
 | Automatizado | parcial: `tests/db/hold-event.test.ts` (CA-2, incluso con dos conexiones), `tests/db/occupancy-exclusion.test.ts`                              |
 
-**Precondición:** el Administrador Prueba con los dos salones. Dos eventos de clientes distintos en el Jardín, para la misma fecha. Tres eventos de clientes distintos en la Terraza, para otra misma fecha. Un tercer evento del Jardín, de otro cliente, con esa misma fecha de la Terraza (para el paso 6).
+**Precondición:** el Administrador Prueba con los dos salones. Dos eventos de clientes distintos en el Jardín, para la misma fecha. Tres eventos de clientes distintos en la Terraza, para otra misma fecha. Un tercer evento del Jardín, de otro cliente, con esa misma fecha de la Terraza (para el paso 6). La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -252,7 +252,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Escritorio                                                                                                                                     |
 | Automatizado | parcial: `tests/db/expire-hold.test.ts`, `tests/db/worker-schedules.test.ts`                                                                   |
 
-**Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado sin abonos, con el vencimiento forzado en la base local (Preparación, apartado 4). Dos casos: uno con `pnpm worker` corriendo y otro sin el worker, con otro evento Apartado y otro vencimiento forzado.
+**Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado sin abonos, con el vencimiento forzado en la base local (Preparación, apartado 4). Dos casos: uno con `pnpm worker` corriendo y otro sin el worker, con otro evento Apartado y otro vencimiento forzado. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -275,7 +275,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                    |
 | Automatizado | parcial: `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts` (indicador de apartado vencido con abono) |
 
-**Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado con un abono de `1000` (con «Apartar y abonar») cuyo vencimiento se forzó en la base local; `pnpm worker` corriendo. Más un segundo evento del Jardín para la misma fecha.
+**Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado con un abono de `1000` (con «Apartar y abonar») cuyo vencimiento se forzó en la base local; `pnpm worker` corriendo. Más un segundo evento del Jardín para la misma fecha. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -373,7 +373,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                              |
 | Automatizado | parcial: `tests/db/complete-event.test.ts`                         |
 
-**Precondición:** requiere esperar o datos preparados: un evento Confirmado del Jardín con fecha pasada (Preparación, apartado 4, último párrafo) y otro Confirmado con fecha futura.
+**Precondición:** requiere esperar o datos preparados: un evento Confirmado del Jardín con fecha pasada (Preparación, apartado 4, último párrafo) y otro Confirmado con fecha futura. Para el paso 5, el segundo evento de la misma fecha se prepara como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -400,7 +400,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                    |
 | Automatizado | parcial: `tests/e2e/v2-correcciones.spec.ts` (C-9, solo el error del cargo que conserva motivo y cargo), `tests/db/cancel-event.test.ts` |
 
-**Precondición:** dos eventos Apartados del Jardín con `10000`, en fechas distintas, más otro evento del Jardín para la fecha del primero.
+**Precondición:** dos eventos Apartados del Jardín con `10000`, en fechas distintas, más otro evento del Jardín para la fecha del primero. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
 **Pasos:**
 
@@ -422,7 +422,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                    |
 | Automatizado | parcial: `tests/e2e/quick-capture.spec.ts` (bloquear un día completo), `tests/e2e/v2-correcciones.spec.ts` (C-9, bloquear una fecha ocupada), `tests/db/admin-block.test.ts` (los horarios y el montaje) |
 
-**Precondición:** el Administrador Prueba con los dos salones. Un día libre del Jardín (sin ningún evento ese día, ni de interés), un evento Apartado del Jardín en otra fecha y dos eventos Cotizados de la Terraza. Para el paso 4, crea antes desde la ficha de «Ana Ejemplo» un evento del Jardín con esa fecha de interés y cotízalo con «Importe libre» `10000`, pero hazlo después del paso 1 (con un evento ese día la hoja ya no se abre en «Nueva reserva»).
+**Precondición:** el Administrador Prueba con los dos salones. Un día libre del Jardín (sin ningún evento ese día, ni de interés), un evento Apartado del Jardín en otra fecha y dos eventos Cotizados de la Terraza. Para el paso 4, crea un evento del Jardín con esa fecha de interés y cotízalo con «Importe libre» `10000`. Hazlo así: haz el paso 1 (después de una captura la hoja de ese día ya no abre en «Nueva reserva»), luego captura la reserva con una captura normal desde la ficha del cliente (o en otra pestaña), antes del paso 2 y antes de bloquear, sin SQL: después del bloqueo la captura rechaza esa fecha. Los dos eventos Cotizados de la Terraza deben tener la misma fecha de interés: es la fecha que bloqueas en el paso 6 y en la que apartas en el paso 7. El segundo se prepara con la sentencia de [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón) (indica en ella la fecha del primero); nace Borrador y hay que cotizarlo, como el del Jardín.
 
 **Pasos:**
 
@@ -552,12 +552,12 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Dispositivo  | Ambos                                                                                                                                                                                                                       |
 | Automatizado | parcial: `tests/e2e/layout-mobile.spec.ts` (a 390 px, con pocos datos)                                                                                                                                                      |
 
-**Precondición:** un cliente con el nombre `Cliente Con Un Nombre Largo Para Revisar Que Todo Se Acomode Bien En La Pantalla` (80 caracteres) y 10 borradores suyos el mismo día en el Jardín (los borradores no ocupan, así que caben); además, 30 eventos repartidos en los próximos 60 días. Crear 40 eventos a mano es lento: calcula un buen rato, o reparte el trabajo entre varias personas.
+**Precondición:** un cliente con el nombre `Cliente Con Un Nombre Largo Para Revisar Que Todo Se Acomode Bien En La Pantalla` (80 caracteres) y 10 borradores suyos en el Jardín, uno por día en 10 días distintos (la captura no admite dos en el mismo día); además, 30 eventos repartidos en los próximos 60 días. Crear 40 eventos a mano es lento: calcula un buen rato, o reparte el trabajo entre varias personas.
 
 **Pasos:**
 
 1. Con la red en «3G lenta», abre «Calendario». Quita la limitación.
-2. Toca el día de los 10 borradores y baja por la hoja.
+2. Toca un día con varios elementos (por ejemplo, uno que tenga un evento y un bloqueo) y baja por la hoja.
 3. Toca «Agenda» y baja por toda la lista.
 4. Repite en móvil (390×844) y en escritorio (1280 o más).
 5. En un mes sin ningún evento, abre `/calendario?mes=` y ese mes.

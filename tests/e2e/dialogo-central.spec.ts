@@ -31,8 +31,17 @@ async function tapBackdrop(page: Page) {
 }
 
 const modes = [
-  { name: 'móvil', viewport: null },
-  { name: 'escritorio', viewport: { width: 1280, height: 800 } },
+  {
+    name: 'móvil',
+    viewport: null,
+    // Un día por borrador: el salón E2E es único y no admite dos reservas el mismo día.
+    slots: { aviso: 'dcAvisoMovil', linea: 'dcLineaMovil', cita: 'dcCitaMovil' },
+  },
+  {
+    name: 'escritorio',
+    viewport: { width: 1280, height: 800 },
+    slots: { aviso: 'dcAvisoEscritorio', linea: 'dcLineaEscritorio', cita: 'dcCitaEscritorio' },
+  },
 ] as const
 
 for (const mode of modes) {
@@ -123,7 +132,7 @@ for (const mode of modes) {
       await page.goto('/calendario?reserva=1')
       await page.getByLabel('Nombre').fill(`Cliente Aviso ${mode.name}`)
       await page.getByLabel('Teléfono').fill(mode.viewport ? '6645550811' : '6645550810')
-      await page.getByLabel('Fecha de interés').fill(e2eDate('citaBorrador'))
+      await page.getByLabel('Fecha de interés').fill(e2eDate(mode.slots.aviso))
       await page.getByRole('button', { name: 'Guardar borrador' }).click()
 
       const notice = page.getByRole('status').filter({ hasText: 'Guardado como borrador' })
@@ -148,7 +157,7 @@ for (const mode of modes) {
       await createDraftAndOpen(page, {
         name: `Cliente Línea ${mode.name}`,
         phone: mode.viewport ? '6645550821' : '6645550820',
-        date: e2eDate('citaBorrador'),
+        date: e2eDate(mode.slots.linea),
       })
       await addFreeLine(page, `Mesa extra ${mode.name}`, '500')
       const line = page.getByRole('listitem').filter({ hasText: `Mesa extra ${mode.name}` })
@@ -225,7 +234,8 @@ for (const mode of modes) {
       const url = await appointmentFromCustomer(page, {
         name: `Cliente Cancela ${mode.name}`,
         phone: mode.viewport ? '6645550831' : '6645550830',
-        date: e2eDate('citaBorrador'),
+        date: e2eDate(mode.slots.cita),
+        draftDate: e2eDate(mode.slots.cita),
         time: '10:00',
       })
       await page.goto(url)

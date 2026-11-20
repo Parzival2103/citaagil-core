@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { MESSAGE_TEMPLATE_DEFAULTS } from '@/modules/notifications/domain/templates'
+import { e2eDate } from './dates'
 import { appointmentFromCustomer, localDate, login, test } from './helpers'
 
 test('desde la ficha: nueva cita → aparece en Citas y en Próximas citas de Inicio', async ({
@@ -12,6 +13,7 @@ test('desde la ficha: nueva cita → aparece en Citas y en Próximas citas de In
     phone: '6645550601',
     date,
     time: '17:00',
+    draftDate: e2eDate('v5CitaUno'),
   })
   await expect(page.getByText('Programada', { exact: true })).toBeVisible()
   await page.goto(`/citas?vista=semana&fecha=${date}`)
@@ -31,6 +33,7 @@ test('reprogramar y cancelar: Mensajes muestra cancelados y el aviso de reprogra
     phone: '6645550602',
     date: localDate(3),
     time: '11:00',
+    draftDate: e2eDate('v5CitaDos'),
   })
   await page.getByRole('button', { name: 'Reprogramar' }).click()
   await page.getByLabel('Nueva fecha').fill(localDate(4))
@@ -64,6 +67,7 @@ test('CA-15 en pantalla: una cita encimada pide motivo y se agenda con permiso',
     phone: '6645550603',
     date,
     time: '10:00',
+    draftDate: e2eDate('v5CitaTres'),
   })
   await page.goto('/citas/nueva')
   await page.getByLabel('Nombre').fill('Cliente Cita Cuatro')

@@ -263,6 +263,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Negativos:**
 
 - Un usuario sin salones asignados no ve el formulario: dice «No tienes salones asignados para crear una reserva.» (ver QA-ACC-09).
+- Elige en «Fecha de interés» un día en que el salón ya tiene una reserva o un bloqueo: «<Salón> ya está ocupado el <fecha>. Elige otra fecha.», la fecha sigue escrita y no se crea ningún borrador (EVT-RN-03; datos preparados en [Preparación](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón)).
 
 ### QA-CLI-12 — La ficha solo muestra eventos y abonos de los salones de quien mira
 

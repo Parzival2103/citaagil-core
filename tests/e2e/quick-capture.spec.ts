@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate, longDayLabel, monthStart } from './dates'
-import { login, openPaymentEntry, test } from './helpers'
+import { createDraftAndOpen, login, openPaymentEntry, test } from './helpers'
 
 const APARTADO = e2eDate('calendarioApartado')
 const BLOQUEO = e2eDate('qcBloqueo')
@@ -53,6 +53,75 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
     return { customers: customers.rows[0]!.n, events: events.rows[0]!.n }
   })
   expect(counts).toEqual({ customers: 1, events: 2 })
+})
+
+test('fecha tomada: la hoja avisa, conserva lo escrito y no guarda; con otra fecha guarda (L-0004)', async ({
+  page,
+}) => {
+  const tomada = e2eDate('qcOcupada')
+  await login(page)
+  await createDraftAndOpen(page, { name: 'Cliente Ocupa', phone: '6645550861', date: tomada })
+
+  await page.goto('/calendario?reserva=1')
+  await page.getByLabel('Nombre').fill('Cliente Rechazado')
+  await page.getByLabel('Teléfono').fill('6645550862')
+  await page.getByLabel('Fecha de interés').fill(tomada)
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: /Salón E2E ya está ocupado el .+\. Elige otra fecha\./ }),
+  ).toBeVisible()
+  // Nada de lo escrito se pierde.
+  await expect(page.getByLabel('Nombre')).toHaveValue('Cliente Rechazado')
+  await expect(page.getByLabel('Teléfono')).toHaveValue(/^\(?664\)?[ -]?555[ -]?0862$/)
+  await expect(page.getByLabel('Fecha de interés')).toHaveValue(tomada)
+  const customers = await withPgClient((c) =>
+    c.query<{ n: number }>('SELECT count(*)::int AS n FROM customers WHERE phone = $1', [
+      '6645550862',
+    ]),
+  )
+  expect(customers.rows[0]!.n).toBe(0)
+
+  // Corregir la fecha y guardar de nuevo funciona con lo que ya estaba escrito.
+  await page.getByLabel('Fecha de interés').fill(e2eDate('qcOcupadaLibre'))
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
+})
+
+test('fecha tomada: el aviso de teléfono repetido sigue en la hoja tras el rechazo (L-0004)', async ({
+  page,
+}) => {
+  const tomada = e2eDate('qcOcupada')
+  const libre = e2eDate('qcOcupadaRepetido')
+  await login(page)
+  // «Cliente Ocupa» (teléfono 6645550861) y su borrador en `qcOcupada` los deja la prueba anterior:
+  // este caso depende de ese borrador (mismo archivo, un worker, en orden) y no lo crea.
+  await page.goto('/calendario?reserva=1')
+  await page.getByLabel('Nombre').fill('Cliente Repetido Ocupado')
+  await page.getByLabel('Teléfono').fill('6645550861')
+  await page.getByLabel('Fecha de interés').fill(libre)
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  // El servidor avisa del teléfono repetido y ofrece crear uno nuevo.
+  const createNew = page.getByRole('button', { name: 'Crear uno nuevo de todos modos' })
+  await expect(createNew).toBeVisible()
+
+  // Se acepta crear uno nuevo, pero la fecha elegida ahora está tomada: gana el aviso de fecha.
+  await page.getByLabel('Fecha de interés').fill(tomada)
+  await createNew.click()
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  await expect(
+    page.getByRole('alert').filter({ hasText: /ya está ocupado el .+\. Elige otra fecha\./ }),
+  ).toBeVisible()
+  await expect(createNew).toBeVisible()
+  await expect(page.getByLabel('Nombre')).toHaveValue('Cliente Repetido Ocupado')
+  await expect(page.getByLabel('Fecha de interés')).toHaveValue(tomada)
+
+  // Con la fecha libre se guarda sin volver a preguntar por el teléfono.
+  await page.getByLabel('Fecha de interés').fill(libre)
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
 })
 
 test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quitar bloqueo', async ({
