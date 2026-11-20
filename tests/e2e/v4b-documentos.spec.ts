@@ -43,6 +43,14 @@ test('CA-11 (tramo V4): apartar y abonar → confirmado → contrato READY desca
   const contract = currentContract(page)
   const download = contract.getByRole('link', { name: 'Descargar' })
   await expect(download).toBeVisible({ timeout: 15_000 })
+
+  // H-0012: los botones del contrato vigente arrancan en la columna del texto, no en el borde de la tarjeta.
+  const titleBox = await contract.getByRole('heading', { name: /^Contrato C-\d{6}$/ }).boundingBox()
+  const shareBox = await contract.getByRole('button', { name: 'Compartir' }).boundingBox()
+  expect(titleBox).not.toBeNull()
+  expect(shareBox).not.toBeNull()
+  expect(Math.abs(shareBox!.x - titleBox!.x)).toBeLessThan(2)
+
   const res = await page.request.get(String(await download.getAttribute('href')))
   expect(res.status()).toBe(200)
   expect(res.headers()['content-type']).toBe('application/pdf')
@@ -59,10 +67,22 @@ test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ 
   await page.getByRole('tab', { name: 'Documentos' }).click()
   await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
 
+  // H-0011: «Nueva versión» abre la ventana flotante; «No emitir» la cierra sin cambios.
   await page.getByRole('button', { name: 'Nueva versión' }).click()
-  await expect(page.getByText(/El contrato C-\d{6} queda sustituido/)).toBeVisible()
-  await page.getByLabel('Motivo de la nueva versión').fill('Cambió el horario')
-  await page.getByRole('button', { name: 'Emitir nueva versión' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Nueva versión del contrato', { exact: true })).toBeVisible()
+  await expect(dialog.getByText(/El contrato C-\d{6} queda sustituido/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'No emitir' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(currentContract(page).getByText('Versión 1', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Nueva versión' }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByLabel('Motivo de la nueva versión').fill('Cambió el horario')
+  await dialog.getByRole('button', { name: 'Emitir nueva versión' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Nueva versión emitida' })).toBeVisible()
   await expect(currentContract(page).getByText('Versión 2', { exact: true })).toBeVisible()
   await expect(page.getByText('Motivo: Cambió el horario')).toBeVisible()
   await page.getByText('Versiones anteriores (1)').click()
@@ -73,6 +93,24 @@ test('CA-6 en pantalla: nueva versión con motivo y estado de cuenta', async ({ 
 
   renderPendingDocuments()
   await expect(page.getByRole('link', { name: 'Descargar' })).toHaveCount(4, { timeout: 15_000 })
+
+  // Un documento sustituido usa los mismos botones que el vigente: Compartir (principal) y luego
+  // Descargar (con borde), en ese orden.
+  const superseded = page.getByRole('listitem').filter({ hasText: /Sustituido por C-\d{6}/ })
+  const sharePrimary = superseded.getByRole('button', { name: 'Compartir' })
+  const sharePrimaryDisplay = currentContract(page).getByRole('button', { name: 'Compartir' })
+  await expect(sharePrimary).toBeVisible()
+  const order = await superseded
+    .locator('button, a')
+    .evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()))
+  expect(order).toEqual(['Compartir', 'Descargar'])
+  const bg = (loc: typeof sharePrimary) =>
+    loc.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await bg(sharePrimary)).toBe(await bg(sharePrimaryDisplay))
+  const transparent = await superseded
+    .getByRole('link', { name: 'Descargar' })
+    .evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await bg(sharePrimary)).not.toBe(transparent)
 
   const kinds = await withPgClient(async (c) => {
     const r = await c.query<{ kind: string; n: number }>(

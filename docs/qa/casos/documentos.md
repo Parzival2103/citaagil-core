@@ -185,11 +185,11 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 1. Como Administrador Prueba, abre «Documentos» y toca «Descargar» en el contrato. Anota el «Total contratado» y cierra la pestaña.
 2. En «Precio» agrega un «Descuento» `Cortesía`, «Importe» `1000.00` (en positivo). Toca «Agregar línea» (no pide motivo).
 3. Vuelve a «Documentos» y descarga otra vez el contrato.
-4. Toca «Nueva versión». Lee el aviso. Toca «No emitir».
+4. Toca «Nueva versión». Se abre una ventana al centro de la pantalla, con el fondo atenuado. Lee el aviso. Toca «No emitir».
 5. Toca «Nueva versión» otra vez, escribe «Motivo de la nueva versión» `Cambió el precio` y toca «Emitir nueva versión».
 6. Descarga el contrato nuevo y el anterior.
 
-**Resultado esperado:** Paso 3: el PDF no cambió; sigue diciendo «Total contratado» `$15,000.00`: un documento ya emitido no cambia aunque cambie el precio. Paso 4: el formulario dice «El contrato C-… queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen pudiendo descargar.» y «No emitir» lo cierra sin cambios. Paso 5: mientras se envía, «Emitiendo…»; luego la tarjeta «Contrato vigente» con «Contrato C-…» de folio nuevo (mayor), «Versión 2», «Motivo: Cambió el precio» y «Generando…»; el anterior pasa a «Versiones anteriores (1)» y, al abrir la lista, dice «Contrato C-…» con «Versión 1» y «Sustituido por C-…». Paso 6: el nuevo trae «Sustituye al contrato C-… emitido el …» y «Total contratado» `$14,000.00`; el anterior sigue con `$15,000.00`.
+**Resultado esperado:** Paso 3: el PDF no cambió; sigue diciendo «Total contratado» `$15,000.00`: un documento ya emitido no cambia aunque cambie el precio. Paso 4: la ventana, titulada «Nueva versión del contrato», dice «El contrato C-… queda sustituido; el nuevo tendrá folio nuevo. Los dos se siguen pudiendo descargar.» y «No emitir» la cierra sin cambios. Paso 5: mientras se envía, el botón dice «Emitiendo…»; luego la ventana se cierra, aparece el aviso «Nueva versión emitida» y se ve la tarjeta «Contrato vigente» con «Contrato C-…» de folio nuevo (mayor), «Versión 2», «Motivo: Cambió el precio» y «Generando…»; el anterior pasa a «Versiones anteriores (1)» y, al abrir la lista, dice «Contrato C-…» con «Versión 1» y «Sustituido por C-…». Paso 6: el nuevo trae «Sustituye al contrato C-… emitido el …» y «Total contratado» `$14,000.00`; el anterior sigue con `$15,000.00`.
 
 **Negativos:**
 
