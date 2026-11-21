@@ -29,7 +29,7 @@ Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md` (r20
 | ID | Decisión | Motivo | Spec |
 |---|---|---|---|
 | D-03 | Ocupación por intervalo `[inicio, fin)` con exclusión PostgreSQL. Día/turnos son captura. | Cubre horarios, cruce de medianoche y buffers; un único por fecha no basta. | §1.3, I-02 |
-| D-04 | Apartado explícito con vencimiento; el borrador no ocupa, pero no se crea sobre una fecha ya tomada. | La captura rápida no bloquea fechas por sí misma, pero tampoco acumula interesados sobre un salón y una fecha que ya tienen un evento vivo o un bloqueo (L-0004). | §1.3, §3, §7.2 |
+| D-04 | Apartado explícito con vencimiento; el borrador no ocupa, pero no se crea ni se mueve a una fecha ya tomada. | La captura rápida y el cambio de la fecha de interés en Datos no acumulan interesados sobre un salón y una fecha que ya tienen un evento vivo o un bloqueo (L-0004 y L-0005). | §1.3, §3, §7.2 |
 | D-13 | Etapa comercial, estado de reserva y saldo son ejes independientes. | Evita un pipeline que mezcla “lead”, “apartado” y “pagado”. | §1.3 |
 | D-14 | Dinero recibido nunca libera ni regresa estado (B-01). | Un abono no puede perder la fecha ni “desconfirmar” solo. P/A deciden. | §3, CA-3 |
 | D-15 | Pagos solo con ocupación; “Apartar y abonar” atómico (B-02). | No hay dinero huérfano sobre un borrador. | §3.4 |
