@@ -5,7 +5,7 @@ export function commissionEntryLabel(
   kind: CommissionEntryKind,
   sourceType: CommissionSourceType,
 ): string {
-  if (kind === 'ACCRUAL') return 'Devengo'
+  if (kind === 'ACCRUAL') return 'Comisión generada'
   if (kind === 'REFUND_ADJ') return 'Ajuste por devolución'
   if (kind === 'MANUAL_ADJ') return 'Ajuste manual'
   if (kind === 'PAYOUT' && sourceType === 'COMMISSION_PAYMENT') return 'Pago'

@@ -72,6 +72,19 @@ function signedMoney(label: string): number {
   return (negative ? -1 : 1) * parseMoneyLabel(label)
 }
 
+/** CA-25: sin scroll horizontal en el documento ni en `main` (se mide en cualquier ancho). */
+async function expectNoHorizontalOverflow(page: Page, where: string) {
+  const overflow = await page.evaluate(() => {
+    const main = document.querySelector('main')
+    return {
+      doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      main: main ? main.scrollWidth - main.clientWidth : 0,
+    }
+  })
+  expect(overflow.doc, `${where}: documento`).toBeLessThanOrEqual(0)
+  expect(overflow.main, `${where}: main`).toBeLessThanOrEqual(0)
+}
+
 let sellerUserId = ''
 
 test.beforeAll(() => {
@@ -151,6 +164,11 @@ async function adminExpenseFlow(page: Page) {
 async function ownerCommissionFlow(page: Page) {
   await page.goto(`/comisiones?vendedor=${sellerUserId}`)
   await expect(page.getByRole('button', { name: 'Pagar' })).toBeVisible()
+  // Detalle por evento: el cliente es el título del evento (jerarquía, H-0014).
+  await expect(
+    page.getByRole('heading', { name: 'Cliente comisión E2E', level: 3 }).first(),
+  ).toBeVisible()
+  await expectNoHorizontalOverflow(page, 'comisiones detalle (antes de pagar)')
   await page.getByRole('button', { name: 'Pagar' }).click()
   await page.getByLabel('Importe').fill('200')
   await page.getByRole('button', { name: 'Registrar pago' }).click()
@@ -161,6 +179,8 @@ async function ownerCommissionFlow(page: Page) {
   await page.getByLabel('Motivo').fill('Pago duplicado en prueba')
   await page.getByRole('button', { name: 'Anular pago' }).click()
   await expect(page.getByText('Anulado')).toBeVisible({ timeout: 15_000 })
+  // Con un pago anulado y otro vigente (fila de pago con importe, estado y acción).
+  await expectNoHorizontalOverflow(page, 'comisiones detalle (con pagos)')
   await page.goto('/cobros')
   await openCobrosSection(page, 'Movimientos')
   await expandAllMovements(page)
@@ -170,6 +190,10 @@ async function ownerCommissionFlow(page: Page) {
 async function sellerScopeFlow(page: Page, viewport: (typeof VIEWPORTS)[number]) {
   await page.goto('/comisiones')
   await expect(page.getByRole('heading', { name: 'Mis comisiones' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Cliente comisión E2E', level: 3 }).first(),
+  ).toBeVisible()
+  await expectNoHorizontalOverflow(page, 'mis comisiones')
   await page.goto('/cobros')
   await expect(page.getByRole('navigation', { name: 'Secciones de Cobros' })).toHaveCount(0)
   const nav = page.getByRole('navigation', { name: 'Principal' })

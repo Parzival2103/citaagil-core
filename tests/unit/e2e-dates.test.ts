@@ -90,6 +90,20 @@ describe('slotDate', () => {
     expect(e2eDate('v6aRevision', today)).toBe('2027-03-20')
   })
 
+  it('cada borrador del salón único tiene su propio día (L-0004)', () => {
+    const today = '2026-10-29'
+    expect(NAMES).not.toContain('citaBorrador')
+    expect(NAMES).not.toContain('v55Medidas')
+    expect(e2eDate('qcOcupada', today)).toBe('2026-12-14')
+    expect(e2eDate('qcOcupadaLibre', today)).toBe('2026-12-13')
+    expect(e2eDate('qcOcupadaRepetido', today)).toBe('2026-12-12')
+    expect(e2eDate('v55Panel', today)).toBe('2027-02-16')
+    expect(e2eDate('v55MedidasMovil', today)).toBe('2027-02-12')
+    expect(e2eDate('v55MedidasEscritorio', today)).toBe('2027-02-13')
+    expect(e2eDate('v5CitaUno', today)).toBe('2027-03-01')
+    expect(e2eDate('dcCitaEscritorio', today)).toBe('2027-03-11')
+  })
+
   it('rechaza meses que no son futuros y días que no existen en todo mes', () => {
     expect(() => slotDate({ month: 0, day: 10 }, '2026-10-29')).toThrow()
     expect(() => slotDate({ month: 1, day: 29 }, '2026-10-29')).toThrow()

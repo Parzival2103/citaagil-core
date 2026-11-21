@@ -3,6 +3,48 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## 1.2.0 — 2026-11-21
+
+### Para el cliente
+
+**WhatsApp y avisos**
+
+- WhatsApp por instalación: cada salón manda sus avisos desde su propio número. Hay dos proveedores, Lebytek y Green API; el operador da de alta la instancia en la consola. El Propietario ve en Configuración → WhatsApp si el número está conectado y, si no, escanea el QR con su teléfono. Con el número conectado, la pantalla muestra «WhatsApp conectado» y accesos a «Editar plantillas» y «Ver mensajes enviados». La pantalla no muestra qué proveedor se usa.
+- Avisos al grupo de WhatsApp: cuando alguien registra algo, llega un aviso corto a un grupo que el operador configura. Son cuatro: **evento registrado** (al crearse el borrador), **abono registrado** (si ese abono deja el evento en Confirmado, el mismo aviso lo dice), **gasto registrado** y **cambio de detalles de un evento** (fecha, salón, paquete y precio, asistentes y cancelación, con el antes y el después). El texto es fijo y no se apaga por tipo; las notas internas, el tipo y el contacto no avisan. Aplica solo si el plan incluye avisos de WhatsApp. Los avisos de citas no cambian. Mensajes → «Avisos del grupo» muestra lo enviado, solo para leer.
+- Al anular un abono sale el aviso «Abono anulado».
+- Los avisos de cita al personal se leen en líneas con iconos: la fecha sin año, la hora en 12 h (am/pm) y el teléfono con formato. Los textos que ya habías editado se conservan; solo cambian los que seguían siendo los de fábrica.
+- Con Green API, antes de enviar se comprueba si el número existe con `52` o con `521`, para que el aviso llegue de verdad.
+
+**Documentos**
+
+- Contrato, recibo y estado de cuenta pueden llevar el texto propio de tu salón: cláusulas, WiFi, depósito de garantía, contenido de cada paquete, tabulador de daños, historial de abonos, firmas y pie de página en cada hoja. Lo prepara y lo publica el operador desde la consola; lo ya emitido no cambia, solo lo que se emita después.
+- En los recibos sustituidos, los botones son los mismos que en el vigente. «Nueva versión» pide el motivo en una ventana flotante, con aviso al guardar; en el contrato vigente, Compartir, Descargar y Nueva versión quedan alineados con el texto.
+
+**Reservas, calendario y clientes**
+
+- Una reserva nueva ya no se registra sobre una fecha tomada. Desde el calendario, la ficha del cliente o la captura rápida, si el salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo, avisa «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» y conserva lo escrito. También aplica en salones «Por horario» y «Por turnos». Antes se podían anotar varios interesados en la misma fecha. Cambiar la «Fecha de interés» de un borrador o una cotización en «Datos» sigue la misma regla.
+- Salón de **Día completo**: la reserva ocupa el día exacto (00:00 a 00:00) y ya no suma montaje ni limpieza; dos eventos en días seguidos no chocan. **Por horario** sigue sumándolos. Solo aplica a reservas nuevas o reprogramadas: lo que ya estaba guardado conserva su tramo hasta que se reprograme. Configuración → Salones lo explica con una nota y no borra los minutos guardados; el asistente ya no pide «Montaje y limpieza» en día completo.
+- Etapas del cliente: ya no existe «Seguimiento». Registrar un abono deja al cliente en **Ganado**; cancelar un evento lo deja en **Perdido**, salvo que tenga otro evento vivo con un abono. Al actualizar se recalcula la etapa de todos los clientes a partir de sus eventos y abonos. Colores: Contactado amarillo, Cotizado el color principal, Ganado verde, Perdido rojo.
+- Ficha del cliente: «Editar» ya no reemplaza los datos ni mueve la barra de abajo en el celular. El formulario se abre en una ventana: sube desde abajo en el celular y la tableta, y sale al centro en la computadora. Al guardar, la ventana se cierra y avisa «Cliente actualizado.»; si el teléfono ya es de otro cliente, sigue abierta para que decidas.
+
+**Pantallas**
+
+- Evento: las pestañas Datos, Precio, Documentos, Pagos, Historial y Acciones tienen jerarquía visual nueva, y la pestaña activa se resalta. El Historial muestra lo más reciente primero.
+- Comisiones: el detalle del vendedor ya no se desborda en el celular y se ordena por evento; el asiento de devengo se llama «Comisión generada».
+- Inicio: el encabezado se reacomoda según el ancho. En la computadora la fecha ocupa dos de las cuatro columnas de los KPI y los botones quedan a su altura.
+- Calendario: un día con una sola reserva abre esa reserva; la Agenda vacía dice «Sin eventos en los próximos 60 días».
+- Reportes: «Exportar CSV» y «Exportar movimientos» ya no dejan la app instalada en el iPhone atrapada en la vista de descarga. Abren la hoja de compartir con el archivo (para guardarlo en Archivos) y Reportes sigue en pantalla; si algo falla, el motivo aparece junto al botón.
+
+### Para el operador
+
+- **Hay migraciones (4), por eso es una versión MENOR.** Todas corren solas al actualizar: `etapas_cliente` (recalcula la etapa de todos los clientes y quita «Seguimiento»), `plantillas_data` (columna `data` de las plantillas), `avisos_formato` (cambia solo los textos de fábrica de los avisos de cita) y `system_notifications` (tabla de los avisos al grupo).
+- **Variables nuevas, todas opcionales:** `WHATSAPP_PROVIDER` acepta `greenapi`; con ese proveedor hacen falta `GREENAPI_API_URL`, `GREENAPI_ID_INSTANCE` y `GREENAPI_API_TOKEN`. `WHATSAPP_GROUP_ID` (el id del grupo, termina en `@g.us`) activa los avisos al grupo. Sin ellas todo sigue como hoy; en `rehearsal` el proveedor sigue forzado a `fake`.
+- **Consola:** nueva sección WhatsApp por instalación (proveedor, instancia y token), acción «Grupo de avisos» con «Enviar prueba», y sección «Documentos y plantillas» (descarga la plantilla actual, sube texto y `datos.json`, PDF de prueba y publicar). Hay que subir los scripts con `subir-ops.sh`: `whatsapp-remote.sh`, `grupo-prueba-remote.sh`, `plantillas-remote.sh` y la consola. Ver `docs/tecnica/operacion.md`.
+- Green API no tiene clave de idempotencia: un envío de resultado desconocido no se reintenta solo, queda «Incierto» en Mensajes para conciliar a mano. Lebytek sigue como hoy. Los grupos solo funcionan con Green API.
+- Un salón de día completo ya no suma montaje ni limpieza al guardarse; el worker completa esos eventos a la medianoche local.
+- CI: corre solo en pull request y salta lo que no aplica según los archivos cambiados (un PR chico ya no corre toda la serie); la imagen de `main` ya no espera a la CI. `ops-smoke` solo en ubuntu-24.04. La comparación de versiones `main-<sha>` usa la fecha de la imagen.
+- Dependencias: Next y `eslint-config-next` 16.4.6.
+
 ## 1.1.3 — 2026-11-15
 
 ### Para el cliente

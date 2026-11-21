@@ -2,7 +2,6 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
-import { e2eDate } from './dates'
 import { E2E_EMAIL, E2E_PASSWORD } from './global-setup'
 
 export { expect }
@@ -63,7 +62,7 @@ export async function loginAs(page: Page, email: string, password = E2E_PASSWORD
   await expect(page).toHaveURL(/\/inicio/)
 }
 
-/** Crea un borrador con cliente nuevo desde la captura rápida y abre su Detalle. */
+/** Crea un borrador con cliente nuevo desde la captura rápida y abre su Detalle. La fecha debe ser un día que ningún otro borrador de este salón use (EVT-RN-03). */
 export async function createDraftAndOpen(
   page: Page,
   p: { name: string; phone: string; date: string },
@@ -130,12 +129,15 @@ export function localDate(days: number): string {
   }).format(new Date(Date.now() + days * 86_400_000))
 }
 
-/** Teléfonos 66455506xx: no los usa ningún otro e2e. Los borradores no ocupan fecha. */
+/**
+ * Teléfonos 66455506xx: no los usa ningún otro e2e. El borrador previo a la cita toma su propio
+ * día (`draftDate`): el salón E2E es único y la captura rechaza un día ya tomado (EVT-RN-03).
+ */
 export async function appointmentFromCustomer(
   page: Page,
-  p: { name: string; phone: string; date: string; time: string },
+  p: { name: string; phone: string; date: string; time: string; draftDate: string },
 ): Promise<string> {
-  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: e2eDate('citaBorrador') })
+  await createDraftAndOpen(page, { name: p.name, phone: p.phone, date: p.draftDate })
   await page.goto(`/clientes?q=${p.phone}`)
   await page.getByRole('link', { name: new RegExp(p.name) }).click()
   await page.getByRole('link', { name: 'Nueva cita' }).first().click()

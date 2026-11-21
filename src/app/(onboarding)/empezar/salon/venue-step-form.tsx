@@ -39,15 +39,12 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
   // El paso pide lo mínimo: un salón nuevo nace en día completo. El modo solo se muestra si
   // el salón ya venía configurado de otra forma (se edita en Configuración).
   const simple = venue.occupancyMode === 'FULL_DAY'
+  // En día completo el montaje y la limpieza no cuentan (CAL-RN-09): no se piden. Los minutos que
+  // el salón ya tenga se reenvían ocultos para que guardar el paso no los pise con 0.
+  const showBuffers = mode !== 'FULL_DAY'
 
   const montaje = (
-    <details
-      className={
-        simple
-          ? 'group self-start rounded-control border-[1.5px] border-border-control bg-card md:col-span-2'
-          : 'group self-start rounded-control border-[1.5px] border-border-control bg-card'
-      }
-    >
+    <details className="group self-start rounded-control border-[1.5px] border-border-control bg-card">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
           <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -121,29 +118,29 @@ export function VenueStepForm({ backHref, venue }: { backHref: string | null; ve
 
         {simple ? <input type="hidden" name="occupancyMode" value="FULL_DAY" /> : null}
 
-        {simple ? (
+        {simple ? null : (
+          <Field label="Cómo se renta" htmlFor="occupancyMode" error={fieldError('occupancyMode')}>
+            <select
+              name="occupancyMode"
+              value={mode}
+              onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
+              className={controlClass}
+            >
+              {MODES.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
+        {showBuffers ? (
           montaje
         ) : (
           <>
-            <Field
-              label="Cómo se renta"
-              htmlFor="occupancyMode"
-              error={fieldError('occupancyMode')}
-            >
-              <select
-                name="occupancyMode"
-                value={mode}
-                onChange={(event) => setMode(event.target.value as Venue['occupancyMode'])}
-                className={controlClass}
-              >
-                {MODES.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {montaje}
+            <input type="hidden" name="bufferBeforeMin" value={venue.bufferBeforeMin} />
+            <input type="hidden" name="bufferAfterMin" value={venue.bufferAfterMin} />
           </>
         )}
 

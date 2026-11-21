@@ -35,7 +35,7 @@ Prepara antes: un usuario por rol, «Salón Jardín Demo» (Día completo) y «S
 
 **Negativos:**
 
-- Tras el paso 3, el día del borrador no está ocupado: otro evento puede apartar esa fecha.
+- Tras el paso 3, el día del borrador no está ocupado, pero ya no se puede capturar otra reserva nueva en ese salón y esa fecha: la hoja dice «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» (EVT-RN-03).
 - Con un Vendedor sin «Paquete Básico Demo» en el catálogo, «Precio» dice «El catálogo aún no tiene precios.» y el recorrido no puede continuar sin la ayuda de un Administrador (H-12).
 
 ### QA-REC-02 — Recorrido completo del Administrador en escritorio, con reprogramar y anular un pago

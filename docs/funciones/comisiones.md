@@ -25,7 +25,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 
 | Movimiento                    | Asiento que deja                        | Disponibilidad   | Quién lo dispara                       |
 | ----------------------------- | --------------------------------------- | ---------------- | -------------------------------------- |
-| Registrar un abono            | Devengo (suma comisión)                 | Disponible (V3)  | El sistema, al registrar el abono      |
+| Registrar un abono            | Comisión generada (suma comisión)       | Disponible (V3)  | El sistema, al registrar el abono      |
 | Anular un abono               | Anulación (el contrario exacto)         | Disponible (V3)  | El sistema, al anular el abono         |
 | Devolver dinero de un abono   | Ajuste por devolución (resta, con tope) | Disponible (V3)  | El sistema, al registrar la devolución |
 | Anular una devolución         | El contrario exacto del ajuste          | Disponible (V3)  | El sistema, al anular la devolución    |

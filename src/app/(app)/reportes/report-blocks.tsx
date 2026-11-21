@@ -25,6 +25,7 @@ import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { EMPTY_COPY, REPORT_COPY } from '@/modules/reports/domain/copy'
 import { contractedTotal, salesBySeller } from '@/modules/reports/domain/sales'
 import type { ContractedSale, OperatingRow, PendingEvent } from '@/modules/reports/queries'
+import { ExportLink } from './export-link'
 import { reportHref } from './links'
 import { ReportJump } from './report-jump'
 
@@ -45,9 +46,6 @@ type OccupancyRow = {
   percent: number | null
   note: string | null
 }
-
-const EXPORT_LINK =
-  'inline-flex min-h-11 items-center text-sm font-semibold text-primary-on-page underline-offset-4 hover:underline'
 
 type EmptyKind = 'flujo' | 'venta' | 'vendedores' | 'ocupacion' | 'pendiente' | 'resultado'
 
@@ -258,13 +256,9 @@ function ReportBlock({
       <CardContent className="grid gap-3">
         {children}
         <div className="flex flex-wrap gap-x-4">
-          <a className={EXPORT_LINK} href={reportHref(slug, dates, venueId)} download>
-            Exportar CSV
-          </a>
+          <ExportLink href={reportHref(slug, dates, venueId)} label="Exportar CSV" />
           {extra ? (
-            <a className={EXPORT_LINK} href={reportHref(extra.slug, dates, venueId)} download>
-              {extra.label}
-            </a>
+            <ExportLink href={reportHref(extra.slug, dates, venueId)} label={extra.label} />
           ) : null}
         </div>
       </CardContent>

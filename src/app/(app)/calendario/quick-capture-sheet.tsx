@@ -3,6 +3,8 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import type { DuplicateMatch } from '@/modules/customers/queries'
+import type { Result } from '@/lib/result'
+import type { QuickCaptureResult } from '@/usecases/quick-capture'
 import { panelFrame } from '@/components/calendar/day-sheet'
 import { PanelHeader } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -15,6 +17,18 @@ import { cn } from 'cn'
 import { DuplicateMatches } from '../duplicate-matches'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createDraftAction } from './actions'
+
+/**
+ * `duplicate` es el último aviso de teléfono repetido que respondió el servidor. Un rechazo
+ * posterior (por ejemplo, fecha tomada) no lo borra: así el aviso y «Crear uno nuevo de todos
+ * modos» siguen ahí al corregir la fecha.
+ */
+type SheetState = {
+  result: Result<QuickCaptureResult> | null
+  duplicate: DuplicateMatch[] | null
+}
+
+const INITIAL_STATE: SheetState = { result: null, duplicate: null }
 
 export function QuickCaptureSheet({
   closeHref,
@@ -36,24 +50,47 @@ export function QuickCaptureSheet({
 }) {
   const toast = useToast()
   const [state, action, pending] = useActionState(
-    withToast(createDraftAction, toast, (r) =>
-      r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
-    ),
-    null,
+    async (prev: SheetState, formData: FormData): Promise<SheetState> => {
+      const send = withToast(createDraftAction, toast, (r) =>
+        r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
+      )
+      const result = await send(prev.result, formData)
+      const duplicate = result.ok
+        ? result.data.kind === 'duplicate'
+          ? result.data.matches
+          : null
+        : prev.duplicate
+      return { result, duplicate }
+    },
+    INITIAL_STATE,
   )
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  // Controlados, como nombre y teléfono: `<form action>` vacía en React 19 los campos no
+  // controlados al terminar la acción, aunque el servidor responda con error (C-9).
+  const [interestDate, setInterestDate] = useState(date)
+  const [venueId, setVenueId] = useState(defaultVenueId)
+  // Estado derivado de props: la página no remonta la hoja al tocar otro día o cambiar el filtro
+  // de salón (navegación suave), así que la fecha y el salón siguen al prop cuando este cambia.
+  // Nombre, teléfono y el resultado del servidor no se tocan.
+  const [seenProps, setSeenProps] = useState({ date, defaultVenueId })
+  if (seenProps.date !== date || seenProps.defaultVenueId !== defaultVenueId) {
+    setSeenProps({ date, defaultVenueId })
+    setInterestDate(date)
+    setVenueId(defaultVenueId)
+  }
   const [confirmedPhone, setConfirmedPhone] = useState<string | null>(null)
   const live = usePhoneMatches(phone)
+  const result = state.result
 
   // «Guardado como borrador» sale en el aviso flotante; la hoja queda con el paso siguiente.
-  if (state?.ok && state.data.kind === 'created') {
+  if (result?.ok && result.data.kind === 'created') {
     return (
       <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
         <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
         <p className="mt-2">La fecha no está apartada.</p>
         <Link
-          href={`/eventos/${state.data.eventId}`}
+          href={`/eventos/${result.data.eventId}`}
           className={cn(buttonVariants(), 'mt-4 w-fit')}
         >
           Completar
@@ -62,7 +99,7 @@ export function QuickCaptureSheet({
     )
   }
 
-  const duplicate = state?.ok && state.data.kind === 'duplicate' ? state.data.matches : null
+  const duplicate = state.duplicate
   const alertPhone =
     duplicate && duplicate.length > 0 && duplicate.every((m) => m.phone === duplicate[0]?.phone)
       ? (duplicate[0]?.phone ?? null)
@@ -146,13 +183,19 @@ export function QuickCaptureSheet({
             required
             type="date"
             min={today}
-            defaultValue={date}
+            value={interestDate}
+            onChange={(event) => setInterestDate(event.target.value)}
             className={controlClass}
           />
         </Field>
         {showVenueField ? (
           <Field label="Salón" htmlFor="reserva-salon">
-            <select name="venueId" defaultValue={defaultVenueId} className={controlClass}>
+            <select
+              name="venueId"
+              value={venueId}
+              onChange={(event) => setVenueId(event.target.value)}
+              className={controlClass}
+            >
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
@@ -164,7 +207,7 @@ export function QuickCaptureSheet({
         <p className="text-sm text-muted-foreground">
           Al guardar queda como borrador. La fecha no queda apartada.
         </p>
-        <FormError message={state && !state.ok ? state.error.message : null} />
+        <FormError message={result && !result.ok ? result.error.message : null} />
         <Button type="submit" loading={pending} className="w-full justify-start" aria-live="polite">
           {pending ? 'Guardando…' : 'Guardar borrador'}
         </Button>

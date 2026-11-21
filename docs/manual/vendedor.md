@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-10-26 contra `bc51d4c` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
+> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -54,12 +54,12 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 **Quién:** Vendedor, Administrador y Propietario.
 
 1. Abre la ficha del cliente (ver «Buscar un cliente»).
-2. En el formulario «Editar cliente» cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
+2. Toca «Editar» en «Información del cliente». Se abre la ventana «Editar cliente» (en el teléfono sube desde abajo; en la computadora sale al centro). Cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
 3. En «Etapa» elige Contactado, Cotizado, Ganado o Perdido. El sistema también la mueve sola (Ganado al registrar un abono, Perdido al cancelar una reserva), y aquí la corriges.
 4. Toca «Guardar cambios».
 
-**Al terminar ves:** un aviso al centro de la pantalla, «Cliente actualizado.», que se va solo.
-**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
+**Al terminar ves:** la ventana se cierra, la tarjeta muestra los datos nuevos y un aviso al centro de la pantalla, «Cliente actualizado.», se va solo.
+**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» (la ventana sigue abierta hasta que guardes) ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
 
 ### Ver el calendario
 
@@ -86,7 +86,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
    Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
 3. Escribe el «Teléfono» (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos).
-4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón».
+4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón». Si ese salón ya tiene algo en esa fecha, no se guarda: elige otra.
 5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
 6. Toca «Guardar borrador».
 
@@ -96,6 +96,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 - «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos (un `+1` o un largo distinto se rechaza).
 - «Elige hoy o un día posterior» significa que la fecha de interés ya pasó.
 - «Fecha inválida» significa que la fecha no existe en el calendario, por ejemplo el 31 de febrero.
+- «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» significa que ese salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo. Lo que escribiste sigue en la hoja: cambia la «Fecha de interés» o el «Salón» y guarda de nuevo.
 - «Este salón está fuera de tu alcance» significa que ese salón no es de los que tienes asignados.
 - En la ficha, «No tienes salones asignados para crear una reserva.» significa que el propietario todavía no te asignó ninguno ([regla EVT-RN-03](../funciones/eventos-y-cotizaciones.md#reglas) y [regla CLI-RN-09](../funciones/clientes.md#reglas)).
 
@@ -118,11 +119,11 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
 1. Abre el evento y toca la pestaña «Datos».
-2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés». Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
+2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés», a un día en que el salón no tenga ya otra reserva ni un bloqueo. Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
 3. Toca «Guardar datos».
 
 **Al terminar ves:** un aviso al centro, «Datos guardados», que se va solo. Si escribes más «Asistentes» de los que caben en el salón, el formulario avisa «Este salón cabe N personas. Puedes guardar de todas formas.» y puedes guardar igual.
-**Si algo sale mal:** «Elige hoy o un día posterior» aparece si cambias la «Fecha de interés» a un día que ya pasó; guardar asistentes o notas de un evento cuya fecha ya pasó sí se puede. Con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
+**Si algo sale mal:** «Elige hoy o un día posterior» aparece si cambias la «Fecha de interés» a un día que ya pasó; guardar asistentes o notas de un evento cuya fecha ya pasó sí se puede. «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» aparece si cambias la «Fecha de interés» a un día en que ese salón ya tiene otra reserva (en cualquier estado) o un bloqueo: lo que escribiste sigue en el formulario y el evento conserva su fecha; elige otro día y toca «Guardar datos» otra vez. Con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
 
 ### Armar el precio
 
@@ -210,7 +211,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Al terminar ves:** la insignia cambia a Apartado y la cabecera muestra «Apartado vence:» con la fecha y la hora límite, y «Ocupa el salón:» con el tramo que ocupa. El plazo normal es de 48 horas; si en ese plazo no entra un abono, la fecha se libera sola.
 **Si algo sale mal:**
 
-- «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario, incluyendo el montaje y la limpieza. Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
+- «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario (en un salón «Por horario», con el montaje y la limpieza incluidos). Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Elige hoy o un día posterior» significa que la fecha del evento ya pasó; cambia la «Fecha de interés» en «Datos» si el evento es un borrador o una cotización; si ya está apartado, un administrador usa «Reprogramar» ([regla CAL-RN-05](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Indica la hora de inicio y la hora de fin», «El fin debe ser posterior al inicio (mínimo 15 min)» y «La ocupación no puede exceder 7 días» te dicen qué corregir del horario ([regla CAL-RN-07](../funciones/calendario-y-disponibilidad.md#reglas)).
 - «Este salón todavía no admite apartados desde la app.» significa que ese salón se renta por turnos, que aún no se pueden apartar desde la aplicación ([regla CAL-RN-24](../funciones/calendario-y-disponibilidad.md#reglas), hallazgo H-15).

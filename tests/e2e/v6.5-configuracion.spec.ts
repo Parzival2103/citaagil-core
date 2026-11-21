@@ -87,6 +87,10 @@ test('el propietario configura y el vendedor solo ve su perfil', async ({ page }
   await page.goto('/configuracion/salones')
   await page.getByRole('button', { name: 'Nuevo salón' }).click()
   await page.getByLabel('Nombre').fill('Salón turnos e2e')
+  // Día completo (por omisión): montaje y limpieza no cuentan y la hoja lo avisa (CFG-RN-05).
+  await expect(page.getByText('Montaje y limpieza solo cuentan en «Por horario»')).toBeVisible()
+  await page.getByLabel('Cómo se renta').selectOption('TIME_RANGE')
+  await expect(page.getByText('Montaje y limpieza solo cuentan en «Por horario»')).toHaveCount(0)
   await page.getByLabel('Cómo se renta').selectOption('SHIFTS')
   await expect(page.getByText('todavía no admite apartados ni bloqueos')).toBeVisible()
   await page.getByRole('button', { name: 'Agregar turno' }).click()

@@ -135,8 +135,8 @@ export default async function ComisionesPage({
           showBalance={isOwner}
         />
         {isOwner ? (
-          <section className="mb-4 flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
-            <div className="min-w-0">
+          <section className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <p className="text-sm text-muted-foreground">Saldo pendiente</p>
               <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
                 {formatMoney(detail.balance)}

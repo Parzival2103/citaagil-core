@@ -43,6 +43,10 @@ test('CA-11: instalación nueva → asistente → cliente → captura rápida �
   await page.getByLabel('Nombre del salón').fill('Salón Jardín')
   await expect(page.getByLabel('Capacidad (personas)')).toHaveValue('100')
   await page.getByLabel('Capacidad (personas)').fill('150')
+  // Día completo: el paso no pide montaje ni limpieza (CFG-RN-30).
+  await expect(page.getByText('Montaje y limpieza')).toHaveCount(0)
+  await expect(page.getByLabel('Montaje (min antes)')).toHaveCount(0)
+  await expect(page.getByLabel('Cómo se renta')).toHaveCount(0)
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   // 3 Políticas (valores sugeridos)

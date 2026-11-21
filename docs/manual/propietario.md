@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-17 contra `bc380a3`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-19 contra `62845af`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -19,7 +19,7 @@ Mientras falte tu empresa, tu salón o tus políticas, cualquier pantalla te lle
 
 1. Entra con tu correo y contraseña. Si es tu primera vez, elige tu contraseña nueva; después se abre el asistente.
 2. **Tu empresa.** Escribe el «Nombre de empresa». Revisa la «Zona horaria»: viene sugerida en Tijuana; elige la de tu salón **antes de apartar la primera fecha**, porque después ya no cambia. Elige el «Color principal» y el «Esquema» («Claro» u «Oscuro»): la pantalla se pinta al momento para que veas cómo queda. Si quieres, sube tu logo (PNG o JPEG para que salga en recibos y contratos). Toca «Continuar» ([regla CFG-RN-28](../funciones/configuracion.md#reglas)).
-3. **Tu primer salón.** Escribe el «Nombre del salón» y la «Capacidad (personas)». El salón se renta por día completo. Si necesitas tiempo antes y después del evento, abre «Montaje y limpieza»: vienen 120 minutos en cada uno. Toca «Continuar» ([regla CFG-RN-30](../funciones/configuracion.md#reglas)).
+3. **Tu primer salón.** Escribe el «Nombre del salón» y la «Capacidad (personas)». El salón se renta por día completo, así que el paso no pide montaje ni limpieza: en día completo no cuentan. Si más adelante rentas por horario, los configuras en Configuración → Salones. Toca «Continuar» ([regla CFG-RN-30](../funciones/configuracion.md#reglas)).
 4. **Políticas.** Revisa las «Horas de apartado» (48). En Plus y Max revisa también «Días para liquidar» (14), «Descuento máximo del vendedor (%)» (5) y el «Anticipo mínimo»: «Porcentaje» (20) o «Importe fijo» ($1,000.00 sugerido). Toca «Continuar» ([regla CFG-RN-31](../funciones/configuracion.md#reglas)).
 5. **Paquetes y servicios** (Plus y Max). En cada renglón elige «Tipo» («Paquete» o «Servicio»), escribe «Nombre» y «Precio (MXN)». «Agregar otro renglón» suma otro. Toca «Continuar», o «Hacerlo después» si aún no lo tienes ([regla CFG-RN-32](../funciones/configuracion.md#reglas)).
 6. **Tu equipo** (Plus y Max). Arriba ves «N de M usuarios». Para cada persona escribe «Nombre», «Correo», elige «Rol» y «Salón», escribe la «Contraseña temporal (mínimo 10)» y toca «Agregar usuario». Entrégale la contraseña por un medio privado. Cuando termines, toca «Continuar»; si no agregaste a nadie, el botón dice «Hacerlo después» ([regla CFG-RN-33](../funciones/configuracion.md#reglas)).
@@ -149,7 +149,7 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 2. En el formulario «Nuevo salón», escribe el «Nombre» (por ejemplo, Salón Jardín Demo).
 3. Escribe la «Capacidad (personas)».
 4. En «Cómo se renta» elige «Día completo», «Por horario» o «Por turnos». Con «Por turnos» agrega al menos un turno (nombre, inicio, fin y si termina al día siguiente). Un salón por turnos todavía no admite apartados ni bloqueos desde la app.
-5. En «Montaje (min antes)» y «Limpieza (min después)» escribe los minutos que el salón necesita antes y después del evento. Se suman a la ocupación: dos reservas no pueden traslaparse ni por esos minutos.
+5. En «Montaje (min antes)» y «Limpieza (min después)» escribe los minutos que el salón necesita antes y después del evento. En «Por horario» se suman a la ocupación: dos reservas no pueden traslaparse ni por esos minutos. En «Día completo» no cuentan: la hoja lo avisa con una nota y los minutos quedan guardados.
 6. En «Anticipo del salón» deja «El de la empresa» o define uno propio en porcentaje o en pesos.
 7. Toca «Crear salón».
 

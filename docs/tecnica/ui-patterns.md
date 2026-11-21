@@ -81,7 +81,7 @@ Tres formas, según qué falta:
 
 ## Sheet y paneles
 
-No hay un diálogo centrado aparte. `Sheet` está armado con el diálogo modal de Base UI:
+`Sheet` está armado con el diálogo modal de Base UI y nunca se centra:
 
 - En el teléfono, hoja desde abajo, sobre la barra (`bottom` en `--bottom-nav-h`), alto máximo `min(85dvh, 40rem)`, fondo de tarjeta, borde superior, velo `bg-foreground/30`.
 - Desde `md`, el pie respeta el área segura y ya no reserva la barra.
@@ -90,6 +90,8 @@ No hay un diálogo centrado aparte. `Sheet` está armado con el diálogo modal d
 Lleva título, descripción opcional, cierre «Cerrar» y pie opcional. Al abrir, bloquea el scroll de `#contenido`. El foco inicial se puede pasar con `initialFocus`.
 
 Sirve para un alta o una confirmación con resumen (pagar comisión, anular, gasto, captura rápida). La confirmación de una acción irreversible sigue pidiendo el resumen en la hoja, como dice el spec: no un éxito antes de la respuesta del servidor.
+
+Cuando un formulario debe salir al centro en escritorio, se usa `SheetOrDialog` (`src/components/ui/sheet-or-dialog.tsx`): hasta 1023 px es un `Sheet` tal cual; desde 1024 px es una ventana centrada de `max-w-lg` con el mismo velo y el mismo bloqueo de scroll de `#contenido`. Cerrado no pinta nada. Lleva título, descripción opcional y la X «Cerrar» de 44 px; Esc y el toque en el fondo cierran. Capas: velo `z-40`, ventana `z-50`; los avisos y las confirmaciones (`z-[60]`, `floating-dialog.tsx`) quedan por encima. El primer uso es «Editar» en la ficha del cliente. Una confirmación con botones propios sigue siendo `ConfirmDialog`, no `SheetOrDialog`.
 
 El panel del día del calendario no es `Sheet`. Es un `motion-panel`: en el teléfono sube desde abajo sin velo modal; desde `lg` es una columna al lado del mes. No se sustituye por `Sheet` sin una decisión de esa pantalla.
 

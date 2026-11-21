@@ -266,6 +266,26 @@ describe('decidir', () => {
     )
   })
 
+  it('día completo con montaje y limpieza: dos días seguidos no chocan (CAL-RN-09, IMP-RN-10)', () => {
+    const salones = new Map(ctx().salones)
+    salones.set('Jardín', {
+      ...salones.get('Jardín')!,
+      bufferBeforeMin: 120,
+      bufferAfterMin: 120,
+    })
+    const plan = decidir(
+      {
+        ...vacio,
+        clientes: [cliente('C1', null)],
+        eventos: [evento('E1', { fecha: '2026-12-01' }), evento('E2', { fecha: '2026-12-02' })],
+      },
+      mapa,
+      ctx({ salones }),
+    )
+    expect(plan.eventos.map((e) => e.clave).sort()).toEqual(['E1', 'E2'])
+    expect(plan.incidencias.filter((i) => i.codigo === 'CHOQUE')).toEqual([])
+  })
+
   it('choca con una ocupación que ya está en la base', () => {
     const plan = decidir(
       { ...vacio, clientes: [cliente('C1', null)], eventos: [evento('E1')] },

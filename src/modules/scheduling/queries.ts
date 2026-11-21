@@ -1,6 +1,6 @@
 import type { EventStatus } from '@/generated/prisma/enums'
 import { authorize, inScope, type Ctx } from '@/lib/authz'
-import { Prisma, prisma } from '@/lib/db'
+import { Prisma, prisma, type Tx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { addLocalDays, startOfLocalDay, type LocalDate } from '@/lib/time'
 import { estadosDelDia } from './domain/sugerencias'
@@ -40,6 +40,18 @@ function venueClause(ctx: Ctx, venueId: string | 'todos'): Prisma.Sql {
 }
 
 const isoRange = (p: Period) => [p.start.toISOString(), p.end.toISOString()] as const
+
+/** Estados de un evento «vivo» para la captura rápida: los que ya reservan o están en juego (L-0004). */
+const LIVE_EVENT_STATUSES = [
+  'DRAFT',
+  'QUOTED',
+  'HOLD',
+  'CONFIRMED',
+  'COMPLETED',
+] as const satisfies readonly EventStatus[]
+
+/** Lo que la consulta de fecha tomada necesita de un cliente de BD: `prisma` o una `tx`. */
+type DateTakenDb = Pick<Tx, 'event' | '$queryRaw'>
 
 export const schedulingQueries = {
   /** D-31: estado de cada día del rango para la página pública. Sin ctx ni datos del evento. */
@@ -155,6 +167,53 @@ export const schedulingQueries = {
         (d) => d >= from && d < toExclusive,
       ),
     }))
+  },
+
+  /**
+   * Interna (sin `ctx`; el salón ya pasó por `getInScope` o por el alcance del evento): ¿la fecha
+   * local `date` ya está tomada en `venueId`? Cuenta (1) los eventos vivos con esa `eventDate`, de
+   * cualquier vendedor, (2) los bloqueos administrativos que toquen el día y (3) solo en
+   * `FULL_DAY`, las ocupaciones de evento que toquen el día (arrastre de un día vecino, posible solo
+   * con ocupaciones guardadas antes de L-0003). No lee citas, no mira pagos y no libera apartados
+   * vencidos (CAL-RN-10, CAL-RN-11). El intervalo del día es semiabierto: una ocupación que termina
+   * justo a medianoche no toca el día siguiente.
+   * `excludeEventId`: el evento que se está editando no cuenta contra sí mismo (L-0005).
+   * `db`: leer con la transacción de quien llama (L-0005); por defecto, `prisma`.
+   */
+  async isVenueDateTaken(p: {
+    venueId: string
+    date: LocalDate
+    occupancyMode: 'FULL_DAY' | 'SHIFTS' | 'TIME_RANGE'
+    timeZone: string
+    excludeEventId?: string
+    db?: DateTakenDb
+  }): Promise<boolean> {
+    const db: DateTakenDb = p.db ?? prisma
+    const live = await db.event.findFirst({
+      where: {
+        venueId: p.venueId,
+        eventDate: p.date,
+        status: { in: [...LIVE_EVENT_STATUSES] },
+        ...(p.excludeEventId ? { id: { not: p.excludeEventId } } : {}),
+      },
+      select: { id: true },
+    })
+    if (live) return true
+    const [start, end] = isoRange({
+      start: startOfLocalDay(p.date, p.timeZone),
+      end: startOfLocalDay(addLocalDays(p.date, 1), p.timeZone),
+    })
+    const onlyBlocks =
+      p.occupancyMode === 'FULL_DAY' ? Prisma.empty : Prisma.sql`AND kind = 'ADMIN_BLOCK'`
+    const notOwn = p.excludeEventId
+      ? Prisma.sql`AND event_id IS DISTINCT FROM ${p.excludeEventId}::text`
+      : Prisma.empty
+    const rows = await db.$queryRaw<{ one: number }[]>`
+      SELECT 1 AS one FROM occupancies
+      WHERE venue_id = ${p.venueId} ${onlyBlocks} ${notOwn}
+        AND period && tstzrange(${start}::timestamptz, ${end}::timestamptz, '[)')
+      LIMIT 1`
+    return rows.length > 0
   },
 
   async getEventOccupancy(ctx: Ctx, eventId: string): Promise<Period | null> {

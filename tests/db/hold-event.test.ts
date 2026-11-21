@@ -3,7 +3,7 @@ import pg from 'pg'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { systemCtx } from '@/lib/authz'
 import { prisma, withTx } from '@/lib/db'
-import { computePeriod } from '@/lib/time'
+import { computePeriod, localToInstant } from '@/lib/time'
 import { runHoldsExpire } from '@/jobs/handlers/holds-expire'
 import { periodFor } from '@/modules/scheduling/period'
 import { schedulingService } from '@/modules/scheduling/service'
@@ -37,7 +37,7 @@ const fullDay = (date: string) => ({
 describe('holdEvent', () => {
   beforeEach(resetScheduling)
 
-  it('FULL_DAY: HOLD, vence en now + holdHours, ocupación = computePeriod y zona congelada (D-23)', async () => {
+  it('FULL_DAY con montaje y limpieza: HOLD, vence en now + holdHours, ocupación = día local exacto y zona congelada (D-23, CA-14)', async () => {
     const venue = await seedVenue({ bufferBeforeMin: 60, bufferAfterMin: 30 })
     const event = await seedEvent(venue.id, { eventDate: '2030-03-16' })
     const before = Date.now()
@@ -55,6 +55,10 @@ describe('holdEvent', () => {
       bufferBeforeMin: 60,
       bufferAfterMin: 30,
     })
+    expect(expected).toEqual({
+      start: localToInstant('2030-03-16', '00:00', TZ),
+      end: localToInstant('2030-03-17', '00:00', TZ),
+    })
     expect(await occupancyOf(event.id)).toEqual({ venueId: venue.id, ...expected })
     expect(result).toEqual({
       eventId: event.id,
@@ -69,6 +73,21 @@ describe('holdEvent', () => {
       settingsService.updateCompany(owner, { timeZone: 'America/Mexico_City' }),
     ).rejects.toMatchObject({ code: 'TIMEZONE_LOCKED' })
     expect((await auditOf(event.id)).map((a) => a.action)).toEqual(['event.hold'])
+  })
+
+  it('FULL_DAY con montaje y limpieza: dos días seguidos se apartan sin chocar (CA-2, CAL-RN-09)', async () => {
+    const venue = await seedVenue({ bufferBeforeMin: 120, bufferAfterMin: 120 })
+    const e1 = await seedEvent(venue.id, { eventDate: '2030-03-16' })
+    const e2 = await seedEvent(venue.id, { eventDate: '2030-03-17' })
+    await holdEvent(owner, e1.id, key())
+    await holdEvent(owner, e2.id, key())
+    const o1 = await occupancyOf(e1.id)
+    const o2 = await occupancyOf(e2.id)
+    expect(o1!.end.getTime()).toBe(o2!.start.getTime())
+    const e3 = await seedEvent(venue.id, { eventDate: '2030-03-17' })
+    await expect(holdEvent(owner, e3.id, key())).rejects.toMatchObject({
+      code: 'OCCUPANCY_CONFLICT',
+    })
   })
 
   it('TIME_RANGE pide hora de inicio y fin y admite cruzar la medianoche', async () => {

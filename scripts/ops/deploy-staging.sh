@@ -19,7 +19,8 @@
 #      si al .env remoto le faltan PLAN, MAX_VENUES o MAX_USERS (sin PLAN la web no arranca) y no cambia nada.
 #   2. Sin --rollback, llama scripts/ops/upgrade.sh --forzar: la misma ventana que un cliente (respaldo,
 #      migraciones, cambio de imagen, prueba de humo y vuelta atrás automática). La imagen main-<sha7> la
-#      publica imagen.yml cuando la CI de ese commit pasa; si todavía no existe, upgrade-remote.sh termina
+#      publica imagen.yml en cuanto el commit llega a main (sin esperar a la CI, que corre en el PR); si
+#      todavía se está construyendo, upgrade-remote.sh termina
 #      con «sin cambios (no se pudo descargar …)».
 #   3. Con --rollback, restaura el .env.<versión>.bak y levanta web y worker: sin ventana y sin migraciones
 #      (la base se queda como está).

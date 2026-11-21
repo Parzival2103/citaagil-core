@@ -8,6 +8,7 @@ import { customersService } from '@/modules/customers/service'
 import { createDraftSchema, type CreateDraftInput } from '@/modules/events/schemas'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { assertVenueDateFree } from './assert-venue-date-free'
 import { notifyEventCreatedInTx } from './system-notify'
 
 export type QuickCaptureResult =
@@ -23,15 +24,16 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
   }
   const input = parsed.data
 
-  let venueId = input.venueId
-  if (!venueId) {
+  let venue: Awaited<ReturnType<typeof venuesQueries.getInScope>>
+  if (!input.venueId) {
     const venues = await venuesQueries.listForCtx(ctx)
     if (venues.length !== 1) throw new ValidationError('Elige un salón', 'venueId')
-    venueId = venues[0]!.id
+    venue = venues[0]!
   } else {
     // NotFound si no existe o está archivado; Forbidden fuera de alcance.
-    await venuesQueries.getInScope(ctx, venueId)
+    venue = await venuesQueries.getInScope(ctx, input.venueId)
   }
+  const venueId = venue.id
 
   if (ctx.actor.kind !== 'user') throw new ForbiddenError()
   const sellerRow = await prisma.user.findUnique({ where: { id: ctx.actor.id } })
@@ -39,6 +41,15 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
   const companyRow = await settingsQueries.getCompany()
   // Hallazgo 22: la persona no anota una reserva nueva en un día que ya pasó (hoy sí).
   assertNotPastDate(input.interestDate, companyRow.timeZone, new Date())
+
+  // L-0004: el borrador no ocupa, pero no se crea sobre una fecha que el salón ya tiene tomada.
+  // Va antes del aviso de teléfono repetido: no se pide decidir sobre un duplicado que no se guarda.
+  // La regla y el aviso son los mismos que usa el cambio de fecha en Datos (L-0005).
+  await assertVenueDateFree({
+    venue,
+    date: input.interestDate,
+    timeZone: companyRow.timeZone,
+  })
 
   if (!input.customerId) {
     const matches = await customersQueries.findDuplicatesByPhone(ctx, input.newCustomer!.phone)
@@ -58,7 +69,7 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
     const event = await tx.event.create({
       data: {
         customerId,
-        venueId: venueId!,
+        venueId,
         sellerId: sellerRow.id,
         commissionRateBps: sellerRow.defaultCommissionBps,
         status: 'DRAFT',

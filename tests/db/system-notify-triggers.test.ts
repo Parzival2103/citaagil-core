@@ -21,6 +21,7 @@ import { withPgClient } from '../helpers/db'
 import { removeTestProofFiles, stageTestProof } from '../helpers/proofs-seed'
 import {
   adminOf,
+  occupancyOf,
   owner,
   resetScheduling,
   seedEvent,
@@ -77,10 +78,14 @@ describe('disparadores de avisos del sistema', () => {
   const jobs = () => jobsOf(QUEUES.systemNotificationsSend)
 
   describe('Tarea 2.2: borrador creado (quickCapture, D-2)', () => {
-    const capture = (phone = '6641112233', confirmDuplicate?: boolean) =>
+    const capture = (
+      phone = '6641112233',
+      confirmDuplicate?: boolean,
+      interestDate = '2030-11-21',
+    ) =>
       quickCapture(ctx, {
         newCustomer: { name: 'Luis Ortega', phone },
-        interestDate: '2030-11-21',
+        interestDate,
         confirmDuplicate,
       })
 
@@ -114,14 +119,23 @@ describe('disparadores de avisos del sistema', () => {
     it('un rechazo por teléfono repetido no crea fila; confirmarlo sí avisa una vez', async () => {
       await capture()
       expect(await rows()).toHaveLength(1)
-      const dup = await capture()
+      const dup = await capture('6641112233', undefined, '2030-11-22')
       expect(dup.kind).toBe('duplicate')
       expect(await rows()).toHaveLength(1)
       expect(await jobs()).toBe(1)
-      const confirmed = await capture('6641112233', true)
+      const confirmed = await capture('6641112233', true, '2030-11-23')
       expect(confirmed.kind).toBe('created')
       expect(await rows()).toHaveLength(2)
       expect(await jobs()).toBe(2)
+    })
+
+    it('un rechazo por fecha tomada no crea borrador, fila ni trabajo (L-0004)', async () => {
+      await capture()
+      expect(await rows()).toHaveLength(1)
+      await expect(capture('6642223344')).rejects.toMatchObject({ code: 'DATE_TAKEN' })
+      expect(await rows()).toHaveLength(1)
+      expect(await jobs()).toBe(1)
+      expect(await prisma.event.count()).toBe(1)
     })
   })
 
@@ -381,6 +395,18 @@ describe('disparadores de avisos del sistema', () => {
       expect(await jobs()).toBe(0)
     })
 
+    it('un cambio de fecha rechazado por fecha tomada no avisa ni cambia nada (L-0005)', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await seedEvent(venueId, { eventDate: '2030-03-23' })
+      await expect(
+        updateEventData(ctx, event.id, { interestDate: '2030-03-23' }),
+      ).rejects.toMatchObject({ code: 'DATE_TAKEN' })
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+      const saved = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(saved.eventDate).toBe('2030-03-16')
+    })
+
     it('(c) cambiar solo notas o tipo no avisa (el cambio sí se guarda)', async () => {
       const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
       await updateEventData(ctx, event.id, { notes: 'Pide mariachi', type: 'Boda' })
@@ -451,6 +477,38 @@ describe('disparadores de avisos del sistema', () => {
       expect(changesOf(all[0]!)).toEqual([
         { field: 'date', before: '2030-03-16', after: '2030-03-23' },
       ])
+    })
+
+    it('reprogramar en un salón de día completo con montaje y limpieza avisa igual y cabe junto al día vecino (CAL-RN-09)', async () => {
+      const jardin = await seedVenue({
+        name: 'Jardín con margen',
+        bufferBeforeMin: 120,
+        bufferAfterMin: 120,
+      })
+      const vence = new Date(Date.now() + 3_600_000)
+      const vecino = await seedHeldEvent(jardin.id, {
+        eventDate: '2030-03-17',
+        holdExpiresAt: vence,
+      })
+      const event = await seedHeldEvent(jardin.id, {
+        eventDate: '2030-03-23',
+        holdExpiresAt: vence,
+      })
+      await rescheduleEvent(owner, event.id, {
+        ...key(),
+        venueId: jardin.id,
+        eventDate: '2030-03-18',
+      })
+      const vecinoOcupa = await occupancyOf(vecino.id)
+      const movidoOcupa = await occupancyOf(event.id)
+      expect(vecinoOcupa!.end.getTime()).toBe(movidoOcupa!.start.getTime())
+      const all = await changedRows()
+      expect(all).toHaveLength(1)
+      expect(all[0]).toMatchObject({ eventId: event.id })
+      expect(changesOf(all[0]!)).toEqual([
+        { field: 'date', before: '2030-03-23', after: '2030-03-18' },
+      ])
+      expect(await jobs()).toBe(1)
     })
 
     describe('líneas', () => {

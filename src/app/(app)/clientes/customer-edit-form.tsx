@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
 import { PhoneField } from '@/components/phone-field'
@@ -11,6 +11,7 @@ import { updateCustomerAction } from './actions'
 
 export function CustomerEditForm({
   customer,
+  onSaved,
 }: {
   customer: {
     id: string
@@ -21,6 +22,8 @@ export function CustomerEditForm({
     notes: string | null
     pipelineStage: string
   }
+  /** Se llama cuando el servidor confirmó el guardado (`kind: 'updated'`), nunca con un aviso de duplicado. */
+  onSaved?: () => void
 }) {
   const boundAction = updateCustomerAction.bind(null, customer.id)
   const toast = useToast()
@@ -30,6 +33,10 @@ export function CustomerEditForm({
     ),
     null,
   )
+  const saved = state?.ok === true && state.data.kind === 'updated'
+  useEffect(() => {
+    if (saved) onSaved?.()
+  }, [saved, onSaved])
   const [name, setName] = useState(customer.name)
   const [phone, setPhone] = useState(customer.phone)
   const [origin, setOrigin] = useState(customer.origin ?? '')
@@ -51,7 +58,7 @@ export function CustomerEditForm({
     confirmedPhone !== null && samePhone(phone, confirmedPhone) && samePhone(phone, alertPhone)
 
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid gap-3">
       <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
       <Field label="Nombre" htmlFor="editar-1">
         <input
@@ -104,7 +111,7 @@ export function CustomerEditForm({
         </select>
       </Field>
       {duplicate && duplicate.length > 0 ? (
-        <div className="rounded-md border border-warning bg-card p-3 sm:col-span-2" role="alert">
+        <div className="rounded-md border border-warning bg-card p-3" role="alert">
           <p className="font-semibold">Ese teléfono ya pertenece a otro cliente:</p>
           <ul className="mt-1">
             {duplicate.map((m) => (
@@ -125,7 +132,7 @@ export function CustomerEditForm({
           </Button>
         </div>
       ) : null}
-      <div className="grid gap-3 sm:col-span-2">
+      <div className="grid gap-3">
         <FormAlert tone="error" message={state && !state.ok ? state.error.message : null} />
         <Button type="submit" loading={pending} className="w-fit">
           {pending ? 'Guardando…' : 'Guardar cambios'}

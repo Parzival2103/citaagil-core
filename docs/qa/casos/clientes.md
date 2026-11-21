@@ -106,13 +106,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 ### QA-CLI-05 — Editar un cliente y su etapa
 
-| Campo        | Valor                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                              |
-| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas) · [CLI-RN-06](../../funciones/clientes.md#reglas) |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                      |
-| Dispositivo  | Ambos                                                                                             |
-| Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano)                          |
+| Campo        | Valor                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                              |
+| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas) · [CLI-RN-06](../../funciones/clientes.md#reglas)                                                 |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                      |
+| Dispositivo  | Ambos                                                                                                                                             |
+| Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano) · `tests/e2e/clientes-editar.spec.ts` (la ventana, el cierre y el aviso) |
 
 **Precondición:** «Ana Ejemplo» creada y ningún otro cliente comparte su teléfono (si dejaste duplicados en otros casos, archívalos). Si no, al guardar aparece el aviso de QA-CLI-06.
 
@@ -125,7 +125,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 5. Recarga la ficha.
 6. Cambia «Etapa» a «Perdido» y luego a «Contactado», guardando cada vez.
 
-**Resultado esperado:** Al guardar, un aviso al centro dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Cotizado y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
+**Resultado esperado:** Al tocar «Editar» se abre una ventana (hoja desde abajo en el teléfono, ventana al centro en escritorio) sin mover la barra inferior ni saltar la página. Al guardar, la ventana se cierra y un aviso al centro dice «Cliente actualizado.». Tras recargar, la ficha muestra la etapa Cotizado y, al volver a «Editar», el formulario conserva «Origen» y «Notas». Se puede pasar de cualquier etapa a cualquier otra, en cualquier orden.
 
 **Negativos:**
 
@@ -133,13 +133,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 ### QA-CLI-06 — Editar el teléfono a uno que ya tiene otro cliente
 
-| Campo        | Valor                                                                        |
-| ------------ | ---------------------------------------------------------------------------- |
-| Prioridad    | normal                                                                       |
-| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas)                              |
-| Rol          | Vendedor (Salón Jardín Demo)                                                 |
-| Dispositivo  | Ambos                                                                        |
-| Automatizado | parcial: `tests/db/customers.test.ts` (editar el teléfono a uno ajeno avisa) |
+| Campo        | Valor                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | normal                                                                                                                                                 |
+| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas)                                                                                                        |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                           |
+| Dispositivo  | Ambos                                                                                                                                                  |
+| Automatizado | parcial: `tests/db/customers.test.ts` (editar el teléfono a uno ajeno avisa) · `tests/e2e/clientes-editar.spec.ts` (el duplicado no cierra la ventana) |
 
 **Precondición:** «Ana Ejemplo» (`5500000000`) y «Beto Ejemplo» (`5500000001`) creados, sin otros clientes con esos teléfonos.
 
@@ -153,7 +153,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 6. Devuelve el «Teléfono» de «Beto Ejemplo» a `5500000001` y toca «Guardar cambios».
 7. Abre otra vez la ficha de «Ana Ejemplo», cambia solo «Notas» y toca «Guardar cambios».
 
-**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: un aviso al centro dice «Cliente actualizado.» y el teléfono cambia. Paso 5: aunque Ana no cambió su teléfono, aparece «Ese teléfono ya pertenece a otro cliente:» con «Beto Ejemplo · 5500000000», porque otro cliente lo comparte; hoy el aviso salta aunque el teléfono no cambie (es lo esperado hoy). Paso 6: dice «Cliente actualizado.» sin aviso. Paso 7: dice «Cliente actualizado.» sin ningún aviso: guardar sin cambiar el teléfono nunca avisa contra el propio cliente.
+**Resultado esperado:** Paso 2: aparece «Ese teléfono ya pertenece a otro cliente:» con «Ana Ejemplo · 5500000000» y el botón «Guardar de todos modos»; no se guarda nada. La ventana sigue abierta con lo que escribiste. Paso 3: el teléfono de Beto sigue siendo `5500000001`. Paso 4: un aviso al centro dice «Cliente actualizado.» y el teléfono cambia, y la ventana se cierra. Paso 5: aunque Ana no cambió su teléfono, aparece «Ese teléfono ya pertenece a otro cliente:» con «Beto Ejemplo · 5500000000», porque otro cliente lo comparte; hoy el aviso salta aunque el teléfono no cambie (es lo esperado hoy). Paso 6: dice «Cliente actualizado.» sin aviso. Paso 7: dice «Cliente actualizado.» sin ningún aviso: guardar sin cambiar el teléfono nunca avisa contra el propio cliente.
 
 ### QA-CLI-07 — La etapa comercial no mueve ninguna reserva
 
@@ -263,6 +263,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Negativos:**
 
 - Un usuario sin salones asignados no ve el formulario: dice «No tienes salones asignados para crear una reserva.» (ver QA-ACC-09).
+- Elige en «Fecha de interés» un día en que el salón ya tiene una reserva o un bloqueo: «<Salón> ya está ocupado el <fecha>. Elige otra fecha.», la fecha sigue escrita y no se crea ningún borrador (EVT-RN-03; datos preparados en [Preparación](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón)).
 
 ### QA-CLI-12 — La ficha solo muestra eventos y abonos de los salones de quien mira
 
@@ -323,7 +324,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 4. En la ficha de uno de ellos, crea una reserva («Nueva reserva» → «Guardar borrador» → «Completar») y mira la cabecera del evento.
 5. Repite en móvil (390×844) y en escritorio (1280 o más). Escribe además en «Notas» un texto de 30 líneas.
 
-**Resultado esperado:** En los dos tamaños, el nombre largo se parte en líneas en la lista, en la ficha y en la cabecera del evento, sin desplazamiento horizontal de la página. El nombre sin espacios se corta sin desbordar. Los botones se siguen tocando (alto mínimo de 44 px) y las etiquetas se leen. Con 30 líneas en «Notas», el formulario crece y la página sigue siendo desplazable, sin tapar «Guardar cambios».
+**Resultado esperado:** En los dos tamaños, el nombre largo se parte en líneas en la lista, en la ficha y en la cabecera del evento, sin desplazamiento horizontal de la página. El nombre sin espacios se corta sin desbordar. Los botones se siguen tocando (alto mínimo de 44 px) y las etiquetas se leen. Con 30 líneas en «Notas», el cuerpo de la ventana «Editar cliente» se desplaza por dentro, el título y la X «Cerrar» quedan a la vista y se alcanza «Guardar cambios» sin salir de la ventana.
 
 ### QA-CLI-15 — Ficha inexistente o archivada, y estados de carga y de error
 

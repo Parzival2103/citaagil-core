@@ -1,6 +1,6 @@
 # Preparación del entorno de prueba
 
-> Estado: Disponible (V0–V4) · Revisado: 2026-10-23 contra `d02af66` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
+> Estado: Disponible (V0–V4) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §4.4, §10; `README.md`, `src/cli/`, pantallas de Configuración
 
 Esta página deja listo el entorno para ejecutar los casos de QA: un usuario por rol, dos salones y un cliente. No hay semilla de los datos de estos casos (la instalación demo y `seed-demo` quedaron fuera de V9 y no existen), así que todo se captura a mano desde la aplicación. Para revisar pantallas con volumen existe la semilla local de desarrollo (`pnpm seed:local -- --profile metrics`, ver [operación](../tecnica/operacion.md#semilla-y-vaciado-locales)), pero no crea los nombres de estos casos. Para probar el asistente desde cero, `pnpm wipe:local` deja la instalación como recién creada y el Propietario vuelve a `/empezar`. Los casos usan los nombres de aquí («Salón Jardín Demo», «Ana Ejemplo»); si cambias un nombre, cámbialo también al leer el caso.
 
@@ -65,6 +65,8 @@ Se capturan en este orden, entrando como Propietario.
 | Montaje (min antes)    | 0                 | 60                 |
 | Limpieza (min después) | 0                 | 30                 |
 
+En «Día completo» el montaje y la limpieza no cuentan (CAL-RN-09), por eso el Jardín va con `0` y `0`; el paso Salón del asistente ya no los pide.
+
 Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos no admite apartar ni bloquear (CFG-RN-07). Si un valor queda mal, usa **Editar** en la lista de Salones en lugar de archivar y crear otro.
 
 **Sus políticas.** En **Configuración → Políticas** (o Inicio → Políticas) el Propietario deja los valores iniciales o los cambia: apartado a 48 horas, anticipo mínimo 20 %, descuento máximo del vendedor 5 % y liquidación 14 días antes (CFG-RN-10 a CFG-RN-13). Los casos se escriben con esos valores salvo que el caso pida otro. El contrato automático sigue en **Empresa**; viene encendido.
@@ -74,6 +76,23 @@ Puedes elegir «Por turnos» al crear o editar un salón; un salón por turnos n
 **Un paquete en el catálogo.** En **Configuración → Catálogo**, **Nuevo paquete**: nombre (por ejemplo «Paquete básico») y precio en pesos. Debe aparecer el aviso «Paquete creado». Mientras el catálogo esté vacío, la pestaña Precio dice «El catálogo aún no tiene precios.» y el Vendedor no puede cotizar con paquetes ni servicios (EVT-RN-08).
 
 Para los casos QA-PAG-24 en adelante ten a la mano una foto JPEG o PNG de menos de 25 MB, un PDF de prueba, un archivo de texto renombrado a .jpg y un archivo de más de 25 MB.
+
+### Dos reservas en la misma fecha y salón
+
+Desde la pantalla ya no se captura una segunda reserva en una fecha y un salón que ya tienen algo (EVT-RN-03): cada reserva nueva necesita una fecha libre del salón, así que en los casos que piden varias reservas elige fechas distintas. Los casos que de verdad necesitan dos eventos en la misma fecha (por ejemplo, para probar que apartar uno bloquea al otro, CAL-RN-08) preparan el segundo así, solo en tu base local:
+
+1. Captura la primera reserva desde la pantalla. Copia el identificador del evento de la dirección `/eventos/<identificador>` y el del cliente que quieras para la segunda de la dirección `/clientes/<identificador>` (puede ser el mismo cliente u otro).
+2. Abre la consola de la base local (el mismo comando del apartado 4) y ejecuta, con la fecha del segundo evento escrita entre comillas (la misma del primero para dos reservas en un día; la del bloqueo si el primero es de otro día). Salón, vendedor, comisión y zona horaria se toman del primer evento:
+
+   ```sql
+   INSERT INTO events (id, customer_id, venue_id, seller_id, commission_rate_bps, event_date, time_zone, updated_at)
+   SELECT gen_random_uuid()::text, '<identificador del cliente>', venue_id, seller_id, commission_rate_bps, '<fecha AAAA-MM-DD>', time_zone, now()
+   FROM events WHERE id = '<identificador del primer evento>';
+   ```
+
+3. Recarga el Calendario: el día muestra los dos borradores, en el mismo salón y con la fecha que indicaste. El segundo nace en Borrador: si el caso lo pide Cotizado, cotízalo desde su ficha.
+
+Para un bloqueo y un evento el mismo día, captura primero el borrador y bloquea después la fecha (el borrador no ocupa y el bloqueo se acepta), o bloquea primero y usa la sentencia de arriba con el identificador de cualquier evento del mismo salón e indica en ella la fecha del bloqueo para crear el segundo. Este camino edita datos a mano: no lo uses en staging ni en una instalación con datos reales; no es una función del producto.
 
 ## 4. Forzar un vencimiento
 
