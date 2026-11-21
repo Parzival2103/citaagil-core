@@ -1,15 +1,14 @@
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
-import { formatLongDate } from '@/lib/calendar-format'
 import { prisma, withTx } from '@/lib/db'
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
+import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { assertNotPastDate } from '@/lib/past-date'
 import { audit } from '@/modules/audit/service'
 import { customersQueries, type DuplicateMatch } from '@/modules/customers/queries'
 import { customersService } from '@/modules/customers/service'
 import { createDraftSchema, type CreateDraftInput } from '@/modules/events/schemas'
-import { schedulingQueries } from '@/modules/scheduling/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
+import { assertVenueDateFree } from './assert-venue-date-free'
 import { notifyEventCreatedInTx } from './system-notify'
 
 export type QuickCaptureResult =
@@ -44,20 +43,13 @@ export async function quickCapture(ctx: Ctx, raw: CreateDraftInput): Promise<Qui
   assertNotPastDate(input.interestDate, companyRow.timeZone, new Date())
 
   // L-0004: el borrador no ocupa, pero no se crea sobre una fecha que el salón ya tiene tomada.
-  // Va antes del aviso de teléfono repetido (no se pide decidir sobre un duplicado que no se
-  // guarda) y antes de la transacción (sin cliente, evento, auditoría ni aviso al grupo).
-  const taken = await schedulingQueries.isVenueDateTaken({
-    venueId,
+  // Va antes del aviso de teléfono repetido: no se pide decidir sobre un duplicado que no se guarda.
+  // La regla y el aviso son los mismos que usa el cambio de fecha en Datos (L-0005).
+  await assertVenueDateFree({
+    venue,
     date: input.interestDate,
-    occupancyMode: venue.occupancyMode,
     timeZone: companyRow.timeZone,
   })
-  if (taken) {
-    throw new ConflictError(
-      'DATE_TAKEN',
-      `${venue.name} ya está ocupado el ${formatLongDate(input.interestDate)}. Elige otra fecha.`,
-    )
-  }
 
   if (!input.customerId) {
     const matches = await customersQueries.findDuplicatesByPhone(ctx, input.newCustomer!.phone)

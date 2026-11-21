@@ -119,11 +119,11 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
 1. Abre el evento y toca la pestaña «Datos».
-2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés». Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
+2. Escribe los «Asistentes» y las «Notas». Si el evento es un borrador o una cotización, también puedes cambiar la «Fecha de interés», a un día en que el salón no tenga ya otra reserva ni un bloqueo. Si el evento no está confirmado, puedes escribir el «Tipo» (por ejemplo, boda).
 3. Toca «Guardar datos».
 
 **Al terminar ves:** un aviso al centro, «Datos guardados», que se va solo. Si escribes más «Asistentes» de los que caben en el salón, el formulario avisa «Este salón cabe N personas. Puedes guardar de todas formas.» y puedes guardar igual.
-**Si algo sale mal:** «Elige hoy o un día posterior» aparece si cambias la «Fecha de interés» a un día que ya pasó; guardar asistentes o notas de un evento cuya fecha ya pasó sí se puede. Con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
+**Si algo sale mal:** «Elige hoy o un día posterior» aparece si cambias la «Fecha de interés» a un día que ya pasó; guardar asistentes o notas de un evento cuya fecha ya pasó sí se puede. «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» aparece si cambias la «Fecha de interés» a un día en que ese salón ya tiene otra reserva (en cualquier estado) o un bloqueo: lo que escribiste sigue en el formulario y el evento conserva su fecha; elige otro día y toca «Guardar datos» otra vez. Con el evento Apartado o Confirmado ya no puedes cambiar la fecha aquí; eso lo hace un administrador con «Reprogramar» ([regla EVT-RN-18](../funciones/eventos-y-cotizaciones.md#reglas)). Con el evento confirmado no ves el campo «Tipo». ⚠ En un evento Realizado, Cancelado o Vencido la pestaña dice «Los datos se editan mientras el evento es borrador o cotización.», lo cual es incompleto (hallazgo H-26).
 
 ### Armar el precio
 

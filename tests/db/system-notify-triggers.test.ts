@@ -395,6 +395,18 @@ describe('disparadores de avisos del sistema', () => {
       expect(await jobs()).toBe(0)
     })
 
+    it('un cambio de fecha rechazado por fecha tomada no avisa ni cambia nada (L-0005)', async () => {
+      const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
+      await seedEvent(venueId, { eventDate: '2030-03-23' })
+      await expect(
+        updateEventData(ctx, event.id, { interestDate: '2030-03-23' }),
+      ).rejects.toMatchObject({ code: 'DATE_TAKEN' })
+      expect(await rows()).toHaveLength(0)
+      expect(await jobs()).toBe(0)
+      const saved = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(saved.eventDate).toBe('2030-03-16')
+    })
+
     it('(c) cambiar solo notas o tipo no avisa (el cambio sí se guarda)', async () => {
       const event = await seedEvent(venueId, { eventDate: '2030-03-16' })
       await updateEventData(ctx, event.id, { notes: 'Pide mariachi', type: 'Boda' })

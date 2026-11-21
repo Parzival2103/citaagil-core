@@ -3,6 +3,7 @@ import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { withTx, type Tx } from '@/lib/db'
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { assertNotPastDate } from '@/lib/past-date'
+import type { LocalDate } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
 import { nonMonetaryFields } from './domain/non-monetary'
 import {
@@ -12,6 +13,22 @@ import {
   type UpdateNonMonetaryInput,
 } from './schemas'
 import { lockEventInScope } from './lock'
+
+/**
+ * Ganchos opcionales de `updateNonMonetary`. Los pasa un caso de uso: el servicio no importa a otros
+ * módulos. Corren dentro de la transacción y lo que lancen revierte todo.
+ * - `beforeDateChange` (L-0005): bajo el candado del evento, solo cuando la fecha de interés cambia
+ *   de verdad, después de `assertNotPastDate` y antes de escribir.
+ * - `afterUpdate`: tras el `audit.record`; ahí se encola el aviso `event.changed`.
+ */
+export type UpdateNonMonetaryHooks = {
+  beforeDateChange?: (
+    tx: Tx,
+    event: { id: string; venueId: string; timeZone: string },
+    newDate: LocalDate,
+  ) => Promise<void>
+  afterUpdate?: (tx: Tx, before: Event, after: Event) => Promise<void>
+}
 
 /** Hueco 11: el vendedor se puede cambiar mientras la reserva sigue viva. */
 const SELLER_CHANGE_STATUSES = ['DRAFT', 'QUOTED', 'HOLD', 'CONFIRMED'] as const
@@ -98,14 +115,15 @@ export const eventsService = {
     return ev
   },
   /**
-   * `hooks.afterUpdate` corre en la misma transacción, tras el `audit.record`: un caso de uso puede
-   * encolar ahí un aviso y, si lanza, el cambio completo se revierte.
+   * `hooks.beforeDateChange` y `hooks.afterUpdate` corren en la misma transacción (ver
+   * `UpdateNonMonetaryHooks`): un caso de uso puede revisar la fecha nueva o encolar un aviso y, si
+   * lanza, el cambio completo se revierte.
    */
   async updateNonMonetary(
     ctx: Ctx,
     id: string,
     raw: UpdateNonMonetaryInput,
-    hooks: { afterUpdate?: (tx: Tx, before: Event, after: Event) => Promise<void> } = {},
+    hooks: UpdateNonMonetaryHooks = {},
   ): Promise<void> {
     authorize(ctx, 'event.write')
     const input = parseWith(updateNonMonetarySchema, raw)
@@ -138,6 +156,12 @@ export const eventsService = {
       // (evento pasado: asistentes, notas) no es mover el evento a un día anterior.
       if (input.interestDate !== undefined && input.interestDate !== before.eventDate) {
         assertNotPastDate(input.interestDate, before.timeZone, new Date())
+        // L-0005: el caso de uso revisa aquí que el salón no tenga ya tomada la fecha nueva.
+        await hooks.beforeDateChange?.(
+          tx,
+          { id, venueId: locked.venueId, timeZone: before.timeZone },
+          input.interestDate,
+        )
       }
       const after = await tx.event.update({
         where: { id },

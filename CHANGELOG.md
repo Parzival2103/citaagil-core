@@ -10,7 +10,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Salón de **Día completo**: la reserva ocupa el día exacto (00:00 a 00:00) y ya no suma montaje ni limpieza; dos eventos en días seguidos no chocan. **Por horario** sigue sumándolos. Solo aplica a reservas nuevas o reprogramadas: lo que ya estaba guardado conserva su tramo hasta que se reprograme.
 - Configuración → Salones: una nota avisa que «Montaje (min antes)» y «Limpieza (min después)» solo cuentan en «Por horario». Los minutos guardados no se borran.
 - Asistente: el paso del salón ya no pide «Montaje y limpieza» en día completo; el salón nuevo queda con 0.
-- Una reserva nueva ya no se registra sobre una fecha tomada: desde el calendario o desde la ficha del cliente, si el salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo, avisa «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» y conserva lo escrito. También aplica en salones «Por horario» y «Por turnos». Antes se podían anotar varios interesados en la misma fecha.
+- Una reserva nueva ya no se registra sobre una fecha tomada: desde el calendario o desde la ficha del cliente, si el salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo, avisa «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» y conserva lo escrito. También aplica en salones «Por horario» y «Por turnos». Antes se podían anotar varios interesados en la misma fecha. Cambiar la «Fecha de interés» de un borrador o una cotización en «Datos» sigue la misma regla.
 
 ### Para el operador
 

@@ -116,13 +116,13 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 ### QA-EVT-05 — Guardar asistentes, tipo y notas
 
-| Campo        | Valor                                                                         |
-| ------------ | ----------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                          |
-| Cubre        | [EVT-RN-18](../../funciones/eventos-y-cotizaciones.md#reglas)                 |
-| Rol          | Vendedor (Salón Jardín Demo)                                                  |
-| Dispositivo  | Ambos                                                                         |
-| Automatizado | parcial: `tests/db/events-service.test.ts`, `tests/unit/non-monetary.test.ts` |
+| Campo        | Valor                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                |
+| Cubre        | [EVT-RN-18](../../funciones/eventos-y-cotizaciones.md#reglas)                                                       |
+| Rol          | Vendedor (Salón Jardín Demo)                                                                                        |
+| Dispositivo  | Ambos                                                                                                               |
+| Automatizado | parcial: `tests/db/events-service.test.ts`, `tests/db/update-event-data.test.ts`, `tests/unit/non-monetary.test.ts` |
 
 **Precondición:** un borrador de «Ana Ejemplo» en «Salón Jardín Demo», con «Fecha de interés» a 30 días o más.
 
@@ -130,7 +130,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 1. Abre el evento y la pestaña «Datos».
 2. Escribe «Asistentes» `120`, «Tipo» `Boda` y «Notas» `Quieren montaje de mesas redondas`.
-3. Cambia la «Fecha de interés» a otro día.
+3. Cambia la «Fecha de interés» a otro día en que el Jardín no tenga reserva ni bloqueo.
 4. Cambia «Asistentes» a `200` (el Jardín cabe 150) y lee el texto debajo del campo. Vuelve a escribir `120`.
 5. Toca «Guardar datos».
 6. Recarga y abre «Historial».
@@ -141,6 +141,8 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 
 - Escribe `200` en «Asistentes» y guarda: se guarda igual, porque el aviso de capacidad no bloquea.
 - La «Fecha de interés» no deja elegir un día anterior a hoy; el aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo. En un evento cuya fecha ya pasó, guardar solo «Asistentes» o «Notas» sí se puede (requiere datos preparados).
+- Cambia la «Fecha de interés» a un día en que el Jardín ya tiene otra reserva (en cualquier estado) o un bloqueo, escribe `80` en «Asistentes» y toca «Guardar datos»: dice «Salón Jardín Demo ya está ocupado el …. Elige otra fecha.» con la fecha larga, la fecha y los asistentes siguen escritos y, al recargar, el evento conserva su fecha anterior y el «Historial» no suma «Datos actualizados». Repítelo con un evento Cotizado.
+- Con el borrador en una fecha que ya comparte con otra reserva (datos preparados: [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón)), guarda solo «Notas» sin tocar la fecha: se guarda; el aviso solo sale si la fecha cambia.
 
 ### QA-EVT-06 — Qué datos se pueden editar según el estado y el rol
 
