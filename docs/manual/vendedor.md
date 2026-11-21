@@ -54,12 +54,12 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 **Quién:** Vendedor, Administrador y Propietario.
 
 1. Abre la ficha del cliente (ver «Buscar un cliente»).
-2. En el formulario «Editar cliente» cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
+2. Toca «Editar» en «Información del cliente». Se abre la ventana «Editar cliente» (en el teléfono sube desde abajo; en la computadora sale al centro). Cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
 3. En «Etapa» elige Contactado, Cotizado, Ganado o Perdido. El sistema también la mueve sola (Ganado al registrar un abono, Perdido al cancelar una reserva), y aquí la corriges.
 4. Toca «Guardar cambios».
 
-**Al terminar ves:** un aviso al centro de la pantalla, «Cliente actualizado.», que se va solo.
-**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
+**Al terminar ves:** la ventana se cierra, la tarjeta muestra los datos nuevos y un aviso al centro de la pantalla, «Cliente actualizado.», se va solo.
+**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» (la ventana sigue abierta hasta que guardes) ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
 
 ### Ver el calendario
 

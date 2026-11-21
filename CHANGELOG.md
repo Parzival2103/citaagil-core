@@ -11,6 +11,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Configuración → Salones: una nota avisa que «Montaje (min antes)» y «Limpieza (min después)» solo cuentan en «Por horario». Los minutos guardados no se borran.
 - Asistente: el paso del salón ya no pide «Montaje y limpieza» en día completo; el salón nuevo queda con 0.
 - Una reserva nueva ya no se registra sobre una fecha tomada: desde el calendario o desde la ficha del cliente, si el salón ya tiene en esa fecha una reserva (Borrador, Cotizado, Apartado, Confirmado o Realizado) o un bloqueo, avisa «<Salón> ya está ocupado el <fecha>. Elige otra fecha.» y conserva lo escrito. También aplica en salones «Por horario» y «Por turnos». Antes se podían anotar varios interesados en la misma fecha. Cambiar la «Fecha de interés» de un borrador o una cotización en «Datos» sigue la misma regla.
+- Ficha del cliente: «Editar» ya no reemplaza los datos ni mueve la barra de abajo en el celular. El formulario se abre en una ventana: sube desde abajo en el celular y sale al centro en la computadora. Al guardar, la ventana se cierra y avisa «Cliente actualizado.»; si el teléfono ya es de otro cliente, sigue abierta para que decidas.
 
 ### Para el operador
 
