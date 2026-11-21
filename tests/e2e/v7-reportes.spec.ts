@@ -67,9 +67,54 @@ test('el propietario ve los siete bloques y descarga el flujo', async ({ page })
     await expect(page.getByRole('heading', { name })).toBeVisible()
   }
   const download = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Exportar CSV' }).first().click()
+  await page.getByRole('button', { name: 'Exportar CSV' }).first().click()
   expect((await download).suggestedFilename()).toMatch(/\.csv$/)
+  await expect(page).toHaveURL(/\/reportes/)
   await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
+})
+
+test('con hoja de compartir el CSV sale por share y la pantalla no cambia', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared?: { name: string; type: string } }
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: ShareData) => {
+        const file = data.files?.[0]
+        if (file) w.__shared = { name: file.name, type: file.type }
+      },
+      configurable: true,
+    })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/reportes')
+  await page.getByRole('button', { name: 'Exportar CSV' }).first().click()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __shared?: { name: string } }).__shared?.name ?? '',
+      ),
+    )
+    .toMatch(/\.csv$/)
+  await expect(page).toHaveURL(/\/reportes/)
+  await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
+})
+
+test('un error de la ruta se muestra en Reportes y no abre el JSON', async ({ page }) => {
+  await page.route('**/api/exports/flujo?*', (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'FORBIDDEN', message: 'No tienes permiso para exportar.' }),
+    }),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/reportes')
+  await page.getByRole('button', { name: 'Exportar CSV' }).first().click()
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'No tienes permiso para exportar.' }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/reportes/)
   await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
 })
 

@@ -346,13 +346,13 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 
 ### QA-REP-16 — Exportar abre por columnas y el de movimientos trae la fecha de captura
 
-| Campo        | Valor                                                                            |
-| ------------ | -------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                             |
-| Cubre        | [REP-RN-10](../../funciones/panel-y-reportes.md#reglas) · D-20                   |
-| Rol          | Propietario                                                                      |
-| Dispositivo  | Escritorio ≥1280                                                                 |
-| Automatizado | parcial: `tests/db/reports-export.test.ts` y `tests/unit/reports-domain.test.ts` |
+| Campo        | Valor                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                |
+| Cubre        | [REP-RN-10](../../funciones/panel-y-reportes.md#reglas) · D-20                                                                                                                      |
+| Rol          | Propietario                                                                                                                                                                         |
+| Dispositivo  | Ambos                                                                                                                                                                               |
+| Automatizado | parcial: `tests/db/reports-export.test.ts`, `tests/unit/reports-domain.test.ts`, `tests/unit/reportes-page.test.ts` y `tests/e2e/v7-reportes.spec.ts` (el paso en iPhone es manual) |
 
 **Precondición:** en octubre hay al menos un movimiento capturado hoy, o en otro día, con fecha efectiva de ese mes. Excel en español, o un editor que respete el punto y coma.
 
@@ -362,10 +362,12 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 2. En «Flujo del periodo», toca «Exportar CSV» y abre el archivo.
 3. Toca «Exportar movimientos» y abre ese archivo.
 4. En «Pendiente a 7 y 30 días», toca «Exportar CSV» y lee el nombre del archivo.
+5. En un iPhone con la app instalada en la pantalla de inicio (modo PWA), abre «Reportes», toca «Exportar CSV» en «Flujo del periodo» y elige «Guardar en Archivos» (o el destino que prefieras) en la hoja que aparece. Toca también «Exportar movimientos».
 
-**Resultado esperado:** Cada descarga ocurre sin salir de «Reportes»: la pantalla sigue en el mismo mes. Excel muestra columnas, no una sola celda con todo el renglón. Los importes traen dos decimales y coma decimal. El de movimientos incluye la columna «fecha de captura», distinta de la fecha efectiva, de modo que un registro hecho hoy con fecha del mes pasado se distingue. El archivo del pendiente se llama con el día de hoy, no con el mes elegido. Un bloque en cero igual descarga archivo, con sus filas en cero o solo el encabezado si la lista está vacía.
+**Resultado esperado:** Cada descarga ocurre sin salir de «Reportes»: la pantalla sigue en el mismo mes. Excel muestra columnas, no una sola celda con todo el renglón. Los importes traen dos decimales y coma decimal. El de movimientos incluye la columna «fecha de captura», distinta de la fecha efectiva, de modo que un registro hecho hoy con fecha del mes pasado se distingue. El archivo del pendiente se llama con el día de hoy, no con el mes elegido. Un bloque en cero igual descarga archivo, con sus filas en cero o solo el encabezado si la lista está vacía. En el iPhone con la app instalada, la hoja de compartir con el CSV aparece sobre «Reportes»; al guardar o cerrarla la app sigue en «Reportes», con el menú inferior visible, sin cerrar ni volver a abrir la app. Mientras se prepara el archivo, el botón dice «Preparando…».
 
 **Negativos:**
 
 - Sin sesión, la descarga no entrega el archivo.
 - Con un rango ilegible en la dirección, la respuesta dice «Indica un rango de fechas válido». El pendiente ignora ese rango.
+- Si la descarga falla (por ejemplo, sin conexión o con la sesión vencida), el motivo aparece en rojo debajo del botón, en «Reportes»; no se abre ninguna pantalla con texto técnico.
