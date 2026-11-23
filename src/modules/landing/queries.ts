@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/db'
 import { logger } from '@/lib/logger'
+import { areaOn, currentPlan } from '@/lib/plan'
+import type { CatalogoPublico } from './domain/cotizacion'
 import { landingStoredSchema, type FotoGuardada, type LandingContent } from './schemas'
 
 export type LandingPublica = {
@@ -54,6 +56,29 @@ export const landingQueries = {
       select: { publishedAt: true },
     })
     return !!row?.publishedAt
+  },
+  /**
+   * D-31 (cotización rápida): lectura pública sin ctx. Solo paquetes y servicios que el Propietario
+   * marcó como públicos y que no están archivados, y de cada uno solo `id`, nombre y precio (en
+   * centavos, como cadena). Sin el área de catálogo (Starter) o sin ningún paquete público, `null`:
+   * el bloque no se pinta.
+   */
+  async getPublicCatalog(): Promise<CatalogoPublico | null> {
+    if (!areaOn(currentPlan().name, 'catalog')) return null
+    const where = { isPublic: true, archivedAt: null }
+    const select = { id: true, name: true, price: true } as const
+    const orderBy = { name: 'asc' } as const
+    const [paquetes, servicios] = await Promise.all([
+      prisma.package.findMany({ where, select, orderBy }),
+      prisma.service.findMany({ where, select, orderBy }),
+    ])
+    if (paquetes.length === 0) return null
+    const item = (r: { id: string; name: string; price: bigint }) => ({
+      id: r.id,
+      nombre: r.name,
+      precio: r.price.toString(),
+    })
+    return { paquetes: paquetes.map(item), servicios: servicios.map(item) }
   },
   async status() {
     const row = await prisma.landing.findUnique({ where: { id: 1 } })

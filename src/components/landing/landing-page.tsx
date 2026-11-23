@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react'
 import { tryNormalizeMxPhone } from '@/lib/phone-mx'
 import { addLocalDays, instantToLocal } from '@/lib/time'
+import type { CatalogoPublico } from '@/modules/landing/domain/cotizacion'
 import { enlaceWhatsapp, mensajeWhatsapp } from '@/modules/landing/domain/whatsapp'
 import type { LandingPublica } from '@/modules/landing/queries'
 import { cn } from 'cn'
@@ -8,6 +9,7 @@ import { Amenidades } from './amenidades'
 import { Cabecera } from './cabecera'
 import { Cierre } from './cierre'
 import { Consulta } from './consulta'
+import { Cotizador } from './cotizador'
 import { Espacios } from './espacios'
 import { botonPrimario, botonSobreFoto, contenedor, externo, WhatsAppIcono } from './estilo'
 import { srcsetFoto } from './foto'
@@ -37,12 +39,15 @@ export function LandingPage({
   logoSrc,
   timeZone,
   siteUrl,
+  cotizacion,
 }: {
   pub: LandingPublica
   conSesion: boolean
   logoSrc: string | null
   timeZone: string
   siteUrl: string
+  /** Catálogo marcado como público (PUB-RN-16); `null` o sin paquetes, el bloque no se pinta. */
+  cotizacion?: CatalogoPublico | null
 }) {
   const { content: c, company, salones } = pub
   const hoy = instantToLocal(new Date(), timeZone).date
@@ -60,10 +65,12 @@ export function LandingPage({
 
   const hayPaquetes = paquetes.length > 0 || !!c.paquetes.nota || !!c.paquetes.extras
   const hayAmenidades = c.amenidades.items.length > 0 || !!c.amenidades.nota
+  const catalogo = cotizacion && cotizacion.paquetes.length > 0 ? cotizacion : null
   // Las bandas alternan fondo entre las secciones que sí se pintan.
   const secciones = [
     'espacios',
     hayPaquetes && 'paquetes',
+    catalogo && 'cotizacion',
     hayAmenidades && 'amenidades',
     c.reservas.length > 0 && 'reservas',
     c.galeria.length > 0 && 'galeria',
@@ -149,6 +156,14 @@ export function LandingPage({
             nota={c.paquetes.nota}
             extras={c.paquetes.extras}
             alterna={alterna('paquetes')}
+          />
+        ) : null}
+        {catalogo ? (
+          <Cotizador
+            catalogo={catalogo}
+            empresa={company.name}
+            whatsapp={c.whatsapp}
+            alterna={alterna('cotizacion')}
           />
         ) : null}
         {hayAmenidades ? (

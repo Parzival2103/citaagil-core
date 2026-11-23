@@ -1,6 +1,6 @@
 # Casos de QA: configuración
 
-> Estado: Disponible (V0, V0.5, V6.5, V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §2.1, §4.3, §7.1, §7.2; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0, V0.5, V6.5, V8); En construcción (marca pública del catálogo, 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec §2.1, §4.3, §7.1, §7.2, CFG-RN-22; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos para los datos de la empresa, los salones, la apariencia y el plan. Solo el Propietario configura la instalación. El plan lo fijan las tres variables de [Preparación](../preparacion.md#1-requisitos-y-arranque-local), no Apariencia. Prepara el entorno con [Preparación](../preparacion.md). El asistente de arranque (V8) tiene sus casos en [Onboarding](onboarding.md).
 
@@ -472,3 +472,31 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 **Negativos:**
 
 - El Vendedor no ve Cobros, Reportes ni Mensajes aunque el plan sea Max: eso es de su rol, no del plan.
+
+### QA-CFG-21 — Mostrar un paquete o servicio en la página pública
+
+| Campo        | Valor                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                         |
+| Cubre        | [CFG-RN-22](../../funciones/configuracion.md#reglas) · [PUB-RN-16](../../funciones/pagina-publica.md#reglas)                 |
+| Rol          | Propietario; Administrador y Vendedor para el negativo                                                                       |
+| Dispositivo  | Ambos                                                                                                                        |
+| Automatizado | parcial: `tests/db/catalog-public.test.ts`, `tests/db/catalog-public-action.test.ts`, `tests/e2e/cotizacion-publica.spec.ts` |
+
+**Precondición:** Plus o Max, con un paquete «Paquete básico» y un servicio «Mesa de dulces» creados. Sesión del Propietario.
+
+**Pasos:**
+
+1. Abre Más → Configuración → «Catálogo» y mira cada fila.
+2. Toca el interruptor «Mostrar en la página pública» de «Paquete básico».
+3. Recarga la pantalla. Toca el mismo interruptor otra vez.
+4. Con «Mesa de dulces» apagada, toca «Editar», cambia el precio y guarda.
+5. Enciende «Mesa de dulces» y archívala.
+
+**Resultado esperado:** Paso 1: cada paquete y servicio trae el interruptor apagado («No») con la etiqueta «Mostrar en la página pública» y el texto «Los visitantes de tu página verán este nombre y precio.». Paso 2: el aviso dice «Se muestra en la página pública» y el interruptor queda en «Sí» solo después de ese aviso. Paso 3: tras recargar sigue en «Sí»; al apagarlo, el aviso dice «Ya no se muestra en la página pública» y queda en «No». Paso 4: el precio cambia y la marca sigue como estaba. Paso 5: «Mesa de dulces» sale de la lista y de la página pública.
+
+**Negativos:**
+
+- El Administrador y el Vendedor no ven «Catálogo» en Configuración; si abren la dirección, ven «No tienes permiso para ver esto» ([CFG-RN-01](../../funciones/configuracion.md#reglas)).
+- En un servidor Starter, `/configuracion/catalogo` responde «No encontramos esta página.».
+- Cada cambio de la marca deja una entrada en la bitácora del paquete o servicio.

@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0) · Revisado: 2026-11-19 contra `62845af`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0); En construcción (mostrar el catálogo en la página pública, sale en la 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -139,6 +139,18 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 
 **Al terminar ves:** un aviso al centro, «Paquete creado» o «Servicio creado», que se va solo a los 4 segundos, y el ítem en la lista. Para corregir, toca «Editar», cambia los datos y guarda (el aviso dice «Paquete guardado» o «Servicio guardado»). Para dar de baja, toca «Archivar»; se abre una ventana al centro que pregunta «¿Archivar …?». Confirma con «Sí, archivar» y el ítem sale de la lista (con «No, conservar» o Esc vuelves sin cambios).
 **Si algo sale mal:** una lista vacía dice «Aún no hay paquetes. Crea el primero.» (o lo mismo para servicios). Un ítem archivado ya no aparece aquí ni al cotizar ([regla CFG-RN-22](../funciones/configuracion.md#reglas)).
+
+### Mostrar paquetes y servicios en la página pública
+
+**Para qué:** que quien visita la página pública de tu salón arme una cotización rápida con tus paquetes y servicios y vea un subtotal estimado.
+**Quién:** Propietario, en los planes Plus y Max (donde existe el catálogo).
+
+1. Abre Más → Configuración y toca «Catálogo».
+2. En cada paquete o servicio que quieras mostrar, toca el interruptor «Mostrar en la página pública».
+3. Abre tu página pública (menú de la cuenta → «Vista pública») y baja a «Arma tu cotización».
+
+**Al terminar ves:** un aviso al centro, «Se muestra en la página pública», y el interruptor dice «Sí». Para quitarlo, toca el interruptor otra vez: el aviso dice «Ya no se muestra en la página pública».
+**Qué debes saber:** todo empieza apagado, así que al actualizar nada se publica solo. Los visitantes ven el nombre y el precio tal como están en el catálogo; si cambias un precio, lo ven al recargar la página. Un paquete o servicio archivado no se muestra aunque tenga el interruptor encendido. Si ningún paquete está encendido, el bloque no aparece. El visitante elige un paquete a la vez, más servicios con cantidad, y el subtotal es estimado: no incluye impuestos, descuentos ni anticipo. «Cotizar por WhatsApp» le abre el chat con su selección escrita; la aplicación no guarda nada de lo que cotizó ([reglas CFG-RN-22 y PUB-RN-16 a PUB-RN-19](../funciones/pagina-publica.md#reglas)).
 
 ### Crear un salón
 

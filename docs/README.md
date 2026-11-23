@@ -29,7 +29,7 @@ Para cargar en una instalación nueva los clientes, eventos, abonos y gastos de 
 
 ## Página pública de la instalación
 
-Para mostrar a quien aún no es cliente las fotos, los espacios y los paquetes del salón y dejarle consultar una fecha: las reglas están en [Página pública](funciones/pagina-publica.md), el formato, las rutas y los límites en [Página pública (técnica)](tecnica/pagina-publica.md), el paso a paso del operador en [Página pública de un cliente](tecnica/operacion.md#página-pública-de-un-cliente) y el caso de QA en [QA-PUB-01](qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas). Es una entrega **En construcción**.
+Para mostrar a quien aún no es cliente las fotos, los espacios y los paquetes del salón y dejarle consultar una fecha: las reglas están en [Página pública](funciones/pagina-publica.md), el formato, las rutas y los límites en [Página pública (técnica)](tecnica/pagina-publica.md), el paso a paso del operador en [Página pública de un cliente](tecnica/operacion.md#página-pública-de-un-cliente) y el caso de QA en [QA-PUB-01](qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas). Es una entrega **En construcción**. Si el Propietario marca paquetes y servicios del catálogo como públicos, el visitante también arma una cotización rápida ([PUB-RN-16 a PUB-RN-19](funciones/pagina-publica.md#reglas), [QA-PUB-02](qa/casos/pagina-publica.md#qa-pub-02--marcar-paquetes-y-armar-una-cotización)).
 
 ## Documentos de coordinación
 

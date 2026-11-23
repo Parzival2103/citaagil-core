@@ -76,3 +76,21 @@ export async function archiveCatalogItemAction(
     return formError(e)
   }
 }
+
+export async function setCatalogItemPublicAction(
+  _prev: Result<{ isPublic: boolean }> | null,
+  fd: FormData,
+): Promise<Result<{ isPublic: boolean }>> {
+  try {
+    const ctx = await requireCtx()
+    const kind = kindOf(fd)
+    const id = String(fd.get('id') ?? '')
+    const isPublic = fd.get('isPublic') === 'true'
+    if (kind === 'package') await catalogService.setPackagePublic(ctx, id, isPublic)
+    else await catalogService.setServicePublic(ctx, id, isPublic)
+    revalidatePath(PATH)
+    return ok({ isPublic })
+  } catch (e) {
+    return formError(e)
+  }
+}

@@ -11,6 +11,7 @@ import { areaOn, currentPlan } from '@/lib/plan'
 import { formatMoney } from '@/lib/money'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { CatalogItemActions, NewCatalogItem } from './catalog-forms'
+import { PublicToggle } from './public-toggle'
 
 export const metadata = { title: 'Catálogo' }
 
@@ -96,7 +97,10 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
               name: p.name,
               price: formatMoney(p.price),
               actions: (
-                <CatalogItemActions kind="package" id={p.id} name={p.name} price={p.price} />
+                <>
+                  <PublicToggle kind="package" id={p.id} name={p.name} isPublic={p.isPublic} />
+                  <CatalogItemActions kind="package" id={p.id} name={p.name} price={p.price} />
+                </>
               ),
             }))}
           />
@@ -109,7 +113,10 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
               name: s.name,
               price: formatMoney(s.price),
               actions: (
-                <CatalogItemActions kind="service" id={s.id} name={s.name} price={s.price} />
+                <>
+                  <PublicToggle kind="service" id={s.id} name={s.name} isPublic={s.isPublic} />
+                  <CatalogItemActions kind="service" id={s.id} name={s.name} price={s.price} />
+                </>
               ),
             }))}
           />
