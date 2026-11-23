@@ -13,6 +13,11 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Tú decides qué se muestra: en Configuración → Catálogo, cada paquete y servicio tiene el interruptor «Mostrar en la página pública», apagado de fábrica. Al actualizar, nada se publica solo. Archivar un ítem lo saca de la página.
 - El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
 
+**Evento**
+
+- El aviso «Ocupa el salón:» ya no sale en un salón de día completo. En un salón por horario dice el horario del evento, por ejemplo «sábado 28 de noviembre de 4 pm a 11 pm», o «… de 8 pm a 2 am del siguiente día» si pasa de la medianoche; ya no suma el montaje ni la limpieza.
+- Cuando el plazo del apartado ya se cumplió, la cabecera deja de decir «Apartado vence:» con una fecha pasada y queda solo el aviso de vencido.
+
 ### Para el operador
 
 - **Hay 1 migración, por eso es una versión MENOR:** `catalogo_publico` agrega `is_public` (falso por omisión) a `packages` y `services`. Corre sola al actualizar y es aditiva. Sin variables nuevas ni scripts que subir.

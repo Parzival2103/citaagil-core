@@ -3,10 +3,12 @@ import {
   dayOf,
   daysInMonth,
   formatDayMonthDate,
+  formatEventSchedule,
   formatLongDate,
   formatMonthTitle,
   formatShortDate,
   formatTime12h,
+  formatTime12hShort,
   mondayOffset,
   monthAbbrOf,
   monthNameOf,
@@ -43,6 +45,32 @@ describe('calendar-format', () => {
   it('hora inválida se rechaza', () => {
     expect(() => formatTime12h('24:00')).toThrow()
     expect(() => formatTime12h('9:5')).toThrow()
+  })
+  it('hora en 12 h sin minutos cuando es en punto', () => {
+    expect(formatTime12hShort('16:00')).toBe('4 pm')
+    expect(formatTime12hShort('16:30')).toBe('4:30 pm')
+    expect(formatTime12hShort('00:00')).toBe('12 am')
+    expect(formatTime12hShort('00:05')).toBe('12:05 am')
+    expect(formatTime12hShort('12:00')).toBe('12 pm')
+    expect(formatTime12hShort('09:00')).toBe('9 am')
+    expect(formatTime12hShort('23:15')).toBe('11:15 pm')
+    expect(() => formatTime12hShort('24:00')).toThrow()
+  })
+  it('horario del evento: mismo día, sin año', () => {
+    expect(formatEventSchedule('2026-11-28', '16:00', '23:00', false)).toBe(
+      'sábado 28 de noviembre de 4 pm a 11 pm',
+    )
+    expect(formatEventSchedule('2026-11-28', '16:30', '22:00', false)).toBe(
+      'sábado 28 de noviembre de 4:30 pm a 10 pm',
+    )
+  })
+  it('horario del evento: «del siguiente día» cuando cruza la medianoche', () => {
+    expect(formatEventSchedule('2026-11-28', '16:00', '02:00', true)).toBe(
+      'sábado 28 de noviembre de 4 pm a 2 am del siguiente día',
+    )
+    expect(formatEventSchedule('2026-11-28', '16:00', '00:00', true)).toBe(
+      'sábado 28 de noviembre de 4 pm a 12 am del siguiente día',
+    )
   })
   it('formato corto', () => {
     expect(formatShortDate('2026-10-18')).toBe('18 oct')

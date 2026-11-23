@@ -304,7 +304,7 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** resolver una reserva cuyo plazo se cumplió pero que ya tiene dinero cobrado. El sistema no la libera: la fecha sigue ocupada hasta que decidas.
 **Quién:** Administrador (en sus salones) y Propietario.
 
-1. Abre el evento. La cabecera dice «Apartado vencido con abono: decide un administrador.». Si el dinero está en un abono «En revisión», primero acéptalo o recházalo en Cobros (PAG-RN-35).
+1. Abre el evento. La cabecera dice «Apartado vencido con abono: decide un administrador.» y ya no dice «Apartado vence:». Si el dinero está en un abono «En revisión», primero acéptalo o recházalo en Cobros (PAG-RN-35).
 2. Elige una de estas tres salidas:
    - Si el cliente va a continuar, usa «Extender apartado» (con «Registrar abono ahora» si deja otro abono). Ver «Extender un apartado».
    - Si decides asegurar la fecha, usa «Confirmar sin anticipo».

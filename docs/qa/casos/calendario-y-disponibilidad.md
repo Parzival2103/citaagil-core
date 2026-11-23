@@ -1,6 +1,6 @@
 # Casos de QA: calendario y disponibilidad
 
-> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V1, V2, V3; abonos en revisión: V6a) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec §3.1, §3.2, §4.3, §5.2, §5.3, §7.2; catálogo de [calendario y disponibilidad](../../funciones/calendario-y-disponibilidad.md); manuales del [vendedor](../../manual/vendedor.md) y del [administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para ver el calendario, apartar una fecha (con o sin abono), extender, confirmar sin anticipo, reprogramar, marcar realizado, cancelar y bloquear. Prepara el entorno con [Preparación](../preparacion.md), con el worker corriendo (`pnpm worker`) para los casos que lo piden. Salvo que el caso diga otra cosa, los eventos son de «Ana Ejemplo» y llevan una línea de «Importe libre» `Renta del salón` de `10000` que agregó el Propietario, porque el catálogo no tiene pantalla (H-12). Usa fechas a 30 días o más. Para ver otro mes usa las flechas «Mes anterior» y «Mes siguiente» o el selector de mes; también sirve abrir la dirección `/calendario?mes=AAAA-MM-01`.
 
@@ -137,7 +137,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 7. Si este es el primer apartado de la instalación, entra como Propietario y mira «Zona horaria» en «Empresa».
 8. Con el salón en montaje y limpieza `120`, abre el segundo evento y apártalo.
 
-**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» marca desde las 00:00 de la fecha hasta las 00:00 del día siguiente. Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada» con «Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual. Paso 8: se aparta sin error; «Ocupa el salón:» de los dos eventos marca de las 00:00 a las 00:00 de su día, así que el montaje y la limpieza no cuentan en día completo.
+**Resultado esperado:** Paso 2: dice «Se aparta el día completo.» y «El apartado vence si no se confirma antes del plazo.»; no pide horas. Paso 3: mientras se envía, el botón dice «Apartando…». Paso 4: la insignia cambia a «Apartado»; «Apartado vence:» marca una fecha y hora 48 horas después de la que anotaste; «Ocupa el salón:» no aparece (el salón es de día completo). Paso 5: el día trae el punto de «Pendiente». Paso 6: «Fecha apartada» con «Vendedor Prueba». Paso 7: el campo «Zona horaria» está apagado y dice «Fija desde la primera reserva.»; las fechas y horas del evento se leen en esa zona. Un Borrador sin líneas se aparta igual. Paso 8: se aparta sin error; en ninguno de los dos eventos aparece «Ocupa el salón:» y el calendario pinta cada uno solo en su día, así que el montaje y la limpieza no cuentan en día completo.
 
 **Negativos:**
 
@@ -151,7 +151,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 | Cubre        | [CAL-RN-07](../../funciones/calendario-y-disponibilidad.md#reglas) · [CAL-RN-09](../../funciones/calendario-y-disponibilidad.md#reglas) · [CFG-RN-06](../../funciones/configuracion.md#reglas) |
 | Rol          | Vendedor (con «Salón Terraza Demo» asignado)                                                                                                                                                   |
 | Dispositivo  | Ambos                                                                                                                                                                                          |
-| Automatizado | parcial: `tests/db/hold-event.test.ts`, `tests/unit/scheduling-period.test.ts`, `tests/unit/slot-form.test.ts`                                                                                 |
+| Automatizado | parcial: `tests/db/hold-event.test.ts`, `tests/unit/scheduling-period.test.ts`, `tests/unit/slot-form.test.ts`, `tests/unit/event-header.test.ts`, `tests/unit/calendar-format.test.ts`        |
 
 **Precondición:** un evento Cotizado de «Ana Ejemplo» en «Salón Terraza Demo» (montaje 60 min, limpieza 30 min). Crea para esto un «Vendedor Terraza» con ese salón (los salones de un usuario ya creado no se cambian, H-16) o usa el Propietario.
 
@@ -164,7 +164,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. En otro evento de la Terraza en otra fecha, escribe «Hora de inicio» `20:00`, «Hora de fin» `02:00`, marca «Termina al día siguiente (cruza la medianoche)» y toca «Apartar».
 6. En un tercer evento, escribe `20:00` y `02:00` sin marcar la casilla y toca «Apartar».
 
-**Resultado esperado:** Paso 1: aparece el cuadro «Horario» con «Hora de inicio», «Hora de fin» y la casilla; no dice «Se aparta el día completo.». Paso 2: «El fin debe ser posterior al inicio (mínimo 15 min)» y no se aparta. Paso 3: queda Apartado. Paso 4: «Ocupa el salón:» abarca de las 17:00 a las 22:30 del mismo día (60 min de montaje antes y 30 de limpieza después). Paso 5: queda Apartado y ocupa de las 19:00 de ese día a las 02:30 del siguiente; el calendario pinta los dos días. Paso 6: «El fin debe ser posterior al inicio (mínimo 15 min)».
+**Resultado esperado:** Paso 1: aparece el cuadro «Horario» con «Hora de inicio», «Hora de fin» y la casilla; no dice «Se aparta el día completo.». Paso 2: «El fin debe ser posterior al inicio (mínimo 15 min)» y no se aparta. Paso 3: queda Apartado. Paso 4: «Ocupa el salón:» dice «<día> de 6 pm a 10 pm» (el horario del evento, sin sumar el montaje ni la limpieza); el calendario sigue pintando el tramo completo, de las 17:00 a las 22:30 (60 min de montaje antes y 30 de limpieza después). Paso 5: queda Apartado; «Ocupa el salón:» dice «<día> de 8 pm a 2 am del siguiente día», y en el calendario ocupa de las 19:00 de ese día a las 02:30 del siguiente y pinta los dos días. Paso 6: «El fin debe ser posterior al inicio (mínimo 15 min)». Extra: en otro evento de la Terraza, con «Hora de inicio» `16:00`, «Hora de fin» `23:00` y sin casilla, «Ocupa el salón:» dice «<día> de 4 pm a 11 pm»; con `16:30` a `23:00`, dice «de 4:30 pm a 11 pm».
 
 **Negativos:**
 
@@ -263,17 +263,17 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. Intenta apartar un tercer evento sobre la misma fecha del segundo.
 6. Recarga el segundo evento.
 
-**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Pendiente» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido» con «worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado». Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
+**Resultado esperado:** Paso 1: la insignia cambia a «Vencido». Paso 2: el día ya no trae el punto de «Pendiente» y el otro evento se aparta sin choque. Paso 3: «Apartado vencido» con «worker:holds.expire». Paso 4: sin worker, el segundo evento sigue «Apartado», pero la cabecera ya no dice «Apartado vence:» con la fecha pasada. Paso 5: el tercer evento queda Apartado sin choque. Paso 6: el segundo evento ya dice «Vencido», porque al intentar apartar encima se venció en ese momento.
 
 ### QA-CAL-12 — Apartado vencido con abono: lo decide un administrador
 
-| Campo        | Valor                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Prioridad    | alta                                                                                                                     |
-| Cubre        | [CAL-RN-11](../../funciones/calendario-y-disponibilidad.md#reglas)                                                       |
-| Rol          | Vendedor (Salón Jardín Demo) y Administrador                                                                             |
-| Dispositivo  | Ambos                                                                                                                    |
-| Automatizado | parcial: `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts` (indicador de apartado vencido con abono) |
+| Campo        | Valor                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                      |
+| Cubre        | [CAL-RN-11](../../funciones/calendario-y-disponibilidad.md#reglas)                                                                                                                                        |
+| Rol          | Vendedor (Salón Jardín Demo) y Administrador                                                                                                                                                              |
+| Dispositivo  | Ambos                                                                                                                                                                                                     |
+| Automatizado | parcial: `tests/db/hold-payments-expiry.test.ts`, `tests/unit/balance.test.ts` (indicador de apartado vencido con abono), `tests/unit/event-header.test.ts` (sin «Apartado vence:» con el plazo cumplido) |
 
 **Precondición:** requiere esperar o datos preparados (H-40): un evento Apartado con un abono de `1000` (con «Apartar y abonar») cuyo vencimiento se forzó en la base local; `pnpm worker` corriendo. Más un segundo evento del Jardín para la misma fecha. La segunda reserva de la misma fecha y salón ya no se captura desde la pantalla (EVT-RN-03): prepárala como dice [Preparación, «Dos reservas en la misma fecha y salón»](../preparacion.md#dos-reservas-en-la-misma-fecha-y-salón).
 
@@ -285,7 +285,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. Como Administrador, abre el evento y toca «Pagos».
 5. Toca «Pagos».
 
-**Resultado esperado:** Paso 1: el evento no vence: sigue «Apartado» y la cabecera dice «Apartado vencido con abono: decide un administrador.». Paso 2: «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario de abono. Paso 3: «Salón Jardín Demo ya está ocupado el …»: la fecha sigue ocupada. Paso 4: «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» y tampoco hay abono suelto. Paso 5: el Administrador ve «Confirmar sin anticipo» y «Extender apartado». El aviso solo se ve al abrir el evento; no hay lista de pendientes en Inicio (H-23).
+**Resultado esperado:** Paso 1: el evento no vence: sigue «Apartado» y la cabecera dice «Apartado vencido con abono: decide un administrador.» y no dice «Apartado vence:». Paso 2: «El apartado venció. Pide a un administrador que lo extienda junto con el abono.» y no hay formulario de abono. Paso 3: «Salón Jardín Demo ya está ocupado el …»: la fecha sigue ocupada. Paso 4: «El apartado venció. Usa «Extender apartado» con «Registrar abono ahora».» y tampoco hay abono suelto. Paso 5: el Administrador ve «Confirmar sin anticipo» y «Extender apartado». El aviso solo se ve al abrir el evento; no hay lista de pendientes en Inicio (H-23).
 
 ### QA-CAL-13 — Extender un apartado
 
@@ -332,7 +332,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 4. En «Pagos», registra un abono de `3000`.
 5. Abre «Historial».
 
-**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia. Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo» con «Administrador Prueba» con el motivo.
+**Resultado esperado:** Paso 2: la insignia cambia a «Confirmado» y desaparece «Apartado vence:». Paso 3: «Confirmado sin anticipo completo: faltan $2,000.00 para el anticipo mínimo.»; «Ocupa el salón:» no cambia (si el salón es por horario; en día completo no aparece). Paso 4: el aviso desaparece. Paso 5: «Confirmado sin anticipo» con «Administrador Prueba» con el motivo.
 
 ### QA-CAL-15 — Reprogramar un apartado o un confirmado
 
@@ -355,7 +355,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 5. En el evento de la Terraza (18:00 a 22:00), cambia el horario a `20:00` y `00:00`, con la casilla «Termina al día siguiente (cruza la medianoche)», y toca «Reprogramar».
 6. En el evento Confirmado, reprograma a otra fecha libre.
 
-**Resultado esperado:** Paso 2: aparece el aviso «Evento reprogramado» al centro unos segundos y la cabecera muestra la nueva fecha; «Apartado vence:» no cambia. Paso 3: «Salón Jardín Demo ya está ocupado el …» y el evento queda como estaba. Paso 4: cambian juntos el salón, la fecha y «Ocupa el salón:»; el calendario deja libre el día anterior. Paso 5: funciona aunque el nuevo horario se traslape con su propio horario anterior (no choca consigo mismo). Paso 6: el evento sigue Confirmado en la nueva fecha.
+**Resultado esperado:** Paso 2: aparece el aviso «Evento reprogramado» al centro unos segundos y la cabecera muestra la nueva fecha; «Apartado vence:» no cambia. Paso 3: «Salón Jardín Demo ya está ocupado el …» y el evento queda como estaba. Paso 4: cambian juntos el salón y la fecha, y «Ocupa el salón:» dice «<nuevo día> de 6 pm a 10 pm»; el calendario deja libre el día anterior. Paso 5: funciona aunque el nuevo horario se traslape con su propio horario anterior (no choca consigo mismo); «Ocupa el salón:» dice «… de 8 pm a 12 am del siguiente día». Paso 6: el evento sigue Confirmado en la nueva fecha.
 
 **Negativos:**
 

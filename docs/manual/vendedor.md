@@ -208,7 +208,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 2. Si el salón se renta por día, ves «Se aparta el día completo.» y no tienes que escribir nada. Si se renta por horario, escribe la «Hora de inicio» y la «Hora de fin». Si el evento pasa de la medianoche, marca «Termina al día siguiente (cruza la medianoche)».
 3. Toca «Apartar».
 
-**Al terminar ves:** la insignia cambia a Apartado y la cabecera muestra «Apartado vence:» con la fecha y la hora límite, y «Ocupa el salón:» con el tramo que ocupa. El plazo normal es de 48 horas; si en ese plazo no entra un abono, la fecha se libera sola.
+**Al terminar ves:** la insignia cambia a Apartado y la cabecera muestra «Apartado vence:» con la fecha y la hora límite. Si el salón se renta por horario, también dice «Ocupa el salón:» con el horario del evento, por ejemplo «sábado 28 de noviembre de 4 pm a 11 pm», o «… de 8 pm a 2 am del siguiente día» si pasa de la medianoche; en un salón de día completo ese aviso no aparece. El plazo normal es de 48 horas; si en ese plazo no entra un abono, la fecha se libera sola.
 **Si algo sale mal:**
 
 - «<Salón> ya está ocupado el <fecha>» significa que otra reserva o un bloqueo ocupa ese horario (en un salón «Por horario», con el montaje y la limpieza incluidos). Elige otra fecha u otro horario ([regla CAL-RN-08](../funciones/calendario-y-disponibilidad.md#reglas)).
