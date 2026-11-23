@@ -159,7 +159,7 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pe
 5. Toca «Crear usuario».
 6. En la ventana privada, entra en `/login` con `vendedor.dos@ejemplo.test` (en minúsculas) y esa contraseña.
 
-**Resultado esperado:** Al terminar, un aviso al centro dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y ve Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título; no ve «Equipo» en el menú.
+**Resultado esperado:** Al terminar, un aviso al centro dice «Usuario creado». En la lista aparece «Vendedor Dos · Vendedor» con «Salón Jardín Demo». El nuevo usuario entra y, antes de Inicio, ve «Elige tu contraseña» (ver QA-ACC-19); al guardar la suya ve Inicio con la tarjeta de fecha y «Salón Jardín Demo» debajo del título; no ve «Equipo» en el menú.
 
 **Negativos:**
 
@@ -412,3 +412,30 @@ Lo que hoy no se puede hacer desde la pantalla no tiene caso de camino feliz: pe
 4. Escribe el «Correo» y la «Contraseña» de otro usuario de prueba y toca «Entrar».
 
 **Resultado esperado:** En el paso 3 la pantalla dice «Demasiados intentos con este correo. Vuelve a intentar en N minutos.», con N entre 1 y 15, y no entras aunque la contraseña sea la correcta. En el paso 4 el otro usuario entra y ve Inicio. Pasados 15 minutos desde el primer fallo, el Vendedor Prueba entra con su contraseña.
+
+### QA-ACC-19 — Primer acceso con contraseña temporal: elegir la propia y llegar a Inicio
+
+| Campo        | Valor                                                  |
+| ------------ | ------------------------------------------------------ |
+| Prioridad    | alta                                                   |
+| Cubre        | [ACC-RN-07](../../funciones/acceso-y-equipo.md#reglas) |
+| Rol          | Vendedor (recién dado de alta)                         |
+| Dispositivo  | Ambos                                                  |
+| Automatizado | sí: `tests/e2e/acceso/primer-acceso.spec.ts`           |
+
+**Precondición:** el Propietario acaba de dar de alta a «Vendedor Tres» con una «Contraseña temporal (mínimo 10)» y «Salón Jardín Demo» (QA-ACC-07). Ventana privada nueva, sin sesión. Para que el caso valga como prueba del hallazgo H-0019, hazlo en una instalación recién creada y la primera vez que ese usuario entra.
+
+**Pasos:**
+
+1. Abre `/inicio`. Te lleva a `/login`.
+2. Escribe el «Correo» de Vendedor Tres y la contraseña temporal. Toca «Entrar».
+3. En «Elige tu contraseña», escribe una «Nueva contraseña (mínimo 10)» distinta de la temporal y repítela en «Confirmar contraseña». Toca «Guardar».
+4. Abre `/cambiar-contrasena` escribiendo la dirección.
+
+**Resultado esperado:** Paso 2: ves «Elige tu contraseña» con el texto «La contraseña con la que entraste es temporal. Elige una nueva para continuar.». Paso 3: ves Inicio, con la tarjeta «Hoy es …» y las acciones «Nueva reserva» y «Agendar cita». En ningún paso aparece una pantalla que diga «This page couldn’t load» con «Reload» y «Back»; si aparece, anota en qué paso, la hora, si el texto de abajo dice «A server error occurred» y el «Digest» que muestre, y avisa al responsable (H-0019). Paso 4: te lleva de vuelta a Inicio, no vuelve a pedir contraseña. Al salir y volver a entrar, la contraseña nueva entra y la temporal ya no.
+
+**Negativos:**
+
+- Escribe la misma contraseña temporal como nueva → «Elige una contraseña distinta a la temporal».
+- «Nueva contraseña» y «Confirmar contraseña» distintas → «Las contraseñas no coinciden».
+- Una contraseña de 9 caracteres → el navegador no deja enviar el formulario y marca el campo.
