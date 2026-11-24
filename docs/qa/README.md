@@ -33,7 +33,7 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5); En construcción (conexión y avisos del sistema, 1.2.0)  | 42 (`QA-MSG`) |
 | [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Disponible (V6b)                                                         | 12 (`QA-CAJ`) |
 | [Importación](casos/importacion.md)                                 | En construcción (importador)                                             | 1 (`QA-IMP`)  |
-| [Página pública](casos/pagina-publica.md)                           | En construcción (página pública)                                         | 3 (`QA-PUB`)  |
+| [Página pública](casos/pagina-publica.md)                           | En construcción (página pública)                                         | 4 (`QA-PUB`)  |
 | [Comisiones](casos/comisiones.md)                                   | Disponible (V6b)                                                         | 9 (`QA-COM`)  |
 | [Interfaz](casos/interfaz.md)                                       | Disponible                                                               | 1 (`QA-INT`)  |
 

@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { cn } from 'cn'
 import type { FotoGuardada } from '@/modules/landing/schemas'
 import { Foto } from './foto'
 
@@ -103,7 +104,7 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
       <div className="pointer-events-none w-full">{children}</div>
 
       {varias ? (
-        <div className="absolute right-4 bottom-16 z-10 flex items-center gap-2 md:right-8 md:bottom-24">
+        <div className="absolute right-4 bottom-16 z-10 flex items-center gap-2 max-sm:hidden md:right-8 md:bottom-24">
           <button
             type="button"
             className={control}
@@ -127,6 +128,32 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
           >
             <ChevronRight aria-hidden className="size-6" />
           </button>
+        </div>
+      ) : null}
+
+      {varias ? (
+        // Solo en móvil (< sm): un punto por foto y la actual como pastilla. Centrados, para no
+        // chocar con el botón flotante de WhatsApp (a la derecha). Cada botón mide 44 px aunque
+        // lo que se ve sea pequeño; el anillo oscuro mantiene el contraste sobre el velo.
+        <div className="absolute inset-x-0 bottom-16 z-10 flex flex-wrap items-center justify-center px-4 sm:hidden">
+          {fotos.map((f, i) => (
+            <button
+              key={`${f.id}-${i}`}
+              type="button"
+              className="inline-flex h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-white"
+              aria-label={`Foto ${i + 1} de ${fotos.length}`}
+              aria-current={i === actual ? 'true' : undefined}
+              onClick={() => ir(i)}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'block h-2 rounded-full ring-1 ring-black/40 transition-[width,background-color] duration-(--motion-fast) motion-reduce:transition-none',
+                  i === actual ? 'w-6 bg-white' : 'w-2 bg-white/60',
+                )}
+              />
+            </button>
+          ))}
         </div>
       ) : null}
     </section>

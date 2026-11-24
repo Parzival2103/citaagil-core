@@ -1,6 +1,6 @@
 # Casos de QA: página pública
 
-> Estado: En construcción (página pública; cotización rápida, 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec D-31, R-18, CA-29, PUB-RN-16 a PUB-RN-19; catálogo de [página pública](../../funciones/pagina-publica.md); [página pública (técnica)](../../tecnica/pagina-publica.md) y [operación](../../tecnica/operacion.md#página-pública-de-un-cliente); [permisos](../permisos.md)
+> Estado: En construcción (página pública; cotización rápida, 1.3.0) · Revisado: 2026-11-24 contra `aa1c5c6` · Fuente: spec D-31, R-18, CA-29, PUB-RN-02, PUB-RN-16 a PUB-RN-19; catálogo de [página pública](../../funciones/pagina-publica.md); [página pública (técnica)](../../tecnica/pagina-publica.md) y [operación](../../tecnica/operacion.md#página-pública-de-un-cliente); [permisos](../permisos.md)
 
 No ejecutar hasta que la página pública esté en `main`: la entrega está En construcción y lo escrito puede cambiar. El caso recorre lo que hace el operador desde la terminal y lo que ve un visitante sin sesión. Los datos son **ficticios** (las fotos son imágenes lisas generadas por el código y los textos son los del ejemplo de `tests/fixtures/landing/contenido.json`); no cargues contenido real de ningún cliente. Prepara el entorno con [Preparación](../preparacion.md): hacen falta «Salón Jardín Demo» (día completo) y «Salón Terraza Demo» (por horario). Esta es una prueba **local**, sin `scripts/ops/landing.sh` (que solo corre contra un servidor): se usa el mismo comando de la terminal que ese script ejecuta en el servidor.
 
@@ -165,3 +165,37 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 
 - En la pestaña «Red» no sale ninguna petición al tocar «Cotizar evento aquí» ni «Quitar»; en «Aplicación» no hay cookies de la página ni datos en el almacenamiento local.
 - Con un nombre de salón o de paquete muy largo, el texto se parte y no se sale de la pantalla.
+
+### QA-PUB-04 — Portada limpia en el celular, con indicadores de foto
+
+| Campo        | Valor                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                                                                                                   |
+| Cubre        | [PUB-RN-02](../../funciones/pagina-publica.md#reglas)                                                                                                                                    |
+| Rol          | Visitante (sin sesión)                                                                                                                                                                   |
+| Dispositivo  | Ambos (móvil 390×844 y escritorio ≥1280)                                                                                                                                                 |
+| Automatizado | parcial: `tests/e2e/landing.spec.ts` (portada a 390, 768 y 1280 px: qué se oculta, indicadores y zona táctil); la revisión visual con título largo, una sola foto y ocho fotos es manual |
+
+**Precondición:** la de [QA-PUB-01](#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas), con dos o más fotos en el carrusel. Para los negativos, una carga con una sola foto y otra con un título de 80 caracteres y una etiqueta larga.
+
+**Pasos:**
+
+1. Sin sesión, abre `/` a 390×844 y mira la portada sin tocar nada.
+2. Toca el segundo indicador de abajo y, después, el primero.
+3. Desliza la foto con el dedo y mira qué indicador queda marcado.
+4. Abre `/` a 1280 px de ancho y mira la portada.
+5. Pon «reducir movimiento» en el sistema, vuelve a 390×844 y toca otro indicador.
+
+**Resultado esperado:**
+
+- Paso 1: se ven la etiqueta azul, el título y «Cotizar por WhatsApp»; no se ven la línea de color, el subtítulo ni «Consultar fecha», y tampoco flechas ni contador. Abajo, centrados, hay un indicador por foto: un punto por cada una y la actual como una línea corta. Nada tapa el título y los indicadores no chocan con el botón flotante de WhatsApp ni con el borde inferior.
+- Paso 2: la portada va a esa foto y el indicador marcado cambia; cada indicador se pulsa con facilidad (zona de 44 px).
+- Paso 3: el indicador marcado sigue a la foto que se ve.
+- Paso 4: la portada es la de siempre: línea, subtítulo, «Cotizar por WhatsApp» y «Consultar fecha», con flechas y contador «n / total», sin indicadores.
+- Paso 5: el indicador cambia de forma sin animación.
+
+**Negativos:**
+
+- Con una sola foto no hay indicadores, flechas ni contador.
+- Con un título de 80 caracteres y una etiqueta larga, el texto se parte y no se sale de la pantalla ni queda bajo los indicadores.
+- En el código fuente de la página (`Ver código fuente`) el subtítulo sigue estando, aunque no se vea en el celular.

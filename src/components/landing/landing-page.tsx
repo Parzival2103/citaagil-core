@@ -151,13 +151,15 @@ export function LandingPage({
             </h1>
             <span
               aria-hidden
-              className="mt-5 block h-1.5 w-16 rounded-full bg-primary ring-1 ring-white/30"
+              className="mt-5 block h-1.5 w-16 rounded-full bg-primary ring-1 ring-white/30 max-sm:hidden"
             />
             {c.subtitulo ? (
-              <p className="mt-5 max-w-2xl text-lg text-pretty text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] md:text-xl">
+              <p className="mt-5 max-w-2xl text-lg text-pretty text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] max-sm:hidden md:text-xl">
                 {c.subtitulo}
               </p>
             ) : null}
+            {/* En móvil (< sm) la portada queda en etiqueta, título y «Cotizar por WhatsApp»: la línea, el
+                subtítulo y «Consultar fecha» se ocultan con CSS y siguen en el HTML (PUB-RN-02). */}
             <div className="pointer-events-auto mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 href={general}
@@ -167,7 +169,7 @@ export function LandingPage({
                 <WhatsAppIcono />
                 Cotizar por WhatsApp
               </a>
-              <a href="#consulta" className={botonSobreFoto}>
+              <a href="#consulta" className={cn(botonSobreFoto, 'max-sm:hidden')}>
                 Consultar fecha
               </a>
             </div>
