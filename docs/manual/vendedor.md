@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
+> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -83,14 +83,14 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Quién:** Vendedor, Administrador y Propietario, en sus salones.
 
 1. En «Calendario», toca el día que le interesa al cliente. Si el día está libre y no es anterior a hoy, se abre la hoja «Nueva reserva» de inmediato. Si ya tiene un solo evento, se abre ese evento: usa «Nueva reserva» de la cabecera. Si tiene más de un elemento, toca «Nueva reserva» en la hoja del día.
-   Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
+   Si el cliente ya existe, hay un camino más corto: abre su ficha, y en el formulario «Nueva reserva» elige la «Fecha de interés» y, si tienes más de un salón, el «Salón»; luego toca «Guardar y continuar» (abre la reserva) o «Guardar borrador». En ese caso no necesitas escribir nombre ni teléfono (pasos 2 a 5).
 2. Escribe el «Nombre».
 3. Escribe el «Teléfono» (con máscara, con `52`, `+52`, `01` o `521`; queda en 10 dígitos).
 4. Revisa la «Fecha de interés» (hoy o un día posterior) y, si tienes más de un salón, elige el «Salón». Si ese salón ya tiene algo en esa fecha, no se guarda: elige otra.
 5. Si aparece «Ya existe un cliente con este teléfono:», toca «Usar este cliente» para guardar la reserva con esa persona sin crear otra.
-6. Toca «Guardar borrador».
+6. Toca «Guardar y continuar» para abrir la reserva de una vez, o «Guardar borrador» para dejarla anotada.
 
-**Al terminar ves:** un aviso al centro, «Guardado como borrador», que se va solo, y en la hoja «La fecha no está apartada.». Toca «Completar» para abrir la reserva y seguir. En el calendario el borrador aparece como «Pendiente».
+**Al terminar ves:** con «Guardar y continuar», la reserva abierta. Con «Guardar borrador», una ventana al centro que dice «Guardado como borrador» y «La fecha no está apartada.»: toca «Completar» para abrir la reserva y seguir, o la cruz (también sirve Esc o tocar fuera de la ventana) para volver al calendario. En el calendario el borrador aparece como «Pendiente».
 **Si algo sale mal:**
 
 - «Teléfono a 10 dígitos» significa que el teléfono no es un número de México a 10 dígitos (un `+1` o un largo distinto se rechaza).

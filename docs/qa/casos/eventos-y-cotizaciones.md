@@ -1,6 +1,6 @@
 # Casos de QA: eventos y cotizaciones
 
-> Estado: Disponible (V1, V2, V3) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §3.1, §3.2, §4.3, §5.6, §7.2; catálogo de [eventos y cotizaciones](../../funciones/eventos-y-cotizaciones.md); [manual del vendedor](../../manual/vendedor.md) y [del administrador](../../manual/administrador.md); [permisos](../permisos.md)
+> Estado: Disponible (V1, V2, V3) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §3.1, §3.2, §4.3, §5.6, §7.2; catálogo de [eventos y cotizaciones](../../funciones/eventos-y-cotizaciones.md); [manual del vendedor](../../manual/vendedor.md) y [del administrador](../../manual/administrador.md); [permisos](../permisos.md)
 
 Casos para guardar un borrador, abrir un evento, capturar sus datos, armar y corregir el precio, ver su historial y cambiar de vendedor. Apartar, confirmar, reprogramar y cancelar son del área [Calendario y disponibilidad](calendario-y-disponibilidad.md). Prepara el entorno con [Preparación](../preparacion.md).
 
@@ -31,11 +31,14 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 7. Vuelve a «Calendario» y mira ese día.
 8. Toca «Nueva reserva» en la cabecera del calendario. Escribe «Nombre» `Dario Ejemplo` y «Teléfono» `5500000008`, escribe en «Fecha de interés» el mismo día del paso 2 y toca «Guardar borrador».
 
-**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: un aviso al centro dice «Guardado como borrador» y se va solo; la hoja dice «La fecha no está apartada.» y ofrece «Completar» (no «Apartar ahora»; H-07). Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Pendiente» y no está ocupado, pero ya no admite otra reserva nueva en este salón. Paso 8: «Salón Jardín Demo ya está ocupado el …. Elige otra fecha.» con la fecha larga; el nombre, el teléfono y la fecha siguen escritos, no se crea el borrador y «Dario Ejemplo» no aparece en «Clientes».
+**Resultado esperado:** Paso 2: la hoja se abre sola porque el día no tiene nada; no hay campo «Salón» porque el Vendedor tiene un solo salón. Paso 4: «Al guardar queda como borrador. La fecha no queda apartada.». Paso 5: una ventana al centro, con el fondo atenuado, dice «Guardado como borrador» y «La fecha no está apartada.», con una cruz «Cerrar» y el botón «Completar» (no «Apartar ahora»; H-07); no hay aviso que se vaya solo. Paso 6: se abre el evento con la insignia «Borrador», el cliente «Carla Ejemplo», el salón «Salón Jardín Demo» y el vendedor «Vendedor Prueba». Paso 7: el día tiene un punto de «Pendiente» y no está ocupado, pero ya no admite otra reserva nueva en este salón. Paso 8: «Salón Jardín Demo ya está ocupado el …. Elige otra fecha.» con la fecha larga; el nombre, el teléfono y la fecha siguen escritos, no se crea el borrador y «Dario Ejemplo» no aparece en «Clientes».
 
 **Negativos:**
 
 - Abre «Nueva reserva» de nuevo, llena el nombre y toca «Cerrar» → no se crea ningún borrador.
+- Con otro día libre, llena nombre y teléfono y toca «Guardar y continuar»: se abre el evento con la insignia «Borrador», sin ventana intermedia.
+- Con otro día libre, toca «Guardar borrador» y luego la cruz «Cerrar» de la ventana (repite con Esc y con un toque en el fondo): la ventana y la hoja se cierran, el calendario queda a la vista y ese día aparece como «Pendiente»; no queda el formulario relleno ni se crea un segundo borrador.
+- Escribe un teléfono que ya existe y guarda con Enter o con «Usar este cliente»: guarda como «Guardar borrador» (sale la ventana).
 - Repite con «Teléfono» `(550) 000-0005`, `+52 55 0000 0006` o `01 55 0000 0007`: se crea el borrador y el cliente queda con el teléfono en 10 dígitos (`5500000005`, `5500000006`, `5500000007`).
 - Toca «Nueva reserva» en la cabecera del calendario: la «Fecha de interés» viene en hoy y el selector no deja elegir un día anterior. El aviso del servidor «Elige hoy o un día posterior» solo sale si el navegador no aplica ese mínimo, y lo cubre `tests/db/quick-capture.test.ts`.
 - La hoja no pide «Asistentes»: se capturan después, en «Datos».
@@ -65,7 +68,7 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 6. Repite el paso 4 con el teléfono `5500000000`, toca «Crear uno nuevo de todos modos» y «Guardar borrador».
 7. Como Propietario o Administrador, archiva a «Persona Distinta» en su ficha, para que el teléfono `5500000000` vuelva a tener un solo cliente.
 
-**Resultado esperado:** Paso 1: sin pulsar nada aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el botón «Usar este cliente». Paso 2: dice «Guardado como borrador» y el evento queda a nombre de Ana Ejemplo. Paso 3: sigue habiendo un solo cliente con ese teléfono. Paso 4: el servidor no guarda y vuelve el aviso, con el botón «Crear uno nuevo de todos modos». Paso 5: el aviso desaparece, porque ya es otro teléfono. Paso 6: se crea el borrador con un cliente nuevo «Persona Distinta», aunque comparte el teléfono con Ana Ejemplo.
+**Resultado esperado:** Paso 1: sin pulsar nada aparece «Ya existe un cliente con este teléfono:» con «Ana Ejemplo · 5500000000» y el botón «Usar este cliente». Paso 2: la ventana dice «Guardado como borrador» y, con «Completar», el evento queda a nombre de Ana Ejemplo. Paso 3: sigue habiendo un solo cliente con ese teléfono. Paso 4: el servidor no guarda y vuelve el aviso, con el botón «Crear uno nuevo de todos modos». Paso 5: el aviso desaparece, porque ya es otro teléfono. Paso 6: se crea el borrador con un cliente nuevo «Persona Distinta», aunque comparte el teléfono con Ana Ejemplo.
 
 ### QA-EVT-03 — La captura rápida rechaza datos inválidos
 

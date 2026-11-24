@@ -67,7 +67,9 @@ test('V3b: en un evento confirmado, P/A cambia el precio con motivo; los datos n
   await expect(eventStatus(page, 'Confirmado')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Datos' }).click()
-  await expect(page.getByLabel('Fecha de interés')).toHaveCount(0)
+  // Solo lo que se ve: el calendario queda oculto (no desmontado) detrás del evento tras
+  // «Guardar y continuar», con su hoja de «Nueva reserva» dentro.
+  await expect(page.getByLabel('Fecha de interés').filter({ visible: true })).toHaveCount(0)
   await page.getByLabel('Asistentes').fill('180')
   await page.getByRole('button', { name: 'Guardar datos' }).click()
   await expect(page.getByLabel('Asistentes')).toHaveValue('180')

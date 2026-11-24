@@ -1,6 +1,6 @@
 # Casos de QA: clientes
 
-> Estado: Disponible (V1, V2) · Revisado: 2026-10-21 contra `f4d296c` · Fuente: spec §2.1, §3.3, §4.2, §7.2; catálogo de [clientes](../../funciones/clientes.md); [manual del vendedor](../../manual/vendedor.md); [permisos](../permisos.md)
+> Estado: Disponible (V1, V2) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §2.1, §3.3, §4.2, §7.2; catálogo de [clientes](../../funciones/clientes.md); [manual del vendedor](../../manual/vendedor.md); [permisos](../permisos.md)
 
 Casos para dar de alta, buscar, editar y archivar clientes, y para la ficha con sus eventos y abonos. Los clientes son de toda la empresa; lo que se limita por salón es su historial. Prepara el entorno con [Preparación](../preparacion.md). Los teléfonos de los casos son de México a 10 dígitos, como `5500000000` (también se aceptan con máscara, `52`, `+52` o `01`). Fusionar clientes duplicados no tiene pantalla y no tiene caso.
 
@@ -239,13 +239,13 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 ### QA-CLI-11 — Crear una reserva desde la ficha
 
-| Campo        | Valor                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                 |
-| Cubre        | [CLI-RN-09](../../funciones/clientes.md#reglas)                                                      |
-| Rol          | Vendedor (Salón Jardín Demo); repetir con Propietario                                                |
-| Dispositivo  | Ambos                                                                                                |
-| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts` (ficha → nueva reserva), `tests/db/quick-capture.test.ts` |
+| Campo        | Valor                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Prioridad    | alta                                                                                                                     |
+| Cubre        | [CLI-RN-09](../../funciones/clientes.md#reglas)                                                                          |
+| Rol          | Vendedor (Salón Jardín Demo); repetir con Propietario                                                                    |
+| Dispositivo  | Ambos                                                                                                                    |
+| Automatizado | parcial: `tests/e2e/quick-capture.spec.ts` (ficha → nueva reserva, dos botones y cruz), `tests/db/quick-capture.test.ts` |
 
 **Precondición:** «Ana Ejemplo» creada. El Propietario tiene los dos salones a su alcance.
 
@@ -253,12 +253,12 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 1. Como Vendedor Prueba, abre la ficha de «Ana Ejemplo».
 2. En «Nueva reserva» elige la «Fecha de interés» (a 30 días o más; el selector no deja elegir un día anterior a hoy). Mira si hay un campo «Salón».
-3. Toca «Guardar borrador».
+3. Toca «Guardar borrador». Mira la ventana y toca la cruz «Cerrar»; mira el formulario. Elige otra «Fecha de interés», toca «Guardar y continuar» y mira dónde caes. Para seguir con los pasos 4 y 5, repite con «Guardar borrador» y «Completar».
 4. Toca «Completar».
 5. Recarga la ficha de Ana Ejemplo y mira «Eventos».
 6. Repite como Propietario: ahora hay un campo «Salón»; elige «Salón Terraza Demo».
 
-**Resultado esperado:** El Vendedor, con un solo salón, no ve el campo «Salón». Al guardar, un aviso al centro dice «Guardado como borrador» y se va solo; la ficha dice «La fecha no está apartada.» y ofrece el botón «Completar». «Completar» abre el evento con la insignia «Borrador», el vendedor «Vendedor Prueba» y el salón «Salón Jardín Demo». La ficha lista el evento con su fecha, el salón y «Borrador». El Propietario elige el salón y el evento queda en «Salón Terraza Demo».
+**Resultado esperado:** El Vendedor, con un solo salón, no ve el campo «Salón». Con «Guardar borrador», una ventana al centro dice «Guardado como borrador» y «La fecha no está apartada.» y ofrece «Completar» y una cruz «Cerrar»; la cruz cierra la ventana y deja el formulario vacío, con la fecha por omisión. «Guardar y continuar» abre el evento sin ventana. «Completar» abre el evento con la insignia «Borrador», el vendedor «Vendedor Prueba» y el salón «Salón Jardín Demo». La ficha lista el evento con su fecha, el salón y «Borrador». El Propietario elige el salón y el evento queda en «Salón Terraza Demo».
 
 **Negativos:**
 

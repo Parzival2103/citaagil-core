@@ -62,7 +62,7 @@ export async function loginAs(page: Page, email: string, password = E2E_PASSWORD
   await expect(page).toHaveURL(/\/inicio/)
 }
 
-/** Crea un borrador con cliente nuevo desde la captura rápida y abre su Detalle. La fecha debe ser un día que ningún otro borrador de este salón use (EVT-RN-03). */
+/** Crea un borrador con cliente nuevo desde la captura rápida («Guardar y continuar») y abre su Detalle. La fecha debe ser un día que ningún otro borrador de este salón use (EVT-RN-03). */
 export async function createDraftAndOpen(
   page: Page,
   p: { name: string; phone: string; date: string },
@@ -71,9 +71,9 @@ export async function createDraftAndOpen(
   await page.getByLabel('Nombre').fill(p.name)
   await page.getByLabel('Teléfono').fill(p.phone)
   await page.getByLabel('Fecha de interés').fill(p.date)
-  await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
-  await page.getByRole('link', { name: 'Completar' }).click()
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click()
+  await expect(page).toHaveURL(/\/eventos\//)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: p.name })).toBeVisible()
 }
 

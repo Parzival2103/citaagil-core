@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { e2eDate, monthStart } from './dates'
+import { e2eDate, longDayLabel, monthStart } from './dates'
 import { withPgClient } from '../helpers/db'
 import { addFreeLine, appointmentFromCustomer, createDraftAndOpen, login, test } from './helpers'
 
@@ -125,17 +125,17 @@ for (const mode of modes) {
       await expect(page.getByRole('listitem').filter({ hasText: name })).toHaveCount(0)
     })
 
-    test('aviso «Guardado como borrador»: visible, se atenúa y se va antes de 5 s', async ({
-      page,
-    }) => {
+    test('aviso «Cliente creado.»: visible, se atenúa y se va antes de 5 s', async ({ page }) => {
       await login(page)
-      await page.goto('/calendario?reserva=1')
-      await page.getByLabel('Nombre').fill(`Cliente Aviso ${mode.name}`)
-      await page.getByLabel('Teléfono').fill(mode.viewport ? '6645550811' : '6645550810')
-      await page.getByLabel('Fecha de interés').fill(e2eDate(mode.slots.aviso))
-      await page.getByRole('button', { name: 'Guardar borrador' }).click()
+      await page.goto('/clientes')
+      await page.getByRole('link', { name: 'Nuevo cliente' }).first().click()
+      await page.getByLabel('Nombre', { exact: true }).fill(`Cliente Aviso ${mode.name}`)
+      await page
+        .getByLabel('Teléfono', { exact: true })
+        .fill(mode.viewport ? '6645550813' : '6645550812')
+      await page.getByRole('button', { name: 'Crear cliente' }).click()
 
-      const notice = page.getByRole('status').filter({ hasText: 'Guardado como borrador' })
+      const notice = page.getByRole('status').filter({ hasText: 'Cliente creado.' })
       await expect(notice).toBeVisible()
       const shownAt = Date.now()
       const panel = notice.locator('p')
@@ -144,10 +144,46 @@ for (const mode of modes) {
       // Entra con un fundido corto (opacidad 1) y se atenúa al final de sus 4 s (desvanecido) …
       const opacity = async () => Number(await panel.evaluate((el) => getComputedStyle(el).opacity))
       await expect.poll(opacity, { timeout: 2_000 }).toBe(1)
-      await expect.poll(opacity, { timeout: 4_000 }).toBeLessThan(1)
+      await expect.poll(opacity, { timeout: 4_000, intervals: [100] }).toBeLessThan(1)
       // … y desaparece antes de 5 s.
       await expect(panel).toHaveCount(0, { timeout: 3_000 })
       expect(Date.now() - shownAt).toBeLessThan(5_000)
+    })
+
+    test('borrador: ventana central con cruz y «Completar»; la cruz vuelve al calendario con el día pendiente', async ({
+      page,
+    }) => {
+      const date = e2eDate(mode.slots.aviso)
+      await login(page)
+      await page.goto('/calendario?reserva=1')
+      await page.getByLabel('Nombre').fill(`Cliente Borrador ${mode.name}`)
+      await page.getByLabel('Teléfono').fill(mode.viewport ? '6645550811' : '6645550810')
+      await page.getByLabel('Fecha de interés').fill(date)
+      await page.getByRole('button', { name: 'Guardar borrador' }).click()
+
+      const saved = page.getByRole('alertdialog')
+      await expect(saved).toContainText('Guardado como borrador')
+      await expect(saved).toContainText('La fecha no está apartada.')
+      await expectCentered(page, saved)
+      // La cruz mide al menos 44 px y el foco inicial está en «Completar».
+      const cross = saved.getByRole('button', { name: 'Cerrar' })
+      const box = await cross.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+      await expect(saved.getByRole('link', { name: 'Completar' })).toBeFocused()
+      // No es un aviso: no se va solo.
+      await page.waitForTimeout(4_500)
+      await expect(saved).toBeVisible()
+
+      // La cruz cierra la ventana y la hoja; el día queda «Pendiente».
+      await cross.click()
+      await expect(page.getByRole('alertdialog')).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toHaveCount(0)
+      await page.goto(`/calendario?mes=${monthStart(date)}`)
+      await expect(
+        page.getByRole('link', { name: `${longDayLabel(date)}, 1 pendiente` }),
+      ).toBeVisible()
     })
 
     test('quitar línea de precio: centrada, Esc y fondo cancelan, «Sí, quitar» la quita', async ({

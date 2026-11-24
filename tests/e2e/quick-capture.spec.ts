@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { withPgClient } from '../helpers/db'
 import { e2eDate, longDayLabel, monthStart } from './dates'
 import { createDraftAndOpen, login, openPaymentEntry, test } from './helpers'
@@ -6,6 +6,10 @@ import { createDraftAndOpen, login, openPaymentEntry, test } from './helpers'
 const APARTADO = e2eDate('calendarioApartado')
 const BLOQUEO = e2eDate('qcBloqueo')
 const MES = monthStart(APARTADO)
+
+/** La ventana flotante que sale con «Guardar borrador» (EVT-RN-01). */
+const savedDialog = (page: Page) =>
+  page.getByRole('alertdialog').filter({ hasText: 'Guardado como borrador' })
 
 test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)', async ({ page }) => {
   await login(page)
@@ -15,8 +19,11 @@ test('onboarding (ya cubierto) → cliente → captura rápida (CA-11 parcial)',
   await page.getByLabel('Fecha de interés').fill(e2eDate('qcBorrador'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
 
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
-  await page.getByRole('link', { name: 'Completar' }).click()
+  const saved = savedDialog(page)
+  await expect(saved).toBeVisible()
+  await expect(saved).toContainText('La fecha no está apartada.')
+  await saved.getByRole('link', { name: 'Completar' }).click()
+  await expect(page).toHaveURL(/\/eventos\//)
   await expect(page.getByRole('heading', { name: 'Cliente E2E' })).toBeVisible()
 })
 
@@ -30,7 +37,11 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await page.getByLabel('Teléfono').fill(phone)
   await page.getByLabel('Fecha de interés').fill(e2eDate('qcRepetido'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
+  await expect(savedDialog(page)).toBeVisible()
+  // Esc cierra la ventana y la hoja (igual que la cruz); no queda el formulario relleno.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toHaveCount(0)
 
   await page.goto('/calendario?reserva=1')
   await page.getByLabel('Teléfono').fill(phone)
@@ -38,7 +49,10 @@ test('teléfono repetido: la sugerencia aparece antes de guardar y "Usar este cl
   await expect(page.getByText('Ya existe un cliente con este teléfono')).toBeVisible()
   await page.getByLabel('Fecha de interés').fill(e2eDate('qcRepetidoOtro'))
   await page.getByRole('button', { name: /Usar este cliente/ }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
+  await expect(savedDialog(page)).toBeVisible()
+  // El toque en el fondo también cierra (esquina de la ventana, fuera del panel).
+  await page.mouse.click(4, 4)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
 
   const counts = await withPgClient(async (c) => {
     const customers = await c.query<{ n: number }>(
@@ -87,7 +101,7 @@ test('fecha tomada: la hoja avisa, conserva lo escrito y no guarda; con otra fec
   // Corregir la fecha y guardar de nuevo funciona con lo que ya estaba escrito.
   await page.getByLabel('Fecha de interés').fill(e2eDate('qcOcupadaLibre'))
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
+  await expect(savedDialog(page)).toBeVisible()
 })
 
 test('fecha tomada: el aviso de teléfono repetido sigue en la hoja tras el rechazo (L-0004)', async ({
@@ -121,7 +135,7 @@ test('fecha tomada: el aviso de teléfono repetido sigue en la hoja tras el rech
   // Con la fecha libre se guarda sin volver a preguntar por el teléfono.
   await page.getByLabel('Fecha de interés').fill(libre)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado como borrador' })).toBeVisible()
+  await expect(savedDialog(page)).toBeVisible()
 })
 
 test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quitar bloqueo', async ({
@@ -143,7 +157,7 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
 
   await page.getByLabel('Fecha de interés').fill(APARTADO)
   await page.getByRole('button', { name: 'Guardar borrador' }).click()
-  await page.getByRole('link', { name: 'Completar' }).click()
+  await savedDialog(page).getByRole('link', { name: 'Completar' }).click()
   // La ficha del cliente comparte el h1 con el evento: se confirma la ruta y se recarga para
   // que el detalle esté montado antes de tocar la pestaña Pagos.
   await expect(page).toHaveURL(/\/eventos\//)
@@ -183,4 +197,59 @@ test('V2: ficha → nueva reserva → apartar → calendario → bloquear y quit
   await page.getByRole('button', { name: 'Quitar bloqueo' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, quitar bloqueo' }).click()
   await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toBeVisible()
+})
+
+test('ficha: «Guardar borrador» abre la ventana, la cruz vacía el formulario y «Guardar y continuar» abre el evento', async ({
+  page,
+}) => {
+  const cruz = e2eDate('fichaCruz')
+  const continuar = e2eDate('fichaContinuar')
+  await login(page)
+  await page.goto('/clientes')
+  await page.getByRole('link', { name: 'Nuevo cliente' }).first().click()
+  await page.getByLabel('Nombre', { exact: true }).fill('Persona Ficha Uno')
+  await page.getByLabel('Teléfono', { exact: true }).fill('6645550865')
+  await page.getByRole('button', { name: 'Crear cliente' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Cliente creado.' })).toBeVisible()
+  // En el teléfono el alta es una hoja modal que sigue abierta: se cierra como lo haría una persona.
+  const sheet = page.getByRole('dialog', { name: 'Nuevo cliente' })
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(sheet).toHaveCount(0)
+  await page.getByRole('link', { name: /Persona Ficha Uno/ }).click()
+
+  // «Guardar borrador»: ventana con cruz y «Completar»; la cruz la cierra y vacía el formulario.
+  await page.getByLabel('Fecha de interés').fill(cruz)
+  await page.getByRole('button', { name: 'Guardar borrador' }).click()
+  const saved = savedDialog(page)
+  await expect(saved).toBeVisible()
+  await expect(saved).toContainText('La fecha no está apartada.')
+  await expect(saved.getByRole('link', { name: 'Completar' })).toBeFocused()
+  await saved.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByLabel('Fecha de interés')).not.toHaveValue(cruz)
+
+  // «Guardar y continuar»: abre el evento directo, sin ventana.
+  await page.getByLabel('Fecha de interés').fill(continuar)
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click()
+  await expect(page).toHaveURL(/\/eventos\//)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+test('«Guardar y continuar» en la hoja: al volver atrás con el navegador no vuelve a abrir el evento y la hoja queda lista', async ({
+  page,
+}) => {
+  await login(page)
+  await page.goto('/calendario?reserva=1')
+  await page.getByLabel('Nombre').fill('Persona Atras')
+  await page.getByLabel('Teléfono').fill('6645550866')
+  await page.getByLabel('Fecha de interés').fill(e2eDate('calendarioAtras'))
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click()
+  await expect(page).toHaveURL(/\/eventos\//)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+
+  await page.goBack()
+  // Si volviera a empujar el evento (efecto con el estado viejo), la URL rebotaría hacia delante.
+  await page.waitForTimeout(1_500)
+  await expect(page).not.toHaveURL(/\/eventos\//)
+  await expect(page.getByRole('button', { name: 'Guardar y continuar' })).toBeEnabled()
 })

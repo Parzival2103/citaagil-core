@@ -112,10 +112,12 @@ El campo usa `controlClass`: alto mínimo 44 px, `rounded-control`, borde de 1.5
 
 ## Aviso y confirmación
 
-Dos modos de un mismo contenedor flotante, `FloatingDialog` (`src/components/ui/floating-dialog.tsx`): un panel centrado sobre la pantalla, con el fondo atenuado (`bg-foreground/…`), borde `border-border-control`, `bg-card` y `shadow-lg`, por encima de las hojas (`z-[60]`; `Sheet` usa `z-40` y `z-50`). Solo tokens, sin hex (D-25).
+Tres modos de un mismo contenedor flotante, `FloatingDialog` (`src/components/ui/floating-dialog.tsx`): un panel centrado sobre la pantalla, con el fondo atenuado (`bg-foreground/…`), borde `border-border-control`, `bg-card` y `shadow-lg`, por encima de las hojas (`z-[60]`; `Sheet` usa `z-40` y `z-50`). Solo tokens, sin hex (D-25).
 
 - **Aviso (`NoticeView`).** Para decir que algo salió bien. Dura 4 s en total (`TOAST_MS`); los últimos 700 ms (`TOAST_FADE_MS`) son el desvanecido. Sin botones, `role="status"` y `aria-live="polite"`, no bloquea clics (`pointer-events-none`) y su fondo (`bg-foreground/15`) es más tenue que el de la confirmación. Cambia de `key` con cada aviso para que el lector de pantalla lo anuncie otra vez aunque el texto se repita. Con «reducir movimiento» desaparece sin animación. **No cambió la API:** se sigue usando `useToast()` y `withToast()` con la misma firma.
 - **Confirmación (`ConfirmDialog`).** Para una pregunta «¿seguro?» antes de una acción irreversible o destructiva. Sobre `AlertDialog` de Base UI: modal, `role="alertdialog"`, foco atrapado, foco inicial en el botón de cancelar y devuelto al botón de origen al cerrar. Esc y el toque en el fondo cancelan. Mientras envía no se puede cerrar; si el servidor responde con error, el diálogo sigue abierto y lo muestra dentro (`FormError`). El botón que la abre no se reemplaza: se queda donde estaba.
+
+- **Continuar (`ContinueDialog`).** Para decir que algo salió bien y dejar elegir el siguiente paso: título, resumen opcional, una cruz «Cerrar» de 44 px y un solo enlace de continuar (`continueHref`, por ejemplo «Completar»). Sobre `AlertDialog` y la misma carcasa que la confirmación, así que es modal, `role="alertdialog"` y con foco atrapado; el foco inicial va en el enlace de continuar. La cruz, Esc y el toque en el fondo llaman al mismo `onClose`; quien llama decide a dónde vuelve (la captura rápida cierra también la hoja y vuelve al calendario; la ficha del cliente vacía el formulario). No lleva «cancelar» ni «confirmar»: no pregunta «¿seguro?», así que no es una confirmación. Se abre con la respuesta del servidor, nunca antes (D-25). Lo usa «Nueva reserva» (EVT-RN-01).
 
 ```tsx
 <ConfirmDialog
@@ -138,5 +140,7 @@ Dos modos de un mismo contenedor flotante, `FloatingDialog` (`src/components/ui/
 Sin `children`, `onConfirm` se llama al pulsar el botón. Con `children` y `onSubmit`, el contenido se envuelve en un `<form>` y el botón es `submit` (sirve `useSubmit` tal cual). Quien llama pone `open=false` al tener éxito; si el elemento sale de la lista, se cierra antes de desmontarse.
 
 **Regla:** no se pintan confirmaciones «¿seguro?» en línea reemplazando el botón (empujan el contenido y pueden quedar fuera de la vista). Siempre `ConfirmDialog`. Las confirmaciones que necesitan una nota escrita larga (reintentar o reenviar un mensaje) se quedan en línea hasta que se decida otra cosa.
+
+**Regla del aviso:** un aviso (`NoticeView`) solo informa y se va solo. Si el éxito necesita una acción siguiente («Completar»), se usa `ContinueDialog`, no un aviso con botones.
 
 Dentro de una `Sheet`, cerrar la confirmación no cierra la hoja y Esc cierra solo lo de arriba. El panel del día del calendario ignora Esc con un `[role="alertdialog"]` abierto (`PanelEscape`).

@@ -2,21 +2,26 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { DuplicateMatch } from '@/modules/customers/queries'
 import type { Result } from '@/lib/result'
 import type { QuickCaptureResult } from '@/usecases/quick-capture'
 import { panelFrame } from '@/components/calendar/day-sheet'
-import { PanelHeader } from '@/components/calendar/panel-header'
+import { PanelHeader, closeCalendarPanel } from '@/components/calendar/panel-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, controlClass } from '@/components/ui/field'
+import { ContinueDialog } from '@/components/ui/floating-dialog'
 import { PhoneField } from '@/components/phone-field'
 import { samePhone } from '@/lib/phone-mx'
-import { useToast, withToast } from '@/components/toast'
 import { FormError } from '@/components/ui/form-alert'
 import { cn } from 'cn'
 import { DuplicateMatches } from '../duplicate-matches'
+import { submitFailedResult } from '../submit-failure'
 import { usePhoneMatches } from '../use-phone-matches'
 import { createDraftAction } from './actions'
+
+/** Qué botón guardó: «Guardar y continuar» abre el evento; «Guardar borrador» abre la ventana. */
+type SaveIntent = 'draft' | 'continue'
 
 /**
  * `duplicate` es el último aviso de teléfono repetido que respondió el servidor. Un rechazo
@@ -26,9 +31,10 @@ import { createDraftAction } from './actions'
 type SheetState = {
   result: Result<QuickCaptureResult> | null
   duplicate: DuplicateMatch[] | null
+  intent: SaveIntent
 }
 
-const INITIAL_STATE: SheetState = { result: null, duplicate: null }
+const INITIAL_STATE: SheetState = { result: null, duplicate: null, intent: 'draft' }
 
 export function QuickCaptureSheet({
   closeHref,
@@ -48,19 +54,26 @@ export function QuickCaptureSheet({
   defaultVenueId: string
   blockHref: string | null
 }) {
-  const toast = useToast()
+  const router = useRouter()
   const [state, action, pending] = useActionState(
     async (prev: SheetState, formData: FormData): Promise<SheetState> => {
-      const send = withToast(createDraftAction, toast, (r) =>
-        r.ok && r.data.kind === 'created' ? 'Guardado como borrador' : null,
-      )
-      const result = await send(prev.result, formData)
+      // Sin `intent` (Enter, «Usar este cliente») vale «Guardar borrador» (P6).
+      const intent: SaveIntent = formData.get('intent') === 'continue' ? 'continue' : 'draft'
+      let result: Result<QuickCaptureResult>
+      try {
+        result = await createDraftAction(prev.result, formData)
+      } catch (e) {
+        result = await submitFailedResult(e)
+      }
+      // «Guardar y continuar»: abre el evento solo con la respuesta del servidor ya en la mano.
+      if (intent === 'continue' && result.ok && result.data.kind === 'created')
+        router.push(`/eventos/${result.data.eventId}`)
       const duplicate = result.ok
         ? result.data.kind === 'duplicate'
           ? result.data.matches
           : null
         : prev.duplicate
-      return { result, duplicate }
+      return { result, duplicate, intent }
     },
     INITIAL_STATE,
   )
@@ -83,21 +96,14 @@ export function QuickCaptureSheet({
   const live = usePhoneMatches(phone)
   const result = state.result
 
-  // «Guardado como borrador» sale en el aviso flotante; la hoja queda con el paso siguiente.
-  if (result?.ok && result.data.kind === 'created') {
-    return (
-      <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
-        <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
-        <p className="mt-2">La fecha no está apartada.</p>
-        <Link
-          href={`/eventos/${result.data.eventId}`}
-          className={cn(buttonVariants(), 'mt-4 w-fit')}
-        >
-          Completar
-        </Link>
-      </aside>
-    )
-  }
+  // Guardado: el servidor respondió `created`. Desde aquí el formulario no admite otro envío
+  // (otro borrador en la misma fecha chocaría con EVT-RN-03).
+  const createdId = result?.ok && result.data.kind === 'created' ? result.data.eventId : null
+  const saved = createdId !== null
+  const [dismissed, setDismissed] = useState(false)
+  const dialogOpen = saved && state.intent === 'draft' && !dismissed
+  // Con «Guardar y continuar» el envío termina al navegar: no queda bloqueado si se vuelve atrás.
+  const busy = pending || (saved && state.intent === 'draft')
 
   const duplicate = state.duplicate
   const alertPhone =
@@ -115,7 +121,7 @@ export function QuickCaptureSheet({
       : null
 
   // Botón de envío del mismo formulario: el FormData lleva `customerId` y no se valida `required`
-  // (el nombre no hace falta cuando se elige un cliente existente).
+  // (el nombre no hace falta cuando se elige un cliente existente). Guarda como «Guardar borrador».
   const renderUseCustomer = (m: DuplicateMatch) => (
     <Button
       type="submit"
@@ -123,7 +129,7 @@ export function QuickCaptureSheet({
       name="customerId"
       value={m.id}
       formNoValidate
-      disabled={pending}
+      disabled={busy}
       aria-label={`Usar este cliente: ${m.name}`}
     >
       Usar este cliente
@@ -134,8 +140,8 @@ export function QuickCaptureSheet({
     <aside role="dialog" aria-labelledby="reserva-titulo" className={panelFrame}>
       <PanelHeader titleId="reserva-titulo" title="Nueva reserva" closeHref={closeHref} />
       <form action={action} className="mt-3 grid gap-3">
-        {/* Primer submit del formulario: Enter guarda el borrador. "Usar este cliente" solo entra al pulsar ese botón. */}
-        <button type="submit" hidden disabled={pending}>
+        {/* Primer submit del formulario: Enter guarda como «Guardar borrador». "Usar este cliente" solo entra al pulsar ese botón. */}
+        <button type="submit" name="intent" value="draft" hidden disabled={busy}>
           {pending ? 'Guardando…' : 'Guardar borrador'}
         </button>
         <input type="hidden" name="confirmDuplicate" value={confirmDuplicate ? '1' : ''} />
@@ -208,14 +214,47 @@ export function QuickCaptureSheet({
           Al guardar queda como borrador. La fecha no queda apartada.
         </p>
         <FormError message={result && !result.ok ? result.error.message : null} />
-        <Button type="submit" loading={pending} className="w-full justify-start" aria-live="polite">
-          {pending ? 'Guardando…' : 'Guardar borrador'}
-        </Button>
+        <div className="grid gap-2" aria-live="polite">
+          <Button
+            type="submit"
+            name="intent"
+            value="continue"
+            loading={pending}
+            disabled={busy}
+            className="w-full"
+          >
+            {pending ? 'Guardando…' : 'Guardar y continuar'}
+          </Button>
+          <Button
+            type="submit"
+            name="intent"
+            value="draft"
+            variant="outline"
+            disabled={busy}
+            className="w-full"
+          >
+            {pending ? 'Guardando…' : 'Guardar borrador'}
+          </Button>
+        </div>
       </form>
       {blockHref ? (
         <Link href={blockHref} className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 w-fit')}>
           Bloquear esta fecha
         </Link>
+      ) : null}
+      {createdId !== null ? (
+        <ContinueDialog
+          open={dialogOpen}
+          // La cruz, Esc y el fondo cierran la ventana y la hoja y vuelven al calendario (P2).
+          onClose={() => {
+            setDismissed(true)
+            closeCalendarPanel(closeHref, (href) => router.push(href))
+          }}
+          title="Guardado como borrador"
+          description="La fecha no está apartada."
+          continueLabel="Completar"
+          continueHref={`/eventos/${createdId}`}
+        />
       ) : null}
     </aside>
   )

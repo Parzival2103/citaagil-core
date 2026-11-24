@@ -109,6 +109,12 @@ export const E2E_SLOTS = {
   dcLineaEscritorio: { month: 5, day: 9 },
   dcCitaMovil: { month: 5, day: 10 },
   dcCitaEscritorio: { month: 5, day: 11 },
+  /** quick-capture: ficha del cliente, «Guardar borrador» + cruz (el formulario queda vacío). */
+  fichaCruz: { month: 5, day: 12 },
+  /** quick-capture: ficha del cliente, «Guardar y continuar» abre el evento sin ventana. */
+  fichaContinuar: { month: 5, day: 13 },
+  /** quick-capture: «Guardar y continuar» en la hoja del calendario y volver atrás con el navegador. */
+  calendarioAtras: { month: 5, day: 14 },
   v6aRevision: { month: 5, day: 20 },
   v6aRechazo: { month: 5, day: 21 },
   v6aReintento: { month: 5, day: 22 },

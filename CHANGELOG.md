@@ -18,6 +18,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - El aviso «Ocupa el salón:» ya no sale en un salón de día completo. En un salón por horario dice el horario del evento, por ejemplo «sábado 28 de noviembre de 4 pm a 11 pm», o «… de 8 pm a 2 am del siguiente día» si pasa de la medianoche; ya no suma el montaje ni la limpieza.
 - Cuando el plazo del apartado ya se cumplió, la cabecera deja de decir «Apartado vence:» con una fecha pasada y queda solo el aviso de vencido.
 
+**Reservas**
+
+- «Nueva reserva» tiene dos botones, en el calendario y en la ficha del cliente: «Guardar y continuar» abre directo el evento, y «Guardar borrador» abre una ventana al centro con «Guardado como borrador», «La fecha no está apartada.» y el botón «Completar». La cruz de la ventana (también Esc o tocar fuera) la cierra y vuelve al calendario con ese día como «Pendiente». Ya no sale el aviso que se iba solo ni la hoja aparte con «Completar».
+
 ### Para el operador
 
 - **Hay 1 migración, por eso es una versión MENOR:** `catalogo_publico` agrega `is_public` (falso por omisión) a `packages` y `services`. Corre sola al actualizar y es aditiva. Sin variables nuevas ni scripts que subir.
