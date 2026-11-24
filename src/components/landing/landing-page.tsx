@@ -82,6 +82,7 @@ export function LandingPage({
   const anclas = [
     { href: '#espacios', etiqueta: 'Espacios' },
     ...(hayPaquetes ? [{ href: '#paquetes', etiqueta: 'Paquetes' }] : []),
+    ...(catalogo ? [{ href: '#cotizacion', etiqueta: 'Cotizar' }] : []),
     ...(c.ubicacion ? [{ href: '#ubicacion', etiqueta: 'Ubicación' }] : []),
   ]
 

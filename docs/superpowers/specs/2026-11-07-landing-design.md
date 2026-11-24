@@ -75,7 +75,7 @@ En este orden. Una sección sin contenido no se pinta (salvo cabecera, hero, con
 
 | # | Sección | Qué muestra | Origen |
 |---|---|---|---|
-| 1 | Cabecera | Logo y nombre; anclas a Paquetes, Espacios y Ubicación; «Acceso del equipo» / «Ir a mi panel» | Empresa |
+| 1 | Cabecera | Logo y nombre; anclas a Espacios, Paquetes, Cotizar (con catálogo público) y Ubicación; «Acceso del equipo» / «Ir a mi panel» | Empresa |
 | 2 | Hero con carrusel | Fotos a pantalla ancha con velo oscuro en degradado; título, subtítulo y etiqueta de ubicación; «Cotizar por WhatsApp» (primario) y «Consultar fecha» (contorno, ancla a la consulta) | Contenido |
 | 3 | Consulta de disponibilidad | Salón (si hay más de uno) y fecha → respuesta y sugerencias con «Apartar por WhatsApp» (§3) | Contenido + API |
 | 4 | Espacios | Tarjeta por salón visible: foto, nombre, «Hasta N personas» (capacidad del salón; sin cifra si es 0) y descripción | Contenido + salón |
@@ -87,7 +87,7 @@ En este orden. Una sección sin contenido no se pinta (salvo cabecera, hero, con
 | 10 | Cierre | Título, texto y «Cotizar por WhatsApp» | Contenido |
 | 11 | Pie | Nombre, teléfono, correo, dirección y «Hecho con Cita Ágil» (enlace a citaagil.com) | Empresa |
 
-En el celular hay un botón flotante de WhatsApp siempre visible, que no tapa la consulta ni el pie.
+En el celular hay un botón flotante de WhatsApp siempre visible, que no tapa la consulta, «Arma tu cotización» ni el pie.
 
 ### 2.2 Formato de `contenido.json` (versión 1)
 
