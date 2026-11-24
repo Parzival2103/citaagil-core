@@ -10,8 +10,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 **Página pública**
 
 - «Arma tu cotización»: quien visita la página pública de tu salón elige un paquete y, si quiere, servicios con cantidad, y ve un subtotal estimado al instante. «Cotizar por WhatsApp» abre el chat con la selección y el subtotal ya escritos. No se guarda nada del visitante ni de lo que cotiza. El bloque va debajo de las tarjetas de paquetes y solo aparece si marcaste algo como público.
+- «Cotizar evento aquí»: en el resultado de «Consulta tu fecha», debajo de «Apartar por WhatsApp» (y junto a cada fecha sugerida si la fecha está ocupada), un botón lleva esa fecha a «Arma tu cotización». Ahí aparece como «Fecha:» con «Quitar», y el mensaje de «Cotizar por WhatsApp» arranca «… para el <fecha>» (con el salón si tienes más de uno). La fecha solo vive en la pantalla del visitante; recargar la borra.
 - Tú decides qué se muestra: en Configuración → Catálogo, cada paquete y servicio tiene el interruptor «Mostrar en la página pública», apagado de fábrica. Al actualizar, nada se publica solo. Archivar un ítem lo saca de la página.
 - El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
+- Portada más limpia en el celular: queda la etiqueta, el título y «Cotizar por WhatsApp»; la línea de color, el subtítulo y «Consultar fecha» ya no se ven en pantallas angostas (siguen en la página para Google). Las flechas y el contador del carrusel se cambian por indicadores compactos abajo, un punto por foto y la actual como una línea corta, que también se pulsan para ir a esa foto. En tableta y escritorio todo sigue igual.
 
 **Evento**
 

@@ -156,6 +156,11 @@ Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.
 
 **Escritura.** La carga usa `systemCtx('cli:landing', <operador>)` con la acción `system.landing`. Cada publicación o apagado escribe un `AuditLog` (`landing.publish` con la versión, los identificadores de las fotos y los salones visibles; `landing.unpublish`) con el autor `cli:landing (<operador>)`. No guarda los textos.
 
+## La portada y el carrusel
+
+- `src/components/landing/hero-carrusel.tsx` (cliente) pinta la pista con `scroll-snap` y los controles; `landing-page.tsx` arma el texto encima. Por debajo de `sm` (640 px) la línea de acento, el subtítulo y «Consultar fecha» llevan `max-sm:hidden`: se ocultan con CSS y siguen en el HTML para los buscadores; «Cotizar por WhatsApp» se queda.
+- Los controles son dos conjuntos con la misma lógica (`ir`): flechas y contador «n / total» desde `sm` (`max-sm:hidden`), y por debajo de `sm` los indicadores, un `button` por foto con `aria-label="Foto n de total"` y `aria-current="true"` en la actual. El botón mide 44 px de alto y ancho como mínimo y lo visible es un punto de 8 px (la actual, una pastilla de 24 px), con anillo oscuro para el contraste sobre el velo; la transición se apaga con `prefers-reduced-motion`. Con una sola foto no se pintan ni indicadores ni flechas. El avance cada 8 s y la pausa con puntero o foco no cambian.
+
 ## La cotización rápida
 
 Reglas del producto: [PUB-RN-16 a PUB-RN-19](../funciones/pagina-publica.md#reglas). Diseño: [`2026-11-23-cotizacion-publica-design.md`](../superpowers/specs/2026-11-23-cotizacion-publica-design.md).
@@ -164,6 +169,7 @@ Reglas del producto: [PUB-RN-16 a PUB-RN-19](../funciones/pagina-publica.md#regl
 - **Lectura.** `landingQueries.getPublicCatalog()` no recibe `ctx`. Devuelve `null` sin el área de catálogo (Starter) o sin paquetes públicos; si no, `{ paquetes, servicios }` con `{ id, nombre, precio }` (precio en centavos como cadena), solo `isPublic = true` y `archivedAt = null`, por nombre. La llama `src/app/page.tsx` junto con la página publicada.
 - **Cálculo.** `src/modules/landing/domain/cotizacion.ts` es puro: `cotizar` suma en `bigint` y devuelve `null` sin paquete; `mensajeCotizacion` y `enlaceCotizacion` arman el texto y el enlace (`enlaceWhatsapp`). No usa la plantilla del operador.
 - **Pantalla.** `Cotizador` es un componente de cliente: la selección vive en `useState`; no hay `fetch`, cookies ni `localStorage`. Se monta en `LandingPage` justo después de `Paquetes`, y cuenta en el alternado de bandas.
+- **Fecha compartida en memoria.** `src/components/landing/cotizacion-fecha.tsx` es un proveedor de cliente (`FechaCotizacionProvider`, contexto con `fecha`, `elegir` y `quitar`) que `LandingPage` pone alrededor de `Consulta`, `Espacios`, `Paquetes` y `Cotizador` solo cuando hay catálogo público; el resto de la página sigue siendo de servidor. `ResultadoConsulta` (en `consulta.tsx`) lee el contexto con `useFechaCotizacion()`: sin proveedor devuelve `null` y no pinta «Cotizar evento aquí». `elegir` guarda `{ fecha, salon }` en `useState` (el salón solo si `salones.length > 1`) y mueve la vista: `scrollIntoView` a `#cotizacion` (suave salvo `prefers-reduced-motion`) y `focus({ preventScroll: true })` al título `#cotizacion-titulo` (`tabIndex={-1}` por `Encabezado enfocable`). Sin `fetch`, cookies, `localStorage` ni cambio de URL. `Cotizador` pinta «Fecha:» y «Quitar» (aunque no haya paquete) y pasa la fecha a `enlaceCotizacion(…, ref)` / `mensajeCotizacion(…, ref)`, que usa `formatLongDate` y agrega «en <salón>» solo si viene. «Empezar de nuevo» no toca la fecha. No cambia `/api/disponibilidad`, la base ni los permisos.
 - **Marca en la pantalla del Propietario.** `public-toggle.tsx` (interruptor `role="switch"`) llama a `setCatalogItemPublicAction`; el estado que se pinta es el que confirma el servidor al recargar la lista.
 
 ## SEO y navegador
@@ -203,6 +209,6 @@ Detalle de scripts, candado y cómo correrlos en un servidor: [operación](opera
 
 - Unidad: `tests/unit/landing-schemas.test.ts`, `tests/unit/landing-whatsapp.test.ts`, `tests/unit/sugerencias.test.ts`, `tests/unit/landing-foto.test.ts`, `tests/unit/limits.test.ts`, `tests/unit/authz.test.ts`, `tests/unit/landing-cotizacion.test.ts`, `tests/unit/landing-cotizador.test.ts`.
 - Base de datos: `tests/db/landing-module.test.ts`, `tests/db/landing-load.test.ts`, `tests/db/public-availability.test.ts` (estados de día, sugerencias, límites, claves de la respuesta 200, ruta de fotos), `tests/db/catalog-public-column.test.ts`, `tests/db/catalog-public.test.ts`, `tests/db/catalog-public-action.test.ts`, `tests/db/landing-catalogo-publico.test.ts`.
-- E2E: `tests/e2e/landing.spec.ts`, `tests/e2e/cotizacion-publica.spec.ts`, en 390 y 1280 px.
+- E2E: `tests/e2e/landing.spec.ts` (incluye la portada en móvil: qué se oculta y los indicadores, a 390, 768 y 1280 px), `tests/e2e/cotizacion-publica.spec.ts`, en 390 y 1280 px.
 - Scripts: `scripts/ops/tests/landing-remote.test.sh`.
 - La revisión renderizada (D-25) es manual: [QA-PUB-01](../qa/casos/pagina-publica.md#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas).

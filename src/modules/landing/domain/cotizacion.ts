@@ -1,3 +1,4 @@
+import { formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import { enlaceWhatsapp } from './whatsapp'
 
@@ -41,10 +42,23 @@ export function cotizar(catalogo: CatalogoPublico, sel: Seleccion): Cotizacion |
   return { paquete, servicios, subtotal }
 }
 
-/** Texto del mensaje (diseño §4.4); no usa la plantilla del operador. */
-export function mensajeCotizacion(empresa: string, c: Cotizacion): string {
+/**
+ * Fecha que el visitante trajo de la consulta (PUB-RN-17): ISO local (`YYYY-MM-DD`) y, solo si la
+ * instalación tiene más de un salón, el nombre del consultado. Vive en memoria; nunca se guarda.
+ */
+export type FechaCotizada = { fecha: string; salon?: string | null }
+
+/** Texto del mensaje (diseño §4.4); no usa la plantilla del operador. Sin `ref`, sin fecha. */
+export function mensajeCotizacion(
+  empresa: string,
+  c: Cotizacion,
+  ref?: FechaCotizada | null,
+): string {
+  const cuando = ref
+    ? ` para el ${formatLongDate(ref.fecha)}${ref.salon ? ` en ${ref.salon}` : ''}`
+    : ''
   return [
-    `Hola, quiero cotizar con ${empresa}:`,
+    `Hola, quiero cotizar con ${empresa}${cuando}:`,
     `• ${c.paquete.nombre} — ${formatMoney(c.paquete.importe)}`,
     ...c.servicios.map((s) => `• ${s.cantidad} × ${s.nombre} — ${formatMoney(s.importe)}`),
     `Subtotal estimado: ${formatMoney(c.subtotal)}`,
@@ -52,6 +66,11 @@ export function mensajeCotizacion(empresa: string, c: Cotizacion): string {
   ].join('\n')
 }
 
-export function enlaceCotizacion(telefono10: string, empresa: string, c: Cotizacion): string {
-  return enlaceWhatsapp(telefono10, mensajeCotizacion(empresa, c))
+export function enlaceCotizacion(
+  telefono10: string,
+  empresa: string,
+  c: Cotizacion,
+  ref?: FechaCotizada | null,
+): string {
+  return enlaceWhatsapp(telefono10, mensajeCotizacion(empresa, c, ref))
 }

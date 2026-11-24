@@ -1,8 +1,9 @@
 'use client'
 
-import { Minus, Plus } from 'lucide-react'
+import { CalendarDays, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Amount } from '@/components/ui/amount'
+import { formatLongDate } from '@/lib/calendar-format'
 import {
   acotarCantidad,
   CANTIDAD_MAX,
@@ -12,6 +13,7 @@ import {
   type Seleccion,
 } from '@/modules/landing/domain/cotizacion'
 import { cn } from 'cn'
+import { ID_COTIZACION, ID_COTIZACION_TITULO, useFechaCotizacion } from './cotizacion-fecha'
 import {
   banda,
   botonContorno,
@@ -53,6 +55,9 @@ export function Cotizador({
   const [paqueteId, setPaqueteId] = useState<string | null>(inicial?.paqueteId ?? null)
   const [cantidades, setCantidades] = useState<Record<string, number>>(inicial?.cantidades ?? {})
 
+  // La fecha viene de `Consulta` por el proveedor; «Empezar de nuevo» no la toca, solo «Quitar».
+  const conFecha = useFechaCotizacion()
+  const fecha = conFecha?.fecha ?? null
   const cot = cotizar(catalogo, { paqueteId, cantidades })
   const hayAlgo = paqueteId !== null || Object.values(cantidades).some((n) => n > 0)
 
@@ -65,9 +70,9 @@ export function Cotizador({
   }
 
   return (
-    <section id="cotizacion" aria-labelledby="cotizacion-titulo" className={banda(alterna)}>
+    <section id={ID_COTIZACION} aria-labelledby={ID_COTIZACION_TITULO} className={banda(alterna)}>
       <div className={contenedor}>
-        <Encabezado id="cotizacion-titulo" titulo="Arma tu cotización">
+        <Encabezado id={ID_COTIZACION_TITULO} titulo="Arma tu cotización" enfocable>
           Elige un paquete y, si quieres, servicios extra. Verás un subtotal estimado al instante.
         </Encabezado>
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -168,6 +173,27 @@ export function Cotizador({
             <h3 id="cotizacion-resumen" className="text-lg font-semibold">
               Tu cotización
             </h3>
+            {fecha ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-control bg-background px-4 py-3">
+                <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">
+                  <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-semibold">Fecha:</span> {formatLongDate(fecha.fecha)}
+                    {fecha.salon ? (
+                      <span className="block text-muted-foreground">{fecha.salon}</span>
+                    ) : null}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={conFecha?.quitar}
+                  aria-label={`Quitar la fecha ${formatLongDate(fecha.fecha)}`}
+                  className={cn(botonContorno, 'px-4 text-sm')}
+                >
+                  Quitar
+                </button>
+              </div>
+            ) : null}
             {cot ? (
               <>
                 {/* En escritorio el panel es pegajoso: la lista se desplaza dentro de él para que el subtotal y
@@ -175,7 +201,13 @@ export function Cotizador({
                 <ul
                   tabIndex={0}
                   aria-label="Detalle de tu cotización"
-                  className="mt-4 grid gap-2 text-sm lg:max-h-[max(8rem,calc(100dvh-30rem))] lg:overflow-y-auto lg:pr-1"
+                  className={cn(
+                    'mt-4 grid gap-2 text-sm lg:overflow-y-auto lg:pr-1',
+                    // Con la fecha puesta el panel es más alto: la lista cede espacio para que todo quepa en pantalla.
+                    fecha
+                      ? 'lg:max-h-[max(8rem,calc(100dvh-38rem))]'
+                      : 'lg:max-h-[max(8rem,calc(100dvh-30rem))]',
+                  )}
                 >
                   <li className="flex items-start justify-between gap-3">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{cot.paquete.nombre}</span>
@@ -206,7 +238,7 @@ export function Cotizador({
             <p className="mt-4 text-sm text-pretty text-muted-foreground">{LEYENDA}</p>
             {cot && whatsapp ? (
               <a
-                href={enlaceCotizacion(whatsapp, empresa, cot)}
+                href={enlaceCotizacion(whatsapp, empresa, cot, fecha)}
                 {...externo}
                 className={cn(botonPrimario, 'mt-5 w-full')}
               >

@@ -1,5 +1,6 @@
 // tests/e2e/cotizacion-publica.spec.ts
 import { execSync } from 'node:child_process'
+import { formatLongDate } from '@/lib/calendar-format'
 import { withPgClient } from '../helpers/db'
 import { expect, test } from './helpers'
 import { sembrarSalonLanding } from './landing-setup'
@@ -15,6 +16,12 @@ const PAQ_OCULTO = 'Cotiza Paquete Oculto'
 const SRV_DULCES = 'Cotiza Servicio Dulces' // $1,800.00
 const SRV_OCULTO = 'Cotiza Servicio Oculto'
 const TITULO = 'Arma tu cotización'
+
+/** Día siguiente (aritmética UTC sobre la fecha ISO). El del día ocupado del landing está libre. */
+function diaSiguiente(fecha: string): string {
+  const [y, m, d] = fecha.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
 
 const VISTAS = [
   { nombre: '390', uso: { viewport: { width: 390, height: 844 } } },
@@ -204,6 +211,164 @@ test.describe('cotización rápida en la página pública', () => {
       })
     })
   }
+
+  for (const vista of VISTAS) {
+    test.describe(`«Cotizar evento aquí» a ${vista.nombre} px`, () => {
+      test.use(vista.uso)
+
+      test('la fecha consultada viaja a la cotización en memoria, se reemplaza y se quita', async ({
+        page,
+      }) => {
+        await marcar([PAQ_A, PAQ_B, SRV_DULCES])
+        await page.context().clearCookies()
+        await page.goto('/')
+        const ocupado = process.env.E2E_LANDING_OCUPADO!
+        const libre = diaSiguiente(ocupado)
+        const consulta = page.getByRole('region', { name: 'Consulta tu fecha' })
+        const bloque = page.getByRole('region', { name: TITULO })
+        const resumen = bloque.getByRole('complementary', { name: 'Tu cotización' })
+        const lineaFecha = resumen.locator('p', { hasText: 'Fecha:' })
+        const consultar = async (fecha: string) => {
+          await page.getByLabel('Fecha', { exact: true }).fill(fecha)
+          await page.getByRole('button', { name: 'Consultar' }).click()
+        }
+        const primeraLinea = async () => {
+          const href = (await bloque
+            .getByRole('link', { name: /Cotizar por WhatsApp/ })
+            .getAttribute('href'))!
+          return new URL(href).searchParams.get('text')!.split('\n')[0]!
+        }
+
+        // Sin fecha: ni línea «Fecha:» ni «Quitar».
+        await expect(lineaFecha).toHaveCount(0)
+
+        // Día libre: «Apartar por WhatsApp» y, debajo, «Cotizar evento aquí».
+        await consultar(libre)
+        await expect(consulta.getByText('Disponible', { exact: true })).toBeVisible()
+        const apartar = consulta.getByRole('link', { name: 'Apartar por WhatsApp' })
+        const cotizarAqui = consulta.getByRole('button', { name: 'Cotizar evento aquí' })
+        const caja = {
+          apartar: (await apartar.boundingBox())!,
+          cotizar: (await cotizarAqui.boundingBox())!,
+        }
+        expect(caja.cotizar.y).toBeGreaterThan(caja.apartar.y + caja.apartar.height - 1)
+        expect(caja.cotizar.height).toBeGreaterThanOrEqual(44)
+
+        // Pulsarlo no pide nada a la red, no toca la URL, ni cookies ni almacenamiento.
+        const peticiones: string[] = []
+        page.on('request', (r) => {
+          if (
+            r.frame() === page.mainFrame() &&
+            !r.url().includes('_rsc=') &&
+            r.resourceType() !== 'image'
+          )
+            peticiones.push(`${r.method()} ${r.url()}`)
+        })
+        const url = page.url()
+        await cotizarAqui.click()
+
+        // Baja al bloque y el foco queda en su título.
+        const titulo = bloque.getByRole('heading', { name: TITULO })
+        await expect(titulo).toBeFocused()
+        await expect(titulo).toBeInViewport()
+        await expect(lineaFecha).toContainText(`Fecha: ${formatLongDate(libre)}`)
+        const quitar = resumen.getByRole('button', { name: /^Quitar la fecha/ })
+        await expect(quitar).toBeVisible()
+        expect((await quitar.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        expect(page.url()).toBe(url)
+        expect(peticiones).toEqual([])
+        expect(await page.context().cookies()).toEqual([])
+        expect(
+          await page.evaluate(() => window.localStorage.length + window.sessionStorage.length),
+        ).toBe(0)
+
+        // El mensaje lleva la fecha (un solo salón: sin salón).
+        await bloque.getByRole('radio', { name: new RegExp(PAQ_A) }).check()
+        const texto = new URL(
+          (await bloque.getByRole('link', { name: /Cotizar por WhatsApp/ }).getAttribute('href'))!,
+        ).searchParams.get('text')!
+        expect(texto.split('\n')[0]).toMatch(
+          new RegExp(`^Hola, quiero cotizar con .+ para el ${formatLongDate(libre)}:$`),
+        )
+        expect(texto).toContain(`• ${PAQ_A} — $15,000.00`)
+        expect(texto).toContain('Subtotal estimado: $15,000.00')
+
+        // «Empezar de nuevo» no borra la fecha.
+        await bloque.getByRole('button', { name: 'Empezar de nuevo' }).click()
+        await expect(bloque.getByRole('radio', { name: new RegExp(PAQ_A) })).not.toBeChecked()
+        await expect(lineaFecha).toContainText(formatLongDate(libre))
+
+        // Día ocupado: cada sugerida trae su botón; elegir una reemplaza la fecha anterior.
+        await consultar(ocupado)
+        await expect(consulta.getByText('Ocupada')).toBeVisible()
+        const sugeridas = consulta.getByRole('button', { name: /^Cotizar evento aquí el / })
+        expect(await sugeridas.count()).toBeGreaterThan(0)
+        expect(
+          await consulta.getByRole('link', { name: /^Apartar por WhatsApp el / }).count(),
+        ).toBe(await sugeridas.count())
+        // La última sugerida: la primera puede ser el día libre de arriba (el siguiente al ocupado).
+        const nombre = (await sugeridas.last().textContent())!
+        const sugerida = nombre.split(' el ')[1]!.trim()
+        await sugeridas.last().click()
+        await expect(titulo).toBeFocused()
+        await expect(lineaFecha).toContainText(`Fecha: ${sugerida}`)
+        await expect(lineaFecha).not.toContainText(formatLongDate(libre))
+        await bloque.getByRole('radio', { name: new RegExp(PAQ_B) }).check()
+        expect(await primeraLinea()).toContain(`para el ${sugerida}:`)
+
+        // «Quitar» borra la fecha y el mensaje vuelve a ser el de antes.
+        await resumen.getByRole('button', { name: /^Quitar la fecha/ }).click()
+        await expect(lineaFecha).toHaveCount(0)
+        expect(await primeraLinea()).toMatch(/^Hola, quiero cotizar con [^:]+:$/)
+        expect(await primeraLinea()).not.toContain(' para el ')
+
+        // Sin desborde horizontal con la fecha puesta y recargar la deja en blanco.
+        await consultar(libre)
+        await cotizarAqui.click()
+        await expect(lineaFecha).toHaveCount(1)
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+        ).toBe(false)
+        await page.reload()
+        await expect(
+          page.getByRole('region', { name: TITULO }).locator('p', { hasText: 'Fecha:' }),
+        ).toHaveCount(0)
+      })
+    })
+  }
+
+  test('con «reducir movimiento» el salto es inmediato y el foco llega al título', async ({
+    page,
+  }) => {
+    await marcar([PAQ_A])
+    await page.context().clearCookies()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page
+      .getByLabel('Fecha', { exact: true })
+      .fill(diaSiguiente(process.env.E2E_LANDING_OCUPADO!))
+    await page.getByRole('button', { name: 'Consultar' }).click()
+    await page.getByRole('button', { name: 'Cotizar evento aquí' }).click()
+    const titulo = page.getByRole('region', { name: TITULO }).getByRole('heading', { name: TITULO })
+    await expect(titulo).toBeFocused()
+    await expect(titulo).toBeInViewport()
+  })
+
+  test('sin cotización en la página no hay «Cotizar evento aquí»', async ({ page }) => {
+    await marcar([])
+    await page.context().clearCookies()
+    await page.goto('/')
+    const libre = diaSiguiente(process.env.E2E_LANDING_OCUPADO!)
+    await page.getByLabel('Fecha', { exact: true }).fill(libre)
+    await page.getByRole('button', { name: 'Consultar' }).click()
+    await expect(page.getByText('Disponible', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Apartar por WhatsApp' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cotizar evento aquí/ })).toHaveCount(0)
+    await page.getByLabel('Fecha', { exact: true }).fill(process.env.E2E_LANDING_OCUPADO!)
+    await page.getByRole('button', { name: 'Consultar' }).click()
+    await expect(page.getByText('Ocupada')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Cotizar evento aquí/ })).toHaveCount(0)
+  })
 
   test('con la marca apagada o sin paquetes públicos, el bloque no aparece', async ({
     page,

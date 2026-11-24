@@ -9,6 +9,7 @@ import { Amenidades } from './amenidades'
 import { Cabecera } from './cabecera'
 import { Cierre } from './cierre'
 import { Consulta } from './consulta'
+import { FechaCotizacionProvider } from './cotizacion-fecha'
 import { Cotizador } from './cotizador'
 import { Espacios } from './espacios'
 import { botonPrimario, botonSobreFoto, contenedor, externo, WhatsAppIcono } from './estilo'
@@ -98,6 +99,37 @@ export function LandingPage({
     email: company.email ?? undefined,
   }
 
+  // La fecha de «Cotizar evento aquí» se comparte en memoria entre la consulta y la cotización:
+  // solo con catálogo público hay proveedor (y por tanto botón). El resto sigue siendo de servidor.
+  const consultaYCotizacion = (
+    <>
+      <Consulta
+        salones={salones.map(({ id, name }) => ({ id, name }))}
+        hoy={hoy}
+        tope={tope}
+        whatsapp={c.whatsapp}
+        plantilla={c.mensajeWhatsapp}
+      />
+      <Espacios salones={salones} alterna={alterna('espacios')} />
+      {hayPaquetes ? (
+        <Paquetes
+          items={paquetes}
+          nota={c.paquetes.nota}
+          extras={c.paquetes.extras}
+          alterna={alterna('paquetes')}
+        />
+      ) : null}
+      {catalogo ? (
+        <Cotizador
+          catalogo={catalogo}
+          empresa={company.name}
+          whatsapp={c.whatsapp}
+          alterna={alterna('cotizacion')}
+        />
+      ) : null}
+    </>
+  )
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(datos) }} />
@@ -119,13 +151,15 @@ export function LandingPage({
             </h1>
             <span
               aria-hidden
-              className="mt-5 block h-1.5 w-16 rounded-full bg-primary ring-1 ring-white/30"
+              className="mt-5 block h-1.5 w-16 rounded-full bg-primary ring-1 ring-white/30 max-sm:hidden"
             />
             {c.subtitulo ? (
-              <p className="mt-5 max-w-2xl text-lg text-pretty text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] md:text-xl">
+              <p className="mt-5 max-w-2xl text-lg text-pretty text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] max-sm:hidden md:text-xl">
                 {c.subtitulo}
               </p>
             ) : null}
+            {/* En móvil (< sm) la portada queda en etiqueta, título y «Cotizar por WhatsApp»: la línea, el
+                subtítulo y «Consultar fecha» se ocultan con CSS y siguen en el HTML (PUB-RN-02). */}
             <div className="pointer-events-auto mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 href={general}
@@ -135,37 +169,18 @@ export function LandingPage({
                 <WhatsAppIcono />
                 Cotizar por WhatsApp
               </a>
-              <a href="#consulta" className={botonSobreFoto}>
+              <a href="#consulta" className={cn(botonSobreFoto, 'max-sm:hidden')}>
                 Consultar fecha
               </a>
             </div>
           </div>
         </HeroCarrusel>
 
-        <Consulta
-          salones={salones.map(({ id, name }) => ({ id, name }))}
-          hoy={hoy}
-          tope={tope}
-          whatsapp={c.whatsapp}
-          plantilla={c.mensajeWhatsapp}
-        />
-        <Espacios salones={salones} alterna={alterna('espacios')} />
-        {hayPaquetes ? (
-          <Paquetes
-            items={paquetes}
-            nota={c.paquetes.nota}
-            extras={c.paquetes.extras}
-            alterna={alterna('paquetes')}
-          />
-        ) : null}
         {catalogo ? (
-          <Cotizador
-            catalogo={catalogo}
-            empresa={company.name}
-            whatsapp={c.whatsapp}
-            alterna={alterna('cotizacion')}
-          />
-        ) : null}
+          <FechaCotizacionProvider>{consultaYCotizacion}</FechaCotizacionProvider>
+        ) : (
+          consultaYCotizacion
+        )}
         {hayAmenidades ? (
           <Amenidades
             items={c.amenidades.items}

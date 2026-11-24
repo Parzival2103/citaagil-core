@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { formatLongDate } from '@/lib/calendar-format'
 import { CLIENTE_CANARIO, sembrarSalonLanding } from './landing-setup'
 
@@ -75,6 +75,110 @@ test.describe('página pública', () => {
         'CONFIRMED',
       ])
         expect(cuerpo, `${nombre} no debe contener «${secreto}»`).not.toContain(secreto)
+  })
+
+  // PUB-RN-02: portada más limpia en móvil (por debajo de `sm`), con indicadores compactos.
+  // El fixture trae dos fotos en el carrusel; el subtítulo, la línea y «Consultar fecha» siguen
+  // en el HTML (buscadores) aunque no se vean.
+  test.describe('portada', () => {
+    const SUBTITULO = 'Eventos al aire libre en Tijuana'
+    const indicadores = (page: Page) =>
+      page.locator('#inicio').getByRole('button', { name: /^Foto \d de \d$/ })
+
+    test.beforeEach(() => {
+      cli(`landing load --dir ${process.env.E2E_LANDING_DIR} --apply --operator e2e`)
+    })
+
+    test.describe('a 390 px', () => {
+      test.use({ viewport: { width: 390, height: 844 } })
+
+      test('oculta subtítulo, línea y «Consultar fecha», pero siguen en el HTML', async ({
+        page,
+      }) => {
+        await page.goto('/')
+        const hero = page.locator('#inicio')
+        // Se quedan: etiqueta, título y «Cotizar por WhatsApp».
+        await expect(hero.getByText('Bodas, XV años y más')).toBeVisible()
+        await expect(hero.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(hero.getByRole('link', { name: 'Cotizar por WhatsApp' })).toBeVisible()
+        // Se ocultan con CSS: no se ven y no salen del DOM.
+        for (const oculto of [
+          hero.getByText(SUBTITULO),
+          hero.locator('span.h-1\\.5'),
+          hero.getByRole('link', { name: 'Consultar fecha', includeHidden: true }),
+        ]) {
+          await expect(oculto).toHaveCount(1)
+          await expect(oculto).toBeHidden()
+        }
+        expect(await page.content()).toContain(SUBTITULO)
+      })
+
+      test('sin flechas ni contador: un indicador por foto, con zona táctil de 44 px', async ({
+        page,
+      }) => {
+        await page.goto('/')
+        const hero = page.locator('#inicio')
+        await expect(hero.getByRole('button', { name: 'Foto anterior' })).toBeHidden()
+        await expect(hero.getByRole('button', { name: 'Foto siguiente' })).toBeHidden()
+        await expect(hero.locator('p.tabular-nums')).toBeHidden()
+
+        const puntos = indicadores(page)
+        await expect(puntos).toHaveCount(2)
+        await expect(puntos.nth(0)).toHaveAttribute('aria-current', 'true')
+        await expect(puntos.nth(1)).not.toHaveAttribute('aria-current', 'true')
+        await expect(puntos.nth(0)).toHaveAccessibleName('Foto 1 de 2')
+        await expect(puntos.nth(1)).toHaveAccessibleName('Foto 2 de 2')
+        for (const i of [0, 1]) {
+          const caja = (await puntos.nth(i).boundingBox())!
+          expect(caja.width).toBeGreaterThanOrEqual(44)
+          expect(caja.height).toBeGreaterThanOrEqual(44)
+        }
+
+        // Quedan dentro de la portada y no chocan con el botón flotante de WhatsApp.
+        const portada = (await hero.boundingBox())!
+        // Con la consulta a la vista el botón se aparta (aria-hidden): se busca por atributo.
+        const flotante = await page.locator('a[aria-label="Escribir por WhatsApp"]').boundingBox()
+        for (const i of [0, 1]) {
+          const c = (await puntos.nth(i).boundingBox())!
+          expect(c.y + c.height).toBeLessThanOrEqual(portada.y + portada.height)
+          if (flotante) {
+            const cruza =
+              c.x < flotante.x + flotante.width &&
+              flotante.x < c.x + c.width &&
+              c.y < flotante.y + flotante.height &&
+              flotante.y < c.y + c.height
+            expect(cruza, 'el indicador no debe quedar bajo el botón flotante').toBe(false)
+          }
+        }
+      })
+
+      test('pulsar un indicador va a esa foto y marca el actual', async ({ page }) => {
+        await page.goto('/')
+        const puntos = indicadores(page)
+        await puntos.nth(1).click()
+        await expect(puntos.nth(1)).toHaveAttribute('aria-current', 'true')
+        await expect(puntos.nth(0)).not.toHaveAttribute('aria-current', 'true')
+        await puntos.nth(0).click()
+        await expect(puntos.nth(0)).toHaveAttribute('aria-current', 'true')
+      })
+    })
+
+    for (const ancho of [768, 1280]) {
+      test(`a ${ancho} px siguen las flechas y el contador, sin indicadores móviles`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: ancho, height: 800 })
+        await page.goto('/')
+        const hero = page.locator('#inicio')
+        await expect(hero.getByText(SUBTITULO)).toBeVisible()
+        await expect(hero.locator('span.h-1\\.5')).toBeVisible()
+        await expect(hero.getByRole('link', { name: 'Consultar fecha' })).toBeVisible()
+        await expect(hero.getByRole('button', { name: 'Foto anterior' })).toBeVisible()
+        await expect(hero.getByRole('button', { name: 'Foto siguiente' })).toBeVisible()
+        await expect(hero.locator('p.tabular-nums')).toBeVisible()
+        await expect(indicadores(page)).toHaveCount(0)
+      })
+    }
   })
 
   for (const vista of VISTAS) {

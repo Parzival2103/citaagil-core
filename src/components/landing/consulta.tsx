@@ -1,11 +1,20 @@
 'use client'
 
-import { CalendarSearch, CircleAlert, CircleCheck, CircleX, Clock, Loader2 } from 'lucide-react'
+import {
+  CalendarSearch,
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  Clock,
+  Loader2,
+  Receipt,
+} from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { controlClass } from '@/components/ui/field'
 import { formatLongDate } from '@/lib/calendar-format'
 import { enlaceWhatsapp, mensajeWhatsapp } from '@/modules/landing/domain/whatsapp'
 import { cn } from 'cn'
+import { useFechaCotizacion } from './cotizacion-fecha'
 import { botonContorno, botonPrimario, contenedor, externo, WhatsAppIcono } from './estilo'
 
 type Salon = { id: string; name: string }
@@ -182,7 +191,12 @@ export function Consulta({
             </p>
           ) : null}
           {typeof estado === 'object' ? (
-            <ResultadoConsulta r={estado} whatsapp={whatsapp} plantilla={plantilla} />
+            <ResultadoConsulta
+              r={estado}
+              whatsapp={whatsapp}
+              plantilla={plantilla}
+              conSalon={salones.length > 1}
+            />
           ) : null}
         </div>
 
@@ -194,16 +208,37 @@ export function Consulta({
   )
 }
 
-function ResultadoConsulta({
+/**
+ * `conSalon`: la instalación tiene más de un salón, así que la fecha que se lleva a la cotización
+ * menciona el consultado. Sin el proveedor de la fecha (la página no tiene cotización) no hay
+ * «Cotizar evento aquí».
+ */
+export function ResultadoConsulta({
   r,
   whatsapp,
   plantilla,
+  conSalon,
 }: {
   r: Resultado
   whatsapp: string
   plantilla: string | null
+  conSalon: boolean
 }) {
+  const cotizacion = useFechaCotizacion()
   const e = ESTADOS[r.estado]
+  // `compacto`: en la lista de sugeridas, con el nombre accesible que dice cuál fecha es.
+  const cotizarAqui = (f: string, compacto = false) =>
+    cotizacion ? (
+      <button
+        type="button"
+        onClick={() => cotizacion.elegir({ fecha: f, salon: conSalon ? r.salonNombre : null })}
+        className={cn(botonContorno, compacto && 'px-4 text-sm')}
+      >
+        <Receipt aria-hidden />
+        Cotizar evento aquí
+        {compacto ? <span className="sr-only"> el {formatLongDate(f)}</span> : null}
+      </button>
+    ) : null
   const apartar = (f: string) =>
     enlaceWhatsapp(
       whatsapp,
@@ -229,10 +264,13 @@ function ResultadoConsulta({
           </div>
         </div>
         {r.estado === 'disponible' ? (
-          <a href={apartar(r.fecha)} {...externo} className={botonPrimario}>
-            <WhatsAppIcono />
-            Apartar por WhatsApp
-          </a>
+          <div className="flex flex-col gap-2">
+            <a href={apartar(r.fecha)} {...externo} className={botonPrimario}>
+              <WhatsAppIcono />
+              Apartar por WhatsApp
+            </a>
+            {cotizarAqui(r.fecha)}
+          </div>
         ) : null}
       </div>
 
@@ -247,11 +285,14 @@ function ResultadoConsulta({
                   className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control bg-background px-4 py-2"
                 >
                   <span className="font-medium">{formatLongDate(f)}</span>
-                  <a href={apartar(f)} {...externo} className={cn(botonContorno, 'px-4 text-sm')}>
-                    <WhatsAppIcono />
-                    Apartar por WhatsApp
-                    <span className="sr-only"> el {formatLongDate(f)}</span>
-                  </a>
+                  <div className="flex flex-wrap gap-2">
+                    <a href={apartar(f)} {...externo} className={cn(botonContorno, 'px-4 text-sm')}>
+                      <WhatsAppIcono />
+                      Apartar por WhatsApp
+                      <span className="sr-only"> el {formatLongDate(f)}</span>
+                    </a>
+                    {cotizarAqui(f, true)}
+                  </div>
                 </li>
               ))}
             </ul>
