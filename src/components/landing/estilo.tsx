@@ -45,11 +45,14 @@ export function Encabezado({
   titulo,
   children,
   className,
+  enfocable,
 }: {
   id: string
   titulo: string
   children?: ReactNode
   className?: string
+  /** `tabIndex={-1}`: un enlace interno o el código pueden llevarle el foco sin meterlo en el orden del Tab. */
+  enfocable?: boolean
 }) {
   return (
     <div className={cn('max-w-2xl', className)}>
@@ -57,6 +60,7 @@ export function Encabezado({
       <span aria-hidden className="block h-1.5 w-12 rounded-full bg-primary-on-page" />
       <h2
         id={id}
+        tabIndex={enfocable ? -1 : undefined}
         className="mt-4 text-3xl font-semibold tracking-tight text-balance [overflow-wrap:anywhere] md:text-4xl"
       >
         {titulo}

@@ -122,3 +122,46 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 - El HTML de `/` (ver código fuente) no contiene los nombres «Paquete oculto» ni «Servicio oculto».
 - Con un servidor Starter, el bloque no aparece aunque haya ítems marcados en la base.
 - El Administrador y el Vendedor no ven «Catálogo» en Configuración ([CFG-RN-01](../../funciones/configuracion.md#reglas)).
+
+### QA-PUB-03 — Llevar la fecha consultada a la cotización
+
+| Campo        | Valor                                                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                   |
+| Cubre        | [PUB-RN-17](../../funciones/pagina-publica.md#reglas) · [PUB-RN-18](../../funciones/pagina-publica.md#reglas) · [PUB-RN-19](../../funciones/pagina-publica.md#reglas)                                                                                                  |
+| Rol          | Visitante (sin sesión)                                                                                                                                                                                                                                                 |
+| Dispositivo  | Ambos (móvil 390×844 y escritorio ≥1280)                                                                                                                                                                                                                               |
+| Automatizado | parcial: `tests/e2e/cotizacion-publica.spec.ts` (390 y 1280, «reducir movimiento» y sin cotización), `tests/unit/landing-cotizacion.test.ts`, `tests/unit/landing-cotizar-aqui.test.ts`; la lectura con lector de pantalla y los nombres largos no están automatizados |
+
+**Precondición:** la de [QA-PUB-02](#qa-pub-02--marcar-paquetes-y-armar-una-cotización) con «Paquete básico», «Paquete plus» y «Mesa de dulces» encendidos, y un día ocupado en el salón (el de [QA-PUB-01](#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas)). Si quieres probar el salón en el mensaje, una instalación con dos salones visibles.
+
+**Pasos:**
+
+1. Sin sesión, abre `/`, elige en «Consulta tu fecha» un día libre y toca «Consultar». Mira los botones del resultado.
+2. Toca «Cotizar evento aquí». Observa a dónde baja la página y dónde queda el foco (con el teclado, pulsa Tab: debe seguir desde el título del bloque).
+3. Mira el cuadro «Tu cotización» sin elegir paquete.
+4. Elige «Paquete básico» y mira la dirección del enlace «Cotizar por WhatsApp» sin abrirlo.
+5. Toca «Empezar de nuevo». Después consulta un día ocupado y toca «Cotizar evento aquí» en una de las fechas sugeridas.
+6. Toca «Quitar» en el cuadro «Tu cotización» y vuelve a mirar el enlace de WhatsApp tras elegir un paquete.
+7. Pon «reducir movimiento» en el sistema y repite los pasos 1 y 2.
+8. Vuelve a consultar y a pulsar «Cotizar evento aquí» y recarga la página.
+9. Como Propietario, apaga todos los paquetes públicos; sin sesión, recarga `/` y consulta una fecha libre.
+10. Repite los pasos 1 a 6 a 390×844 y a 1280 px.
+
+**Resultado esperado:**
+
+- Paso 1: «Disponible» con «Apartar por WhatsApp» y, debajo, «Cotizar evento aquí» (alto ≥ 44 px). En un día ocupado, cada fecha sugerida trae sus dos botones sin salirse de la tarjeta. «Hay eventos ese día» no trae el botón nuevo.
+- Paso 2: la página baja con suavidad hasta «Arma tu cotización», el título queda con foco y la dirección de la página no cambia.
+- Paso 3: dice «Fecha: <día en largo>» (y el salón, solo si hay más de uno), con el botón «Quitar»; sigue diciendo «Elige un paquete para ver tu subtotal.».
+- Paso 4: el texto decodificado empieza «Hola, quiero cotizar con <empresa> para el <día en largo>:» (con «en <salón>» si hay más de un salón) y sigue igual: «• Paquete básico — $15,000.00», subtotal y la pregunta final.
+- Paso 5: «Empezar de nuevo» deja el paquete en blanco pero conserva la fecha; al tocar la sugerida, la fecha nueva reemplaza a la anterior.
+- Paso 6: «Quitar» borra la línea y el mensaje vuelve a «Hola, quiero cotizar con <empresa>:».
+- Paso 7: el salto es inmediato, sin animación, y el foco llega igual.
+- Paso 8: tras recargar no queda fecha en el cuadro.
+- Paso 9: sin paquetes públicos no hay «Arma tu cotización» ni «Cotizar evento aquí»; «Apartar por WhatsApp» sigue.
+- Paso 10: sin desplazamiento horizontal; los botones no quedan bajo el botón flotante de WhatsApp.
+
+**Negativos:**
+
+- En la pestaña «Red» no sale ninguna petición al tocar «Cotizar evento aquí» ni «Quitar»; en «Aplicación» no hay cookies de la página ni datos en el almacenamiento local.
+- Con un nombre de salón o de paquete muy largo, el texto se parte y no se sale de la pantalla.

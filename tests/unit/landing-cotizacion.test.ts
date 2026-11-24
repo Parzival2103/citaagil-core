@@ -136,6 +136,55 @@ describe('mensajeCotizacion', () => {
   })
 })
 
+describe('mensajeCotizacion con fecha', () => {
+  const c = cotizar(catalogo, { paqueteId: 'p1', cantidades: { s1: 2 } })!
+
+  it('con fecha y un solo salón: «para el <fecha larga>:» y sin salón', () => {
+    expect(mensajeCotizacion('Salón Jardín', c, { fecha: '2026-12-12' })).toBe(
+      [
+        'Hola, quiero cotizar con Salón Jardín para el sábado 12 de diciembre de 2026:',
+        '• Paquete básico — $15,000.00',
+        '• 2 × Mesa de dulces — $3,600.00',
+        'Subtotal estimado: $18,600.00',
+        '¿Me confirman disponibilidad y el precio final?',
+      ].join('\n'),
+    )
+  })
+
+  it('con fecha y salón (más de un salón): «… en <Salón>:»', () => {
+    const m = mensajeCotizacion('Salón Jardín', c, { fecha: '2026-12-12', salon: 'Terraza Ñandú' })
+    expect(m.split('\n')[0]).toBe(
+      'Hola, quiero cotizar con Salón Jardín para el sábado 12 de diciembre de 2026 en Terraza Ñandú:',
+    )
+  })
+
+  it('sin fecha el mensaje queda exactamente como antes, con o sin referencia vacía', () => {
+    const base = mensajeCotizacion('Salón Jardín', c)
+    expect(mensajeCotizacion('Salón Jardín', c, null)).toBe(base)
+    expect(mensajeCotizacion('Salón Jardín', c, undefined)).toBe(base)
+    expect(base.split('\n')[0]).toBe('Hola, quiero cotizar con Salón Jardín:')
+  })
+
+  it('un salón nulo o vacío no se menciona', () => {
+    const sinSalon = mensajeCotizacion('X', c, { fecha: '2026-12-12' })
+    expect(mensajeCotizacion('X', c, { fecha: '2026-12-12', salon: null })).toBe(sinSalon)
+    expect(mensajeCotizacion('X', c, { fecha: '2026-12-12', salon: '' })).toBe(sinSalon)
+  })
+
+  it('el enlace lleva la fecha con acentos y símbolos intactos', () => {
+    const href = enlaceCotizacion('6641234567', 'Pasteles & Fiestas «Ñ»', c, {
+      fecha: '2027-03-01',
+      salon: 'Jardín #1 & 50%',
+    })
+    expect(href.startsWith('https://wa.me/526641234567?text=')).toBe(true)
+    expect(href).not.toMatch(/[\s\n]/)
+    const texto = new URL(href).searchParams.get('text')!
+    expect(texto.split('\n')[0]).toBe(
+      'Hola, quiero cotizar con Pasteles & Fiestas «Ñ» para el lunes 1 de marzo de 2027 en Jardín #1 & 50%:',
+    )
+  })
+})
+
 describe('enlaceCotizacion', () => {
   it('abre wa.me con 52, el teléfono y el texto codificado', () => {
     const c = cotizar(catalogo, { paqueteId: 'p1', cantidades: {} })!

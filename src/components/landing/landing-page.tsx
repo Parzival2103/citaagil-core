@@ -9,6 +9,7 @@ import { Amenidades } from './amenidades'
 import { Cabecera } from './cabecera'
 import { Cierre } from './cierre'
 import { Consulta } from './consulta'
+import { FechaCotizacionProvider } from './cotizacion-fecha'
 import { Cotizador } from './cotizador'
 import { Espacios } from './espacios'
 import { botonPrimario, botonSobreFoto, contenedor, externo, WhatsAppIcono } from './estilo'
@@ -98,6 +99,37 @@ export function LandingPage({
     email: company.email ?? undefined,
   }
 
+  // La fecha de «Cotizar evento aquí» se comparte en memoria entre la consulta y la cotización:
+  // solo con catálogo público hay proveedor (y por tanto botón). El resto sigue siendo de servidor.
+  const consultaYCotizacion = (
+    <>
+      <Consulta
+        salones={salones.map(({ id, name }) => ({ id, name }))}
+        hoy={hoy}
+        tope={tope}
+        whatsapp={c.whatsapp}
+        plantilla={c.mensajeWhatsapp}
+      />
+      <Espacios salones={salones} alterna={alterna('espacios')} />
+      {hayPaquetes ? (
+        <Paquetes
+          items={paquetes}
+          nota={c.paquetes.nota}
+          extras={c.paquetes.extras}
+          alterna={alterna('paquetes')}
+        />
+      ) : null}
+      {catalogo ? (
+        <Cotizador
+          catalogo={catalogo}
+          empresa={company.name}
+          whatsapp={c.whatsapp}
+          alterna={alterna('cotizacion')}
+        />
+      ) : null}
+    </>
+  )
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(datos) }} />
@@ -142,30 +174,11 @@ export function LandingPage({
           </div>
         </HeroCarrusel>
 
-        <Consulta
-          salones={salones.map(({ id, name }) => ({ id, name }))}
-          hoy={hoy}
-          tope={tope}
-          whatsapp={c.whatsapp}
-          plantilla={c.mensajeWhatsapp}
-        />
-        <Espacios salones={salones} alterna={alterna('espacios')} />
-        {hayPaquetes ? (
-          <Paquetes
-            items={paquetes}
-            nota={c.paquetes.nota}
-            extras={c.paquetes.extras}
-            alterna={alterna('paquetes')}
-          />
-        ) : null}
         {catalogo ? (
-          <Cotizador
-            catalogo={catalogo}
-            empresa={company.name}
-            whatsapp={c.whatsapp}
-            alterna={alterna('cotizacion')}
-          />
-        ) : null}
+          <FechaCotizacionProvider>{consultaYCotizacion}</FechaCotizacionProvider>
+        ) : (
+          consultaYCotizacion
+        )}
         {hayAmenidades ? (
           <Amenidades
             items={c.amenidades.items}
