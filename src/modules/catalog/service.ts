@@ -120,4 +120,42 @@ export const catalogService = {
       })
     })
   },
+  async setPackagePublic(ctx: Ctx, id: string, isPublic: boolean): Promise<void> {
+    authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
+    await withTx(async (tx) => {
+      const before = await tx.package.findUnique({ where: { id } })
+      if (!before || before.archivedAt) throw new NotFoundError('Paquete')
+      if (before.isPublic === isPublic) return
+      await tx.package.update({ where: { id }, data: { isPublic } })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: isPublic ? 'package.publish' : 'package.unpublish',
+        entity: 'Package',
+        entityId: id,
+        before: { isPublic: before.isPublic },
+        after: { isPublic },
+      })
+    })
+  },
+  async setServicePublic(ctx: Ctx, id: string, isPublic: boolean): Promise<void> {
+    authorize(ctx, 'catalog.manage')
+    assertArea(currentPlan().name, 'catalog')
+    await withTx(async (tx) => {
+      const before = await tx.service.findUnique({ where: { id } })
+      if (!before || before.archivedAt) throw new NotFoundError('Servicio')
+      if (before.isPublic === isPublic) return
+      await tx.service.update({ where: { id }, data: { isPublic } })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: isPublic ? 'service.publish' : 'service.unpublish',
+        entity: 'Service',
+        entityId: id,
+        before: { isPublic: before.isPublic },
+        after: { isPublic },
+      })
+    })
+  },
 }

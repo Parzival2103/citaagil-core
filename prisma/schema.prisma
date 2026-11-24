@@ -249,6 +249,7 @@ model Package {
   name       String
   price      BigInt
   archivedAt DateTime? @map("archived_at")
+  isPublic   Boolean   @default(false) @map("is_public")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
 
@@ -260,6 +261,7 @@ model Service {
   name       String
   price      BigInt
   archivedAt DateTime? @map("archived_at")
+  isPublic   Boolean   @default(false) @map("is_public")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
 

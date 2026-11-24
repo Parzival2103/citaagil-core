@@ -2,7 +2,13 @@ import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ConfirmDialog, ConfirmDialogBody, NoticeView } from '@/components/ui/floating-dialog'
+import {
+  ConfirmDialog,
+  ConfirmDialogBody,
+  ContinueDialog,
+  ContinueDialogBody,
+  NoticeView,
+} from '@/components/ui/floating-dialog'
 
 const hex = /#[0-9a-fA-F]{3,8}\b/
 
@@ -130,5 +136,59 @@ describe('ConfirmDialog (modo confirmación)', () => {
     const html = body()
     expect(html).not.toContain('<form')
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>(<[^>]+>)*Sí, archivar/)
+  })
+})
+
+describe('ContinueDialog (modo continuar)', () => {
+  const base = {
+    open: true,
+    onClose: () => {},
+    title: 'Guardado como borrador',
+    description: 'La fecha no está apartada.',
+    continueLabel: 'Completar',
+    continueHref: '/eventos/ev-1',
+  }
+  // Como el de confirmación: el portal no pinta en el servidor; `role="alertdialog"`, Esc, fondo y
+  // foco se comprueban en e2e (`dialogo-central.spec.ts`).
+  const body = (props: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(
+      createElement(
+        AlertDialog.Root,
+        { open: true },
+        createElement(ContinueDialogBody, { ...base, ...props }),
+      ),
+    )
+
+  it('cerrado no pinta nada', () => {
+    const html = renderToStaticMarkup(createElement(ContinueDialog, { ...base, open: false }))
+    expect(html).toBe('')
+  })
+
+  it('lleva el título, el resumen y el enlace de continuar a su dirección', () => {
+    const html = body()
+    expect(html).toContain('Guardado como borrador')
+    expect(html).toContain('La fecha no está apartada.')
+    expect(html).toMatch(/<a [^>]*href="\/eventos\/ev-1"/)
+    expect(html).toContain('>Completar</a>')
+    expect(html).toContain('[overflow-wrap:anywhere]')
+    expect(html).not.toMatch(hex)
+  })
+
+  it('la cruz se llama «Cerrar», mide 44 px y va antes del enlace de continuar', () => {
+    const html = body()
+    expect(html).toContain('aria-label="Cerrar"')
+    expect(html).toContain('size-11')
+    expect(html.indexOf('aria-label="Cerrar"')).toBeLessThan(html.indexOf('Completar'))
+  })
+
+  it('no pregunta «¿seguro?»: la única acción de botón es la cruz', () => {
+    const html = body()
+    expect(html).not.toContain('No, conservar')
+    expect(html).not.toContain('<form')
+    expect(html.match(/<button/g)?.length).toBe(1)
+  })
+
+  it('sin resumen no pinta descripción', () => {
+    expect(body({ description: undefined })).not.toContain('La fecha no está apartada.')
   })
 })

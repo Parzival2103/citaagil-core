@@ -97,12 +97,9 @@ export default async function EventoPage({
     version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
   }))
   const { balance, minDeposit, indicators } = paid.money
-  const availability = paymentAvailability({
-    role,
-    status: event.status,
-    holdExpired:
-      event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now,
-  })
+  const holdExpired =
+    event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now
+  const availability = paymentAvailability({ role, status: event.status, holdExpired })
   const addPolicy = lineChangePolicy({
     role,
     status: event.status,
@@ -190,9 +187,8 @@ export default async function EventoPage({
           notes: event.notes,
           cancellationChargeAmount: event.cancellationChargeAmount?.toString() ?? null,
           holdExpiresLabel: event.holdExpiresAt ? formatInstant(event.holdExpiresAt, tz) : null,
-          occupancyLabel: occupancy
-            ? `${formatInstant(occupancy.start, tz)} a ${formatInstant(occupancy.end, tz)}`
-            : null,
+          holdExpired,
+          occupies: occupancy !== null,
           customer: { name: event.customer.name },
           venue: {
             id: event.venueId,

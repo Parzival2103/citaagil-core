@@ -14,7 +14,7 @@ import { Amount } from '@/components/ui/amount'
 import { Badge } from '@/components/ui/badge'
 import { DateMark } from '@/components/ui/date-mark'
 import type { EventStatus } from '@/generated/prisma/enums'
-import { formatLongDate } from '@/lib/calendar-format'
+import { formatEventSchedule, formatLongDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import type { LocalDate } from '@/lib/time'
 import { EVENT_STATUS_PAINT } from '@/modules/scheduling/status-paint'
@@ -75,6 +75,15 @@ export function EventHeader({
 }) {
   const date = event.eventDate as LocalDate
   const backHref = `/calendario?mes=${date.slice(0, 7)}-01&dia=${date}`
+  // Solo en «Por horario» y mientras el evento ocupa el salón. Es el horario del evento
+  // (sin montaje ni limpieza); un salón de día completo no lo necesita.
+  const occupancyText =
+    event.occupies &&
+    event.venue.occupancyMode === 'TIME_RANGE' &&
+    event.startLocal &&
+    event.endLocal
+      ? formatEventSchedule(date, event.startLocal, event.endLocal, event.endsNextDay)
+      : null
   return (
     <div className="mb-4 grid gap-3">
       <Link
@@ -144,13 +153,13 @@ export function EventHeader({
           )
         })}
       </section>
-      {event.occupancyLabel ? (
+      {occupancyText ? (
         <p className="flex items-start gap-2 rounded-card bg-muted px-3 py-3 text-sm text-muted-foreground">
           <Calendar className="mt-0.5 size-4 shrink-0 text-primary-on-page" aria-hidden="true" />
-          <span>Ocupa el salón: {event.occupancyLabel}</span>
+          <span className="[overflow-wrap:anywhere]">{`Ocupa el salón: ${occupancyText}`}</span>
         </p>
       ) : null}
-      {event.status === 'HOLD' && event.holdExpiresLabel ? (
+      {event.status === 'HOLD' && event.holdExpiresLabel && !event.holdExpired ? (
         <Notice tone="warning" title={`Apartado vence: ${event.holdExpiresLabel}`} />
       ) : null}
       {BigInt(money.inReview) > 0n ? (

@@ -14,7 +14,10 @@ export type EventDetail = {
   notes: string | null
   cancellationChargeAmount: string | null
   holdExpiresLabel: string | null
-  occupancyLabel: string | null
+  /** Apartado cuyo plazo ya se cumplió (con o sin dinero): la cabecera no anuncia «vence». */
+  holdExpired: boolean
+  /** El evento tiene una ocupación guardada (Apartado o Confirmado). */
+  occupies: boolean
   customer: { name: string }
   venue: {
     id: string

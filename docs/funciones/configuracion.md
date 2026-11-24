@@ -1,6 +1,6 @@
 # Configuración
 
-> Estado: Disponible (V0, V0.5, V6.5, V8) · Revisado: 2026-11-19 contra `62845af` · Fuente: spec §2.1 (fila Configuración y onboarding), §7.1, §7.2 (Onboarding), §4.3, R-11, CA-11, D-20, D-22, D-23, D-24, D-25; diseño V6.5 y diseño V8
+> Estado: Disponible (V0, V0.5, V6.5, V8); En construcción (marca pública del catálogo, sale en la 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec §2.1 (fila Configuración y onboarding), §7.1, §7.2 (Onboarding), §4.3, R-11, CA-11, D-20, D-22, D-23, D-24, D-25; diseño V6.5 y diseño V8
 
 ## Qué resuelve
 
@@ -69,7 +69,7 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 **Catálogo**
 
-- **CFG-RN-22** Disponible (V6.5). En Catálogo, el Propietario mantiene dos listas — Paquetes y Servicios — con nombre (de 2 a 120 caracteres) y precio en pesos. «Nuevo paquete» o «Nuevo servicio» abre una hoja; «Archivar» pide confirmación con el nombre, en una ventana al centro con el fondo atenuado, y saca el ítem de la lista y de los selectores al cotizar. Una línea ya capturada conserva su precio (I-06, D-08). No hay «volver a activar» ni categorías, variantes ni fotos. El éxito sale en un aviso al centro: «Paquete creado», «Paquete guardado» o «Paquete archivado»; lo mismo con «Servicio». El Administrador y el Vendedor solo usan el catálogo al cotizar. Fuente: spec §4.2, §4.3, D-08, D-20; diseño V6.5.
+- **CFG-RN-22** Disponible (V6.5). En Catálogo, el Propietario mantiene dos listas — Paquetes y Servicios — con nombre (de 2 a 120 caracteres) y precio en pesos. «Nuevo paquete» o «Nuevo servicio» abre una hoja; «Archivar» pide confirmación con el nombre, en una ventana al centro con el fondo atenuado, y saca el ítem de la lista y de los selectores al cotizar. Una línea ya capturada conserva su precio (I-06, D-08). No hay «volver a activar» ni categorías, variantes ni fotos. El éxito sale en un aviso al centro: «Paquete creado», «Paquete guardado» o «Paquete archivado»; lo mismo con «Servicio». El Administrador y el Vendedor solo usan el catálogo al cotizar. Cada paquete y cada servicio lleva el interruptor «Mostrar en la página pública», apagado de fábrica, que solo el Propietario cambia. Encendido, su nombre y su precio salen en «Arma tu cotización» de la página pública (PUB-RN-16); apagado, o archivado, no salen, y un ítem archivado no vuelve a mostrarse aunque conserve la marca. El interruptor dice «Sí» o «No», avisa al centro «Se muestra en la página pública» o «Ya no se muestra en la página pública» solo cuando el servidor lo confirma, y cada cambio queda en la bitácora. Debajo del interruptor se lee «Los visitantes de tu página verán este nombre y precio.». Editar el nombre o el precio no cambia la marca. Fuente: spec §4.2, §4.3, D-08, D-20, D-31; diseño V6.5; diseño de la cotización pública.
 
 **Asistente de arranque**
 

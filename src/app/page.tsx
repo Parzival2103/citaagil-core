@@ -48,11 +48,13 @@ export default async function Index() {
   await connection()
   const pub = await publicada()
   if (!pub) redirect('/inicio')
-  const [jar, company, logoSrc] = await Promise.all([
+  const [jar, company, logoSrc, cotizacion] = await Promise.all([
     cookies(),
     // Ya la lee el layout raíz (misma `cache` por petición): solo se usa la zona para «hoy».
     settingsQueries.getCompany(),
     logoDataUrl(pub.company.logoPath),
+    // PUB-RN-16: solo lo que el Propietario marcó como público (o null).
+    landingQueries.getPublicCatalog(),
   ])
   const conSesion = SESSION_COOKIES.some((n) => jar.has(n))
   return (
@@ -62,6 +64,7 @@ export default async function Index() {
       logoSrc={logoSrc}
       timeZone={company.timeZone}
       siteUrl={new URL('/', env.APP_URL).toString()}
+      cotizacion={cotizacion}
     />
   )
 }

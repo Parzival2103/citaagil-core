@@ -1,9 +1,11 @@
 'use client'
 
 import { AlertDialog } from '@base-ui/react/alert-dialog'
+import { X } from 'lucide-react'
+import Link from 'next/link'
 import { useRef, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { cn } from 'cn'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { FormError } from '@/components/ui/form-alert'
 
 /**
@@ -174,5 +176,97 @@ export function ConfirmDialogBody({
     >
       {content}
     </form>
+  )
+}
+
+export type ContinueDialogProps = {
+  open: boolean
+  /** Cruz, Esc y toque en el fondo. Quien llama decide a dónde vuelve. */
+  onClose: () => void
+  title: string
+  /** El resumen de una línea. */
+  description?: string | undefined
+  continueLabel: string
+  /** Enlace interno al que lleva el botón de continuar. */
+  continueHref: string
+}
+
+/**
+ * Modo continuar: «salió bien, ¿qué sigue?». Modal sobre `AlertDialog`, centrado y con el fondo
+ * atenuado como la confirmación, pero con una cruz «Cerrar» y un solo enlace para continuar; no
+ * pregunta «¿seguro?». Foco inicial en el enlace de continuar. La cruz, Esc y el toque en el fondo
+ * llaman a `onClose`. Se abre con la respuesta del servidor, nunca antes (D-25).
+ */
+export function ContinueDialog(props: ContinueDialogProps) {
+  const { open, onClose } = props
+  const continueRef = useRef<HTMLAnchorElement>(null)
+  return (
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop
+          // Vive sobre una hoja del calendario (anidado): sin `forceRender` Base UI no pinta el fondo.
+          forceRender
+          onClick={onClose}
+          className={cn(floatingLayerClass, 'bg-foreground/30 motion-dialog-in')}
+        />
+        <AlertDialog.Popup
+          initialFocus={continueRef}
+          // Los clics del diálogo no deben subir por el árbol de React hasta la hoja que lo abrió.
+          onClick={(event) => event.stopPropagation()}
+          className={cn(
+            floatingLayerClass,
+            floatingPanelClass,
+            'm-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto motion-dialog-in',
+          )}
+        >
+          <ContinueDialogBody {...props} continueRef={continueRef} />
+        </AlertDialog.Popup>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  )
+}
+
+/** Contenido del diálogo de continuar. Aparte para poder probarlo sin portal. */
+export function ContinueDialogBody({
+  onClose,
+  title,
+  description,
+  continueLabel,
+  continueHref,
+  continueRef,
+}: ContinueDialogProps & { continueRef?: RefObject<HTMLAnchorElement | null> }) {
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <AlertDialog.Title className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
+          {title}
+        </AlertDialog.Title>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Cerrar"
+          className="-mr-2 -mt-2 shrink-0"
+          onClick={() => onClose()}
+        >
+          <X aria-hidden="true" className="size-5" />
+        </Button>
+      </div>
+      {description ? (
+        <AlertDialog.Description className="text-sm [overflow-wrap:anywhere]">
+          {description}
+        </AlertDialog.Description>
+      ) : null}
+      <div className="flex justify-end">
+        <Link ref={continueRef} href={continueHref} className={buttonVariants()}>
+          {continueLabel}
+        </Link>
+      </div>
+    </div>
   )
 }

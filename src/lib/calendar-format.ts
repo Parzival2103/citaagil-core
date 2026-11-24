@@ -54,6 +54,26 @@ export function formatTime12h(time: string): string {
   return `${hour % 12 === 0 ? 12 : hour % 12}:${m[2]} ${hour < 12 ? 'am' : 'pm'}`
 }
 
+/** `HH:mm` → `4 pm`, `4:30 pm`, `12 am`: como `formatTime12h`, sin los minutos cuando son «:00». */
+export function formatTime12hShort(time: string): string {
+  return formatTime12h(time).replace(':00 ', ' ')
+}
+
+/**
+ * Horario de un evento por horario: `sábado 28 de noviembre de 4 pm a 11 pm`, o
+ * `… de 8 pm a 2 am del siguiente día` si cruza la medianoche (también con fin a las 12 am).
+ * `date` es el día de inicio; solo formatea, no calcula con fechas.
+ */
+export function formatEventSchedule(
+  date: LocalDate,
+  start: string,
+  end: string,
+  endsNextDay: boolean,
+): string {
+  const range = `${formatDayMonthDate(date)} de ${formatTime12hShort(start)} a ${formatTime12hShort(end)}`
+  return endsNextDay ? `${range} del siguiente día` : range
+}
+
 export function formatShortDate(date: LocalDate): string {
   return `${dayOf(date)} ${monthNameOf(date).slice(0, 3)}`
 }

@@ -3,6 +3,30 @@
 Una sección por versión, la más nueva arriba. Regla del número (diseño V9 §1):
 PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migración · MAYOR = la actualización pide un paso manual del operador.
 
+## 1.3.0 — sin publicar
+
+### Para el cliente
+
+**Página pública**
+
+- «Arma tu cotización»: quien visita la página pública de tu salón elige un paquete y, si quiere, servicios con cantidad, y ve un subtotal estimado al instante. «Cotizar por WhatsApp» abre el chat con la selección y el subtotal ya escritos. No se guarda nada del visitante ni de lo que cotiza. El bloque va debajo de las tarjetas de paquetes y solo aparece si marcaste algo como público.
+- Tú decides qué se muestra: en Configuración → Catálogo, cada paquete y servicio tiene el interruptor «Mostrar en la página pública», apagado de fábrica. Al actualizar, nada se publica solo. Archivar un ítem lo saca de la página.
+- El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
+
+**Evento**
+
+- El aviso «Ocupa el salón:» ya no sale en un salón de día completo. En un salón por horario dice el horario del evento, por ejemplo «sábado 28 de noviembre de 4 pm a 11 pm», o «… de 8 pm a 2 am del siguiente día» si pasa de la medianoche; ya no suma el montaje ni la limpieza.
+- Cuando el plazo del apartado ya se cumplió, la cabecera deja de decir «Apartado vence:» con una fecha pasada y queda solo el aviso de vencido.
+
+**Reservas**
+
+- «Nueva reserva» tiene dos botones, en el calendario y en la ficha del cliente: «Guardar y continuar» abre directo el evento, y «Guardar borrador» abre una ventana al centro con «Guardado como borrador», «La fecha no está apartada.» y el botón «Completar». La cruz de la ventana (también Esc o tocar fuera) la cierra y vuelve al calendario con ese día como «Pendiente». Ya no sale el aviso que se iba solo ni la hoja aparte con «Completar».
+
+### Para el operador
+
+- **Hay 1 migración, por eso es una versión MENOR:** `catalogo_publico` agrega `is_public` (falso por omisión) a `packages` y `services`. Corre sola al actualizar y es aditiva. Sin variables nuevas ni scripts que subir.
+- Plan Starter: no tiene catálogo, así que la página no muestra la cotización.
+
 ## 1.2.0 — 2026-11-21
 
 ### Para el cliente

@@ -1,6 +1,6 @@
 # Casos de QA: página pública
 
-> Estado: En construcción (página pública) · Revisado: 2026-11-12 contra `b5f67f7` · Fuente: spec D-31, R-18, CA-29; catálogo de [página pública](../../funciones/pagina-publica.md); [página pública (técnica)](../../tecnica/pagina-publica.md) y [operación](../../tecnica/operacion.md#página-pública-de-un-cliente); [permisos](../permisos.md)
+> Estado: En construcción (página pública; cotización rápida, 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec D-31, R-18, CA-29, PUB-RN-16 a PUB-RN-19; catálogo de [página pública](../../funciones/pagina-publica.md); [página pública (técnica)](../../tecnica/pagina-publica.md) y [operación](../../tecnica/operacion.md#página-pública-de-un-cliente); [permisos](../permisos.md)
 
 No ejecutar hasta que la página pública esté en `main`: la entrega está En construcción y lo escrito puede cambiar. El caso recorre lo que hace el operador desde la terminal y lo que ve un visitante sin sesión. Los datos son **ficticios** (las fotos son imágenes lisas generadas por el código y los textos son los del ejemplo de `tests/fixtures/landing/contenido.json`); no cargues contenido real de ningún cliente. Prepara el entorno con [Preparación](../preparacion.md): hacen falta «Salón Jardín Demo» (día completo) y «Salón Terraza Demo» (por horario). Esta es una prueba **local**, sin `scripts/ops/landing.sh` (que solo corre contra un servidor): se usa el mismo comando de la terminal que ese script ejecuta en el servidor.
 
@@ -78,3 +78,47 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 - Sin `--operator`, termina con código 1 y «Falta --operator». Sin `--dry-run` ni `--apply`, o con los dos, imprime el uso y termina con código 1.
 - Si archivas «Salón Terraza Demo» (si la aplicación te deja), recarga la página: solo se ve «Salón Jardín Demo» y la consulta ya no pide salón. Si archivas los dos, `/` lleva a la pantalla de entrada.
 - Ningún Propietario, Administrador ni Vendedor puede cargar o apagar la página: no existe en ninguna pantalla (ver [permisos](../permisos.md)).
+
+### QA-PUB-02 — Marcar paquetes y armar una cotización
+
+| Campo        | Valor                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                                                                              |
+| Cubre        | [PUB-RN-16](../../funciones/pagina-publica.md#reglas) · [PUB-RN-17](../../funciones/pagina-publica.md#reglas) · [PUB-RN-18](../../funciones/pagina-publica.md#reglas) · [PUB-RN-19](../../funciones/pagina-publica.md#reglas) · [CFG-RN-22](../../funciones/configuracion.md#reglas)                                                              |
+| Rol          | Propietario para los pasos 2 y 3; Visitante (sin sesión) para el resto                                                                                                                                                                                                                                                                            |
+| Dispositivo  | Ambos (móvil 390×844 y escritorio ≥1280)                                                                                                                                                                                                                                                                                                          |
+| Automatizado | parcial: `tests/e2e/cotizacion-publica.spec.ts` (390 y 1280), `tests/db/catalog-public.test.ts`, `tests/db/landing-catalogo-publico.test.ts`, `tests/unit/landing-cotizacion.test.ts`, `tests/unit/landing-cotizador.test.ts`; la revisión visual con los colores del salón, el contenido extenso y la lectura con teclado no están automatizadas |
+
+**Precondición:** una instalación local Plus o Max con la página publicada como en [QA-PUB-01](#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas) y, en Configuración → Catálogo, estos ítems con interruptor apagado: paquetes «Paquete básico» ($15,000.00), «Paquete plus» ($25,000.00) y «Paquete oculto» ($9,000.00); servicios «Mesa de dulces» ($1,800.00) y «Servicio oculto» ($500.00). La empresa tiene teléfono o el contenido trae `whatsapp`.
+
+**Pasos:**
+
+1. Sin sesión, abre `http://localhost:3000/` y busca «Arma tu cotización».
+2. Como Propietario, en Configuración → Catálogo enciende «Mostrar en la página pública» en «Paquete básico», «Paquete plus» y «Mesa de dulces».
+3. Revisa el aviso, el texto «Sí» junto al interruptor y que «Paquete oculto» y «Servicio oculto» siguen en «No». Recarga la pantalla.
+4. Sin sesión, abre `/` y baja a «Arma tu cotización». Todavía no elijas nada.
+5. Elige «Paquete básico». Después suma 2 de «Mesa de dulces» con el botón «+».
+6. Sube la cantidad de «Mesa de dulces» a 99 con «+» y comprueba que el botón se apaga; baja a 0 con «−» y comprueba que el servicio deja de contar.
+7. Con 2 mesas de dulces, toca «Cotizar por WhatsApp» y mira la dirección del enlace sin abrirlo (o ábrelo y lee el texto).
+8. Toca «Empezar de nuevo». Elige otra vez un paquete y recarga la página.
+9. Como Propietario, apaga «Paquete básico» y «Paquete plus» y recarga `/`. Después enciende «Paquete plus», archívalo y recarga `/`.
+10. Repite los pasos 4 a 8 a 390×844 y a 1280 px.
+
+**Resultado esperado:**
+
+- Paso 1: sin nada marcado, la página no tiene «Arma tu cotización» ni ningún mensaje de vacío.
+- Paso 2 y 3: aviso al centro «Se muestra en la página pública»; el interruptor queda en «Sí» solo después del aviso; los dos ítems ocultos siguen en «No».
+- Paso 4: el bloque aparece debajo de las tarjetas de paquetes con «Paquete básico» y «Paquete plus» (con su precio) y no con «Paquete oculto»; no hay subtotal, ni servicios, ni botón de WhatsApp, y el texto dice «Elige un paquete para ver tu subtotal.». La leyenda «Cálculo estimado; el salón confirma el precio y la fecha. Consultar no aparta la fecha.» está a la vista.
+- Paso 5: el subtotal dice $15,000.00 y, con 2 mesas de dulces, $18,600.00; aparecen los servicios marcados («Mesa de dulces») y no «Servicio oculto»; el botón «Cotizar por WhatsApp» existe.
+- Paso 6: la cantidad no pasa de 99 ni baja de 0; con 99 el subtotal es $193,200.00 ($178,200.00 de mesas más $15,000.00 del paquete) y no se rompe el formato; con 0 el servicio sale del resumen.
+- Paso 7: el enlace es `https://wa.me/52…?text=…` y el texto, decodificado, dice «Hola, quiero cotizar con <empresa>:», «• Paquete básico — $15,000.00», «• 2 × Mesa de dulces — $3,600.00», «Subtotal estimado: $18,600.00» y «¿Me confirman disponibilidad y el precio final?».
+- Paso 8: «Empezar de nuevo» deja el bloque en blanco, y tras recargar tampoco queda nada elegido.
+- Paso 9: sin paquetes encendidos el bloque desaparece; un paquete archivado no aparece aunque conserve la marca.
+- Paso 10: a 390 px no hay desplazamiento horizontal, los botones se tocan sin esfuerzo (≥ 44 px) y el bloque usa los colores del salón.
+
+**Negativos:**
+
+- En la pestaña «Red» de las herramientas de desarrollo no sale ninguna petición al elegir paquete, cambiar cantidades o reiniciar.
+- El HTML de `/` (ver código fuente) no contiene los nombres «Paquete oculto» ni «Servicio oculto».
+- Con un servidor Starter, el bloque no aparece aunque haya ítems marcados en la base.
+- El Administrador y el Vendedor no ven «Catálogo» en Configuración ([CFG-RN-01](../../funciones/configuracion.md#reglas)).
