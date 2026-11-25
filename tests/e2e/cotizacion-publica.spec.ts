@@ -145,7 +145,9 @@ test.describe('cotización rápida en la página pública', () => {
         await expect(bloque.getByText('Elige un paquete para ver tu subtotal.')).toBeVisible()
         await expect(bloque.getByRole('group', { name: /Cantidad de/ })).toHaveCount(0)
         await expect(bloque.getByRole('status')).toHaveCount(0)
-        await expect(bloque.getByRole('link', { name: /Cotizar por WhatsApp/ })).toHaveCount(0)
+        await expect(
+          bloque.getByRole('link', { name: /Enviar mi cotización por WhatsApp/ }),
+        ).toHaveCount(0)
         await expect(
           bloque.getByText(
             'Cálculo estimado; el salón confirma el precio y la fecha. Consultar no aparta la fecha.',
@@ -174,7 +176,7 @@ test.describe('cotización rápida en la página pública', () => {
         await mas.click()
         await expect(bloque.getByRole('status')).toContainText('$18,600.00')
 
-        const enlace = bloque.getByRole('link', { name: /Cotizar por WhatsApp/ })
+        const enlace = bloque.getByRole('link', { name: /Enviar mi cotización por WhatsApp/ })
         const href = (await enlace.getAttribute('href'))!
         expect(href).toMatch(/^https:\/\/wa\.me\/52\d{10}\?text=/)
         const texto = new URL(href).searchParams.get('text')!
@@ -213,6 +215,94 @@ test.describe('cotización rápida en la página pública', () => {
   }
 
   for (const vista of VISTAS) {
+    test.describe(`barra de cotización y WhatsApp flotante a ${vista.nombre} px`, () => {
+      test.use(vista.uso)
+
+      test('la barra sigue el subtotal en móvil y el flotante se aparta en la sección', async ({
+        page,
+      }) => {
+        await marcar([PAQ_A, PAQ_B, SRV_DULCES])
+        await page.context().clearCookies()
+        await page.goto('/')
+        const movil = vista.nombre === '390'
+        const bloque = page.getByRole('region', { name: TITULO })
+        const barra = page.getByTestId('barra-cotizacion')
+        const flotante = page.getByRole('link', {
+          name: 'Escribir por WhatsApp',
+          includeHidden: true,
+        })
+
+        // Sin paquete no hay barra.
+        await expect(barra).toHaveCount(0)
+
+        await bloque.scrollIntoViewIfNeeded()
+        await bloque.getByRole('radio', { name: new RegExp(PAQ_A) }).check()
+        await expect(barra).toHaveCount(1)
+
+        if (!movil) {
+          await expect(barra).toBeHidden() // lg:hidden
+          return
+        }
+
+        // Con la lista de servicios a la vista y el resumen fuera de pantalla, la barra se ve y muestra el subtotal.
+        const mas = bloque.getByRole('button', { name: `Agregar uno: ${SRV_DULCES}` })
+        await mas.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await mas.click()
+        await mas.click()
+        await bloque
+          .getByRole('group', { name: `Cantidad de ${SRV_DULCES}` })
+          .evaluate((el) => el.scrollIntoView({ block: 'end' }))
+        await expect(barra).toHaveAttribute('data-visible', 'true')
+        await expect(barra).toContainText('$18,600.00')
+        // La barra termina de subir (transición) y queda dentro del borde inferior de la pantalla.
+        await expect
+          .poll(async () => {
+            const caja = (await barra.boundingBox())!
+            return caja.y + caja.height
+          })
+          .toBeLessThanOrEqual(page.viewportSize()!.height)
+        const enlaceBarra = barra.locator('a')
+        expect(await barra.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+        const cajaMonto = (await barra.locator('p').boundingBox())!
+        const cajaEnlace = (await enlaceBarra.boundingBox())!
+        expect(cajaMonto.x + cajaMonto.width).toBeLessThanOrEqual(cajaEnlace.x)
+        expect((await enlaceBarra.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        expect(await enlaceBarra.getAttribute('href')).toBe(
+          await bloque
+            .getByRole('link', { name: /Enviar mi cotización por WhatsApp/ })
+            .getAttribute('href'),
+        )
+        // El flotante se aparta en toda la sección.
+        await expect(flotante).toHaveAttribute('aria-hidden', 'true')
+
+        // Al llegar al resumen completo, la barra se esconde.
+        await bloque.getByRole('button', { name: 'Empezar de nuevo' }).scrollIntoViewIfNeeded()
+        await expect(barra).toHaveAttribute('data-visible', 'false')
+
+        // Con el resumen ya arriba del borde de la pantalla (aún dentro del relleno de la sección), la barra sigue escondida.
+        await page.evaluate(() => {
+          const r = document.getElementById('cotizacion')!.getBoundingClientRect()
+          window.scrollBy(0, r.bottom - 10)
+        })
+        await expect(barra).toHaveAttribute('data-visible', 'false')
+
+        // Fuera de la sección, la barra no aparece y el flotante vuelve.
+        // (La consulta asoma al pie de la portada, así que se baja a «Espacios», entre ella y la cotización.)
+        await page
+          .locator('#espacios-titulo')
+          .evaluate((el) => el.scrollIntoView({ block: 'start' }))
+        await expect(barra).toHaveAttribute('data-visible', 'false')
+        await expect(flotante).not.toHaveAttribute('aria-hidden', 'true')
+
+        const desborda = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        )
+        expect(desborda).toBe(false)
+      })
+    })
+  }
+
+  for (const vista of VISTAS) {
     test.describe(`«Cotizar evento aquí» a ${vista.nombre} px`, () => {
       test.use(vista.uso)
 
@@ -234,7 +324,7 @@ test.describe('cotización rápida en la página pública', () => {
         }
         const primeraLinea = async () => {
           const href = (await bloque
-            .getByRole('link', { name: /Cotizar por WhatsApp/ })
+            .getByRole('link', { name: /Enviar mi cotización por WhatsApp/ })
             .getAttribute('href'))!
           return new URL(href).searchParams.get('text')!.split('\n')[0]!
         }
@@ -285,7 +375,9 @@ test.describe('cotización rápida en la página pública', () => {
         // El mensaje lleva la fecha (un solo salón: sin salón).
         await bloque.getByRole('radio', { name: new RegExp(PAQ_A) }).check()
         const texto = new URL(
-          (await bloque.getByRole('link', { name: /Cotizar por WhatsApp/ }).getAttribute('href'))!,
+          (await bloque
+            .getByRole('link', { name: /Enviar mi cotización por WhatsApp/ })
+            .getAttribute('href'))!,
         ).searchParams.get('text')!
         expect(texto.split('\n')[0]).toMatch(
           new RegExp(`^Hola, quiero cotizar con .+ para el ${formatLongDate(libre)}:$`),
@@ -384,6 +476,20 @@ test.describe('cotización rápida en la página pública', () => {
     // Un servicio público sin ningún paquete público tampoco pinta el bloque.
     await marcar([SRV_DULCES])
     expect(await (await request.get('/')).text()).not.toContain(TITULO)
+  })
+
+  test('«Cotizar» está en el menú de anclas solo si hay catálogo público', async ({ page }) => {
+    const ancla = page.locator('nav[aria-label="Secciones"] a[href="#cotizacion"]')
+
+    await marcar([])
+    await page.context().clearCookies()
+    await page.goto('/')
+    await expect(ancla).toHaveCount(0)
+
+    await marcar([PAQ_A, SRV_DULCES])
+    await page.goto('/')
+    await expect(ancla.first()).toHaveText('Cotizar')
+    await expect(ancla).toHaveCount(2) // escritorio y menú móvil
   })
 
   test('lo no marcado y lo archivado no llegan al HTML ni a la carga RSC; Starter no pinta el bloque', async ({

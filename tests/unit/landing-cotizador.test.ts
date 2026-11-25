@@ -46,7 +46,7 @@ describe('Cotizador', () => {
     expect(h).toContain('$18,600.00')
     expect(h).toContain('Mesa de dulces')
     expect(h).toContain('Cantidad de Mesa de dulces')
-    expect(h).toContain('Cotizar por WhatsApp')
+    expect(h).toContain('Enviar mi cotización por WhatsApp')
     const href = /href="(https:\/\/wa\.me\/526641234567\?text=[^"]+)"/.exec(h)?.[1]
     expect(href).toBeTruthy()
     const texto = new URL(href!).searchParams.get('text')!
@@ -60,7 +60,31 @@ describe('Cotizador', () => {
     const h = html({ whatsapp: null, inicial: { paqueteId: 'p2', cantidades: {} } })
     expect(h).toContain('$25,000.00')
     expect(h).not.toContain('wa.me')
-    expect(h).not.toContain('Cotizar por WhatsApp')
+    expect(h).not.toContain('Enviar mi cotización por WhatsApp')
+  })
+
+  it('con paquete elegido pinta la barra inferior con el subtotal y el mismo enlace; sin paquete no', () => {
+    const sin = html()
+    expect(sin).not.toContain('barra-cotizacion')
+
+    const h = html({ inicial: { paqueteId: 'p1', cantidades: { s1: 2 } } })
+    expect(h).toContain('data-testid="barra-cotizacion"')
+    const apertura = /<div[^>]*data-testid="barra-cotizacion"[^>]*>/.exec(h)?.[0] ?? ''
+    expect(apertura).toContain('data-visible="false"')
+    expect(apertura).toContain('aria-hidden="true"')
+    expect(h).toContain('Tu subtotal')
+    expect(h.match(/\$18,600\.00/g)!.length).toBeGreaterThanOrEqual(2)
+    expect(h.match(/Enviar mi cotización por WhatsApp/g)).toHaveLength(2)
+    const hrefs = [...h.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((m) => m[1])
+    expect(hrefs).toHaveLength(2)
+    expect(hrefs[0]).toBe(hrefs[1])
+  })
+
+  it('sin WhatsApp la barra muestra solo el subtotal', () => {
+    const h = html({ whatsapp: null, inicial: { paqueteId: 'p2', cantidades: {} } })
+    expect(h).toContain('data-testid="barra-cotizacion"')
+    expect(h).toContain('Tu subtotal')
+    expect(h).not.toContain('wa.me')
   })
 
   it('paquete público sin servicios públicos: solo el paquete, sin sección de servicios', () => {

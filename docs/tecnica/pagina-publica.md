@@ -160,6 +160,7 @@ Hasta aquí toda lectura de la aplicación pasa por `requireCtx()` → `queries.
 
 - `src/components/landing/hero-carrusel.tsx` (cliente) pinta la pista con `scroll-snap` y los controles; `landing-page.tsx` arma el texto encima. Por debajo de `sm` (640 px) la línea de acento, el subtítulo y «Consultar fecha» llevan `max-sm:hidden`: se ocultan con CSS y siguen en el HTML para los buscadores; «Cotizar por WhatsApp» se queda.
 - Los controles son dos conjuntos con la misma lógica (`ir`): flechas y contador «n / total» desde `sm` (`max-sm:hidden`), y por debajo de `sm` los indicadores, un `button` por foto con `aria-label="Foto n de total"` y `aria-current="true"` en la actual. El botón mide 44 px de alto y ancho como mínimo y lo visible es un punto de 8 px (la actual, una pastilla de 24 px), con anillo oscuro para el contraste sobre el velo; la transición se apaga con `prefers-reduced-motion`. Con una sola foto no se pintan ni indicadores ni flechas. El avance cada 8 s y la pausa con puntero o foco no cambian.
+- El velo (`src/components/landing/velo.ts`) cuida que el texto blanco llegue a 4.5:1 (D-25, CA-26) sobre la foto más clara posible. Por debajo de `sm` es un degradado vertical de ancho completo (60 % a 80 % de negro); desde `sm` es una elipse anclada abajo a la izquierda, con 60 % de negro bajo el texto y 12 % en el resto, para que la foto se vea. Flechas y contador llevan su propio fondo `bg-black/60`. `velo.test.ts` comprueba el mínimo; el contraste real se mide a mano con fotos claras a 390, 768 y 1280 px.
 
 ## La cotización rápida
 

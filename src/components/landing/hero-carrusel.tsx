@@ -5,11 +5,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { FotoGuardada } from '@/modules/landing/schemas'
 import { Foto } from './foto'
+import { VELO_MOVIL, VELO_SM } from './velo'
 
 const AVANCE_MS = 8_000
 
 const control =
-  'inline-flex size-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65 focus-visible:outline-white'
+  'inline-flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-white'
 
 /**
  * Diseño §2.1 (2) y §4: fotos con `scroll-snap`, velo oscuro en degradado y el texto encima.
@@ -93,11 +94,10 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
             </li>
           ))}
         </ul>
-        <div
-          aria-hidden
-          // Al menos 60 % de negro en toda la altura: blanco sobre la foto más clara queda ≥ 5:1.
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-black/60 to-black/80"
-        />
+        {/* Velo (H-0028): criterio 4.5:1 del texto blanco sobre la foto más clara (D-25, CA-26), ver
+            `velo.ts`. Móvil: degradado vertical de ancho completo. Desde sm: abajo a la izquierda. */}
+        <div aria-hidden className={VELO_MOVIL} />
+        <div aria-hidden className={VELO_SM} />
       </div>
 
       {/* El texto deja pasar el deslizamiento a la pista; sus botones sí reciben el toque. */}
@@ -113,7 +113,7 @@ export function HeroCarrusel({ fotos, children }: { fotos: FotoGuardada[]; child
           >
             <ChevronLeft aria-hidden className="size-6" />
           </button>
-          <p className="min-w-12 rounded-full bg-black/45 px-3 py-1 text-center text-sm font-medium text-white tabular-nums">
+          <p className="min-w-12 rounded-full bg-black/60 px-3 py-1 text-center text-sm font-medium text-white tabular-nums">
             <span className="sr-only">Foto </span>
             {actual + 1}
             <span aria-hidden> / </span>

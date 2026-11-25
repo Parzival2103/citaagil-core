@@ -51,7 +51,7 @@ Objetivo: que el visitante arme en el mismo navegador una cotización rápida co
 - **Paquete:** una lista de opciones de selección única. Mientras no elija uno, no hay subtotal ni botón de WhatsApp, y los servicios no se ofrecen.
 - **Servicios:** cada uno con un control de cantidad de 0 a 99 (táctil, mínimo 44 px, con etiqueta además del número). Cantidad 0 equivale a no elegirlo.
 - **Subtotal:** suma de `precio del paquete + Σ(precio × cantidad)` en `bigint`, formateada con el formateador de importes ya existente. Se muestra con la leyenda «Cálculo estimado; el salón confirma el precio y la fecha. Consultar no aparta la fecha».
-- **Botón «Cotizar por WhatsApp»:** abre `https://wa.me/52<teléfono>?text=…` con `enlaceWhatsapp` (el mismo helper de hoy). El texto lo arma una función pura nueva, sin usar la plantilla del operador, con este formato:
+- **Botón «Enviar mi cotización por WhatsApp»:** abre `https://wa.me/52<teléfono>?text=…` con `enlaceWhatsapp` (el mismo helper de hoy). El texto lo arma una función pura nueva, sin usar la plantilla del operador, con este formato:
 
   ```
   Hola, quiero cotizar con <Empresa>:
@@ -73,7 +73,7 @@ En Configuración → Catálogo, cada fila de paquete y de servicio gana un inte
 - **PUB-RN-16** Quién decide. Solo salen en la cotización los paquetes y servicios que el Propietario marcó como públicos y que no están archivados. Por omisión nada es público.
 - **PUB-RN-17** Qué calcula. Un paquete más servicios con cantidad, a los precios vigentes del catálogo. Es un cálculo estimado: no incluye impuestos, descuentos ni anticipo, no depende de la fecha ni del salón, y no aparta nada.
 - **PUB-RN-18** Sin rastro. La cotización vive solo en la pantalla del visitante: no se guarda, no se imprime ni se descarga, y la aplicación no registra qué cotizó (se suma a PUB-RN-10).
-- **PUB-RN-19** Contacto. «Cotizar por WhatsApp» lleva la selección y el subtotal en el mensaje y exige un paquete elegido. Es un enlace, como el resto (PUB-RN-08).
+- **PUB-RN-19** Contacto. «Enviar mi cotización por WhatsApp» lleva la selección y el subtotal en el mensaje y exige un paquete elegido. Es un enlace, como el resto (PUB-RN-08).
 - **CFG-RN-22** se amplía: el interruptor «Mostrar en la página pública», su efecto y su valor por omisión.
 
 ## 6. Casos límite

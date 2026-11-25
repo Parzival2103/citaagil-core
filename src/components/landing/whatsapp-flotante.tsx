@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
+import { ID_COTIZACION } from './cotizacion-fecha'
 import { externo, WhatsAppIcono } from './estilo'
 
 /**
- * Diseño §2.1: en el teléfono, botón flotante de WhatsApp. Se aparta mientras la consulta o el
- * pie están a la vista, para no taparlos. Desde `md` no se pinta.
+ * Diseño §2.1: en el teléfono, botón flotante de WhatsApp. Se aparta mientras la consulta, «Arma tu
+ * cotización» (que trae su propia barra y botón de WhatsApp) o el pie están a la vista, para no taparlos.
+ * Desde `md` no se pinta. Un id que no existe en la página se ignora.
  */
 export function WhatsappFlotante({ href }: { href: string }) {
   const [oculto, setOculto] = useState(false)
 
   useEffect(() => {
-    const vigilados = ['consulta', 'pie']
+    const vigilados = ['consulta', ID_COTIZACION, 'pie']
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null)
     if (vigilados.length === 0 || typeof IntersectionObserver === 'undefined') return

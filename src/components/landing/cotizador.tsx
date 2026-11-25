@@ -1,7 +1,7 @@
 'use client'
 
 import { CalendarDays, Minus, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Amount } from '@/components/ui/amount'
 import { formatLongDate } from '@/lib/calendar-format'
 import {
@@ -61,6 +61,27 @@ export function Cotizador({
   const cot = cotizar(catalogo, { paqueteId, cantidades })
   const hayAlgo = paqueteId !== null || Object.values(cantidades).some((n) => n > 0)
 
+  // La barra inferior (solo bajo `lg`) se ve con la sección en pantalla y el resumen completo fuera de ella.
+  const seccionRef = useRef<HTMLElement>(null)
+  const resumenRef = useRef<HTMLElement>(null)
+  const [enSeccion, setEnSeccion] = useState(false)
+  const [enResumen, setEnResumen] = useState(false)
+  useEffect(() => {
+    const seccion = seccionRef.current
+    const resumen = resumenRef.current
+    if (!seccion || !resumen || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (e.target === seccion) setEnSeccion(e.isIntersecting)
+        else setEnResumen(e.isIntersecting || e.boundingClientRect.top < 0)
+      }
+    })
+    io.observe(seccion)
+    io.observe(resumen)
+    return () => io.disconnect()
+  }, [])
+  const barraVisible = cot !== null && enSeccion && !enResumen
+
   function cambiar(id: string, delta: number) {
     setCantidades((prev) => ({ ...prev, [id]: acotarCantidad((prev[id] ?? 0) + delta) }))
   }
@@ -70,7 +91,12 @@ export function Cotizador({
   }
 
   return (
-    <section id={ID_COTIZACION} aria-labelledby={ID_COTIZACION_TITULO} className={banda(alterna)}>
+    <section
+      ref={seccionRef}
+      id={ID_COTIZACION}
+      aria-labelledby={ID_COTIZACION_TITULO}
+      className={banda(alterna)}
+    >
       <div className={contenedor}>
         <Encabezado id={ID_COTIZACION_TITULO} titulo="Arma tu cotización" enfocable>
           Elige un paquete y, si quieres, servicios extra. Verás un subtotal estimado al instante.
@@ -167,6 +193,7 @@ export function Cotizador({
           </div>
 
           <aside
+            ref={resumenRef}
             aria-labelledby="cotizacion-resumen"
             className={cn(tarjeta, 'p-6 lg:sticky lg:top-24')}
           >
@@ -240,10 +267,13 @@ export function Cotizador({
               <a
                 href={enlaceCotizacion(whatsapp, empresa, cot, fecha)}
                 {...externo}
-                className={cn(botonPrimario, 'mt-5 w-full')}
+                className={cn(
+                  botonPrimario,
+                  'mt-5 w-full py-2.5 text-center leading-tight text-balance',
+                )}
               >
                 <WhatsAppIcono />
-                Cotizar por WhatsApp
+                Enviar mi cotización por WhatsApp
               </a>
             ) : null}
             <button
@@ -260,6 +290,36 @@ export function Cotizador({
           </aside>
         </div>
       </div>
+      {cot ? (
+        <div
+          data-testid="barra-cotizacion"
+          data-visible={barraVisible}
+          aria-hidden="true"
+          className={cn(
+            'fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-border-control bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg transition-[opacity,translate] duration-(--motion-fast) lg:hidden',
+            !barraVisible && 'pointer-events-none translate-y-full opacity-0',
+          )}
+        >
+          <p className="shrink-0">
+            <span className="block text-xs text-muted-foreground">Tu subtotal</span>
+            <Amount value={cot.subtotal} className="block text-xl font-semibold tracking-tight" />
+          </p>
+          {whatsapp ? (
+            <a
+              href={enlaceCotizacion(whatsapp, empresa, cot, fecha)}
+              {...externo}
+              tabIndex={-1}
+              className={cn(
+                botonPrimario,
+                'px-4 py-2 text-center text-sm leading-tight text-balance',
+              )}
+            >
+              <WhatsAppIcono />
+              Enviar mi cotización por WhatsApp
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   )
 }

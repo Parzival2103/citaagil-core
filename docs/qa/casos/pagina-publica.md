@@ -67,7 +67,7 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 - Paso 6: `<S1>` en el Jardín dice «Ocupada» con ícono y texto, la fecha en largo y «Fechas libres cercanas» con hasta 5 fechas, solo viernes, sábados o domingos, ninguna anterior a hoy, ninguna igual a `<S1>`, ordenadas de la más cercana a la más lejana (a igual distancia, primero la anterior), cada una con «Apartar por WhatsApp». No dice por qué está ocupada ni muestra «Fumigación». `<S3>` dice «Disponible» con «Apartar por WhatsApp» y sin sugerencias. `<D1>` dice «Disponible», aunque el Jardín haya sido bloqueado el día anterior.
 - Paso 7: `<S2>` en la Terraza dice «Hay eventos ese día · Pregunta por otro horario.», sin horarios y sin el motivo «Pintura»; `<S3>` dice «Disponible».
 - Paso 8: los enlaces son `https://wa.me/52…?text=…` con el número de ejemplo. El texto de «Apartar por WhatsApp», decodificado, trae la fecha en largo y el nombre del salón consultado (por ejemplo «Hola, me gustaría información sobre Salón Jardín Demo para el sábado 14 de noviembre de 2026.»). «Cotizar por WhatsApp» manda un mensaje general sin fecha ni salón. «Cotizar este paquete» trae el nombre del paquete. Ningún enlace trae corchetes ni llaves.
-- Paso 9: a 390 px no hay desplazamiento horizontal ni texto cortado; la respuesta de la consulta y su botón no se encimen; todos los botones se tocan sin esfuerzo (al menos 44 px); el botón flotante de WhatsApp está a la vista y se aparta mientras se ven la consulta y el pie.
+- Paso 9: a 390 px no hay desplazamiento horizontal ni texto cortado; la respuesta de la consulta y su botón no se encimen; todos los botones se tocan sin esfuerzo (al menos 44 px); el botón flotante de WhatsApp está a la vista y se aparta mientras se ven la consulta, «Arma tu cotización» y el pie.
 - Paso 10: la fecha pasada o lejana da «Elige una fecha entre hoy y el <fecha larga>» (400); la consulta 21 en el minuto responde `429` (y las 20 anteriores `200`), con el mensaje «Hiciste muchas consultas; intenta en un momento» en la página. Pasado un minuto, vuelve a responder.
 - Paso 11: `landing status` dice `"publicado":false`. `/` te lleva a `/login`; la consulta responde 404; la foto responde 404 aunque el archivo siga en disco. Cargar de nuevo con `--apply` la vuelve a publicar.
 
@@ -99,7 +99,7 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 4. Sin sesión, abre `/` y baja a «Arma tu cotización». Todavía no elijas nada.
 5. Elige «Paquete básico». Después suma 2 de «Mesa de dulces» con el botón «+».
 6. Sube la cantidad de «Mesa de dulces» a 99 con «+» y comprueba que el botón se apaga; baja a 0 con «−» y comprueba que el servicio deja de contar.
-7. Con 2 mesas de dulces, toca «Cotizar por WhatsApp» y mira la dirección del enlace sin abrirlo (o ábrelo y lee el texto).
+7. Con 2 mesas de dulces, toca «Enviar mi cotización por WhatsApp» y mira la dirección del enlace sin abrirlo (o ábrelo y lee el texto).
 8. Toca «Empezar de nuevo». Elige otra vez un paquete y recarga la página.
 9. Como Propietario, apaga «Paquete básico» y «Paquete plus» y recarga `/`. Después enciende «Paquete plus», archívalo y recarga `/`.
 10. Repite los pasos 4 a 8 a 390×844 y a 1280 px.
@@ -109,7 +109,7 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 - Paso 1: sin nada marcado, la página no tiene «Arma tu cotización» ni ningún mensaje de vacío.
 - Paso 2 y 3: aviso al centro «Se muestra en la página pública»; el interruptor queda en «Sí» solo después del aviso; los dos ítems ocultos siguen en «No».
 - Paso 4: el bloque aparece debajo de las tarjetas de paquetes con «Paquete básico» y «Paquete plus» (con su precio) y no con «Paquete oculto»; no hay subtotal, ni servicios, ni botón de WhatsApp, y el texto dice «Elige un paquete para ver tu subtotal.». La leyenda «Cálculo estimado; el salón confirma el precio y la fecha. Consultar no aparta la fecha.» está a la vista.
-- Paso 5: el subtotal dice $15,000.00 y, con 2 mesas de dulces, $18,600.00; aparecen los servicios marcados («Mesa de dulces») y no «Servicio oculto»; el botón «Cotizar por WhatsApp» existe.
+- Paso 5: el subtotal dice $15,000.00 y, con 2 mesas de dulces, $18,600.00; aparecen los servicios marcados («Mesa de dulces») y no «Servicio oculto»; el botón «Enviar mi cotización por WhatsApp» existe.
 - Paso 6: la cantidad no pasa de 99 ni baja de 0; con 99 el subtotal es $193,200.00 ($178,200.00 de mesas más $15,000.00 del paquete) y no se rompe el formato; con 0 el servicio sale del resumen.
 - Paso 7: el enlace es `https://wa.me/52…?text=…` y el texto, decodificado, dice «Hola, quiero cotizar con <empresa>:», «• Paquete básico — $15,000.00», «• 2 × Mesa de dulces — $3,600.00», «Subtotal estimado: $18,600.00» y «¿Me confirman disponibilidad y el precio final?».
 - Paso 8: «Empezar de nuevo» deja el bloque en blanco, y tras recargar tampoco queda nada elegido.
@@ -125,13 +125,13 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 
 ### QA-PUB-03 — Llevar la fecha consultada a la cotización
 
-| Campo        | Valor                                                                                                                                                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                                                                                                                                                   |
-| Cubre        | [PUB-RN-17](../../funciones/pagina-publica.md#reglas) · [PUB-RN-18](../../funciones/pagina-publica.md#reglas) · [PUB-RN-19](../../funciones/pagina-publica.md#reglas)                                                                                                  |
-| Rol          | Visitante (sin sesión)                                                                                                                                                                                                                                                 |
-| Dispositivo  | Ambos (móvil 390×844 y escritorio ≥1280)                                                                                                                                                                                                                               |
-| Automatizado | parcial: `tests/e2e/cotizacion-publica.spec.ts` (390 y 1280, «reducir movimiento» y sin cotización), `tests/unit/landing-cotizacion.test.ts`, `tests/unit/landing-cotizar-aqui.test.ts`; la lectura con lector de pantalla y los nombres largos no están automatizados |
+| Campo        | Valor                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                                                                                                                                              |
+| Cubre        | [PUB-RN-02](../../funciones/pagina-publica.md#reglas) · [PUB-RN-17](../../funciones/pagina-publica.md#reglas) · [PUB-RN-18](../../funciones/pagina-publica.md#reglas) · [PUB-RN-19](../../funciones/pagina-publica.md#reglas)                                                                                                                     |
+| Rol          | Visitante (sin sesión)                                                                                                                                                                                                                                                                                                                            |
+| Dispositivo  | Ambos (móvil 390×844 y escritorio ≥1280)                                                                                                                                                                                                                                                                                                          |
+| Automatizado | parcial: `tests/e2e/cotizacion-publica.spec.ts` (390 y 1280, «reducir movimiento» y sin cotización; «barra de cotización y WhatsApp flotante»; «Cotizar» en el menú de anclas), `tests/unit/landing-cotizacion.test.ts`, `tests/unit/landing-cotizar-aqui.test.ts`; la lectura con lector de pantalla y los nombres largos no están automatizados |
 
 **Precondición:** la de [QA-PUB-02](#qa-pub-02--marcar-paquetes-y-armar-una-cotización) con «Paquete básico», «Paquete plus» y «Mesa de dulces» encendidos, y un día ocupado en el salón (el de [QA-PUB-01](#qa-pub-01--cargar-la-página-de-ejemplo-y-consultar-fechas)). Si quieres probar el salón en el mensaje, una instalación con dos salones visibles.
 
@@ -140,13 +140,14 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 1. Sin sesión, abre `/`, elige en «Consulta tu fecha» un día libre y toca «Consultar». Mira los botones del resultado.
 2. Toca «Cotizar evento aquí». Observa a dónde baja la página y dónde queda el foco (con el teclado, pulsa Tab: debe seguir desde el título del bloque).
 3. Mira el cuadro «Tu cotización» sin elegir paquete.
-4. Elige «Paquete básico» y mira la dirección del enlace «Cotizar por WhatsApp» sin abrirlo.
+4. Elige «Paquete básico» y mira la dirección del enlace «Enviar mi cotización por WhatsApp» sin abrirlo.
 5. Toca «Empezar de nuevo». Después consulta un día ocupado y toca «Cotizar evento aquí» en una de las fechas sugeridas.
 6. Toca «Quitar» en el cuadro «Tu cotización» y vuelve a mirar el enlace de WhatsApp tras elegir un paquete.
 7. Pon «reducir movimiento» en el sistema y repite los pasos 1 y 2.
 8. Vuelve a consultar y a pulsar «Cotizar evento aquí» y recarga la página.
 9. Como Propietario, apaga todos los paquetes públicos; sin sesión, recarga `/` y consulta una fecha libre.
 10. Repite los pasos 1 a 6 a 390×844 y a 1280 px.
+11. Con un paquete elegido, baja por la lista de servicios hasta el resumen y sigue bajando; luego abre el menú de la cabecera.
 
 **Resultado esperado:**
 
@@ -159,7 +160,8 @@ No ejecutar hasta que la página pública esté en `main`: la entrega está En c
 - Paso 7: el salto es inmediato, sin animación, y el foco llega igual.
 - Paso 8: tras recargar no queda fecha en el cuadro.
 - Paso 9: sin paquetes públicos no hay «Arma tu cotización» ni «Cotizar evento aquí»; «Apartar por WhatsApp» sigue.
-- Paso 10: sin desplazamiento horizontal; los botones no quedan bajo el botón flotante de WhatsApp.
+- Paso 10: sin desplazamiento horizontal; los botones no quedan bajo el botón flotante de WhatsApp (que no se ve en esa sección).
+- Paso 11: con un paquete elegido y bajando por la lista de servicios, la barra inferior muestra «Tu subtotal» y «Enviar mi cotización por WhatsApp»; al llegar al resumen «Tu cotización» la barra se esconde; a 1280 px no hay barra. En la cabecera hay un enlace «Cotizar» que baja a «Arma tu cotización».
 
 **Negativos:**
 
