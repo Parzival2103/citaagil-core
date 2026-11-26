@@ -10,6 +10,7 @@ import {
   type ExpenseCategory,
   monthTotals as totalsOf,
 } from '@/modules/reports/domain/cash'
+import { hasLensActivity, LENS_EVENT_STATUSES } from '@/modules/reports/domain/lens'
 import { occupancyOf } from '@/modules/reports/domain/occupancy'
 import { operatingResult } from '@/modules/reports/domain/sales'
 import { dateInWindow, rollingWindow } from '@/modules/reports/domain/window'
@@ -162,6 +163,16 @@ function confirmedInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
     ${selectedVenueClause(ctx, range.venueId)}`
 }
 
+/** Mismo conjunto de eventos que el resultado del mes (D-33): apartados, confirmados, realizados y cancelados. */
+function lensEventsInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
+  return Prisma.sql`
+    e.status::text IN (${Prisma.join([...LENS_EVENT_STATUSES])})
+    AND e.event_date >= ${localDay(range.from)}
+    AND e.event_date < ${localDay(range.to)}
+    ${venueClause(ctx)}
+    ${selectedVenueClause(ctx, range.venueId)}`
+}
+
 async function fetchContractedSales(ctx: Ctx, range: SalesRange): Promise<ContractedSale[]> {
   assertArea(currentPlan().name, 'reports')
   authorize(ctx, 'report.read', range.venueId)
@@ -208,23 +219,25 @@ async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<Opera
     JOIN venues v ON v.id = e.venue_id
     JOIN customers c ON c.id = e.customer_id
     LEFT JOIN "user" u ON u.id = e.seller_id
-    WHERE ${confirmedInRange(ctx, range)}
+    WHERE ${lensEventsInRange(ctx, range)}
     ORDER BY e.event_date ASC, c.name ASC`
-  return rows.map((r) => ({
-    eventId: r.event_id,
-    eventDate: r.event_date,
-    venueName: r.venue_name,
-    customerName: r.customer_name,
-    sellerName: r.seller_name,
-    collected: r.collected,
-    expenses: r.expenses,
-    commission: r.commission,
-    result: operatingResult({
+  return rows
+    .map((r) => ({
+      eventId: r.event_id,
+      eventDate: r.event_date,
+      venueName: r.venue_name,
+      customerName: r.customer_name,
+      sellerName: r.seller_name,
       collected: r.collected,
       expenses: r.expenses,
       commission: r.commission,
-    }),
-  }))
+      result: operatingResult({
+        collected: r.collected,
+        expenses: r.expenses,
+        commission: r.commission,
+      }),
+    }))
+    .filter((row) => hasLensActivity(row))
 }
 
 export type PendingEvent = {

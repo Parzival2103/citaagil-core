@@ -56,7 +56,7 @@ test('el propietario ve los siete bloques y descarga el flujo', async ({ page })
   await page.goto('/reportes')
   await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
   for (const name of [
-    'Flujo del periodo',
+    'Flujo de caja',
     'Flujo neto del periodo',
     'Venta contratada',
     'Ventas por vendedor',

@@ -192,6 +192,31 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
 
+  it('el resultado operativo incluye un cancelado con anticipo retenido y omite un evento sin movimiento', async () => {
+    const venue = await seedVenue()
+    const kept = await seedEvent(venue.id, { status: 'CONFIRMED', eventDate: '2026-11-12' })
+    await prisma.eventLine.create({
+      data: {
+        eventId: kept.id,
+        kind: 'BASE',
+        description: 'Renta',
+        unitAmount: 1_000_000n,
+        amount: 1_000_000n,
+      },
+    })
+    await registerPayment(owner, kept.id, {
+      idempotencyKey: k(),
+      amount: '700.00',
+      method: 'CASH',
+      paidOn: '2026-11-02',
+    })
+    await prisma.event.update({ where: { id: kept.id }, data: { status: 'CANCELLED' } })
+    await seedEvent(venue.id, { status: 'HOLD', eventDate: '2026-11-14' })
+
+    const rows = await reportsQueries.operatingResults(owner, { from: novStart, to: decStart })
+    expect(rows.map((r) => r.eventId)).toEqual([kept.id])
+    expect(rows[0]?.collected).toBe(70_000n)
+  })
   it('dos usuarias llamadas Ana son dos filas y el CSV no lleva sus ids', async () => {
     const venue = await seedVenue()
     await prisma.user.createMany({

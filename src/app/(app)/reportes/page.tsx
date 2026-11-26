@@ -11,6 +11,7 @@ import { areaOn, currentPlan } from '@/lib/plan'
 import { addLocalDays, instantToLocal } from '@/lib/time'
 import { EMPTY_COPY } from '@/modules/reports/domain/copy'
 import { contractedTotal } from '@/modules/reports/domain/sales'
+import { lensQueries } from '@/modules/reports/lens'
 import { reportsQueries } from '@/modules/reports/queries'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -70,25 +71,35 @@ export default async function ReportesPage({
   const prevQuery = salon
     ? { from: prev.from, to: prev.to, venueId: salon }
     : { from: prev.from, to: prev.to }
-  const [totals, sales, operating, pending, occupancy, prevTotals, prevSales, prevOperating] =
-    await Promise.all([
-      reportsQueries.monthTotals(ctx, queryRange),
-      reportsQueries.contractedSales(ctx, queryRange),
-      reportsQueries.operatingResults(ctx, queryRange),
-      reportsQueries.pendingCollection(ctx, {
-        today,
-        timeZone: company.timeZone,
-        ...(salon ? { venueId: salon } : {}),
-      }),
-      reportsQueries.occupancy(ctx, {
-        month: fromDate.slice(0, 7),
-        timeZone: company.timeZone,
-        ...(salon ? { venueId: salon } : {}),
-      }),
-      reportsQueries.monthTotals(ctx, prevQuery),
-      reportsQueries.contractedSales(ctx, prevQuery),
-      reportsQueries.operatingResults(ctx, prevQuery),
-    ])
+  const [
+    totals,
+    sales,
+    operating,
+    lensMonth,
+    pending,
+    occupancy,
+    prevTotals,
+    prevSales,
+    prevOperating,
+  ] = await Promise.all([
+    reportsQueries.monthTotals(ctx, queryRange),
+    reportsQueries.contractedSales(ctx, queryRange),
+    reportsQueries.operatingResults(ctx, queryRange),
+    lensQueries.month(ctx, queryRange),
+    reportsQueries.pendingCollection(ctx, {
+      today,
+      timeZone: company.timeZone,
+      ...(salon ? { venueId: salon } : {}),
+    }),
+    reportsQueries.occupancy(ctx, {
+      month: fromDate.slice(0, 7),
+      timeZone: company.timeZone,
+      ...(salon ? { venueId: salon } : {}),
+    }),
+    reportsQueries.monthTotals(ctx, prevQuery),
+    reportsQueries.contractedSales(ctx, prevQuery),
+    reportsQueries.operatingResults(ctx, prevQuery),
+  ])
 
   const operatingSum = operating.reduce((total, row) => total + row.result, 0n)
   const prevOperatingSum = prevOperating.reduce((total, row) => total + row.result, 0n)
@@ -131,7 +142,7 @@ export default async function ReportesPage({
         </div>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <NetBlock net={totals.net} dates={dates} venueId={venue} />
-          <OperatingBlock rows={operating} dates={dates} venueId={venue} />
+          <OperatingBlock rows={operating} lens={lensMonth.lens} dates={dates} venueId={venue} />
         </div>
       </div>
     </Page>
