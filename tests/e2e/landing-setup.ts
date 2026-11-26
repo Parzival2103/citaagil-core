@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -109,4 +109,24 @@ export async function sembrarSalonLanding(fecha: string): Promise<{
         await c.query('DELETE FROM venues WHERE id = $1', [ids.venueId])
       }),
   }
+}
+
+/** Nombre de la otra sede de la instalación del E2E (la crea `global-setup.ts`). */
+export const SEGUNDO_SALON = 'Salón E2E'
+
+/**
+ * Copia de la carpeta de carga con dos salones, para ver el selector, el nombre en la respuesta y
+ * «Ver disponibilidad». El segundo reusa la foto del primero. No toca la base.
+ */
+export async function prepararCarpetaDosSalones(base: string): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'citaagil-e2e-landing2-'))
+  await cp(base, dir, { recursive: true })
+  const ruta = path.join(dir, 'contenido.json')
+  const json = JSON.parse(await readFile(ruta, 'utf8'))
+  json.salones = [
+    json.salones[0],
+    { ...json.salones[0], nombre: SEGUNDO_SALON, descripcion: 'Segundo salón de la prueba.' },
+  ]
+  await writeFile(ruta, JSON.stringify(json))
+  return dir
 }

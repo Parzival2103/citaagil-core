@@ -78,7 +78,7 @@ En este orden. Una sección sin contenido no se pinta (salvo cabecera, hero, con
 | 1 | Cabecera | Logo y nombre; anclas a Espacios, Paquetes, Cotizar (con catálogo público) y Ubicación; «Acceso del equipo» / «Ir a mi panel» | Empresa |
 | 2 | Hero con carrusel | Fotos a pantalla ancha con velo oscuro en degradado; título, subtítulo y etiqueta de ubicación; «Cotizar por WhatsApp» (primario) y «Consultar fecha» (contorno, ancla a la consulta) | Contenido |
 | 3 | Consulta de disponibilidad | Salón (si hay más de uno) y fecha → respuesta y sugerencias con «Apartar por WhatsApp» (§3) | Contenido + API |
-| 4 | Espacios | Tarjeta por salón visible: foto, nombre, «Hasta N personas» (capacidad del salón; sin cifra si es 0) y descripción | Contenido + salón |
+| 4 | Espacios | Tarjeta por salón visible: foto, nombre, «Hasta N personas» (capacidad del salón; sin cifra si es 0), descripción y, con más de un salón, «Ver disponibilidad» (elige ese salón en la consulta) | Contenido + salón |
 | 5 | Paquetes | Tarjetas: título, «Desde $10,000», detalle, lista de lo que incluye, «Cotizar este paquete»; nota general y extras | Contenido |
 | 6 | Amenidades | Lista con palomita y texto; nota | Contenido |
 | 7 | Reservas y pagos | Viñetas de texto libre | Contenido |
@@ -215,9 +215,9 @@ Función pura `sugerir({ fecha, hoy, estados, dias, cantidad, semanas })`:
 
 ### 3.4 En la página
 
-- El selector de fecha no deja elegir días pasados ni más de 18 meses adelante. El de salón aparece solo con más de un salón visible.
-- La respuesta dice «Disponible», «Ocupada» o «Hay eventos ese día», con ícono y texto. Muestra la fecha en largo y, si aplica, las sugerencias, cada una con «Apartar por WhatsApp».
-- Mientras consulta, el botón queda bloqueado con «Consultando…». Si falla la red, dice «No pudimos consultar; intenta de nuevo», sin inventar una respuesta.
+- El selector de fecha no deja elegir días pasados ni más de 18 meses adelante. El de salón aparece solo con más de un salón visible. La tarjeta de cada salón («Ver disponibilidad») lo preselecciona, sube a la consulta y deja el foco en la fecha, solo en memoria.
+- La respuesta dice «Disponible», «Ocupada» o «Hay eventos ese día», con ícono y texto. Muestra la fecha en largo y, si aplica, las sugerencias, cada una con «Apartar por WhatsApp». Con más de un salón, dice el salón consultado.
+- Mientras consulta, el botón queda bloqueado con «Consultando…». Si falla la red, dice «No pudimos consultar; intenta de nuevo», sin inventar una respuesta, y ofrece «Escríbenos por WhatsApp» (mensaje general, sin fecha ni salón; también en «No encontramos fechas libres cercanas»), salvo en el 400 de fecha fuera de rango.
 - Debajo, en letra pequeña: «La disponibilidad se confirma con el salón; consultar no aparta la fecha».
 
 ### 3.5 Enlaces de WhatsApp

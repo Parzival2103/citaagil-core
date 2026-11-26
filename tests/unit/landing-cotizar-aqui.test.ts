@@ -1,7 +1,7 @@
 import { createElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ResultadoConsulta } from '@/components/landing/consulta'
+import { AvisoError, ResultadoConsulta } from '@/components/landing/consulta'
 import { FechaCotizacionProvider } from '@/components/landing/cotizacion-fecha'
 import { Cotizador } from '@/components/landing/cotizador'
 import type { CatalogoPublico, FechaCotizada, Seleccion } from '@/modules/landing/domain/cotizacion'
@@ -29,12 +29,12 @@ const conProveedor = (el: ReactElement, inicial?: FechaCotizada) =>
     el,
   )
 
-const consulta = (r: Resultado, conCotizacion: boolean) => {
+const consulta = (r: Resultado, conCotizacion: boolean, conSalon = false) => {
   const el = createElement(ResultadoConsulta, {
     r,
     whatsapp: '6641234567',
     plantilla: null,
-    conSalon: false,
+    conSalon,
   })
   return renderToStaticMarkup(conCotizacion ? conProveedor(el) : el)
 }
@@ -139,5 +139,53 @@ describe('Cotizador con la fecha traída de la consulta', () => {
     expect(new URL(href!).searchParams.get('text')!.split('\n')[0]).toBe(
       'Hola, quiero cotizar con Salón Jardín:',
     )
+  })
+})
+
+describe('salón en el resultado de la consulta', () => {
+  it('con más de un salón, el resultado dice el salón en un elemento aparte del título', () => {
+    const h = consulta(resultado(), false, true)
+    expect(h).toContain('Salón Jardín')
+    expect(h).toMatch(/<p class="font-semibold">Disponible<\/p>/)
+  })
+
+  it('con un solo salón no aparece el nombre', () => {
+    const h = consulta(resultado(), false, false)
+    expect(h).not.toContain('Salón Jardín')
+  })
+})
+
+describe('«Escríbenos por WhatsApp» cuando la consulta no resuelve', () => {
+  const aviso = (ofrecerWhatsapp: boolean) =>
+    renderToStaticMarkup(
+      createElement(AvisoError, {
+        mensaje: 'No pudimos consultar; intenta de nuevo',
+        ofrecerWhatsapp,
+        whatsapp: '6641234567',
+        plantilla: 'Hola[ para el {fecha}][ en {salon}].',
+      }),
+    )
+
+  it('un error que el visitante no arregla trae el enlace con el mensaje general', () => {
+    const h = aviso(true)
+    expect(h).toContain('No pudimos consultar; intenta de nuevo')
+    expect(h).toContain('Escríbenos por WhatsApp')
+    const href = /href="([^"]+)"/.exec(h)![1]!.replaceAll('&amp;', '&')
+    expect(href).toMatch(/^https:\/\/wa\.me\/52\d{10}\?text=/)
+    expect(new URL(href).searchParams.get('text')).toBe('Hola.')
+  })
+
+  it('el 400 de fecha fuera de rango no lleva el enlace', () => {
+    const h = aviso(false)
+    expect(h).toContain('No pudimos consultar')
+    expect(h).not.toContain('Escríbenos por WhatsApp')
+  })
+
+  it('ocupada sin fechas cercanas: el texto trae el enlace; con sugerencias no', () => {
+    const sin = consulta(resultado({ estado: 'ocupado', sugerencias: [] }), false)
+    expect(sin).toContain('No encontramos fechas libres cercanas')
+    expect(veces(sin, 'Escríbenos por WhatsApp')).toBe(1)
+    const con = consulta(resultado({ estado: 'ocupado', sugerencias: ['2026-12-19'] }), false)
+    expect(con).not.toContain('Escríbenos por WhatsApp')
   })
 })

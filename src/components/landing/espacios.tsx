@@ -3,8 +3,9 @@ import type { LandingPublica } from '@/modules/landing/queries'
 import { cn } from 'cn'
 import { banda, contenedor, Encabezado } from './estilo'
 import { Foto } from './foto'
+import { BotonVerDisponibilidad } from './ver-disponibilidad'
 
-/** Diseño §2.1 (4): una tarjeta por salón visible; «Hasta N personas» solo si hay capacidad. */
+/** Diseño §2.1 (4): una tarjeta por salón visible; «Hasta N personas» solo si hay capacidad; con más de un salón, «Ver disponibilidad» deja el salón elegido en la consulta. */
 export function Espacios({
   salones,
   alterna,
@@ -54,6 +55,11 @@ export function Espacios({
                   </p>
                 ) : null}
                 {s.descripcion ? <p className="text-base text-pretty">{s.descripcion}</p> : null}
+                {unico ? null : (
+                  <div className="pt-2">
+                    <BotonVerDisponibilidad salonId={s.id} nombre={s.name} />
+                  </div>
+                )}
               </div>
             </li>
           ))}
