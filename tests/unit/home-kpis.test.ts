@@ -30,8 +30,10 @@ describe('tarjetas de Inicio', () => {
       collectedLabel: '$2,000.00',
       netLabel: '$1,500.00',
     })
-    expect(full.map((k) => k.label)).toContain('Cobros del mes')
-    expect(full.map((k) => k.label)).toContain('Flujo neto del mes')
+    expect(full.map((k) => k.label)).toContain('Cobrado de eventos del mes')
+    expect(full.map((k) => k.label)).toContain('Resultado del mes')
+    expect(full.map((k) => k.label)).not.toContain('Cobros del mes')
+    expect(full.map((k) => k.label)).not.toContain('Flujo neto del mes')
   })
 
   it('con pendiente a 7 y 30 días agrega la tarjeta; sin él, no', () => {

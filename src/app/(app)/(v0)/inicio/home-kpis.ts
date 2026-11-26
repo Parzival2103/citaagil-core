@@ -1,7 +1,7 @@
 export type HomeKpiId =
   | 'eventos-mes'
-  | 'cobros-periodo' // V6
-  | 'flujo-neto' // V6b
+  | 'cobros-periodo' // D-33: cobrado de eventos del mes
+  | 'flujo-neto' // D-33: resultado del mes (Max)
   | 'pendiente-7-30' // V6.5/V7
 
 export type HomeKpi = {
@@ -50,7 +50,7 @@ export function buildHomeKpis(input: {
   if (input.collectedLabel !== undefined) {
     kpis.push({
       id: 'cobros-periodo',
-      label: 'Cobros del mes',
+      label: 'Cobrado de eventos del mes',
       value: input.collectedLabel,
       href: '/cobros?tab=movimientos',
     })
@@ -58,7 +58,7 @@ export function buildHomeKpis(input: {
   if (input.netLabel !== undefined) {
     kpis.push({
       id: 'flujo-neto',
-      label: 'Flujo neto del mes',
+      label: 'Resultado del mes',
       value: input.netLabel,
       href: '/cobros?tab=movimientos',
     })
