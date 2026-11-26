@@ -41,7 +41,7 @@ export function MonthList({ rows, ...card }: CardProps & { rows: MovementRowView
                   className="min-w-0 rounded-card bg-card shadow-sm ring-1 ring-foreground/10"
                 >
                   <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-semibold">
-                    <span className="min-w-0 capitalize">
+                    <span className="min-w-0 first-letter:uppercase">
                       {formatLongDate(group.day)} · {group.rows.length}{' '}
                       {group.rows.length === 1 ? 'movimiento' : 'movimientos'}
                     </span>

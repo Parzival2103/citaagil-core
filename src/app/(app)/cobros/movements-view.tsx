@@ -113,7 +113,9 @@ export function MovementsView({
         <div className="grid min-w-0 gap-4">
           {monthRows.length === 0 ? (
             <p className="text-muted-foreground">
-              Sin movimientos con estos filtros en {monthName}.
+              {tipo === 'all' && metodo === 'all'
+                ? `Sin movimientos de eventos en ${monthName}.`
+                : `Sin movimientos con estos filtros en ${monthName}.`}
             </p>
           ) : (
             <MonthList
