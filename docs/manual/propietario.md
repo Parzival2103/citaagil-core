@@ -1,6 +1,6 @@
 # Manual del propietario
 
-> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0); En construcción (mostrar el catálogo en la página pública, sale en la 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V8); En construcción (vincular el teléfono de WhatsApp y los avisos del sistema al grupo de WhatsApp, salen en la 1.2.0); En construcción (mostrar el catálogo en la página pública, sale en la 1.3.0) · Revisado: 2026-11-26 contra `55ef2c8`; «Los avisos del sistema al grupo de WhatsApp»: 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.1, §7.2, §8.1, `qa/permisos.md`, asistente de arranque (`/empezar`), pantallas de Configuración, Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien es dueño del negocio y deja listo el sistema: la empresa, los salones, la apariencia, el equipo y las plantillas de WhatsApp. Además puedes hacer todo lo que hace un administrador, en todos los salones, incluso los que crees después. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol).
 
@@ -229,8 +229,8 @@ Solo tú ves estas pantallas. Si un administrador o un vendedor abre por direcci
 El plan (Starter, Plus o Max) y los topes de salones y usuarios los escribe quien opera la instalación ([regla CFG-RN-20](../funciones/configuracion.md#reglas)). Apariencia solo cambia el nombre, el logo, el color y el esquema.
 
 - **Starter** (1 salón y 3 usuarios). Ves Inicio (la fecha, los eventos del mes y los próximos eventos), Calendario, Clientes y el evento con un precio y sus abonos. En Configuración: Empresa, Apariencia, Políticas (solo las horas de apartado), Salones y Equipo. No ves Cobros, Citas, Reportes, Mensajes, Comisiones, Catálogo ni Plantillas de WhatsApp.
-- **Plus** (3 salones y 8 usuarios). Lo de Starter, más Citas, Cobros sin gastos, Catálogo, el anticipo, la liquidación y el descuento en Políticas, el contrato automático en Empresa, y los documentos del evento. Inicio suma las próximas citas y «Cobros del mes».
-- **Max** (5 salones y 20 usuarios). Lo de Plus, más gastos en Cobros, Comisiones, Reportes, Mensajes y Plantillas de WhatsApp. Inicio suma «Flujo neto del mes» y «Pendiente a 30 días».
+- **Plus** (3 salones y 8 usuarios). Lo de Starter, más Citas, Cobros sin gastos, Catálogo, el anticipo, la liquidación y el descuento en Políticas, el contrato automático en Empresa, y los documentos del evento. Inicio suma las próximas citas y «Cobrado de eventos del mes».
+- **Max** (5 salones y 20 usuarios). Lo de Plus, más gastos en Cobros, Comisiones, Reportes, Mensajes y Plantillas de WhatsApp. Inicio suma «Resultado del mes» y «Pendiente a 30 días».
 
 Por encima de Max, cada paso suma 1 salón y 6 usuarios, con las mismas áreas de Max. Si el plan baja, lo ya guardado sigue y vuelve a verse cuando el plan incluye otra vez esa área. Crear un salón o un usuario por encima del tope se rechaza y te pide archivar uno.
 
@@ -395,10 +395,10 @@ Estas cosas son tuyas según el diseño del producto, pero hoy no tienen pantall
 **Para qué:** ver el dinero del mes, registrar gastos (incluso generales) y pagar comisiones a tu equipo.
 **Quién:** Propietario, en todos los salones.
 
-1. **Cobros** (`/cobros`): pestañas «Movimientos» (mes con totales y filtros), «Por día» (cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento. En «Movimientos» el mes se elige con las flechas o con el selector. El detalle de un gasto muestra su nota y el de una transferencia o depósito ya aceptado dice «Aceptado por …».
+1. **Cobros** (`/cobros`): pestañas «Movimientos» (el mes de tus eventos: lo cobrado de esos eventos, sus gastos, la comisión generada y el resultado del mes, con filtros), «Por día» (la caja real: cuadre por forma de pago) y «Por revisar». Desde ahí registras gastos de salón o **General** y anulas abonos o gastos como en el evento. En «Movimientos» el mes se elige con las flechas o con el selector y se ven los 5 movimientos más recientes; «Ver todos» abre el resto agrupado por día, y cada abono o gasto dice la fecha de su evento. Un anticipo de un evento de otro mes no suma en el mes: se ve aparte, en «Dinero de otros meses (liquidez)». Los pagos de comisión se ven solo en «Por día». El detalle de un gasto muestra su nota y el de una transferencia o depósito ya aceptado dice «Aceptado por …».
 2. **Comisiones** (Más → Comisiones): lista de vendedores con saldo; entras a cada uno para ver asientos, **Pagar** (total o parcial) o **Anular** un pago con motivo. También ves «Mis comisiones» si te asignas ventas.
 3. En **Equipo**, al crear o editar un usuario, cambias su «% de comisión por defecto» (los eventos nuevos heredan ese valor al asignar vendedor).
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
+4. En **Inicio** ves «Cobrado de eventos del mes» (lo cobrado de los eventos de ese mes, sin importar cuándo se pagó cada abono), «Resultado del mes» (eso, menos los gastos y la comisión generada de esos eventos), «Pendiente a 30 días» y los pendientes, incluidos el apartado vencido con abono, el confirmado con anticipo insuficiente y el PDF que no se pudo generar.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 
@@ -409,7 +409,7 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 
 1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
 2. La pantalla abre en el mes en curso, con el nombre del mes y el año (por ejemplo, «octubre 2026»). Toca «Mes anterior» o «Mes siguiente», o elige el mes en el selector, para cambiar de mes. El salón es el del selector de arriba; con «Todos» ves también los gastos generales y los pagos de comisión.
-3. Lee los siete bloques. Cada uno trae su definición y «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento, con la fecha en que se capturó.
+3. Lee los siete bloques. Cada uno trae su definición y «Exportar CSV». En «Flujo de caja», «Exportar movimientos» baja además cada movimiento, con la fecha en que se capturó.
 4. En Inicio, la tarjeta «Pendiente a 30 días» abre Reportes. Ahí siguen «A 7 días» y «A 30 días». «Ventas por vendedor» no está en Inicio: está en Reportes. En la computadora, Reportes está en la barra izquierda; en el celular, en Más.
 
 **Al terminar ves:** el archivo se descarga sin salir de Reportes. Excel en español lo abre por columnas. El de movimientos incluye la columna «fecha de captura».

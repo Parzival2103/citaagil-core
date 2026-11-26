@@ -15,6 +15,12 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
 - Portada más limpia en el celular: queda la etiqueta, el título y «Cotizar por WhatsApp»; la línea de color, el subtítulo y «Consultar fecha» ya no se ven en pantallas angostas (siguen en la página para Google). Las flechas y el contador del carrusel se cambian por indicadores compactos abajo, un punto por foto y la actual como una línea corta, que también se pulsan para ir a esa foto. En tableta y escritorio todo sigue igual.
 
+**Cobros**
+
+- Cobros → Movimientos e Inicio ahora muestran lo que generaron los eventos del mes: lo cobrado de esos eventos, sus gastos y la comisión generada, con el resultado del mes (en el plan Max; en Plus, solo lo cobrado). Un anticipo de un evento de otro mes ya no infla el mes: se ve aparte, en «Dinero de otros meses (liquidez)». La caja real sigue en Cobros → Por día.
+- Movimientos muestra los 5 movimientos más recientes del mes, del más nuevo al más viejo, y «Ver todos» abre el resto agrupado por día. Cada abono y gasto dice la fecha de su evento.
+- En Reportes, «Flujo del periodo» se llama «Flujo de caja», y «Resultado operativo» incluye el «Resultado del mes».
+
 **Evento**
 
 - El aviso «Ocupa el salón:» ya no sale en un salón de día completo. En un salón por horario dice el horario del evento, por ejemplo «sábado 28 de noviembre de 4 pm a 11 pm», o «… de 8 pm a 2 am del siguiente día» si pasa de la medianoche; ya no suma el montaje ni la limpieza.

@@ -9,7 +9,7 @@ import { requireCtx } from '@/lib/authz/server'
 import { formatMoney } from '@/lib/money'
 import { areaOn, currentPlan } from '@/lib/plan'
 import { ITEM_LABEL, checklistRows } from '@/modules/onboarding/links'
-import { collectedInPeriod, monthTotals } from '@/modules/reports/domain/cash'
+import { lensQueries } from '@/modules/reports/lens'
 import { reportsQueries } from '@/modules/reports/queries'
 import { loadOnboarding } from '@/usecases/onboarding-progress'
 import { cn } from 'cn'
@@ -152,16 +152,17 @@ async function HomeKpisSection({ ctx, salon }: { ctx: Ctx; salon: string | undef
     })
     pending = { seven: formatMoney(collection.seven), thirty: formatMoney(collection.thirty) }
   }
-  if (can(ctx, 'cash.read') && (cobros || reports)) {
+  if (can(ctx, 'cash.read') && cobros) {
     const mes = monthStart.slice(0, 7)
     const range = monthRange(mes, company.timeZone, new Date())
-    const movementRange =
+    const { lens } = await lensQueries.month(
+      ctx,
       venue !== 'todos' && venues.length > 1
         ? { from: range.from, to: range.to, venueId: venue }
-        : { from: range.from, to: range.to }
-    const rows = await reportsQueries.movements(ctx, movementRange)
-    if (cobros) collectedLabel = formatMoney(collectedInPeriod(rows))
-    if (reports) netLabel = formatMoney(monthTotals(rows).net)
+        : { from: range.from, to: range.to },
+    )
+    collectedLabel = formatMoney(lens.collected)
+    if (lens.result !== null) netLabel = formatMoney(lens.result)
   }
   return (
     <HomeKpis

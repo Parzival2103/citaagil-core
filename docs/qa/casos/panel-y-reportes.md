@@ -1,6 +1,6 @@
 # Casos de QA: panel y reportes
 
-> Estado: Disponible (V0–V8) · Revisado: 2026-11-02 contra `be7246f` · Fuente: spec §4.2, §7.2 (Inicio, Reportes, Onboarding), §8.5, CA-8; catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0–V8; r27: resultado del mes) · Revisado: 2026-11-26 contra `55ef2c8` · Fuente: spec §4.2, §7.2 (Inicio, Reportes, Onboarding), §8.5, CA-8; catálogo de [panel y reportes](../../funciones/panel-y-reportes.md); manuales del [vendedor](../../manual/vendedor.md), del [administrador](../../manual/administrador.md) y del [propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de entrada. QA-REP-07 a QA-REP-16 copian los diez casos de uso del alcance de V7. La franja «Primeros pasos» del Propietario (REP-RN-11) se prueba en [Onboarding](onboarding.md), QA-ONB-08. Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «Salón Jardín Demo» y «Salón Terraza Demo», con el Vendedor Prueba asignado solo al Jardín y el Administrador Prueba a los dos.
 
@@ -107,7 +107,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 3. Escribe en la barra de direcciones `/reportes`.
 4. Como Propietario, escribe `/prototipo/inicio` y lee el encabezado.
 
-**Resultado esperado:** Paso 1: «Eventos del mes», «Próximas citas» y «Próximos eventos». La tarjeta de «Eventos del mes» abre el calendario; no hay un botón «Ver». El Propietario y el Administrador ven además «Cobros del mes», «Flujo neto del mes» y «Pendiente a 30 días», sin la frase «Cuenta desde hoy»; no ven «Ventas por vendedor» en Inicio. El Vendedor no ve esas tres tarjetas ni «Pendientes». No hay gráficas. Paso 2: en el teléfono, «Más» incluye «Reportes» para el Propietario y el Administrador, justo después de «Citas», y no lo incluye para el Vendedor. En escritorio esos destinos están en la barra lateral y «Más» no está. «Cobros» sigue deshabilitada para el Vendedor en la barra inferior. Paso 3: el Propietario y el Administrador ven el título «Reportes»; el Vendedor ve página no encontrada. Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
+**Resultado esperado:** Paso 1: «Eventos del mes», «Próximas citas» y «Próximos eventos». La tarjeta de «Eventos del mes» abre el calendario; no hay un botón «Ver». El Propietario y el Administrador ven además «Cobrado de eventos del mes», «Resultado del mes» y «Pendiente a 30 días», sin la frase «Cuenta desde hoy»; no ven «Ventas por vendedor» en Inicio. El Vendedor no ve esas tres tarjetas ni «Pendientes». No hay gráficas. Paso 2: en el teléfono, «Más» incluye «Reportes» para el Propietario y el Administrador, justo después de «Citas», y no lo incluye para el Vendedor. En escritorio esos destinos están en la barra lateral y «Más» no está. «Cobros» sigue deshabilitada para el Vendedor en la barra inferior. Paso 3: el Propietario y el Administrador ven el título «Reportes»; el Vendedor ve página no encontrada. Paso 4: si tu instalación está en modo `dev` o `rehearsal`, se ve una propuesta visual con datos de ejemplo que no es la pantalla del producto; en una instalación de producción, esa propuesta no se muestra.
 
 ### QA-REP-06 — Inicio con nombres largos, red lenta y base detenida
 
@@ -148,7 +148,7 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 1. En «Calendario», toca «Más» y luego «Reportes».
 2. Lee el mes que aparece en el selector, entre «Mes anterior» y «Mes siguiente».
 3. Toca «Mes anterior» o «Mes siguiente», o elige «octubre 2026» en el selector de mes.
-4. Lee el bloque «Flujo del periodo».
+4. Lee el bloque «Flujo de caja».
 
 **Resultado esperado:** Paso 2: el mes es el de hoy. Paso 4: ves Efectivo, Transferencia, Depósito u otro y Total, con entradas, salidas y neto. La definición dice «Dinero que entró y salió en el mes, por la fecha de cada movimiento, en total y por método.». Cada bloque tiene «Exportar CSV». El flujo tiene además «Exportar movimientos».
 
@@ -171,10 +171,10 @@ Casos de Inicio y de Reportes. QA-REP-01 a QA-REP-06 recorren la pantalla de ent
 
 **Pasos:**
 
-1. Abre «Reportes» y pasa a «octubre 2026». Lee «Flujo del periodo» y «Venta contratada».
+1. Abre «Reportes» y pasa a «octubre 2026». Lee «Flujo de caja» y «Venta contratada».
 2. Pasa a «noviembre 2026». Lee otra vez los dos bloques.
 
-**Resultado esperado:** El abono aparece en el flujo de octubre y no en el de noviembre. El evento aparece en la venta contratada de noviembre y no en la de octubre. La definición de la venta dice «Lo contratado de eventos confirmados o realizados cuya fecha cae en el mes.».
+**Resultado esperado:** El abono aparece en el flujo de caja de octubre y no en el de noviembre. El evento aparece en la venta contratada de noviembre y no en la de octubre. La definición de la venta dice «Lo contratado de eventos confirmados o realizados cuya fecha cae en el mes.».
 
 Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no es un paso de esta pantalla: «Anular abono» no admite una fecha futura. Si hoy sigue siendo octubre, fechar la anulación en noviembre haría fallar el caso. Esa comprobación vive solo en `tests/db/reports-sales.test.ts`.
 
@@ -220,7 +220,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 1. Abre «Reportes» en el mes del evento y lee «Resultado operativo».
 2. Abre el evento y compara lo cobrado, los gastos del evento y la comisión que muestra el reporte.
 
-**Resultado esperado:** El bloque se llama «Resultado operativo», nunca «utilidad». La definición dice «Lo cobrado del evento, menos sus gastos, menos la comisión generada.». La fila del evento usa lo que el cliente ha pagado, menos lo gastado en ese evento, menos la comisión anotada. No incluye la renta del local ni el pago que ya se le hizo al vendedor. El gasto general no está en esa fila.
+**Resultado esperado:** El bloque se llama «Resultado operativo», nunca «utilidad». La definición dice «Lo cobrado del evento, menos sus gastos, menos la comisión generada.». La fila del evento usa lo que el cliente ha pagado, menos lo gastado en ese evento, menos la comisión anotada. No incluye la renta del local ni el pago que ya se le hizo al vendedor. El gasto general no está en esa fila; aparece en el pie, en «Gastos sin evento del mes», y el pie cierra con «Resultado del mes» (ver QA-REP-18).
 
 **Negativos:**
 
@@ -342,7 +342,7 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 3. Escribe `/reportes`.
 4. Si conoces la dirección de un archivo CSV de Reportes, ábrela con esta sesión.
 
-**Resultado esperado:** No ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» ni «Pendientes». «Más» no trae «Reportes». `/reportes` es página no encontrada. La descarga no entrega archivo.
+**Resultado esperado:** No ves «Cobrado de eventos del mes», «Resultado del mes», «Pendiente a 7 y 30 días» ni «Pendientes». «Más» no trae «Reportes». `/reportes` es página no encontrada. La descarga no entrega archivo.
 
 ### QA-REP-16 — Exportar abre por columnas y el de movimientos trae la fecha de captura
 
@@ -359,10 +359,10 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 **Pasos:**
 
 1. Abre «Reportes» en «octubre 2026».
-2. En «Flujo del periodo», toca «Exportar CSV» y abre el archivo.
+2. En «Flujo de caja», toca «Exportar CSV» y abre el archivo.
 3. Toca «Exportar movimientos» y abre ese archivo.
 4. En «Pendiente a 7 y 30 días», toca «Exportar CSV» y lee el nombre del archivo.
-5. En un iPhone con la app instalada en la pantalla de inicio (modo PWA), abre «Reportes», toca «Exportar CSV» en «Flujo del periodo» y elige «Guardar en Archivos» (o el destino que prefieras) en la hoja que aparece. Toca también «Exportar movimientos».
+5. En un iPhone con la app instalada en la pantalla de inicio (modo PWA), abre «Reportes», toca «Exportar CSV» en «Flujo de caja» y elige «Guardar en Archivos» (o el destino que prefieras) en la hoja que aparece. Toca también «Exportar movimientos».
 
 **Resultado esperado:** Cada descarga ocurre sin salir de «Reportes»: la pantalla sigue en el mismo mes. Excel muestra columnas, no una sola celda con todo el renglón. Los importes traen dos decimales y coma decimal. El de movimientos incluye la columna «fecha de captura», distinta de la fecha efectiva, de modo que un registro hecho hoy con fecha del mes pasado se distingue. El archivo del pendiente se llama con el día de hoy, no con el mes elegido. Un bloque en cero igual descarga archivo, con sus filas en cero o solo el encabezado si la lista está vacía. En el iPhone con la app instalada, la hoja de compartir con el CSV aparece sobre «Reportes»; al guardar o cerrarla la app sigue en «Reportes», con el menú inferior visible, sin cerrar ni volver a abrir la app. Mientras se prepara el archivo, el botón dice «Preparando…».
 
@@ -371,3 +371,54 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 - Sin sesión, la descarga no entrega el archivo.
 - Con un rango ilegible en la dirección, la respuesta dice «Indica un rango de fechas válido». El pendiente ignora ese rango.
 - Si la descarga falla (por ejemplo, sin conexión o con la sesión vencida), el motivo aparece en rojo debajo del botón, en «Reportes»; no se abre ninguna pantalla con texto técnico.
+
+### QA-REP-17 — Inicio muestra «Cobrado de eventos del mes» y «Resultado del mes» según el plan
+
+| Campo        | Valor                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                         |
+| Cubre        | [REP-RN-12](../../funciones/panel-y-reportes.md#reglas) · [REP-RN-13](../../funciones/panel-y-reportes.md#reglas) · [CAJ-RN-19](../../funciones/caja-gastos-cobros.md#reglas) · CA-8 · CA-13 |
+| Rol          | Propietario; repetir con Administrador y Vendedor                                                                                                                                            |
+| Dispositivo  | Ambos                                                                                                                                                                                        |
+| Automatizado | parcial: `tests/unit/home-kpis.test.ts`, `tests/db/reports-lens.test.ts` y `tests/e2e/cobros-resultado-del-mes.spec.ts`                                                                      |
+
+**Precondición:** en Max, un evento del mes en curso con abonos, un gasto del evento y comisión generada, y un anticipo de un evento del mes siguiente cobrado este mes. Quien opera puede reiniciar con `PLAN=plus`.
+
+**Pasos:**
+
+1. Como Propietario, en Max, abre «Inicio» y lee las tarjetas.
+2. Toca «Cobrado de eventos del mes».
+3. Compara las cifras con el resumen de «Cobros» → «Movimientos» del mes en curso.
+4. Con quien opera en Plus, abre otra vez «Inicio».
+5. Entra como Vendedor y abre «Inicio».
+
+**Resultado esperado:** Paso 1: ves «Cobrado de eventos del mes» (lo cobrado de los eventos del mes, sin el anticipo del evento del mes siguiente), «Resultado del mes» y «Pendiente a 30 días»; ya no hay «Cobros del mes» ni «Flujo neto del mes». Paso 2: lleva a «Cobros» → «Movimientos». Paso 3: las dos cifras coinciden con el resumen. Paso 4: en Plus solo está «Cobrado de eventos del mes», aunque el plan no incluya Reportes; no está «Resultado del mes» ni «Pendiente a 30 días». Paso 5: el Vendedor no ve ninguna de las tres tarjetas.
+
+**Negativos:**
+
+- Con un solo salón elegido en el selector, las cifras son las de ese salón y siguen coincidiendo con «Cobros» para ese mismo salón.
+
+### QA-REP-18 — Reportes: el flujo de caja y el pie de resultado del mes coinciden con Inicio
+
+| Campo        | Valor                                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                         |
+| Cubre        | [REP-RN-06](../../funciones/panel-y-reportes.md#reglas) · [REP-RN-14](../../funciones/panel-y-reportes.md#reglas) · [CAJ-RN-19](../../funciones/caja-gastos-cobros.md#reglas) · CA-8 · CA-13 |
+| Rol          | Propietario (Max); repetir con Administrador                                                                                                                                                 |
+| Dispositivo  | Ambos                                                                                                                                                                                        |
+| Automatizado | parcial: `tests/db/reports-sales.test.ts`, `tests/db/reports-lens.test.ts` y `tests/e2e/v7-reportes.spec.ts`                                                                                 |
+
+**Precondición:** los datos de QA-REP-17 y un gasto sin evento con fecha de gasto en el mes en curso.
+
+**Pasos:**
+
+1. Abre «Reportes» en el mes en curso.
+2. Lee el título del bloque de flujo y su tabla.
+3. Lee el bloque «Resultado operativo» hasta el pie.
+4. Compara «Resultado del mes» con la tarjeta de Inicio y con el resumen de «Cobros» → «Movimientos».
+
+**Resultado esperado:** Paso 2: el bloque se llama «Flujo de caja» (ya no «Flujo del periodo») y cuenta por la fecha de cada movimiento, incluido el anticipo del evento del mes siguiente. Paso 3: debajo de las filas de los eventos hay «Gastos sin evento del mes» y «Resultado del mes». Paso 4: las tres cifras son la misma. El Administrador ve lo mismo solo de sus salones y no ve gastos generales.
+
+**Negativos:**
+
+- En un mes sin eventos con dinero, gastos ni comisión, y sin gastos sin evento, el bloque dice «No hay resultado en este periodo» y no muestra el pie.

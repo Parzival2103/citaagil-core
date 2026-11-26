@@ -23,6 +23,7 @@ import { formatMoney } from '@/lib/money'
 import { EVENT_STATUS_LABEL } from '@/modules/documents/domain/labels'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { EMPTY_COPY, REPORT_COPY } from '@/modules/reports/domain/copy'
+import type { MonthLens } from '@/modules/reports/domain/lens'
 import { contractedTotal, salesBySeller } from '@/modules/reports/domain/sales'
 import type { ContractedSale, OperatingRow, PendingEvent } from '@/modules/reports/queries'
 import { ExportLink } from './export-link'
@@ -298,7 +299,7 @@ export function FlowBlock({
   return (
     <ReportBlock
       id="flujo"
-      title="Flujo del periodo"
+      title="Flujo de caja"
       copy={REPORT_COPY.flujo}
       dates={dates}
       venueId={venueId}
@@ -336,7 +337,7 @@ export function FlowBlock({
             ))}
           </ul>
           <div className="hidden lg:block">
-            <Table caption="Flujo del periodo por método">
+            <Table caption="Flujo de caja por método">
               <THead>
                 <Tr>
                   <Th>Método</Th>
@@ -470,10 +471,12 @@ export function SellersBlock({
 
 export function OperatingBlock({
   rows,
+  lens,
   dates,
   venueId,
 }: {
   rows: readonly OperatingRow[]
+  lens: MonthLens
   dates: Dates
   venueId: VenueId
 }) {
@@ -510,6 +513,20 @@ export function OperatingBlock({
       formatMoney(row.result),
     ],
   }))
+  const minus = (cents: bigint) => (cents === 0n ? formatMoney(0n) : `−${formatMoney(cents)}`)
+  const footer =
+    lens.costs !== null && (rows.length > 0 || lens.costs.looseExpenses !== 0n) ? (
+      <dl className="grid gap-1 text-sm">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-muted-foreground">Gastos sin evento del mes</dt>
+          <dd className="font-medium tabular-nums">{minus(lens.costs.looseExpenses)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="font-semibold">Resultado del mes</dt>
+          <dd className="font-semibold tabular-nums">{formatMoney(lens.result ?? 0n)}</dd>
+        </div>
+      </dl>
+    ) : null
   return (
     <ReportBlock
       id="resultado-operativo"
@@ -544,6 +561,7 @@ export function OperatingBlock({
           />
         </div>
       )}
+      {footer}
     </ReportBlock>
   )
 }

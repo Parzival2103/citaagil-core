@@ -56,7 +56,7 @@ Por revisar, si la cola está vacía, muestra un estado propio («¡Todo en orde
 
 Arriba van tres tarjetas: flujo neto, venta contratada y resultado operativo. Si la cifra es cero y no hay variación contra el mes anterior, debajo dice «Sin movimientos todavía», «Sin eventos registrados» o «Sin información aún». Si hay variación, se ve el porcentaje.
 
-Un bloque sin datos de ese periodo no muestra una tabla o una lista en cero. Muestra un indicador centrado: icono de trazo en el color de acento, título y una frase. «Flujo del periodo» ofrece «Registrar movimiento» (abre Cobros). «Venta contratada» ofrece «Nuevo evento» (abre la reserva del calendario). «Ventas por vendedor», «Ocupación», «Pendiente a 7 y 30 días» y «Resultado operativo» no llevan botón. La definición del bloque y «Exportar CSV» se quedan. Ocupación sigue en filas si hay un salón por turnos o un mes sin días vendibles. El pendiente con saldo sigue mostrando «A 7 días» y «A 30 días».
+Un bloque sin datos de ese periodo no muestra una tabla o una lista en cero. Muestra un indicador centrado: icono de trazo en el color de acento, título y una frase. «Flujo de caja» ofrece «Registrar movimiento» (abre Cobros). «Venta contratada» ofrece «Nuevo evento» (abre la reserva del calendario). «Ventas por vendedor», «Ocupación», «Pendiente a 7 y 30 días» y «Resultado operativo» no llevan botón. La definición del bloque y «Exportar CSV» se quedan. Ocupación sigue en filas si hay un salón por turnos o un mes sin días vendibles. El pendiente con saldo sigue mostrando «A 7 días» y «A 30 días».
 
 No es `EmptyState`. El icono usa el mismo acento que el resto de la pantalla.
 

@@ -59,10 +59,12 @@ export function MovementsMethodFilter({
 
 export function MovementsTypeFilter({
   showExpenses,
+  showCommissions = true,
   value,
   onChange,
 }: {
   showExpenses: boolean
+  showCommissions?: boolean
   value: MovementTypeFilter
   onChange: (next: MovementTypeFilter) => void
 }) {
@@ -78,7 +80,7 @@ export function MovementsTypeFilter({
         <option value="payments">Abonos</option>
         <option value="refunds">Devoluciones</option>
         {showExpenses ? <option value="expenses">Gastos</option> : null}
-        <option value="commissions">Comisiones</option>
+        {showCommissions ? <option value="commissions">Comisiones</option> : null}
       </select>
     </label>
   )

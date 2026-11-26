@@ -1,12 +1,13 @@
 import { can, inScope, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { refundAvailable } from '@/modules/payments/domain/balance'
-import { monthTotals } from '@/modules/reports/domain/cash'
-import { reportsQueries, type CashMovement } from '@/modules/reports/queries'
+import { lensQueries } from '@/modules/reports/lens'
+import type { CashMovement } from '@/modules/reports/queries'
 import { MonthSwitch } from '@/components/month-switch'
 import { monthRange } from './month'
-import { CashSummary } from './cash-summary'
-import { MovementsView, type MovementRowView } from './movements-view'
+import { MonthSummary } from './month-summary'
+import { MovementsView } from './movements-view'
+import type { MovementRowView } from './movement-card'
 import { reviewerLine } from './reviewer-line'
 
 function canVoidExpenseRow(ctx: Ctx, row: CashMovement): boolean {
@@ -37,15 +38,14 @@ export async function CobrosMovements({
 }) {
   const now = new Date()
   const range = monthRange(mes, timeZone, now)
-  const rows = await reportsQueries.movements(
+  const { lens, rows } = await lensQueries.month(
     ctx,
     salon ? { from: range.from, to: range.to, venueId: salon } : { from: range.from, to: range.to },
   )
-  const totals = monthTotals(rows)
-
   const rowViews = await movementViews(ctx, rows)
-
   const monthName = range.label.replace(/\s+\d{4}$/, '')
+  const prevParams = new URLSearchParams({ tab: 'movimientos', mes: range.prev })
+  if (salon) prevParams.set('salon', salon)
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -57,7 +57,7 @@ export async function CobrosMovements({
         monthParam="month"
       />
 
-      <CashSummary title={`Resumen de ${monthName}`} totals={totals} />
+      <MonthSummary title={`Resumen de ${monthName}`} lens={lens} />
 
       <MovementsView
         rows={rowViews.rows}
@@ -68,6 +68,9 @@ export async function CobrosMovements({
         canReverse={can(ctx, 'payment.reverse')}
         canBackdate={canBackdate}
         today={today}
+        mode="month"
+        otherMonthsTotal={lens.otherMonths.toString()}
+        emptyAction={{ href: `${PATH}?${prevParams.toString()}`, label: 'Ver mes anterior' }}
       />
     </div>
   )
@@ -75,7 +78,7 @@ export async function CobrosMovements({
 
 export async function movementViews(
   ctx: Ctx,
-  rows: CashMovement[],
+  rows: (CashMovement & { eventDate?: string | null; bucket?: 'EVENT' | 'LOOSE' | 'OTHER' })[],
 ): Promise<{ rows: MovementRowView[]; customerByEvent: Record<string, string> }> {
   const eventIds = [
     ...new Set(rows.map((r) => r.eventId).filter((id): id is string => id !== null)),
@@ -160,6 +163,8 @@ export async function movementViews(
         paymentAvailable: payment?.available ?? null,
         reviewLine: payment?.reviewLine ?? null,
         canVoidExpense: canVoidExpenseRow(ctx, row),
+        eventDate: row.eventDate ?? null,
+        bucket: row.bucket ?? null,
       }
     }),
   }

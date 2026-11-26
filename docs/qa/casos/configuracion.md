@@ -1,6 +1,6 @@
 # Casos de QA: configuración
 
-> Estado: Disponible (V0, V0.5, V6.5, V8); En construcción (marca pública del catálogo, 1.3.0) · Revisado: 2026-11-23 contra `dbb35c2` · Fuente: spec §2.1, §4.3, §7.1, §7.2, CFG-RN-22; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
+> Estado: Disponible (V0, V0.5, V6.5, V8); En construcción (marca pública del catálogo, 1.3.0) · Revisado: 2026-11-26 contra `55ef2c8` · Fuente: spec §2.1, §4.3, §7.1, §7.2, CFG-RN-22; catálogo de [configuración](../../funciones/configuracion.md); [manual del propietario](../../manual/propietario.md); [permisos](../permisos.md)
 
 Casos para los datos de la empresa, los salones, la apariencia y el plan. Solo el Propietario configura la instalación. El plan lo fijan las tres variables de [Preparación](../preparacion.md#1-requisitos-y-arranque-local), no Apariencia. Prepara el entorno con [Preparación](../preparacion.md). El asistente de arranque (V8) tiene sus casos en [Onboarding](onboarding.md).
 
@@ -418,7 +418,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 5. Intenta crear un cuarto usuario.
 6. Escribe `/citas`, `/cobros`, `/reportes`, `/mensajes` y `/comisiones`.
 
-**Resultado esperado:** Paso 1: se ven Inicio, Calendario y Clientes. No Cobros, Citas, Reportes, Mensajes ni Comisiones. Inicio muestra la fecha, «Eventos del mes» y los próximos eventos; no «Próximas citas», «Agendar cita», «Cobros del mes», «Flujo neto del mes» ni «Pendiente a 30 días». Paso 2: Apariencia no tiene «Módulos». Políticas muestra las horas de apartado y no el anticipo, el descuento ni los días para liquidar. Paso 3: no está «Emitir el contrato automáticamente al confirmar». Paso 4: «Tu plan permite 1 salón. Archiva uno para crear otro.» Paso 5: «Tu plan permite 3 usuarios. Archiva uno para crear otro.» Paso 6: no se abre la pantalla.
+**Resultado esperado:** Paso 1: se ven Inicio, Calendario y Clientes. No Cobros, Citas, Reportes, Mensajes ni Comisiones. Inicio muestra la fecha, «Eventos del mes» y los próximos eventos; no «Próximas citas», «Agendar cita», «Cobrado de eventos del mes», «Resultado del mes» ni «Pendiente a 30 días». Paso 2: Apariencia no tiene «Módulos». Políticas muestra las horas de apartado y no el anticipo, el descuento ni los días para liquidar. Paso 3: no está «Emitir el contrato automáticamente al confirmar». Paso 4: «Tu plan permite 1 salón. Archiva uno para crear otro.» Paso 5: «Tu plan permite 3 usuarios. Archiva uno para crear otro.» Paso 6: no se abre la pantalla.
 
 **Negativos:**
 
@@ -443,7 +443,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 3. Abre Cobros.
 4. Escribe `/reportes`, `/mensajes`, `/comisiones` y `/configuracion/plantillas-whatsapp`.
 
-**Resultado esperado:** Paso 1: además de lo de Starter se ven Citas y Cobros. Inicio suma «Próximas citas» y «Cobros del mes». No «Flujo neto del mes» ni «Pendiente a 30 días». Paso 2: Políticas muestra anticipo, descuento y días para liquidar. Empresa muestra el contrato automático. Catálogo está en el menú. Paso 3: Cobros no ofrece registrar un gasto. Paso 4: no se abre la pantalla. Reportes, Mensajes, Comisiones y Plantillas de WhatsApp no están en el menú.
+**Resultado esperado:** Paso 1: además de lo de Starter se ven Citas y Cobros. Inicio suma «Próximas citas» y «Cobrado de eventos del mes». No «Resultado del mes» ni «Pendiente a 30 días». Paso 2: Políticas muestra anticipo, descuento y días para liquidar. Empresa muestra el contrato automático. Catálogo está en el menú. Paso 3: Cobros no ofrece registrar un gasto. Paso 4: no se abre la pantalla. Reportes, Mensajes, Comisiones y Plantillas de WhatsApp no están en el menú.
 
 **Negativos:**
 
@@ -467,7 +467,7 @@ Lo que hoy no tiene pantalla no tiene caso de camino feliz: las políticas (hora
 2. Abre Cobros, Comisiones, Reportes y Mensajes.
 3. En Configuración, busca Plantillas de WhatsApp.
 
-**Resultado esperado:** Paso 1: se ve lo de Plus, más Comisiones, Reportes y Mensajes. Inicio suma «Flujo neto del mes» y «Pendiente a 30 días». Paso 2: Cobros permite un gasto. Comisiones, Reportes y Mensajes abren. Paso 3: Plantillas de WhatsApp está en el menú del Propietario.
+**Resultado esperado:** Paso 1: se ve lo de Plus, más Comisiones, Reportes y Mensajes. Inicio suma «Resultado del mes» y «Pendiente a 30 días». Paso 2: Cobros permite un gasto. Comisiones, Reportes y Mensajes abren. Paso 3: Plantillas de WhatsApp está en el menú del Propietario.
 
 **Negativos:**
 
