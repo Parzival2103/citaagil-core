@@ -1,6 +1,6 @@
 # Manual del administrador
 
-> Estado: Disponible (V0–V7) · Revisado: 2026-11-19 contra `62845af`; «Ver y conciliar avisos de WhatsApp» (paso de «Avisos del grupo», 1.2.0 en construcción): 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
+> Estado: Disponible (V0–V7) · Revisado: 2026-11-26 contra `55ef2c8`; «Ver y conciliar avisos de WhatsApp» (paso de «Avisos del grupo», 1.2.0 en construcción): 2026-11-19 contra `0d8dd85` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Mensajes, Cobros, Comisiones, Reportes y evento
 
 Esta página es para quien administra la operación diaria de uno o varios salones: corrige lo que se capturó mal, mueve y cancela reservas, anula y devuelve dinero, decide qué fechas se pueden rentar, y revisa citas y avisos de WhatsApp. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Trabajas solo en los salones que te asignó el propietario; en un salón que no tienes, la acción responde «Este salón está fuera de tu alcance» y los eventos de ese salón aparecen como página no encontrada ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)).
 
@@ -417,10 +417,10 @@ Lo que cambia para ti respecto al vendedor:
 **Para qué:** cuadrar el día, registrar gastos de tu salón o de un evento y revisar comisiones generadas (sin pagar).
 **Quién:** Administrador, solo en los salones que te asignaron.
 
-1. **Cobros**: «Movimientos» y «Por día» del mes, más «Por revisar». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
+1. **Cobros**: «Movimientos» (el mes de los eventos de tus salones: lo cobrado de esos eventos, sin importar cuándo se pagó cada abono, con sus gastos y la comisión generada), «Por día» (la caja real) y «Por revisar». En «Movimientos» ves los 5 movimientos más recientes y «Ver todos» abre el resto por día; un anticipo de un evento de otro mes se ve aparte, en «Dinero de otros meses (liquidez)». Registras gastos de **salón** (no «General») y anulas abonos o gastos. No ves gastos generales ni pagos de comisión en la lista.
 2. En el **evento**, pestaña Pagos: gastos del evento, cada uno con su nota y un botón «Anular gasto» (pide el motivo; un gasto guardado no se edita); pestaña Acciones: «Ajustar comisión» con motivo.
 3. **Comisiones** (Más): por cada vendedor ves lo generado este mes en tus salones y sus asientos; no hay saldo global ni botón «Pagar».
-4. En **Inicio** ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 30 días» y los pendientes de tu alcance.
+4. En **Inicio** ves «Cobrado de eventos del mes» (lo cobrado de los eventos de ese mes, sin importar cuándo se pagó cada abono), «Resultado del mes», «Pendiente a 30 días» y los pendientes de tu alcance.
 
 Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisiones](../funciones/comisiones.md).
 
@@ -431,7 +431,7 @@ Detalle: [Caja, gastos y cobros](../funciones/caja-gastos-cobros.md) · [Comisio
 
 1. En Calendario, Clientes o un evento, toca «Más» y luego «Reportes».
 2. La pantalla abre en el mes en curso. Toca «Mes anterior» o «Mes siguiente», o elige el mes en el selector, para cambiar de mes. El salón es el del selector de arriba.
-3. Lee los siete bloques y toca «Exportar CSV». En «Flujo del periodo», «Exportar movimientos» baja además cada movimiento.
+3. Lee los siete bloques y toca «Exportar CSV». En «Flujo de caja», «Exportar movimientos» baja además cada movimiento.
 4. Aunque elijas «Todos», no ves gastos generales ni pagos de comisión: solo entran tus salones.
 
 **Al terminar ves:** el archivo se descarga y Excel en español lo abre por columnas. No trae salones que no te asignaron.

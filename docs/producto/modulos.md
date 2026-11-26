@@ -130,7 +130,7 @@ Detalle: [Comisiones](../funciones/comisiones.md).
 
 **Etiqueta:** Disponible en parte · revisión de abonos desde V6a; movimientos, día y gastos desde V6b
 
-- Lista de movimientos del mes y reporte por día, separado por forma de pago.
+- Movimientos: el mes de los eventos con lo cobrado, los gastos, la comisión generada y el resultado del mes, y el dinero de otros meses aparte; y la caja real por día, separada por forma de pago.
 - Registro y anulación de gastos del salón, de un evento o generales (según el rol).
 - Comprobante de transferencia o depósito y cola «Por revisar» antes de que cuenten como cobrados.
 

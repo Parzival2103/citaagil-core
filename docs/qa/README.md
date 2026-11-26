@@ -26,12 +26,12 @@ Cada archivo agrupa los casos de un área del [catálogo de funciones](../funcio
 | [Calendario y disponibilidad](casos/calendario-y-disponibilidad.md) | Disponible (V1, V2, V3)                                                  | 24 (`QA-CAL`) |
 | [Pagos y saldo](casos/pagos-y-saldo.md)                             | Disponible (V3)                                                          | 23 (`QA-PAG`) |
 | [Documentos](casos/documentos.md)                                   | Disponible (V4)                                                          | 24 (`QA-DCM`) |
-| [Panel y reportes](casos/panel-y-reportes.md)                       | Disponible (V0–V8)                                                       | 16 (`QA-REP`) |
+| [Panel y reportes](casos/panel-y-reportes.md)                       | Disponible (V0–V8; r27)                                                  | 18 (`QA-REP`) |
 | [Operación](casos/operacion.md)                                     | Disponible (V0); En construcción (consola: WhatsApp y plantillas, 1.2.0) | 15 (`QA-OPE`) |
 | [Recorrido completo](casos/recorrido-completo.md)                   | Disponible (V4)                                                          | 2 (`QA-REC`)  |
 | [Citas](casos/citas.md)                                             | Disponible (V5)                                                          | 18 (`QA-CIT`) |
 | [Mensajes de WhatsApp](casos/mensajes-whatsapp.md)                  | Disponible (V5); En construcción (conexión y avisos del sistema, 1.2.0)  | 42 (`QA-MSG`) |
-| [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Disponible (V6b)                                                         | 12 (`QA-CAJ`) |
+| [Caja, gastos y cobros](casos/caja-gastos-cobros.md)                | Disponible (V6b; r27)                                                    | 17 (`QA-CAJ`) |
 | [Importación](casos/importacion.md)                                 | En construcción (importador)                                             | 1 (`QA-IMP`)  |
 | [Página pública](casos/pagina-publica.md)                           | En construcción (página pública)                                         | 4 (`QA-PUB`)  |
 | [Comisiones](casos/comisiones.md)                                   | Disponible (V6b)                                                         | 9 (`QA-COM`)  |

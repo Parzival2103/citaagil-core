@@ -1,6 +1,6 @@
 # Manual del vendedor
 
-> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
+> Estado: Disponible (V0–V7); panel propio en Inicio: sin definir (H-37) · Revisado: 2026-11-26 contra `55ef2c8` · Fuente: spec §4.3, §7.2, `qa/permisos.md`, pantallas de Clientes, Calendario, Citas, Comisiones y evento
 
 Esta página es para quien atiende a los interesados en rentar un salón: los registra, les arma el precio, aparta su fecha, recibe sus abonos y agenda sus propias citas. Antes de empezar, lee [Cómo entrar](README.md#cómo-entrar) y [Qué ves según tu rol](README.md#qué-ves-según-tu-rol). Solo trabajas en los salones que te asignó el propietario.
 
@@ -388,7 +388,7 @@ Detalle: [Comisiones](../funciones/comisiones.md) · [Caja, gastos y cobros](../
 **Quién:** el Vendedor no tiene Reportes ([permisos](../qa/permisos.md)).
 
 1. Abre «Más». No aparece «Reportes».
-2. En Inicio no ves «Cobros del mes», «Flujo neto del mes», «Pendiente a 7 y 30 días» ni la sección «Pendientes».
+2. En Inicio no ves «Cobrado de eventos del mes», «Resultado del mes», «Pendiente a 7 y 30 días» ni la sección «Pendientes».
 3. Si escribes `/reportes` en la barra de direcciones, la página no existe.
 
 **Al terminar ves:** tu Inicio de siempre, sin esas cifras ni esos avisos.
