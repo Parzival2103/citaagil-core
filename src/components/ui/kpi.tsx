@@ -5,15 +5,19 @@ import { cn } from 'cn'
 
 /**
  * Tamaño del importe en un KPI. Siempre se pinta el texto completo (`formatMoney`,
- * con centavos): no hay abreviatura ni puntos suspensivos. La talla baja con la
- * longitud para que la cifra quepa en la media columna de un teléfono de 375 px.
+ * con centavos): no hay abreviatura ni puntos suspensivos. La cifra va en su propia fila,
+ * a todo el ancho de la tarjeta (sin icono ni chevron al lado), pero la media columna de un
+ * teléfono de 390 px (~173 px, 149 de texto) no admite `text-2xl` desde 9 caracteres con
+ * margen: `$238,598.07` (11) queda a menos de 12 px del borde. Por eso baja en tres pasos desde
+ * 9 caracteres; `xl:` devuelve un paso mayor cuando la rejilla de 4 columnas da más ancho.
+ * La talla nunca crece con la longitud.
  */
 export function kpiFigureClass(value: string): string {
   const n = value.length
   if (n <= 8) return 'text-2xl'
-  if (n <= 11) return 'text-lg lg:text-2xl'
-  if (n <= 14) return 'text-sm sm:text-base lg:text-xl'
-  return 'text-xs sm:text-sm lg:text-base'
+  if (n <= 11) return 'text-xl xl:text-2xl'
+  if (n <= 14) return 'text-base xl:text-xl'
+  return 'text-sm xl:text-base'
 }
 
 export type KpiTone = 'primary' | 'success' | 'info' | 'warning' | 'lilac'
@@ -51,13 +55,14 @@ export function KpiCard({
   tone?: KpiTone
 }) {
   const paint = tone ? TONE[tone] : null
+  // La tarjeta llena su celda (`h-full w-full`): en la rejilla de Inicio las tarjetas de una fila
+  // se estiran a la más alta. La cifra baja con `mt-auto` para que queden alineadas abajo.
   const surfaceClass = cn(
-    'relative flex min-h-11 min-w-0 items-center gap-3 rounded-card px-3 py-3 text-card-foreground ring-1 ring-foreground/10',
+    'flex h-full min-h-11 w-full min-w-0 flex-col gap-2 rounded-card px-3 py-3 text-card-foreground ring-1 ring-foreground/10',
     paint ? paint.card : 'bg-card shadow-sm',
-    href ? 'pr-8' : null,
   )
   const figuresBlock = figures ? (
-    <span className="mt-1 grid grid-cols-2 gap-3">
+    <span className="mt-auto grid grid-cols-2 gap-3">
       {figures.map((figure) => (
         <span key={figure.label} className="min-w-0">
           <span className="block text-xs text-muted-foreground">{figure.label}</span>
@@ -74,8 +79,9 @@ export function KpiCard({
     </span>
   ) : (
     <span
+      data-kpi-figure=""
       className={cn(
-        'mt-0.5 block min-w-0 font-semibold tabular-nums leading-tight',
+        'mt-auto block min-w-0 font-semibold tabular-nums leading-tight',
         kpiFigureClass(value),
       )}
     >
@@ -84,30 +90,33 @@ export function KpiCard({
   )
   const body = (
     <>
-      {icon && paint ? (
-        <span
-          className={cn('grid size-10 shrink-0 place-items-center rounded-full', paint.mark)}
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-      ) : null}
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm text-muted-foreground">{label}</span>
-        {figuresBlock}
-        {note ? <span className="mt-1 block text-xs text-muted-foreground">{note}</span> : null}
+      <span className="flex items-center gap-3">
+        {icon && paint ? (
+          <span
+            className={cn('grid size-10 shrink-0 place-items-center rounded-full', paint.mark)}
+            aria-hidden="true"
+          >
+            {icon}
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1 text-sm text-muted-foreground">{label}</span>
+        {href ? (
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        ) : null}
       </span>
-      {href ? (
-        <ChevronRight
-          className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-      ) : null}
+      {figuresBlock}
+      {note ? <span className="block text-xs text-muted-foreground">{note}</span> : null}
     </>
   )
-  if (!href) return <div className={surfaceClass}>{body}</div>
+  if (!href) {
+    return (
+      <div data-kpi-card="" className={surfaceClass}>
+        {body}
+      </div>
+    )
+  }
   return (
-    <Link href={href} className={surfaceClass}>
+    <Link href={href} data-kpi-card="" className={surfaceClass}>
       {body}
     </Link>
   )
