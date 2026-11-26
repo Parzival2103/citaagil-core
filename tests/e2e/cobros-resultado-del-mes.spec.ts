@@ -44,3 +44,30 @@ test('Cobros e Inicio muestran el resultado del mes por fecha de evento', async 
     await expectNoHorizontalOverflow(page, `Inicio ${viewport.width}`)
   }
 })
+
+test('Por día: los encabezados de día solo capitalizan la primera letra', async ({ page }) => {
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize(viewport)
+    await page.goto('/cobros?tab=dia')
+    await expect(page.getByRole('heading', { name: 'Resumen del día' })).toBeVisible()
+
+    // Ningún h3 del contenido usa text-transform: capitalize (pondría «De» y el mes en mayúscula).
+    const transforms = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('main h3')).map((el) => ({
+        text: el.textContent ?? '',
+        transform: getComputedStyle(el).textTransform,
+      })),
+    )
+    for (const h of transforms) {
+      expect(h.transform, `h3 «${h.text}» a ${viewport.width}px`).not.toBe('capitalize')
+    }
+
+    // Si hay encabezados de día con fecha larga, el texto no trae «De» con mayúscula.
+    const dayHeadings = page.locator('main h3', { hasText: /\d{4}$/ })
+    const n = await dayHeadings.count()
+    for (let i = 0; i < n; i++) {
+      const text = (await dayHeadings.nth(i).textContent()) ?? ''
+      expect(text, `fecha ${viewport.width}px`).not.toMatch(/ De /)
+    }
+  }
+})
