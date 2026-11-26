@@ -48,16 +48,16 @@ Los componentes no escriben estos hex. Usan las variables. Una prueba (`tests/un
 
 No hay una escala con nombre en el código. Hay papeles ya usados. La familia es `ui-sans-serif, system-ui, sans-serif`. Los importes y las fechas numéricas llevan `tabular-nums`.
 
-| Papel                     | Cómo está                                          | Dónde                     |
-| ------------------------- | -------------------------------------------------- | ------------------------- |
-| Título de página          | `text-2xl`, semibold, `tracking-tight`             | `PageHeader`              |
-| Título de sección         | `text-lg`, semibold                                | `Section`                 |
-| Título de un grupo        | `text-base`, semibold                              | Grupos de un día en Citas |
-| Cuerpo del marco          | `0.9375rem` / `leading-6`; desde `md`, `text-base` | `AppShell`                |
-| Texto secundario          | `text-sm`, `text-muted-foreground`                 | Metadatos, descripciones  |
-| Ayuda de campo y pastilla | `0.8125rem`                                        | `Field`, `Badge`          |
-| Día en `DateMark`         | `text-xl`; mes y semana `0.625rem`                 | `DateMark`                |
-| Cifra de un KPI           | Baja de `text-2xl` a `text-xs` según la longitud   | `kpiFigureClass`          |
+| Papel                     | Cómo está                                              | Dónde                     |
+| ------------------------- | ------------------------------------------------------ | ------------------------- |
+| Título de página          | `text-2xl`, semibold, `tracking-tight`                 | `PageHeader`              |
+| Título de sección         | `text-lg`, semibold                                    | `Section`                 |
+| Título de un grupo        | `text-base`, semibold                                  | Grupos de un día en Citas |
+| Cuerpo del marco          | `0.9375rem` / `leading-6`; desde `md`, `text-base`     | `AppShell`                |
+| Texto secundario          | `text-sm`, `text-muted-foreground`                     | Metadatos, descripciones  |
+| Ayuda de campo y pastilla | `0.8125rem`                                            | `Field`, `Badge`          |
+| Día en `DateMark`         | `text-xl`; mes y semana `0.625rem`                     | `DateMark`                |
+| Cifra de un KPI           | `text-2xl` hasta 8 caracteres; baja en 3 pasos desde 9 | `kpiFigureClass`          |
 
 El spec pide tipografía base de 16 px. El marco está a 15 px por debajo de `md`. La autoridad es el spec; el código no se toca en este documento. Ver [contradicciones](screen-guidelines.md#contradicciones).
 

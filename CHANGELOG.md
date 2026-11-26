@@ -14,12 +14,18 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Tú decides qué se muestra: en Configuración → Catálogo, cada paquete y servicio tiene el interruptor «Mostrar en la página pública», apagado de fábrica. Al actualizar, nada se publica solo. Archivar un ítem lo saca de la página.
 - El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
 - Portada más limpia en el celular: queda la etiqueta, el título y «Cotizar por WhatsApp»; la línea de color, el subtítulo y «Consultar fecha» ya no se ven en pantallas angostas (siguen en la página para Google). Las flechas y el contador del carrusel se cambian por indicadores compactos abajo, un punto por foto y la actual como una línea corta, que también se pulsan para ir a esa foto. En tableta y escritorio todo sigue igual.
+- «Consulta tu fecha»: con más de un salón, el resultado dice cuál; si la consulta falla o no hay fechas libres cerca, ofrece «Escríbenos por WhatsApp»; y cada tarjeta de salón (solo con más de un salón) tiene «Ver disponibilidad», que elige ese salón, sube a la consulta y deja el cursor en la fecha.
 
 **Cobros**
 
 - Cobros → Movimientos e Inicio ahora muestran lo que generaron los eventos del mes: lo cobrado de esos eventos, sus gastos y la comisión generada, con el resultado del mes (en el plan Max; en Plus, solo lo cobrado). Un anticipo de un evento de otro mes ya no infla el mes: se ve aparte, en «Dinero de otros meses (liquidez)». La caja real sigue en Cobros → Por día.
 - Movimientos muestra los 5 movimientos más recientes del mes, del más nuevo al más viejo, y «Ver todos» abre el resto agrupado por día. Cada abono y gasto dice la fecha de su evento.
 - En Reportes, «Flujo del periodo» se llama «Flujo de caja», y «Resultado operativo» incluye el «Resultado del mes».
+- En Cobros → Por día, el encabezado de cada día sale solo con la primera letra en mayúscula («Jueves 26 de noviembre de 2026»).
+
+**Inicio**
+
+- Las tarjetas de cifras ya no se cortan con importes grandes (de 100 mil en adelante) en el celular: la cifra va en su propia fila y las tarjetas de una misma fila miden lo mismo.
 
 **Evento**
 

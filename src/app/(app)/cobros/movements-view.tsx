@@ -138,7 +138,7 @@ export function MovementsView({
           {days.map((day) => (
             <section key={day} className="grid gap-2">
               <div className="flex items-baseline justify-between gap-3 px-1">
-                <h3 className="text-sm font-semibold capitalize">
+                <h3 className="text-sm font-semibold first-letter:uppercase">
                   {formatLongDate(day as LocalDate)}
                 </h3>
                 <p

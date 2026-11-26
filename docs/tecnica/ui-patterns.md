@@ -40,7 +40,7 @@ Se usa cuando la fecha es lo primero que identifica la fila (cita, evento en age
 
 `Amount` formatea centavos y admite tono `default`, `muted` o `danger`. No pinta `success`: una entrada a favor, si lleva verde, lo pone la pantalla con la etiqueta al lado.
 
-`KpiCard` pone la etiqueta arriba, en `text-sm` muted, y la cifra debajo. El tamaño lo decide `kpiFigureClass` para que el importe completo quepa en media columna de 375 px. Si hay dos cifras en la misma tarjeta, van en dos columnas con su etiqueta, no una grande y otra escondida como regla general.
+`KpiCard` es una columna: arriba la fila de icono, etiqueta y chevron (si lleva enlace), y debajo la cifra en su propia fila, a todo el ancho de la tarjeta, sin `pr-8` ni chevron encima. El tamaño lo decide `kpiFigureClass`: `text-2xl` hasta 8 caracteres y desde 9 baja en tres pasos (`$238,598.07` queda en `text-xl`), para que el importe completo quepa con 12 px de margen en media columna de 390 px. La tarjeta llena su celda (`h-full w-full`) y la rejilla no usa `items-start`: las tarjetas de una misma fila miden lo mismo, y la cifra queda alineada abajo (`mt-auto`). La tarjeta de ancho completo de la última fila no iguala a las de media columna. Si hay dos cifras en la misma tarjeta, van en dos columnas con su etiqueta, no una grande y otra escondida como regla general.
 
 Una cifra grande (`text-3xl`) es una decisión de la pantalla que resume un periodo. No es el patrón de toda cantidad. El color primario en una cifra tampoco: ver [identidad visual](visual-identity.md#color).
 

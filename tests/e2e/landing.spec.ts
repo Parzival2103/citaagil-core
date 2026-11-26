@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process'
 import { test as base, expect, type Page } from '@playwright/test'
 import { formatLongDate } from '@/lib/calendar-format'
-import { CLIENTE_CANARIO, sembrarSalonLanding } from './landing-setup'
+import { CLIENTE_CANARIO, prepararCarpetaDosSalones, sembrarSalonLanding } from './landing-setup'
 
 // `FILES_DIR` llega del proceso de Playwright (playwright.config.ts): la carga poda fotos
 // en la carpeta del e2e, nunca en ./files de desarrollo.
@@ -225,6 +225,70 @@ test.describe('página pública', () => {
         expect(textoLibre).toContain(formatLongDate(libre))
 
         await expect(page.locator('iframe[src*="google.com/maps"]')).toHaveCount(1)
+      })
+    })
+  }
+
+  // Varios salones: selector, nombre en la respuesta, «Ver disponibilidad» y salida por WhatsApp.
+  for (const vista of VISTAS) {
+    test.describe(`con dos salones a ${vista.nombre} px`, () => {
+      test.use(vista.uso)
+
+      test.beforeEach(async () => {
+        const dir = await prepararCarpetaDosSalones(process.env.E2E_LANDING_DIR!)
+        try {
+          cli(`landing load --dir ${dir} --apply --operator e2e`)
+        } catch (e) {
+          // Código 3 = cargó con avisos («Salón E2E» no tiene capacidad): no es un fallo.
+          if ((e as { status?: number }).status !== 3) throw e
+        }
+      })
+
+      test('«Ver disponibilidad» deja el salón elegido en la consulta y el foco en la fecha', async ({
+        page,
+      }) => {
+        await page.goto('/')
+        const espacios = page.getByRole('region', { name: 'Nuestros espacios' })
+        const botones = espacios.getByRole('button', { name: /Ver disponibilidad/ })
+        await expect(botones).toHaveCount(2)
+        // Zona táctil de 44 px (D-25).
+        const caja = await botones.nth(1).boundingBox()
+        expect(caja!.height).toBeGreaterThanOrEqual(44)
+
+        const nombre = (await espacios.getByRole('heading', { level: 3 }).nth(1).textContent())!
+        await botones.nth(1).click()
+
+        await expect(page.locator('#consulta select option:checked')).toHaveText(nombre)
+        await expect(page.locator('#consulta-fecha')).toBeFocused()
+        await expect(page.getByRole('region', { name: 'Consulta tu fecha' })).toBeInViewport()
+        // No consulta nada: la respuesta sigue vacía hasta pulsar «Consultar».
+        await expect(page.getByText('Disponible', { exact: true })).toHaveCount(0)
+      })
+
+      test('la respuesta dice el salón consultado', async ({ page }) => {
+        await page.goto('/')
+        await page.locator('#consulta-fecha').fill(diaSiguiente(process.env.E2E_LANDING_OCUPADO!))
+        await page.getByRole('button', { name: 'Consultar' }).click()
+        const consulta = page.getByRole('region', { name: 'Consulta tu fecha' })
+        await expect(consulta.getByText('Disponible', { exact: true })).toBeVisible()
+        await expect(consulta.locator('p', { hasText: /^Salón Jardín$/ })).toBeVisible()
+      })
+
+      test('si la consulta falla, ofrece «Escríbenos por WhatsApp» con el mensaje general', async ({
+        page,
+      }) => {
+        await page.route('**/api/disponibilidad*', (ruta) => ruta.abort())
+        await page.goto('/')
+        await page.locator('#consulta-fecha').fill(process.env.E2E_LANDING_OCUPADO!)
+        await page.getByRole('button', { name: 'Consultar' }).click()
+        const consulta = page.getByRole('region', { name: 'Consulta tu fecha' })
+        await expect(consulta.getByRole('alert')).toContainText('No pudimos consultar')
+        const enlace = consulta.getByRole('link', { name: 'Escríbenos por WhatsApp' })
+        await expect(enlace).toHaveAttribute('href', /^https:\/\/wa\.me\/52\d{10}\?text=/)
+        const texto = new URL((await enlace.getAttribute('href'))!).searchParams.get('text')!
+        // Mensaje general: sin fecha ni salón.
+        expect(texto).not.toContain('Salón')
+        expect(texto).not.toContain(formatLongDate(process.env.E2E_LANDING_OCUPADO!))
       })
     })
   }

@@ -9,12 +9,18 @@ import {
   Loader2,
   Receipt,
 } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { controlClass } from '@/components/ui/field'
 import { formatLongDate } from '@/lib/calendar-format'
 import { enlaceWhatsapp, mensajeWhatsapp } from '@/modules/landing/domain/whatsapp'
 import { cn } from 'cn'
-import { useFechaCotizacion } from './cotizacion-fecha'
+import {
+  ID_CONSULTA,
+  ID_CONSULTA_FECHA,
+  irALaConsulta,
+  useFechaCotizacion,
+  useSalonConsulta,
+} from './cotizacion-fecha'
 import { botonContorno, botonPrimario, contenedor, externo, WhatsAppIcono } from './estilo'
 
 type Salon = { id: string; name: string }
@@ -67,10 +73,24 @@ export function Consulta({
   const [salon, setSalon] = useState(salones[0]!.id)
   const [fecha, setFecha] = useState('')
   const [estado, setEstado] = useState<'inicio' | 'cargando' | 'error' | Resultado>('inicio')
-  const [error, setError] = useState('')
+  const [error, setError] = useState({ texto: '', ofrecerWhatsapp: true })
   // Número de la consulta vigente: cambiar fecha o salón invalida la que siga en curso.
   const vigente = useRef(0)
   const cargando = estado === 'cargando'
+  // Un salón pedido desde una tarjeta: se adopta al renderizar (sin efecto que fije estado) y el
+  // efecto solo sube a la consulta y deja el foco en la fecha. Invalida la respuesta vigente.
+  const pedido = useSalonConsulta()?.pedido ?? null
+  const [pedidoAtendido, setPedidoAtendido] = useState(0)
+  if (pedido && pedido.n !== pedidoAtendido) {
+    setPedidoAtendido(pedido.n)
+    if (salones.some((s) => s.id === pedido.id)) setSalon(pedido.id)
+    setEstado('inicio')
+  }
+  useEffect(() => {
+    if (!pedido) return
+    vigente.current++
+    irALaConsulta()
+  }, [pedido])
 
   async function consultar(e: FormEvent) {
     e.preventDefault()
@@ -86,14 +106,15 @@ export function Consulta({
       const body = (await r.json()) as Partial<Respuesta> & { mensaje?: string }
       if (n !== vigente.current) return
       if (!r.ok) {
-        setError(body.mensaje ?? FALLA_RED)
+        // 400 = fecha fuera de rango: el mensaje ya dice qué hacer.
+        setError({ texto: body.mensaje ?? FALLA_RED, ofrecerWhatsapp: r.status !== 400 })
         setEstado('error')
         return
       }
       setEstado({ ...(body as Respuesta), salonNombre })
     } catch {
       if (n !== vigente.current) return
-      setError(FALLA_RED)
+      setError({ texto: FALLA_RED, ofrecerWhatsapp: true })
       setEstado('error')
     }
   }
@@ -109,7 +130,7 @@ export function Consulta({
 
   return (
     <section
-      id="consulta"
+      id={ID_CONSULTA}
       aria-labelledby="consulta-titulo"
       className={cn(contenedor, 'relative z-20 -mt-12 scroll-mt-24 md:-mt-16')}
     >
@@ -156,6 +177,7 @@ export function Consulta({
               type="date"
               min={hoy}
               max={tope}
+              id={ID_CONSULTA_FECHA}
               value={fecha}
               onChange={(e) => cambiar(setFecha)(e.target.value)}
               required
@@ -182,13 +204,12 @@ export function Consulta({
 
         <div aria-live="polite">
           {estado === 'error' ? (
-            <p
-              role="alert"
-              className="mt-5 flex items-start gap-2 rounded-card bg-danger/10 p-4 font-medium text-danger ring-1 ring-danger/30"
-            >
-              <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-              <span>{error}</span>
-            </p>
+            <AvisoError
+              mensaje={error.texto}
+              ofrecerWhatsapp={error.ofrecerWhatsapp}
+              whatsapp={whatsapp}
+              plantilla={plantilla}
+            />
           ) : null}
           {typeof estado === 'object' ? (
             <ResultadoConsulta
@@ -205,6 +226,52 @@ export function Consulta({
         </p>
       </div>
     </section>
+  )
+}
+
+/** Salida cuando la página no puede resolver la fecha: el mensaje general, sin fecha ni salón (no hay certeza de disponibilidad). */
+export function EnlaceEscribenos({
+  whatsapp,
+  plantilla,
+}: {
+  whatsapp: string
+  plantilla: string | null
+}) {
+  return (
+    <a
+      href={enlaceWhatsapp(whatsapp, mensajeWhatsapp(plantilla, {}))}
+      {...externo}
+      className={botonContorno}
+    >
+      <WhatsAppIcono />
+      Escríbenos por WhatsApp
+    </a>
+  )
+}
+
+/** Error de la consulta. `ofrecerWhatsapp` es falso en el 400 de fecha fuera de rango, que ya dice qué hacer. */
+export function AvisoError({
+  mensaje,
+  ofrecerWhatsapp,
+  whatsapp,
+  plantilla,
+}: {
+  mensaje: string
+  ofrecerWhatsapp: boolean
+  whatsapp: string
+  plantilla: string | null
+}) {
+  return (
+    <div className="mt-5 grid justify-items-start gap-3">
+      <p
+        role="alert"
+        className="flex w-full items-start gap-2 rounded-card bg-danger/10 p-4 font-medium text-danger ring-1 ring-danger/30"
+      >
+        <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <span>{mensaje}</span>
+      </p>
+      {ofrecerWhatsapp ? <EnlaceEscribenos whatsapp={whatsapp} plantilla={plantilla} /> : null}
+    </div>
   )
 }
 
@@ -257,6 +324,11 @@ export function ResultadoConsulta({
           <e.Icono aria-hidden className="mt-0.5 size-5 shrink-0" />
           <div className="min-w-0">
             <p className="font-semibold">{e.titulo}</p>
+            {conSalon ? (
+              <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+                {r.salonNombre}
+              </p>
+            ) : null}
             <p className="text-sm text-foreground">
               {formatLongDate(r.fecha)}
               {e.detalle ? ` · ${e.detalle}` : null}
@@ -298,9 +370,12 @@ export function ResultadoConsulta({
             </ul>
           </div>
         ) : (
-          <p className="text-sm">
-            No encontramos fechas libres cercanas; escríbenos y lo vemos juntos.
-          </p>
+          <div className="grid justify-items-start gap-3">
+            <p className="text-sm">
+              No encontramos fechas libres cercanas; escríbenos y lo vemos juntos.
+            </p>
+            <EnlaceEscribenos whatsapp={whatsapp} plantilla={plantilla} />
+          </div>
         )
       ) : null}
     </div>

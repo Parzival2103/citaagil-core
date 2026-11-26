@@ -95,9 +95,9 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
       <h2 id="resumen" className="sr-only">
         Resumen
       </h2>
-      <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {compact.map((kpi, index) => (
-          <div key={kpi.id} className={cn('min-w-0', mobileSpan(index, compact.length))}>
+          <div key={kpi.id} className={cn('flex min-w-0', mobileSpan(index, compact.length))}>
             <KpiCard
               label={kpi.label}
               value={kpi.value}
@@ -108,7 +108,7 @@ export function HomeKpis({ kpis }: { kpis: HomeKpi[] }) {
           </div>
         ))}
         {split.map((kpi) => (
-          <div key={kpi.id} className="col-span-2 min-w-0 lg:col-span-1">
+          <div key={kpi.id} className="col-span-2 flex min-w-0 lg:col-span-1">
             <KpiCard
               label={kpi.label}
               value={kpi.value}

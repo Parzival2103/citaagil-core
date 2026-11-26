@@ -9,7 +9,7 @@ import { Amenidades } from './amenidades'
 import { Cabecera } from './cabecera'
 import { Cierre } from './cierre'
 import { Consulta } from './consulta'
-import { FechaCotizacionProvider } from './cotizacion-fecha'
+import { FechaCotizacionProvider, SalonConsultaProvider } from './cotizacion-fecha'
 import { Cotizador } from './cotizador'
 import { Espacios } from './espacios'
 import { botonPrimario, botonSobreFoto, contenedor, externo, WhatsAppIcono } from './estilo'
@@ -100,8 +100,9 @@ export function LandingPage({
     email: company.email ?? undefined,
   }
 
-  // La fecha de «Cotizar evento aquí» se comparte en memoria entre la consulta y la cotización:
-  // solo con catálogo público hay proveedor (y por tanto botón). El resto sigue siendo de servidor.
+  // El salón de «Ver disponibilidad» se comparte siempre en memoria entre los espacios y la consulta;
+  // la fecha de «Cotizar evento aquí», entre la consulta y la cotización, solo con catálogo público
+  // (sin proveedor no hay botón). El resto sigue siendo de servidor.
   const consultaYCotizacion = (
     <>
       <Consulta
@@ -177,11 +178,13 @@ export function LandingPage({
           </div>
         </HeroCarrusel>
 
-        {catalogo ? (
-          <FechaCotizacionProvider>{consultaYCotizacion}</FechaCotizacionProvider>
-        ) : (
-          consultaYCotizacion
-        )}
+        <SalonConsultaProvider>
+          {catalogo ? (
+            <FechaCotizacionProvider>{consultaYCotizacion}</FechaCotizacionProvider>
+          ) : (
+            consultaYCotizacion
+          )}
+        </SalonConsultaProvider>
         {hayAmenidades ? (
           <Amenidades
             items={c.amenidades.items}
