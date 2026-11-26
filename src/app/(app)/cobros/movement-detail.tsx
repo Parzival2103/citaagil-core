@@ -12,7 +12,7 @@ import { instantToLocal, type LocalDate } from '@/lib/time'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { movementLabel } from '@/modules/reports/domain/cash'
 import { expenseNoteLine } from './expense-note'
-import type { MovementRowView } from './movements-view'
+import type { MovementRowView } from './movement-card'
 import { VoidExpenseForm } from './void-expense-form'
 
 export type { ReversePaymentFormProps }
