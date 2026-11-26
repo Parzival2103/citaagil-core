@@ -31,7 +31,7 @@ export type CashMovement = {
   factStatus: string
 }
 
-type MovementRow = {
+export type MovementRow = {
   source: string
   source_id: string
   signed_amount: bigint
@@ -47,7 +47,7 @@ type MovementRow = {
   fact_status: string
 }
 
-function mapRow(r: MovementRow): CashMovement {
+export function mapRow(r: MovementRow): CashMovement {
   return {
     source: r.source as CashSource,
     sourceId: r.source_id,
@@ -149,7 +149,7 @@ type OperatingRaw = {
   commission: bigint
 }
 
-function localDay(instant: Date): Prisma.Sql {
+export function localDay(instant: Date): Prisma.Sql {
   return Prisma.sql`to_char(${instant} AT TIME ZONE (SELECT time_zone FROM company WHERE id = 1), 'YYYY-MM-DD')`
 }
 
