@@ -27,19 +27,20 @@ async function openCobrosSection(page: Page, name: 'Movimientos' | 'Por día') {
 }
 
 /**
- * Cada día muestra 5 movimientos y pliega el resto tras «Ver N más» (con toda la suite, hoy
- * tiene más): se despliegan todos, como haría una persona que busca un movimiento.
+ * Movimientos muestra los 5 más recientes del mes y, tras «Ver todos (N)», el resto por día plegado:
+ * se despliega todo, como haría una persona que busca un movimiento.
  */
 async function expandAllMovements(page: Page) {
-  const more = page.getByRole('button', { name: /^Ver \d+ más$/ })
-  const folded = await more.count()
-  for (let left = folded; left > 0; left--) {
-    await more.first().click()
-    // Espera a que ese día ya diga «Ver menos» antes de buscar el siguiente: sin esto, un
-    // segundo clic sobre el mismo botón (aún sin repintar) lo vuelve a plegar.
-    await expect(more).toHaveCount(left - 1)
+  const all = page.getByRole('button', { name: /^Ver todos \(\d+\)$/ })
+  if ((await all.count()) > 0) await all.first().click()
+  const days = page.locator('details > summary')
+  const total = await days.count()
+  for (let i = 0; i < total; i++) {
+    const day = days.nth(i)
+    if (!(await day.evaluate((el) => (el.parentElement as HTMLDetailsElement).open))) {
+      await day.click()
+    }
   }
-  // El despliegue anima alto y opacidad (300 ms): se espera a que termine antes de tocar una fila.
   await page.waitForFunction(() => document.getAnimations().length === 0)
 }
 
@@ -132,7 +133,8 @@ async function voidExpenseFromMovements(page: Page) {
     .filter({ hasText: 'Gasto · Mantenimiento' })
     .filter({ hasText: EXPENSE_CONCEPT })
     .filter({ hasText: '−$850.00' })
-    .last()
+    // La lista va de más nuevo a más viejo: el gasto recién registrado es el primero.
+    .first()
     .click()
   // Detalle del movimiento: hoja con el título del movimiento.
   const detail = page.getByRole('dialog', { name: 'Gasto · Mantenimiento' })
@@ -181,9 +183,8 @@ async function ownerCommissionFlow(page: Page) {
   await expect(page.getByText('Anulado')).toBeVisible({ timeout: 15_000 })
   // Con un pago anulado y otro vigente (fila de pago con importe, estado y acción).
   await expectNoHorizontalOverflow(page, 'comisiones detalle (con pagos)')
-  await page.goto('/cobros')
-  await openCobrosSection(page, 'Movimientos')
-  await expandAllMovements(page)
+  await page.goto('/cobros?tab=dia')
+  await expect(cobrosSection(page, 'Por día')).toHaveAttribute('aria-current', 'true')
   await expect(page.getByText('Anulación de pago de comisión').first()).toBeVisible()
 }
 
