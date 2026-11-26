@@ -295,7 +295,7 @@ export function hasLensActivity(row: {
 }
 ```
 
-- [ ] **Step 4: corre la prueba y confirma que pasa.** Run: `pnpm exec vitest run --project unit tests/unit/reports-lens.test.ts`. Expected: PASS (7 pruebas).
+- [ ] **Step 4: corre la prueba y confirma que pasa.** Run: `pnpm exec vitest run --project unit tests/unit/reports-lens.test.ts`. Expected: PASS (6 pruebas).
 
 - [ ] **Step 5: tipos y commit.** Run: `pnpm typecheck`. Expected: exit 0. Luego:
 
