@@ -42,12 +42,12 @@ async function setup() {
 describe('alcance de citas y mensajes (§4.2, CA-1)', () => {
   beforeEach(resetAppointments)
 
-  it('V ve solo las suyas; A las de su salón y las sin salón de vendedores afines; P todas', async () => {
+  it('V ve las del salón (propias y de otros); A las de su salón y las sin salón de vendedores afines; P todas', async () => {
     const s = await setup()
     const ids = async (ctx: Parameters<typeof appointmentsQueries.listRange>[0]) =>
       (await appointmentsQueries.listRange(ctx, window())).map((r) => r.id).sort()
     expect(await ids(sellerOf(s.a.id))).toEqual(
-      [s.sellerA.appointmentId, s.noVenue.appointmentId].sort(),
+      [s.sellerA.appointmentId, s.adminA.appointmentId, s.noVenue.appointmentId].sort(),
     )
     expect(await ids(adminOf(s.a.id))).toEqual(
       [s.sellerA.appointmentId, s.adminA.appointmentId, s.noVenue.appointmentId].sort(),
@@ -56,27 +56,26 @@ describe('alcance de citas y mensajes (§4.2, CA-1)', () => {
     expect(await ids(owner)).toHaveLength(4)
   })
 
-  it('detalle: V no abre la de otro; A de otro salón no abre la sin salón', async () => {
+  it('detalle: V ve la de otro como fila; A de otro salón no abre la sin salón', async () => {
     const s = await setup()
-    await expect(
-      appointmentsQueries.getForView(sellerOf(s.a.id), s.adminA.appointmentId),
-    ).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
+    const peerView = await appointmentsQueries.getForView(sellerOf(s.a.id), s.adminA.appointmentId)
+    expect(peerView).toMatchObject({ visibility: 'row' })
+    expect(peerView).not.toHaveProperty('customer')
     await expect(
       appointmentsQueries.getForView(adminOf(s.b.id), s.noVenue.appointmentId),
     ).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
     const view = await appointmentsQueries.getForView(adminOf(s.a.id), s.noVenue.appointmentId)
-    expect(view.customer.id).toBe(s.customer.id)
+    expect(view.visibility).toBe('full')
+    if (view.visibility === 'full') expect(view.customer.id).toBe(s.customer.id)
   })
 
   it('próximas citas y citas del cliente respetan el mismo alcance', async () => {
     const s = await setup()
     expect(
       (await appointmentsQueries.upcoming(sellerOf(s.a.id), new Date())).map((r) => r.id),
-    ).toEqual([s.sellerA.appointmentId, s.noVenue.appointmentId])
+    ).toEqual([s.sellerA.appointmentId, s.adminA.appointmentId, s.noVenue.appointmentId])
     expect(await appointmentsQueries.forCustomer(adminOf(s.b.id), s.customer.id)).toHaveLength(1)
   })
 

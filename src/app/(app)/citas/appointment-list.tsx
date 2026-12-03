@@ -5,7 +5,7 @@ import { DateMark } from '@/components/ui/date-mark'
 import { dayOf, formatLongDate, monthNameOf } from '@/lib/calendar-format'
 import { addLocalDays, instantToLocal, type LocalDate } from '@/lib/time'
 import { KIND_LABEL, STATUS_LABEL } from '@/modules/appointments/domain/labels'
-import type { AppointmentListRow } from '@/modules/appointments/queries'
+import { appointmentListTitle, type AppointmentListRow } from '@/modules/appointments/queries'
 
 const STATUS_TONE = {
   SCHEDULED: 'info',
@@ -75,6 +75,10 @@ export function AppointmentList({
             <ul className="divide-y divide-border">
               {group.items.map((row) => {
                 const at = instantToLocal(row.startsAt, row.timeZone)
+                const sellerLabel =
+                  row.visibility === 'full' ? row.seller.name : row.sellerName
+                const venueLabel =
+                  row.visibility === 'full' ? (row.venue?.name ?? 'Sin salón') : (row.venueName ?? 'Sin salón')
                 return (
                   <li key={row.id}>
                     <Link
@@ -85,7 +89,7 @@ export function AppointmentList({
                       <DateMark date={at.date} className="h-auto min-h-16 w-14 px-1 py-2.5" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
-                          {row.customer.name}
+                          {appointmentListTitle(row)}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
                           <Clock
@@ -99,7 +103,7 @@ export function AppointmentList({
                             className="size-3.5 shrink-0 text-primary-on-page"
                             aria-hidden="true"
                           />
-                          {row.venue?.name ?? 'Sin salón'}
+                          {venueLabel}
                         </span>
                         {showSeller ? (
                           <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground @min-[36rem]:hidden">
@@ -107,7 +111,7 @@ export function AppointmentList({
                               className="size-3.5 shrink-0 text-primary-on-page"
                               aria-hidden="true"
                             />
-                            {row.seller.name}
+                            {sellerLabel}
                           </span>
                         ) : null}
                       </span>
@@ -121,7 +125,7 @@ export function AppointmentList({
                               className="size-3.5 shrink-0 text-primary-on-page"
                               aria-hidden="true"
                             />
-                            {row.seller.name}
+                            {sellerLabel}
                           </span>
                         ) : null}
                         <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />

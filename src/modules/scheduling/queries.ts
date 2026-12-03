@@ -3,6 +3,7 @@ import { authorize, inScope, type Ctx } from '@/lib/authz'
 import { Prisma, prisma, type Tx } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import { addLocalDays, startOfLocalDay, type LocalDate } from '@/lib/time'
+import { eventVisibility } from '@/modules/events/visibility'
 import { estadosDelDia } from './domain/sugerencias'
 import { localDatesCovered, type Period } from './period'
 
@@ -19,7 +20,8 @@ export type BlockRow = {
 export type EventOccupancyRow = {
   eventId: string
   status: EventStatus
-  customerName: string
+  visibility: 'full' | 'row'
+  label: string
   venueName: string
   eventDate: LocalDate
   dates: LocalDate[]
@@ -141,32 +143,43 @@ export const schedulingQueries = {
         event_id: string
         status: EventStatus
         customer_name: string
+        seller_id: string
+        seller_name: string
+        venue_id: string
         venue_name: string
         event_date: string
         start: Date
         end: Date
       }[]
     >`
-      SELECT o.event_id, e.status::text AS status, c.name AS customer_name, v.name AS venue_name,
+      SELECT o.event_id, e.status::text AS status, c.name AS customer_name,
+        e.seller_id, u.name AS seller_name, o.venue_id, v.name AS venue_name,
         e.event_date, lower(o.period) AS start, upper(o.period) AS "end"
       FROM occupancies o
       JOIN events e ON e.id = o.event_id
       JOIN customers c ON c.id = e.customer_id
+      JOIN "user" u ON u.id = e.seller_id
       JOIN venues v ON v.id = o.venue_id
       WHERE o.kind = 'EVENT'
         AND o.period && tstzrange(${rangeStart}::timestamptz, ${rangeEnd}::timestamptz, '[)')
         ${venueClause(ctx, venueId)}
       ORDER BY lower(o.period), o.event_id`
-    return rows.map((r) => ({
-      eventId: r.event_id,
-      status: r.status,
-      customerName: r.customer_name,
-      venueName: r.venue_name,
-      eventDate: r.event_date,
-      dates: localDatesCovered({ start: r.start, end: r.end }, timeZone).filter(
-        (d) => d >= from && d < toExclusive,
-      ),
-    }))
+    return rows.map((r) => {
+      const access = eventVisibility(ctx, { venueId: r.venue_id, sellerId: r.seller_id })
+      const visibility: 'full' | 'row' = access === 'full' ? 'full' : 'row'
+      const label = visibility === 'row' ? r.seller_name : r.customer_name
+      return {
+        eventId: r.event_id,
+        status: r.status,
+        visibility,
+        label,
+        venueName: r.venue_name,
+        eventDate: r.event_date,
+        dates: localDatesCovered({ start: r.start, end: r.end }, timeZone).filter(
+          (d) => d >= from && d < toExclusive,
+        ),
+      }
+    })
   },
 
   /**

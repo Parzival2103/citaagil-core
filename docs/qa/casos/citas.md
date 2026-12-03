@@ -159,7 +159,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Como el Administrador del Jardín, abre «Citas» en ese día y filtra por «Vendedor».
 4. Como Propietario, abre «Citas».
 
-**Resultado esperado:** Paso 1: solo la suya. Paso 2: una página no encontrada, sin datos de la cita. Paso 3: las del Jardín y la sin salón de «Vendedor Dos» (comparte salón con el Vendedor Prueba); no la de la Terraza; el filtro «Vendedor» las separa. Paso 4: las tres, con el nombre del vendedor en cada fila. Las listas no cuentan las citas que quedan fuera de alcance.
+**Resultado esperado:** Paso 1: la propia con cliente y detalle; la de «Vendedor Dos» en alcance como fila (fecha, hora, salón si hay, estado y vendedor; sin cliente, teléfono ni notas). Paso 2: la de «Vendedor Dos» abre como fila con el mismo detalle; la del Vendedor Terraza responde como no encontrada, sin datos de la cita. Paso 3: las del Jardín y la sin salón de «Vendedor Dos» (comparte salón con el Vendedor Prueba); no la de la Terraza; el filtro «Vendedor» las separa. Paso 4: las tres, con el nombre del vendedor en cada fila. Las listas no cuentan las citas que quedan fuera de alcance.
 
 ### QA-CIT-08 — Reprogramar una cita
 
@@ -324,7 +324,7 @@ Prepara el entorno con [Preparación](../preparacion.md): un usuario por rol, «
 3. Abre la ficha del cliente sin citas.
 4. Cancela las seis citas del Vendedor Prueba y abre Inicio.
 
-**Resultado esperado:** Paso 1: la tarjeta «Próximas citas» lista las 5 más próximas Programadas del Vendedor, no la del otro vendedor. Paso 2: la sección lista las citas del cliente que están en su alcance, con «Nueva cita». Paso 3: la ficha sin citas dice «Sin citas registradas». Paso 4: «No tienes citas próximas», la frase de las citas que agendes y el botón «Nueva cita». Para el Administrador, la tarjeta suma las de su alcance.
+**Resultado esperado:** Paso 1: la tarjeta «Próximas citas» lista las 5 más próximas Programadas en su alcance: las propias con cliente y detalle; si la del otro vendedor entra en el cupo y comparte alcance, como fila (fecha, hora, salón si hay, estado y vendedor; sin cliente, teléfono ni notas). Paso 2: la sección lista las citas del cliente en su alcance —propias con detalle y la de un compañero en alcance como fila con fecha, hora, salón si hay, estado y vendedor—, con «Nueva cita». Paso 3: la ficha sin citas dice «Sin citas registradas». Paso 4: «No tienes citas próximas», la frase de las citas que agendes y el botón «Nueva cita». Para el Administrador, la tarjeta suma las de su alcance.
 
 ### QA-CIT-16 — En Plus las citas siguen y no nacen avisos
 

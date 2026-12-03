@@ -75,6 +75,69 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
     throw e
   })
   if (!appt) notFound()
+
+  const local = instantToLocal(appt.startsAt, appt.timeZone)
+  const StatusIcon = STATUS_ICON[appt.status]
+
+  if (appt.visibility === 'row') {
+    return (
+      <Page>
+        <PageHeader
+          title={appt.sellerName}
+          backHref="/citas"
+          backLabel="Volver a citas"
+          titleAddon={
+            <Badge tone={STATUS_TONE[appt.status]} filled>
+              <StatusIcon className="size-3.5" aria-hidden="true" />
+              {STATUS_LABEL[appt.status]}
+            </Badge>
+          }
+        />
+        <Card className="px-4">
+          <div className="flex items-start gap-3">
+            <DateMark date={local.date} className="h-[5.25rem] w-16" />
+            <div className="grid min-w-0 gap-1.5 pt-0.5">
+              <p className="sr-only">{formatLongDate(local.date)}. </p>
+              <p className="flex items-center gap-2 text-sm font-semibold tabular-nums">
+                <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {local.time}
+              </p>
+              <p className="flex items-center gap-2 text-sm">
+                {appt.kind === 'CALL' ? (
+                  <PhoneCall className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                ) : (
+                  <Camera className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+                {KIND_LABEL[appt.kind]}
+              </p>
+              <p
+                className={cn(
+                  'flex items-start gap-2 text-sm [overflow-wrap:anywhere]',
+                  appt.venueName ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                <MapPin
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {appt.venueName ?? 'Sin salón'}
+              </p>
+              <p className="flex items-start gap-2 text-sm [overflow-wrap:anywhere]">
+                <UserRound
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span>
+                  Atiende: <span className="font-medium">{appt.sellerName}</span>
+                </span>
+              </p>
+            </div>
+          </div>
+        </Card>
+      </Page>
+    )
+  }
+
   const manage = can(ctx, 'appointment.manage')
   const venueList = await venuesQueries.listForCtx(ctx)
   const showMessages = areaOn(currentPlan().name, 'whatsapp') && can(ctx, 'message.manage')
@@ -82,9 +145,7 @@ export default async function CitaPage({ params }: { params: Promise<{ id: strin
     manage ? appointmentsQueries.sellerOptions(ctx, appt.venueId) : Promise.resolve(null),
     showMessages ? notificationsQueries.forAppointment(ctx, appt.id) : Promise.resolve([]),
   ])
-  const local = instantToLocal(appt.startsAt, appt.timeZone)
   const summary = `la cita de ${appt.customer.name} del ${formatLongDate(local.date)} a las ${local.time}`
-  const StatusIcon = STATUS_ICON[appt.status]
   const phone = appt.customer.phone.trim()
   const extras = [
     appt.interestDate ? `Fecha de interés: ${formatLongDate(appt.interestDate)}` : null,

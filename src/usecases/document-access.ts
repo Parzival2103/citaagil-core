@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { actorId, actorLabel, authorize, inScope, type Ctx } from '@/lib/authz'
+import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma, withTx } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
@@ -11,6 +11,7 @@ import { sha256 } from '@/modules/documents/domain/hash'
 import { DOCUMENT_TITLE } from '@/modules/documents/domain/labels'
 import { documentsService } from '@/modules/documents/service'
 import { lockEventInScope } from '@/modules/events/lock'
+import { eventVisibility } from '@/modules/events/visibility'
 import { enqueueRender } from './issue-document'
 
 export type DocumentDownload =
@@ -53,11 +54,11 @@ export async function openDocument(ctx: Ctx, documentId: string): Promise<Docume
       renderStatus: true,
       pdfPath: true,
       contentHash: true,
-      event: { select: { venueId: true } },
+      event: { select: { venueId: true, sellerId: true } },
     },
   })
   // D-20: fuera de alcance responde igual que un id inexistente; no revela que el documento existe.
-  if (!doc || !inScope(ctx, doc.event.venueId)) throw new NotFoundError('Documento')
+  if (!doc || eventVisibility(ctx, doc.event) !== 'full') throw new NotFoundError('Documento')
   if (doc.renderStatus === 'PENDING') return { kind: 'generating' }
   if (doc.renderStatus === 'MISSING') return { kind: 'regenerating' }
   if (doc.renderStatus === 'FAILED' || !doc.pdfPath || !doc.contentHash) return { kind: 'failed' }
@@ -90,10 +91,10 @@ export async function retryRender(
   await assertDocumentsOn()
   const doc = await prisma.issuedDocument.findUnique({
     where: { id: documentId },
-    select: { eventId: true, folio: true, event: { select: { venueId: true } } },
+    select: { eventId: true, folio: true, event: { select: { venueId: true, sellerId: true } } },
   })
   // D-20: igual que en la descarga. Bajo el candado se vuelve a comprobar el alcance (§4.1).
-  if (!doc || !inScope(ctx, doc.event.venueId)) throw new NotFoundError('Documento')
+  if (!doc || eventVisibility(ctx, doc.event) !== 'full') throw new NotFoundError('Documento')
   return withTx(async (tx) => {
     await lockEventInScope(tx, ctx, doc.eventId)
     const requeued = await documentsService.resetForRetry(tx, documentId)

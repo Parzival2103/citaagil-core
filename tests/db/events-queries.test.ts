@@ -56,7 +56,7 @@ describe('events queries', () => {
   })
 
   it('listOnDate y listByMonth combinan selector de salón y alcance con AND', async () => {
-    const { venueA, venueB, eventA, eventB, customer } = await seed()
+    const { venueA, venueB, eventA, eventB } = await seed()
     await prisma.event.update({
       where: { id: eventB.id },
       data: { eventDate: '2026-11-14' },
@@ -67,7 +67,17 @@ describe('events queries', () => {
     }
 
     expect(await eventsQueries.listOnDate(sellerBoth, venueA.id, '2026-11-14')).toEqual([
-      { eventId: eventA.id, customerName: customer.name, status: 'DRAFT', venueName: 'Salón A' },
+      {
+        visibility: 'row',
+        eventId: eventA.id,
+        sellerName: 'Vendedor',
+        eventDate: '2026-11-14',
+        status: 'DRAFT',
+        venueName: 'Salón A',
+        startLocal: null,
+        endLocal: null,
+        endsNextDay: false,
+      },
     ])
     expect(await eventsQueries.listOnDate(sellerBoth, 'todos', '2026-11-14')).toHaveLength(2)
 
@@ -100,6 +110,7 @@ describe('events queries', () => {
     }
     const onDate = await eventsQueries.listOnDate(owner, venueA.id, '2026-11-14')
     expect(onDate.map((r) => r.status).sort()).toEqual(['COMPLETED', 'CONFIRMED', 'DRAFT', 'HOLD'])
+    expect(onDate.every((r) => r.visibility === 'full')).toBe(true)
     const month = await eventsQueries.listByMonth(owner, venueA.id, '2026-11-01')
     expect(month.find((m) => m.eventId === ids.HOLD)?.status).toBe('HOLD')
     expect(month.map((m) => m.eventId)).not.toContain(ids.EXPIRED)
@@ -107,7 +118,9 @@ describe('events queries', () => {
     const agenda = await eventsQueries.listAgenda(owner, venueA.id, '2026-11-01', '2026-11-30')
     expect(agenda.map((a) => a.status).sort()).toEqual(['COMPLETED', 'CONFIRMED', 'DRAFT', 'HOLD'])
     const detail = await eventsQueries.getDetailInScope(owner, ids.HOLD!)
-    expect(detail.venue).toEqual({
+    expect(detail.visibility).toBe('full')
+    if (detail.visibility !== 'full') throw new Error('expected full')
+    expect(detail.event.venue).toEqual({
       name: 'Salón A',
       occupancyMode: 'FULL_DAY',
       capacity: 0,
@@ -159,9 +172,11 @@ describe('events queries', () => {
       venueIds: [venueB.id],
     }
     const detail = await eventsQueries.getDetailInScope(owner, eventA.id)
-    expect(detail.customer.name).toBe('Cliente')
-    expect(detail.venue.name).toBe('Salón A')
-    expect(detail.lines).toEqual([])
+    expect(detail.visibility).toBe('full')
+    if (detail.visibility !== 'full') throw new Error('expected full')
+    expect(detail.event.customer.name).toBe('Cliente')
+    expect(detail.event.venue.name).toBe('Salón A')
+    expect(detail.event.lines).toEqual([])
     await expect(eventsQueries.getDetailInScope(sellerB, eventA.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })

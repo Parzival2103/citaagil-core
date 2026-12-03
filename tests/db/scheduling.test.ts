@@ -143,7 +143,8 @@ describe('scheduling: occupancies', () => {
       {
         eventId: held.id,
         status: 'HOLD',
-        customerName: expect.any(String),
+        visibility: 'full',
+        label: expect.any(String),
         venueName: 'A',
         eventDate: '2030-03-16',
         dates: ['2030-03-16'],

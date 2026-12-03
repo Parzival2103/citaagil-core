@@ -16,6 +16,7 @@ import {
   type Indicators,
 } from './domain/balance'
 import type { PaymentStatusName } from './domain/review'
+import { eventVisibility } from '@/modules/events/visibility'
 
 export type RefundRow = {
   id: string
@@ -97,6 +98,7 @@ export const paymentsQueries = {
       where: { id: eventId },
       select: {
         venueId: true,
+        sellerId: true,
         status: true,
         holdExpiresAt: true,
         eventDate: true,
@@ -109,6 +111,7 @@ export const paymentsQueries = {
     if (!event) throw new NotFoundError('Evento')
     if (!inScope(ctx, event.venueId))
       throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (eventVisibility(ctx, event) === 'row') throw new ForbiddenError()
     const [rows, settings] = await Promise.all([
       prisma.payment.findMany({
         where: { eventId },
@@ -202,23 +205,35 @@ export const paymentsQueries = {
       orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
       include: {
         event: {
-          select: { id: true, eventDate: true, timeZone: true, venue: { select: { name: true } } },
+          select: {
+            id: true,
+            venueId: true,
+            sellerId: true,
+            eventDate: true,
+            timeZone: true,
+            venue: { select: { name: true } },
+          },
         },
         refunds: { where: { status: 'POSTED' }, select: { amount: true } },
       },
     })
-    return rows.map((r) => ({
-      id: r.id,
-      eventId: r.event.id,
-      eventDate: r.event.eventDate,
-      venueName: r.event.venue.name,
-      amount: r.amount,
-      method: r.method,
-      status: r.status,
-      paidAt: r.paidAt,
-      timeZone: r.event.timeZone,
-      refunded: r.refunds.reduce((s, f) => s + f.amount, 0n),
-    }))
+    return rows.flatMap((r) => {
+      if (eventVisibility(ctx, r.event) !== 'full') return []
+      return [
+        {
+          id: r.id,
+          eventId: r.event.id,
+          eventDate: r.event.eventDate,
+          venueName: r.event.venue.name,
+          amount: r.amount,
+          method: r.method,
+          status: r.status,
+          paidAt: r.paidAt,
+          timeZone: r.event.timeZone,
+          refunded: r.refunds.reduce((s, f) => s + f.amount, 0n),
+        },
+      ]
+    })
   },
 
   /** Interna (worker `holds.expire` y expiración en línea): cobrado neto por evento (§3.4). */

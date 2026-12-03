@@ -1,8 +1,9 @@
-import { authorize, inScope, scopeFilter, type Ctx } from '@/lib/authz'
+import { authorize, scopeFilter, type Ctx } from '@/lib/authz'
 import { addLocalDays, type LocalDate } from '@/lib/time'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import type { EventStatus } from '@/generated/prisma/enums'
+import { eventVisibility, presentSchedule, type EventScheduleItem } from './visibility'
 
 /** Lo que se pinta en el calendario: interés (sin ocupación) y ocupación real. */
 export const CALENDAR_STATUSES = [
@@ -13,16 +14,31 @@ export const CALENDAR_STATUSES = [
   'COMPLETED',
 ] as const satisfies readonly EventStatus[]
 
-export type CalendarMarker = {
-  eventId: string
-  customerName: string
-  eventDate: string
-  status: EventStatus
-}
+const SCHEDULE_STATUSES = ['EXPIRED', 'CANCELLED'] as const satisfies readonly EventStatus[]
+
+const scheduleInclude = {
+  customer: { select: { name: true } },
+  venue: { select: { name: true } },
+  seller: { select: { name: true } },
+} as const
 
 function venueScopeAnd(venueId: string | 'todos', ctx: Ctx) {
   return {
     AND: [venueId === 'todos' ? {} : { venueId }, scopeFilter(ctx)],
+  }
+}
+
+function calendarStatusWhere(ctx: Ctx) {
+  const usual = { status: { in: [...CALENDAR_STATUSES] } }
+  if (ctx.actor.kind !== 'user' || ctx.actor.role !== 'SELLER') return usual
+  return {
+    OR: [
+      usual,
+      {
+        status: { in: [...SCHEDULE_STATUSES] },
+        OR: [{ sellerId: { not: ctx.actor.id } }],
+      },
+    ],
   }
 }
 
@@ -32,53 +48,53 @@ export const eventsQueries = {
     const rows = await prisma.event.findMany({
       where: {
         eventDate: date,
-        status: { in: [...CALENDAR_STATUSES] },
+        ...calendarStatusWhere(ctx),
         ...venueScopeAnd(venueId, ctx),
       },
-      include: { customer: { select: { name: true } }, venue: { select: { name: true } } },
+      include: scheduleInclude,
       orderBy: { createdAt: 'asc' },
     })
-    return rows.map((r) => ({
-      eventId: r.id,
-      customerName: r.customer.name,
-      status: r.status,
-      venueName: r.venue.name,
-    }))
+    return rows.flatMap((row) => {
+      const item = presentSchedule(ctx, row)
+      return item ? [item] : []
+    })
   },
   /** Un marcador por evento del mes (interés u ocupación real); el llamador agrupa por `eventDate`. */
   async listByMonth(
     ctx: Ctx,
     venueId: string | 'todos',
     monthStart: LocalDate,
-  ): Promise<CalendarMarker[]> {
+  ): Promise<EventScheduleItem[]> {
     authorize(ctx, 'venue.read')
     const nextMonth = addLocalDays(monthStart, 31).slice(0, 7) + '-01'
     const rows = await prisma.event.findMany({
       where: {
         eventDate: { gte: monthStart, lt: nextMonth },
-        status: { in: [...CALENDAR_STATUSES] },
+        ...calendarStatusWhere(ctx),
         ...venueScopeAnd(venueId, ctx),
       },
-      include: { customer: { select: { name: true } } },
+      include: scheduleInclude,
       orderBy: { eventDate: 'asc' },
     })
-    return rows.map((r) => ({
-      eventId: r.id,
-      customerName: r.customer.name,
-      eventDate: r.eventDate,
-      status: r.status,
-    }))
+    return rows.flatMap((row) => {
+      const item = presentSchedule(ctx, row)
+      return item ? [item] : []
+    })
   },
   async listAgenda(ctx: Ctx, venueId: string | 'todos', from: LocalDate, to: LocalDate) {
     authorize(ctx, 'venue.read')
-    return prisma.event.findMany({
+    const rows = await prisma.event.findMany({
       where: {
         eventDate: { gte: from, lte: to },
-        status: { in: [...CALENDAR_STATUSES] },
+        ...calendarStatusWhere(ctx),
         ...venueScopeAnd(venueId, ctx),
       },
-      include: { customer: { select: { name: true } }, venue: { select: { name: true } } },
+      include: scheduleInclude,
       orderBy: { eventDate: 'asc' },
+    })
+    return rows.flatMap((row) => {
+      const item = presentSchedule(ctx, row)
+      return item ? [item] : []
     })
   },
   async getDetailInScope(ctx: Ctx, id: string) {
@@ -93,9 +109,22 @@ export const eventsQueries = {
       },
     })
     if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId))
-      throw new ForbiddenError('Este salón está fuera de tu alcance')
-    return event
+    const access = eventVisibility(ctx, event)
+    if (access === 'none') throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (access === 'row') {
+      return {
+        visibility: 'row' as const,
+        eventId: event.id,
+        sellerName: event.seller.name,
+        venueName: event.venue.name,
+        eventDate: event.eventDate,
+        status: event.status,
+        startLocal: event.startLocal,
+        endLocal: event.endLocal,
+        endsNextDay: event.endsNextDay,
+      }
+    }
+    return { visibility: 'full' as const, event }
   },
   /** Candidatos para "cambiar vendedor": P/A con alcance sobre el salón; solo quien puede abrir
    * ese evento (propietarios y asignados), sin revelar usuarios de otros salones (D-05, D-20). */
@@ -115,11 +144,12 @@ export const eventsQueries = {
     authorize(ctx, 'venue.read')
     const event = await prisma.event.findUnique({
       where: { id: eventId },
-      select: { venueId: true },
+      select: { venueId: true, sellerId: true },
     })
     if (!event) throw new NotFoundError('Evento')
-    if (!inScope(ctx, event.venueId))
-      throw new ForbiddenError('Este salón está fuera de tu alcance')
+    const access = eventVisibility(ctx, event)
+    if (access === 'none') throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (access === 'row') throw new ForbiddenError()
     const rows = await prisma.auditLog.findMany({
       where: { entity: 'Event', entityId: eventId },
       // El más reciente primero; el id (UUIDv7) desempata los hechos del mismo instante.

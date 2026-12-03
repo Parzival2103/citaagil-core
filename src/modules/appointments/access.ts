@@ -1,7 +1,8 @@
 import type { Prisma } from '@/generated/prisma/client'
-import { authorize, can, inScope, type Ctx } from '@/lib/authz'
+import { authorize, inScope, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
+import type { DetailAccess } from '@/modules/events/visibility'
 
 type Db = Pick<Tx, 'user'>
 type Owned = { venueId: string | null; sellerId: string }
@@ -34,28 +35,32 @@ export async function assertAppointmentAccess(db: Db, ctx: Ctx, appt: Owned): Pr
   await assertAppointmentScope(db, ctx, appt)
 }
 
-/** Filtro de listas: V solo las suyas; A las de sus salones y las sin salón de vendedores afines. */
+export function appointmentVisibility(
+  ctx: Ctx,
+  appt: { venueId: string | null; sellerId: string },
+  inScopeOrShared: boolean,
+): DetailAccess {
+  if (ctx.actor.kind === 'system') return 'full'
+  if (!inScopeOrShared) return 'none'
+  if (ctx.actor.kind !== 'user') return 'none'
+  if (ctx.actor.role !== 'SELLER') return 'full'
+  return ctx.actor.id === appt.sellerId ? 'full' : 'row'
+}
+
+/** Filtro de listas: salones del actor y citas sin salón de vendedores afines (§4.2). */
 export function appointmentScopeWhere(ctx: Ctx): Prisma.AppointmentWhereInput {
   if (ctx.actor.kind !== 'user') return { id: { in: [] } }
-  const own: Prisma.AppointmentWhereInput = can(ctx, 'appointment.manage')
-    ? {}
-    : { sellerId: ctx.actor.id }
-  if (ctx.venueIds === 'ALL') return own
+  if (ctx.venueIds === 'ALL') return {}
   const ids = ctx.venueIds
   if (ids.length === 0) return { id: { in: [] } }
   return {
-    AND: [
-      own,
+    OR: [
+      { venueId: { in: ids } },
       {
-        OR: [
-          { venueId: { in: ids } },
-          {
-            venueId: null,
-            seller: {
-              OR: [{ role: 'OWNER' }, { venueAssignments: { some: { venueId: { in: ids } } } }],
-            },
-          },
-        ],
+        venueId: null,
+        seller: {
+          OR: [{ role: 'OWNER' }, { venueAssignments: { some: { venueId: { in: ids } } } }],
+        },
       },
     ],
   }

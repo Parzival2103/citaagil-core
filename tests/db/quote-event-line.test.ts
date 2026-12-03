@@ -252,7 +252,9 @@ describe('quoteEventLine', () => {
     })
     await removeEventLine(owner, event.id, gone.lineId)
     const detail = await eventsQueries.getDetailInScope(owner, event.id)
-    expect(detail.lines.map((l) => l.id)).toEqual([kept.lineId])
+    expect(detail.visibility).toBe('full')
+    if (detail.visibility !== 'full') throw new Error('expected full')
+    expect(detail.event.lines.map((l) => l.id)).toEqual([kept.lineId])
     // Contratado vigente = 1 000 000; 1 000 001 excede el tope.
     await expect(
       cancelEvent(owner, event.id, {

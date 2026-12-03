@@ -16,9 +16,14 @@ import { ScheduleList, ScheduleRow } from '@/components/ui/schedule-row'
 import { Section } from '@/components/ui/section'
 import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL } from '@/modules/appointments/domain/labels'
-import type { AppointmentListRow } from '@/modules/appointments/queries'
+import { appointmentListTitle, type AppointmentListRow } from '@/modules/appointments/queries'
 import type { eventsQueries } from '@/modules/events/queries'
-import { CALENDAR_PAINT, calendarKindOf } from '@/modules/scheduling/status-paint'
+import { scheduleTitle } from '@/modules/events/visibility'
+import {
+  CALENDAR_PAINT,
+  calendarKindOf,
+  EVENT_STATUS_PAINT,
+} from '@/modules/scheduling/status-paint'
 import { cn } from 'cn'
 import type { HomeKpi, HomeKpiId } from './home-kpis'
 
@@ -149,15 +154,19 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
         <ScheduleList>
           {rows.map((a) => {
             const at = instantToLocal(a.startsAt, a.timeZone)
+            const seller =
+              a.visibility === 'full' ? a.seller.name : a.sellerName
+            const venue =
+              a.visibility === 'full' ? a.venue?.name : a.venueName
             return (
               <ScheduleRow
                 key={a.id}
                 href={`/citas/${a.id}`}
                 date={at.date}
-                title={a.customer.name}
+                title={appointmentListTitle(a)}
                 meta={`${at.time} · ${KIND_LABEL[a.kind]}`}
                 metaIcon={<Clock />}
-                detail={[a.seller.name, a.venue?.name].filter(Boolean).join(' · ')}
+                detail={[seller, venue].filter(Boolean).join(' · ')}
                 tone="flush"
                 mark="border-l-info"
               />
@@ -196,14 +205,14 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
             const kind = calendarKindOf(e.status)
             return (
               <ScheduleRow
-                key={e.id}
-                href={`/eventos/${e.id}`}
+                key={e.eventId}
+                href={`/eventos/${e.eventId}`}
                 date={e.eventDate}
-                title={e.customer.name}
+                title={scheduleTitle(e)}
                 {...(kind
                   ? { meta: CALENDAR_PAINT[kind].label, mark: CALENDAR_PAINT[kind].rail }
-                  : {})}
-                detail={e.venue.name}
+                  : { meta: EVENT_STATUS_PAINT[e.status].label })}
+                detail={e.venueName}
                 tone="flush"
               />
             )

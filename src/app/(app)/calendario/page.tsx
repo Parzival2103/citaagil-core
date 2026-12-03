@@ -34,13 +34,15 @@ import { dayTarget } from '@/components/calendar/day-link'
 import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { eventsQueries } from '@/modules/events/queries'
-import { buildDayMarks } from '@/modules/scheduling/calendar-days'
+import { scheduleTitle } from '@/modules/events/visibility'
+import { buildDayMarks, dayMarksSummary } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import {
   CALENDAR_ORDER,
   CALENDAR_PAINT,
   calendarKindOf,
-  daySummary,
+  EVENT_STATUS_PAINT,
+  includeOnCalendar,
 } from '@/modules/scheduling/status-paint'
 import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
@@ -95,15 +97,17 @@ async function loadCitas(ctx: Ctx, venue: string, from: LocalDate, to: LocalDate
     ...(venue !== 'todos' ? { venueId: venue } : {}),
   })
   return rows
-    .filter((a) => a.status !== 'CANCELLED')
+    .filter((a) => a.visibility === 'row' || a.status !== 'CANCELLED')
     .map((a) => {
       const at = instantToLocal(a.startsAt, a.timeZone)
+      const venue = a.visibility === 'full' ? a.venue?.name : a.venueName
+      const title = a.visibility === 'full' ? a.customer.name : a.sellerName
       return {
         id: a.id,
         date: at.date,
         href: `/citas/${a.id}`,
-        title: a.customer.name,
-        detail: ['Cita', at.time, a.venue?.name].filter(Boolean).join(' · '),
+        title,
+        detail: ['Cita', at.time, venue].filter(Boolean).join(' · '),
       }
     })
 }
@@ -289,30 +293,34 @@ export default async function CalendarioPage({
         blockHref={blockHref}
         events={[
           ...dayEvents.flatMap((e) => {
+            if (!includeOnCalendar(e)) return []
             const kind = calendarKindOf(e.status)
-            return kind
-              ? [
-                  {
-                    id: e.eventId,
-                    href: `/eventos/${e.eventId}`,
-                    title: e.customerName,
-                    detail: `${CALENDAR_PAINT[kind].label} · ${e.venueName}`,
-                  },
-                ]
-              : []
+            const statusLabel = kind
+              ? CALENDAR_PAINT[kind].label
+              : EVENT_STATUS_PAINT[e.status].label
+            return [
+              {
+                id: e.eventId,
+                href: `/eventos/${e.eventId}`,
+                title: scheduleTitle(e),
+                detail: `${statusLabel} · ${e.venueName}`,
+              },
+            ]
           }),
           ...spillover.flatMap((o) => {
+            if (!includeOnCalendar(o)) return []
             const kind = calendarKindOf(o.status)
-            return kind
-              ? [
-                  {
-                    id: o.eventId,
-                    href: `/eventos/${o.eventId}`,
-                    title: o.customerName,
-                    detail: `${CALENDAR_PAINT[kind].label} · ${o.venueName} · evento del ${formatShortDate(o.eventDate)}`,
-                  },
-                ]
-              : []
+            const statusLabel = kind
+              ? CALENDAR_PAINT[kind].label
+              : EVENT_STATUS_PAINT[o.status].label
+            return [
+              {
+                id: o.eventId,
+                href: `/eventos/${o.eventId}`,
+                title: o.label,
+                detail: `${statusLabel} · ${o.venueName} · evento del ${formatShortDate(o.eventDate)}`,
+              },
+            ]
           }),
           ...dayCitas.map(({ id, href, title, detail }) => ({ id, href, title, detail })),
         ]}
@@ -349,8 +357,18 @@ export default async function CalendarioPage({
       loadCitas(ctx, venue, monthStart, monthEnd, company.timeZone),
     ])
     const marks = buildDayMarks({
-      events: monthMarkers,
-      occupancies: monthOccupancies,
+      events: monthMarkers.map((m) => ({
+        eventId: m.eventId,
+        eventDate: m.eventDate,
+        status: m.status,
+        visibility: m.visibility,
+      })),
+      occupancies: monthOccupancies.map((o) => ({
+        eventId: o.eventId,
+        status: o.status,
+        dates: o.dates,
+        visibility: o.visibility,
+      })),
       blocks: monthBlocks,
       appointments: monthCitas,
     })
@@ -360,9 +378,9 @@ export default async function CalendarioPage({
     const total = daysInMonth(monthStart)
     const labelsByDate = new Map<string, string[]>()
     for (const m of monthMarkers) {
-      if (!calendarKindOf(m.status)) continue
+      if (!includeOnCalendar(m)) continue
       const list = labelsByDate.get(m.eventDate) ?? []
-      list.push(m.customerName)
+      list.push(scheduleTitle(m))
       labelsByDate.set(m.eventDate, list)
     }
     const days: MonthDay[] = []
@@ -390,14 +408,16 @@ export default async function CalendarioPage({
                 reserva: target.to === 'form' ? '1' : undefined,
               }),
         ariaLabel: dayAriaLabel(
-          `${d} de ${monthName}, ${daySummary(onDate.map((m) => m.kind))}`,
+          `${d} de ${monthName}, ${dayMarksSummary(onDate)}`,
           past,
           iso === today,
         ),
         today: iso === today,
         selected: iso === dia,
         past,
-        dots: onDate.map((m) => ({ id: m.id, className: CALENDAR_PAINT[m.kind].dot })),
+        dots: onDate.flatMap((m) =>
+          m.kind !== null ? [{ id: m.id, className: CALENDAR_PAINT[m.kind].dot }] : [],
+        ),
         labels: (labelsByDate.get(iso) ?? []).slice(0, 2),
       })
     }
@@ -414,14 +434,16 @@ export default async function CalendarioPage({
             return [{ id: cita.id, href: cita.href, title: cita.title, detail: cita.detail }]
           const occupancy = monthOccupancies.find((o) => o.eventId === m.id)
           const marker = monthMarkers.find((e) => e.eventId === m.id)
-          const name = occupancy?.customerName ?? marker?.customerName
-          if (!name) return []
+          const title = occupancy?.label ?? (marker ? scheduleTitle(marker) : undefined)
+          if (!title) return []
+          const statusLabel =
+            m.kind !== null ? CALENDAR_PAINT[m.kind].label : EVENT_STATUS_PAINT[m.status].label
           return [
             {
               id: m.id,
               href: `/eventos/${m.id}`,
-              title: name,
-              detail: [CALENDAR_PAINT[m.kind].label, occupancy?.venueName]
+              title,
+              detail: [statusLabel, occupancy?.venueName ?? marker?.venueName]
                 .filter(Boolean)
                 .join(' · '),
             },
@@ -480,16 +502,16 @@ export default async function CalendarioPage({
   const agendaRows = await eventsQueries.listAgenda(ctx, venue, today, agendaEnd)
   const agenda: AgendaItem[] = []
   for (const row of agendaRows) {
+    if (!includeOnCalendar(row)) continue
     const kind = calendarKindOf(row.status)
-    if (!kind) continue
     agenda.push({
-      id: row.id,
-      href: `/eventos/${row.id}`,
+      id: row.eventId,
+      href: `/eventos/${row.eventId}`,
       day: row.eventDate,
-      title: row.customer.name,
-      meta: CALENDAR_PAINT[kind].label,
-      mark: CALENDAR_PAINT[kind].rail,
-      detail: row.venue.name,
+      title: scheduleTitle(row),
+      meta: kind ? CALENDAR_PAINT[kind].label : EVENT_STATUS_PAINT[row.status].label,
+      mark: kind ? CALENDAR_PAINT[kind].rail : EVENT_STATUS_PAINT[row.status].border,
+      detail: row.venueName,
     })
   }
 

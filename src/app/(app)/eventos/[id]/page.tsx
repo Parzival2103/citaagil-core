@@ -20,6 +20,7 @@ import { settingsQueries } from '@/modules/settings/queries'
 import { venuesQueries } from '@/modules/venues/queries'
 import type { DocumentView } from './documents-tab'
 import { EventDetailView } from './event-detail-view'
+import { EventRowView } from './event-row-view'
 import { canRegisterEventExpense } from '@/modules/expenses/domain'
 import { EXPENSE_CATEGORY_LABEL } from '@/modules/reports/domain/cash'
 import type { EventExpensesView } from './payments-tab'
@@ -57,25 +58,33 @@ export default async function EventoPage({
     catalogQueries.listServices(ctx),
   ])
   if (!event) notFound()
+  if (event.visibility === 'row') {
+    return (
+      <Page>
+        <EventRowView row={event} />
+      </Page>
+    )
+  }
+  const detail = event.event
   const plan = currentPlan().name
   const documentsArea = areaOn(plan, 'documents')
   const [history, occupancy, sellers, paid, commission, settings] = await Promise.all([
-    eventsQueries.listHistory(ctx, event.id),
-    schedulingQueries.getEventOccupancy(ctx, event.id),
-    canManage ? eventsQueries.listSellerCandidates(ctx, event.venueId) : Promise.resolve([]),
-    paymentsQueries.forEvent(ctx, event.id),
+    eventsQueries.listHistory(ctx, detail.id),
+    schedulingQueries.getEventOccupancy(ctx, detail.id),
+    canManage ? eventsQueries.listSellerCandidates(ctx, detail.venueId) : Promise.resolve([]),
+    paymentsQueries.forEvent(ctx, detail.id),
     can(ctx, 'commission.manage')
-      ? commissionsQueries.forEvent(ctx, event.id)
+      ? commissionsQueries.forEvent(ctx, detail.id)
       : Promise.resolve(null),
     settingsQueries.getSettings(ctx),
   ])
   const receipts = documentsArea
-    ? await documentsQueries.receiptsForEvent(ctx, event.id)
+    ? await documentsQueries.receiptsForEvent(ctx, detail.id)
     : new Map<string, ReceiptRow>()
   const role = ctx.actor.kind === 'user' ? ctx.actor.role : 'SELLER'
   const now = new Date()
   const localDay = (at: Date) => instantToLocal(at, paid.timeZone).date
-  const documentRows = documentsArea ? await documentsQueries.forEvent(ctx, event.id) : []
+  const documentRows = documentsArea ? await documentsQueries.forEvent(ctx, detail.id) : []
   const contractRows = documentRows.filter((d) => d.kind === 'CONTRACT')
   const currentContract = contractRows.find((d) => d.supersededByFolio === null) ?? null
   // Misma fecha de anulación que Pagos pasa a `ReceiptChip` (`payment.reversal.on`).
@@ -88,7 +97,7 @@ export default async function EventoPage({
     kind: d.kind,
     folio: d.folio,
     status: d.renderStatus,
-    issuedLabel: formatInstant(d.issuedAt, event.timeZone),
+    issuedLabel: formatInstant(d.issuedAt, detail.timeZone),
     reason: d.reason,
     supersededByFolio: d.supersededByFolio,
     reversedOn:
@@ -98,21 +107,21 @@ export default async function EventoPage({
   }))
   const { balance, minDeposit, indicators } = paid.money
   const holdExpired =
-    event.status === 'HOLD' && event.holdExpiresAt !== null && event.holdExpiresAt <= now
-  const availability = paymentAvailability({ role, status: event.status, holdExpired })
+    detail.status === 'HOLD' && detail.holdExpiresAt !== null && detail.holdExpiresAt <= now
+  const availability = paymentAvailability({ role, status: detail.status, holdExpired })
   const addPolicy = lineChangePolicy({
     role,
-    status: event.status,
+    status: detail.status,
     collected: balance.collected,
     action: 'add',
   })
   const removePolicy = lineChangePolicy({
     role,
-    status: event.status,
+    status: detail.status,
     collected: balance.collected,
     action: 'remove',
   })
-  const dataFields = nonMonetaryFields(role, event.status)
+  const dataFields = nonMonetaryFields(role, detail.status)
   const tz = company.timeZone
   const today = localDay(now)
 
@@ -120,11 +129,11 @@ export default async function EventoPage({
   const showEventExpenses = areaOn(plan, 'expenses') && can(ctx, 'expense.venue')
   let eventExpenses: EventExpensesView | null = null
   if (showEventExpenses) {
-    if (event.status === 'DRAFT' || event.status === 'QUOTED') {
+    if (detail.status === 'DRAFT' || detail.status === 'QUOTED') {
       eventExpenses = { kind: 'pending' }
-    } else if (canRegisterEventExpense(event.status)) {
+    } else if (canRegisterEventExpense(detail.status)) {
       const expenseRows = await prisma.expense.findMany({
-        where: { eventId: event.id },
+        where: { eventId: detail.id },
         orderBy: { spentAt: 'desc' },
         select: {
           id: true,
@@ -156,9 +165,9 @@ export default async function EventoPage({
   let commissionAdjust: { beneficiaries: { id: string; name: string }[] } | null = null
   if (showCommissionAdjust) {
     const beneficiaryMap = new Map<string, string>()
-    beneficiaryMap.set(event.sellerId, event.seller.name)
+    beneficiaryMap.set(detail.sellerId, detail.seller.name)
     const entryBeneficiaries = await prisma.commissionEntry.findMany({
-      where: { eventId: event.id },
+      where: { eventId: detail.id },
       distinct: ['beneficiaryUserId'],
       select: { beneficiaryUserId: true, beneficiary: { select: { name: true } } },
     })
@@ -176,28 +185,28 @@ export default async function EventoPage({
     <Page>
       <EventDetailView
         event={{
-          id: event.id,
-          status: event.status,
-          eventDate: event.eventDate,
-          startLocal: event.startLocal,
-          endLocal: event.endLocal,
-          endsNextDay: event.endsNextDay,
-          attendees: event.attendees,
-          type: event.type,
-          notes: event.notes,
-          cancellationChargeAmount: event.cancellationChargeAmount?.toString() ?? null,
-          holdExpiresLabel: event.holdExpiresAt ? formatInstant(event.holdExpiresAt, tz) : null,
+          id: detail.id,
+          status: detail.status,
+          eventDate: detail.eventDate,
+          startLocal: detail.startLocal,
+          endLocal: detail.endLocal,
+          endsNextDay: detail.endsNextDay,
+          attendees: detail.attendees,
+          type: detail.type,
+          notes: detail.notes,
+          cancellationChargeAmount: detail.cancellationChargeAmount?.toString() ?? null,
+          holdExpiresLabel: detail.holdExpiresAt ? formatInstant(detail.holdExpiresAt, tz) : null,
           holdExpired,
           occupies: occupancy !== null,
-          customer: { name: event.customer.name },
+          customer: { name: detail.customer.name },
           venue: {
-            id: event.venueId,
-            name: event.venue.name,
-            occupancyMode: event.venue.occupancyMode,
-            capacity: event.venue.capacity,
+            id: detail.venueId,
+            name: detail.venue.name,
+            occupancyMode: detail.venue.occupancyMode,
+            capacity: detail.venue.capacity,
           },
-          seller: { id: event.sellerId, name: event.seller.name },
-          lines: event.lines.map((l) => ({
+          seller: { id: detail.sellerId, name: detail.seller.name },
+          lines: detail.lines.map((l) => ({
             id: l.id,
             description: l.description,
             quantity: l.quantity,
@@ -261,21 +270,21 @@ export default async function EventoPage({
         documents={{
           enabled: documentsArea,
           companyName: company.name,
-          customerPhone: event.customer.phone,
+          customerPhone: detail.customer.phone,
         }}
         documentsTab={{
           rows: documentViews,
           canIssueContract:
             can(ctx, 'document.issue') &&
-            (event.status === 'CONFIRMED' || event.status === 'COMPLETED') &&
+            (detail.status === 'CONFIRMED' || detail.status === 'COMPLETED') &&
             contractRows.length === 0,
           canReissueContract:
             can(ctx, 'document.reissue') &&
-            event.status === 'CONFIRMED' &&
+            detail.status === 'CONFIRMED' &&
             currentContract !== null,
-          canIssueStatement: can(ctx, 'document.issue') && event.status !== 'DRAFT',
+          canIssueStatement: can(ctx, 'document.issue') && detail.status !== 'DRAFT',
           autoIssueContract: settings.autoIssueContract,
-          eventCancelled: event.status === 'CANCELLED',
+          eventCancelled: detail.status === 'CANCELLED',
           currentContractFolio: currentContract?.folio ?? null,
         }}
         availability={
@@ -287,7 +296,7 @@ export default async function EventoPage({
         canReverse={can(ctx, 'payment.reverse')}
         canRefund={can(ctx, 'refund.manage') && cobrosArea}
         refundAllowed={['HOLD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED'].includes(
-          event.status,
+          detail.status,
         )}
         overBase={areaOn(plan, 'commissions') && (commission?.overBase ?? false)}
         singlePrice={plan === 'starter'}
@@ -325,7 +334,7 @@ export default async function EventoPage({
         }))}
         canHold={can(ctx, 'event.hold')}
         canComplete={
-          event.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
+          detail.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
         initialTab={requestedTab === 'documentos' && documentsArea ? 'documentos' : 'datos'}

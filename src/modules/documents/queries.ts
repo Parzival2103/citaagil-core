@@ -1,6 +1,7 @@
 import { authorize, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
-import { NotFoundError } from '@/lib/errors'
+import { ForbiddenError, NotFoundError } from '@/lib/errors'
+import { eventVisibility } from '@/modules/events/visibility'
 import type { DocumentKind } from '@/generated/prisma/enums'
 import type { LocalDate } from '@/lib/time'
 import type { RenderStatusName } from './domain/labels'
@@ -62,10 +63,12 @@ export const documentsQueries = {
     authorize(ctx, 'venue.read')
     const event = await prisma.event.findUnique({
       where: { id: eventId },
-      select: { venueId: true },
+      select: { venueId: true, sellerId: true },
     })
     if (!event) throw new NotFoundError('Evento')
-    authorize(ctx, 'venue.read', event.venueId)
+    const access = eventVisibility(ctx, event)
+    if (access === 'none') throw new ForbiddenError('Este salón está fuera de tu alcance')
+    if (access === 'row') throw new ForbiddenError()
     const rows = await prisma.issuedDocument.findMany({
       where: { eventId },
       orderBy: [{ issuedAt: 'asc' }, { id: 'asc' }],

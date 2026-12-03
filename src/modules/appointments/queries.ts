@@ -1,11 +1,18 @@
+import type { AppointmentKind, AppointmentStatus } from '@/generated/prisma/enums'
 import type { Prisma } from '@/generated/prisma/client'
-import { authorize, can, type Ctx } from '@/lib/authz'
+import { authorize, can, inScope, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
-import { appointmentScopeWhere, assertAppointmentAccess } from './access'
+import {
+  appointmentScopeWhere,
+  appointmentVisibility,
+  sellerSharesScope,
+} from './access'
 
 const listSelect = {
   id: true,
+  sellerId: true,
+  venueId: true,
   startsAt: true,
   durationMin: true,
   timeZone: true,
@@ -16,11 +23,62 @@ const listSelect = {
   seller: { select: { id: true, name: true, phone: true } },
 } as const
 
+type ListDbRow = Prisma.AppointmentGetPayload<{ select: typeof listSelect }>
+
+type AppointmentRowBase = {
+  id: string
+  startsAt: Date
+  timeZone: string
+  kind: AppointmentKind
+  status: AppointmentStatus
+  sellerName: string
+  venueName: string | null
+}
+
+export type AppointmentListRow =
+  | (ListDbRow & { visibility: 'full' })
+  | (AppointmentRowBase & { visibility: 'row' })
+
+const viewInclude = {
+  customer: { select: { id: true, name: true, phone: true } },
+  venue: { select: { id: true, name: true } },
+  seller: { select: { id: true, name: true, phone: true } },
+} as const
+
+type ViewDbRow = Prisma.AppointmentGetPayload<{ include: typeof viewInclude }>
+
+export type AppointmentViewRow = AppointmentRowBase & { visibility: 'row' }
+
+export type AppointmentView =
+  | (ViewDbRow & { visibility: 'full' })
+  | AppointmentViewRow
+
+function presentAppointment(ctx: Ctx, row: ListDbRow): AppointmentListRow {
+  const access = appointmentVisibility(ctx, row, true)
+  if (access === 'row') {
+    return {
+      visibility: 'row',
+      id: row.id,
+      startsAt: row.startsAt,
+      timeZone: row.timeZone,
+      kind: row.kind,
+      status: row.status,
+      sellerName: row.seller.name,
+      venueName: row.venue?.name ?? null,
+    }
+  }
+  return { visibility: 'full', ...row }
+}
+
+export function appointmentListTitle(row: AppointmentListRow): string {
+  return row.visibility === 'full' ? row.customer.name : row.sellerName
+}
+
 export const appointmentsQueries = {
   /** §7.2 Citas: lista de día o semana en el alcance (§4.2). */
-  listRange(ctx: Ctx, p: { from: Date; to: Date; sellerId?: string; venueId?: string }) {
+  async listRange(ctx: Ctx, p: { from: Date; to: Date; sellerId?: string; venueId?: string }) {
     authorize(ctx, 'appointment.write')
-    return prisma.appointment.findMany({
+    const rows = await prisma.appointment.findMany({
       where: {
         AND: [
           appointmentScopeWhere(ctx),
@@ -32,42 +90,58 @@ export const appointmentsQueries = {
       orderBy: { startsAt: 'asc' },
       select: listSelect,
     })
+    return rows.map((row) => presentAppointment(ctx, row))
   },
 
   /** Inicio: las 5 siguientes programadas. */
-  upcoming(ctx: Ctx, now: Date, take = 5) {
+  async upcoming(ctx: Ctx, now: Date, take = 5) {
     authorize(ctx, 'appointment.write')
-    return prisma.appointment.findMany({
+    const rows = await prisma.appointment.findMany({
       where: { AND: [appointmentScopeWhere(ctx), { status: 'SCHEDULED', startsAt: { gte: now } }] },
       orderBy: { startsAt: 'asc' },
       take,
       select: listSelect,
     })
+    return rows.map((row) => presentAppointment(ctx, row))
   },
 
   /** Ficha de cliente: sus citas en alcance, la más reciente primero. */
-  forCustomer(ctx: Ctx, customerId: string) {
+  async forCustomer(ctx: Ctx, customerId: string) {
     authorize(ctx, 'appointment.write')
-    return prisma.appointment.findMany({
+    const rows = await prisma.appointment.findMany({
       where: { AND: [appointmentScopeWhere(ctx), { customerId }] },
       orderBy: { startsAt: 'desc' },
       take: 50,
       select: listSelect,
     })
+    return rows.map((row) => presentAppointment(ctx, row))
   },
 
-  async getForView(ctx: Ctx, id: string) {
+  async getForView(ctx: Ctx, id: string): Promise<AppointmentView> {
+    authorize(ctx, 'appointment.write')
     const appt = await prisma.appointment.findUnique({
       where: { id },
-      include: {
-        customer: { select: { id: true, name: true, phone: true } },
-        venue: { select: { id: true, name: true } },
-        seller: { select: { id: true, name: true, phone: true } },
-      },
+      include: viewInclude,
     })
     if (!appt) throw new NotFoundError('Cita')
-    await assertAppointmentAccess(prisma, ctx, appt)
-    return appt
+    const inScopeOrShared = appt.venueId
+      ? inScope(ctx, appt.venueId)
+      : await sellerSharesScope(prisma, ctx, appt.sellerId)
+    const access = appointmentVisibility(ctx, appt, inScopeOrShared)
+    if (access === 'none') throw new ForbiddenError('Esta cita está fuera de tu alcance')
+    if (access === 'row') {
+      return {
+        visibility: 'row',
+        id: appt.id,
+        startsAt: appt.startsAt,
+        timeZone: appt.timeZone,
+        kind: appt.kind,
+        status: appt.status,
+        sellerName: appt.seller.name,
+        venueName: appt.venue?.name ?? null,
+      }
+    }
+    return { ...appt, visibility: 'full' }
   },
 
   /** P/A: quién puede atender la cita (del salón, o afín al actor si no hay salón). */
@@ -115,5 +189,3 @@ export const appointmentsQueries = {
     return can(ctx, 'appointment.manage')
   },
 }
-
-export type AppointmentListRow = Awaited<ReturnType<typeof appointmentsQueries.listRange>>[number]

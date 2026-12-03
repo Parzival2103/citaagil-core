@@ -1,6 +1,7 @@
 import { authorize, scopeFilter, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { NotFoundError } from '@/lib/errors'
+import { presentSchedule } from '@/modules/events/visibility'
 
 export type DuplicateMatch = { id: string; name: string; phone: string }
 
@@ -39,10 +40,26 @@ export const customersQueries = {
     const customer = await prisma.customer.findUnique({ where: { id } })
     if (!customer || customer.archivedAt) throw new NotFoundError('Cliente')
     const scope = scopeFilter(ctx)
-    const events = await prisma.event.findMany({
+    const rows = await prisma.event.findMany({
       where: { customerId: id, ...scope },
       orderBy: { eventDate: 'desc' },
-      include: { venue: { select: { name: true } } },
+      select: {
+        id: true,
+        venueId: true,
+        sellerId: true,
+        eventDate: true,
+        status: true,
+        startLocal: true,
+        endLocal: true,
+        endsNextDay: true,
+        customer: { select: { name: true } },
+        venue: { select: { name: true } },
+        seller: { select: { name: true } },
+      },
+    })
+    const events = rows.flatMap((row) => {
+      const item = presentSchedule(ctx, row)
+      return item ? [item] : []
     })
     return { customer, events }
   },

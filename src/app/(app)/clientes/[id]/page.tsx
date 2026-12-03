@@ -123,7 +123,8 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
   const stage = STAGE_LABEL[customer.pipelineStage] ?? customer.pipelineStage
   const tone = STAGE_TONE[customer.pipelineStage as keyof typeof STAGE_TONE] ?? 'neutral'
   const nuevaCita = `/citas/nueva?cliente=${customer.id}`
-  const payHref = events[0] ? `/eventos/${events[0].id}` : '#nueva-reserva'
+  const payable = events.find((event) => event.visibility === 'full')
+  const payHref = payable ? `/eventos/${payable.eventId}` : '#nueva-reserva'
 
   return (
     <Page>
@@ -238,15 +239,25 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
               />
             ) : (
               <ul className="grid gap-2">
-                {events.map((event) => (
-                  <HistoryRow
-                    key={event.id}
-                    href={`/eventos/${event.id}`}
-                    date={event.eventDate as LocalDate}
-                    title={event.venue.name}
-                    meta={EVENT_STATUS_PAINT[event.status].label}
-                  />
-                ))}
+                {events.map((event) => {
+                  const meta =
+                    event.visibility === 'row'
+                      ? [
+                          EVENT_STATUS_PAINT[event.status].label,
+                          ` · ${event.sellerName}`,
+                          event.startLocal ? ` · ${event.startLocal}` : '',
+                        ].join('')
+                      : EVENT_STATUS_PAINT[event.status].label
+                  return (
+                    <HistoryRow
+                      key={event.eventId}
+                      href={`/eventos/${event.eventId}`}
+                      date={event.eventDate as LocalDate}
+                      title={event.venueName}
+                      meta={meta}
+                    />
+                  )
+                })}
               </ul>
             )}
           </section>
@@ -278,13 +289,25 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
                   <ul className="grid gap-2">
                     {appointments.map((appointment) => {
                       const at = instantToLocal(appointment.startsAt, appointment.timeZone)
+                      const venue =
+                        appointment.visibility === 'full'
+                          ? (appointment.venue?.name ?? 'Sin salón')
+                          : (appointment.venueName ?? 'Sin salón')
+                      const title =
+                        appointment.visibility === 'row'
+                          ? appointment.sellerName
+                          : `${KIND_LABEL[appointment.kind]} · ${at.time}`
+                      const meta =
+                        appointment.visibility === 'row'
+                          ? `${at.time} · ${venue} · ${STATUS_LABEL[appointment.status]}`
+                          : `${venue} · ${STATUS_LABEL[appointment.status]}`
                       return (
                         <HistoryRow
                           key={appointment.id}
                           href={`/citas/${appointment.id}`}
                           date={at.date as LocalDate}
-                          title={`${KIND_LABEL[appointment.kind]} · ${at.time}`}
-                          meta={`${appointment.venue?.name ?? 'Sin salón'} · ${STATUS_LABEL[appointment.status]}`}
+                          title={title}
+                          meta={meta}
                         />
                       )
                     })}
@@ -304,7 +327,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
                 action={
                   <Link href={payHref} className={buttonVariants()}>
                     <Plus aria-hidden="true" />
-                    Registrar pago
+                    {payable ? 'Registrar pago' : 'Nueva reserva'}
                   </Link>
                 }
               />

@@ -1,4 +1,5 @@
-import { authorize, inScope, type Ctx } from '@/lib/authz'
+import { authorize, type Ctx } from '@/lib/authz'
+import { eventVisibility } from '@/modules/events/visibility'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { AppError, NotFoundError } from '@/lib/errors'
@@ -25,10 +26,10 @@ export async function openPaymentProof(ctx: Ctx, paymentId: string): Promise<Pro
       kind: true,
       path: true,
       contentHash: true,
-      payment: { select: { event: { select: { venueId: true } } } },
+      payment: { select: { event: { select: { venueId: true, sellerId: true } } } },
     },
   })
-  if (!proof?.payment || !inScope(ctx, proof.payment.event.venueId)) {
+  if (!proof?.payment || eventVisibility(ctx, proof.payment.event) !== 'full') {
     throw new NotFoundError('Comprobante')
   }
   const bytes = await readProofFile(env.FILES_DIR, proof.path)

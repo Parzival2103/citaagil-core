@@ -54,6 +54,15 @@ export function calendarKindOf(status: EventStatus): CalendarKind | null {
   }
 }
 
+/** D-9: vencido y cancelado solo se pintan cuando el registro ya es fila de un compañero. */
+export function includeOnCalendar(item: {
+  visibility: 'full' | 'row'
+  status: EventStatus
+}): boolean {
+  if (item.visibility === 'row') return true
+  return calendarKindOf(item.status) !== null
+}
+
 /** Texto que acompaña a los puntos de un día (D-25: etiqueta además de color). */
 export function daySummary(kinds: readonly CalendarKind[]): string {
   if (kinds.length === 0) return 'libre'

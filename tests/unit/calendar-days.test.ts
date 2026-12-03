@@ -37,6 +37,16 @@ describe('buildDayMarks (C-6)', () => {
     ])
     expect(marks.get('2030-03-11')).toEqual([{ id: 'c2', kind: 'pendiente' }])
   })
+  it('una fila de compañero vencida o cancelada marca el día sin `CalendarKind`', () => {
+    const marks = buildDayMarks({
+      events: [
+        { eventId: 'vencido', eventDate: '2030-03-20', status: 'EXPIRED', visibility: 'row' },
+      ],
+      occupancies: [],
+      blocks: [],
+    })
+    expect(marks.get('2030-03-20')).toEqual([{ id: 'vencido', kind: null, status: 'EXPIRED' }])
+  })
   it('un evento del mes anterior que ocupa el día 1 se pinta solo por su ocupación', () => {
     const marks = buildDayMarks({
       events: [],
