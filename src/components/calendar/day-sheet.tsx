@@ -12,7 +12,37 @@ export const panelFrame =
 
 const rowLink = insetRowClass
 
-export type DaySheetEvent = { id: string; href: string; title: string; detail: string }
+function EventCard({ event }: { event: DaySheetEvent }) {
+  const body = (
+    <span className="flex items-start justify-between gap-3">
+      <span className="min-w-0">
+        <span className="block font-semibold [overflow-wrap:anywhere]">{event.title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{event.detail}</span>
+      </span>
+      {event.aside ? (
+        <span className="max-w-[45%] shrink-0 text-right text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {event.aside}
+        </span>
+      ) : null}
+    </span>
+  )
+  if (!event.href) return <div className={rowLink}>{body}</div>
+  return (
+    <Link href={event.href} className={rowLink}>
+      {body}
+    </Link>
+  )
+}
+
+export type DaySheetEvent = {
+  id: string
+  /** `null` cuando la tarjeta ya es la vista: el evento de otro vendedor no abre un detalle vacío. */
+  href: string | null
+  title: string
+  /** Vendedor, a la derecha del nombre del cliente. */
+  aside?: string
+  detail: string
+}
 export type DaySheetBlock = { id: string; title: string; detail: string; action: ReactNode }
 
 export function DaySheet({
@@ -53,10 +83,7 @@ export function DaySheet({
       <ul className={cn('mt-related', listStackClass)}>
         {events.map((event) => (
           <li key={event.id}>
-            <Link href={event.href} className={rowLink}>
-              <span className="block font-semibold [overflow-wrap:anywhere]">{event.title}</span>
-              <span className="mt-0.5 block text-sm text-muted-foreground">{event.detail}</span>
-            </Link>
+            <EventCard event={event} />
           </li>
         ))}
         {blocks.map((block) => (

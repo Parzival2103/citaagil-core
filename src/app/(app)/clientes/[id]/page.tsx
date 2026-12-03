@@ -71,32 +71,42 @@ function HistoryRow({
   meta,
   struck,
 }: {
-  href: string
+  href: string | null
   date: LocalDate
   title: string
   meta: string
   struck?: boolean
 }) {
+  const className =
+    'flex min-h-16 items-center gap-3 rounded-card bg-background px-3 py-3 ring-1 ring-foreground/10'
+  const body = (
+    <>
+      <span className="sr-only">{formatLongDate(date)}. </span>
+      <DateMark date={date} className="h-14 w-12" />
+      <span className="min-w-0 flex-1">
+        <span
+          className={cn('block font-semibold [overflow-wrap:anywhere]', struck && 'line-through')}
+        >
+          {title}
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {meta}
+        </span>
+      </span>
+      {href ? (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      ) : null}
+    </>
+  )
   return (
     <li>
-      <Link
-        href={href}
-        className="flex min-h-16 items-center gap-3 rounded-card bg-background px-3 py-3 ring-1 ring-foreground/10"
-      >
-        <span className="sr-only">{formatLongDate(date)}. </span>
-        <DateMark date={date} className="h-14 w-12" />
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn('block font-semibold [overflow-wrap:anywhere]', struck && 'line-through')}
-          >
-            {title}
-          </span>
-          <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {meta}
-          </span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Link>
+      {href ? (
+        <Link href={href} className={className}>
+          {body}
+        </Link>
+      ) : (
+        <div className={className}>{body}</div>
+      )}
     </li>
   )
 }
@@ -251,7 +261,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
                   return (
                     <HistoryRow
                       key={event.eventId}
-                      href={`/eventos/${event.eventId}`}
+                      href={event.visibility === 'full' ? `/eventos/${event.eventId}` : null}
                       date={event.eventDate as LocalDate}
                       title={event.venueName}
                       meta={meta}

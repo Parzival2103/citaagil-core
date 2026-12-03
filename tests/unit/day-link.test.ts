@@ -20,6 +20,7 @@ describe('dayTarget', () => {
     expect(dayTarget([event, { href: '/eventos/e2' }], false)).toEqual({ to: 'sheet' })
     expect(dayTarget([event, block], false)).toEqual({ to: 'sheet' })
     expect(dayTarget([block], false)).toEqual({ to: 'sheet' })
+    expect(dayTarget([{ href: null }], false)).toEqual({ to: 'sheet' })
     expect(dayTarget([block], true)).toEqual({ to: 'sheet' })
   })
 })

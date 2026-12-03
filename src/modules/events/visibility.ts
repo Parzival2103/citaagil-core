@@ -17,7 +17,7 @@ type ScheduleBase = {
 
 export type EventScheduleItem =
   | (ScheduleBase & { visibility: 'full'; customerName: string })
-  | (ScheduleBase & { visibility: 'row' })
+  | (ScheduleBase & { visibility: 'row'; customerName: string })
 
 /** D-34. El sistema no se recorta. Fuera del salón es `none` aunque el rol sea propietario de otro alcance. */
 export function eventVisibility(
@@ -68,6 +68,7 @@ export function presentSchedule(
     endLocal: row.endLocal,
     endsNextDay: row.endsNextDay,
   }
-  if (access === 'row') return { visibility: 'row', ...base }
-  return { visibility: 'full', ...base, customerName: row.customer.name }
+  const named = { ...base, customerName: row.customer.name }
+  if (access === 'row') return { visibility: 'row', ...named }
+  return { visibility: 'full', ...named }
 }

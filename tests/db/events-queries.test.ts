@@ -70,6 +70,7 @@ describe('events queries', () => {
       {
         visibility: 'row',
         eventId: eventA.id,
+        customerName: 'Cliente',
         sellerName: 'Vendedor',
         eventDate: '2026-11-14',
         status: 'DRAFT',

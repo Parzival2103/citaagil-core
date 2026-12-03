@@ -18,7 +18,6 @@ import { instantToLocal } from '@/lib/time'
 import { KIND_LABEL } from '@/modules/appointments/domain/labels'
 import { appointmentListTitle, type AppointmentListRow } from '@/modules/appointments/queries'
 import type { eventsQueries } from '@/modules/events/queries'
-import { scheduleTitle } from '@/modules/events/visibility'
 import {
   CALENDAR_PAINT,
   calendarKindOf,
@@ -206,9 +205,10 @@ export function UpcomingEventsSection({ rows }: { rows: AgendaRow[] }) {
             return (
               <ScheduleRow
                 key={e.eventId}
-                href={`/eventos/${e.eventId}`}
+                {...(e.visibility === 'full' ? { href: `/eventos/${e.eventId}` } : {})}
                 date={e.eventDate}
-                title={scheduleTitle(e)}
+                title={e.customerName}
+                aside={e.sellerName}
                 {...(kind
                   ? { meta: CALENDAR_PAINT[kind].label, mark: CALENDAR_PAINT[kind].rail }
                   : { meta: EVENT_STATUS_PAINT[e.status].label })}

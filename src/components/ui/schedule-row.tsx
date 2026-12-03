@@ -14,15 +14,19 @@ export function ScheduleRow({
   href,
   date,
   title,
+  aside,
   meta,
   detail,
   metaIcon,
   tone = 'raised',
   mark,
 }: {
-  href: string
+  /** Sin enlace la fila es la vista: no abre un detalle vacío. */
+  href?: string | null
   date: LocalDate
   title: string
+  /** Vendedor, a la derecha del nombre. */
+  aside?: string
   meta?: string
   detail?: string
   metaIcon?: ReactNode
@@ -31,50 +35,62 @@ export function ScheduleRow({
   /** Franja del estado, por ejemplo `border-l-info`. El texto del estado sigue en `meta`. */
   mark?: string
 }) {
+  const className = cn(
+    'flex min-h-11 items-center gap-inset border-l-4 border-l-transparent',
+    mark,
+    tone === 'flush'
+      ? 'min-h-20 rounded-none bg-transparent px-3 py-4'
+      : cn(
+          'rounded-card px-inset py-related',
+          tone === 'raised' ? 'bg-card shadow-sm ring-1 ring-foreground/10' : 'bg-background',
+        ),
+  )
+  const body = (
+    <>
+      <span className="sr-only">{formatLongDate(date)}. </span>
+      <DateMark
+        date={date}
+        className={cn(tone === 'flush' ? 'h-auto min-h-16 w-14 px-1 py-2.5' : 'size-14 gap-tight')}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">
+          {title}
+        </span>
+        {meta ? (
+          <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {metaIcon ? (
+              <span className="shrink-0 text-primary-on-page [&_svg]:size-3.5" aria-hidden="true">
+                {metaIcon}
+              </span>
+            ) : null}
+            {meta}
+          </span>
+        ) : null}
+        {detail ? (
+          <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {detail}
+          </span>
+        ) : null}
+      </span>
+      {aside ? (
+        <span className="max-w-[40%] shrink-0 text-right text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {aside}
+        </span>
+      ) : null}
+      {href ? (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      ) : null}
+    </>
+  )
   return (
     <li>
-      <Link
-        href={href}
-        className={cn(
-          'flex min-h-11 items-center gap-inset border-l-4 border-l-transparent',
-          mark,
-          tone === 'flush'
-            ? 'min-h-20 rounded-none bg-transparent px-3 py-4'
-            : cn(
-                'rounded-card px-inset py-related',
-                tone === 'raised' ? 'bg-card shadow-sm ring-1 ring-foreground/10' : 'bg-background',
-              ),
-        )}
-      >
-        <span className="sr-only">{formatLongDate(date)}. </span>
-        <DateMark
-          date={date}
-          className={cn(
-            tone === 'flush' ? 'h-auto min-h-16 w-14 px-1 py-2.5' : 'size-14 gap-tight',
-          )}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">
-            {title}
-          </span>
-          {meta ? (
-            <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {metaIcon ? (
-                <span className="shrink-0 text-primary-on-page [&_svg]:size-3.5" aria-hidden="true">
-                  {metaIcon}
-                </span>
-              ) : null}
-              {meta}
-            </span>
-          ) : null}
-          {detail ? (
-            <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {detail}
-            </span>
-          ) : null}
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Link>
+      {href ? (
+        <Link href={href} className={className}>
+          {body}
+        </Link>
+      ) : (
+        <div className={className}>{body}</div>
+      )}
     </li>
   )
 }

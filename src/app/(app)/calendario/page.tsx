@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { CalendarDays, List, Plus } from 'lucide-react'
+import type { EventStatus } from '@/generated/prisma/enums'
 import { can, type Ctx } from '@/lib/authz'
 import { requireCtx } from '@/lib/authz/server'
 import {
@@ -28,13 +29,13 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Surface } from '@/components/ui/surface'
 import { cn } from 'cn'
 import { AgendaList, type AgendaItem } from '@/components/calendar/agenda-list'
-import { DaySheet } from '@/components/calendar/day-sheet'
+import { DaySheet, type DaySheetEvent } from '@/components/calendar/day-sheet'
 import { MonthGrid, type MonthDay } from '@/components/calendar/month-grid'
 import { dayTarget } from '@/components/calendar/day-link'
 import { dayAriaLabel, pastDay, reserveDay, showsReservation } from '@/components/calendar/past-day'
 import { appointmentsQueries } from '@/modules/appointments/queries'
 import { eventsQueries } from '@/modules/events/queries'
-import { scheduleTitle } from '@/modules/events/visibility'
+import type { EventScheduleItem } from '@/modules/events/visibility'
 import { buildDayMarks, dayMarksSummary } from '@/modules/scheduling/calendar-days'
 import { schedulingQueries } from '@/modules/scheduling/queries'
 import {
@@ -75,6 +76,28 @@ function monthStartOf(date: LocalDate): LocalDate {
 
 function nextMonthStartOf(monthStart: LocalDate): LocalDate {
   return `${addLocalDays(monthStart, 31).slice(0, 7)}-01`
+}
+
+function eventStatusLabel(status: EventStatus): string {
+  const kind = calendarKindOf(status)
+  return kind ? CALENDAR_PAINT[kind].label : EVENT_STATUS_PAINT[status].label
+}
+
+/** Tarjeta del día: el cliente a la izquierda, el vendedor a la derecha. El de otro vendedor no abre detalle. */
+function eventSheetCard(
+  e: Pick<
+    EventScheduleItem,
+    'eventId' | 'visibility' | 'customerName' | 'sellerName' | 'venueName' | 'status'
+  >,
+  detailSuffix?: string,
+): DaySheetEvent {
+  return {
+    id: e.eventId,
+    href: e.visibility === 'full' ? `/eventos/${e.eventId}` : null,
+    title: e.customerName,
+    aside: e.sellerName,
+    detail: [eventStatusLabel(e.status), e.venueName, detailSuffix].filter(Boolean).join(' · '),
+  }
 }
 
 function withQuery(path: string, values: Record<string, string | undefined>): string {
@@ -292,36 +315,24 @@ export default async function CalendarioPage({
         reserveHref={reserveHref}
         blockHref={blockHref}
         events={[
-          ...dayEvents.flatMap((e) => {
-            if (!includeOnCalendar(e)) return []
-            const kind = calendarKindOf(e.status)
-            const statusLabel = kind
-              ? CALENDAR_PAINT[kind].label
-              : EVENT_STATUS_PAINT[e.status].label
-            return [
-              {
-                id: e.eventId,
-                href: `/eventos/${e.eventId}`,
-                title: scheduleTitle(e),
-                detail: `${statusLabel} · ${e.venueName}`,
-              },
-            ]
-          }),
-          ...spillover.flatMap((o) => {
-            if (!includeOnCalendar(o)) return []
-            const kind = calendarKindOf(o.status)
-            const statusLabel = kind
-              ? CALENDAR_PAINT[kind].label
-              : EVENT_STATUS_PAINT[o.status].label
-            return [
-              {
-                id: o.eventId,
-                href: `/eventos/${o.eventId}`,
-                title: o.label,
-                detail: `${statusLabel} · ${o.venueName} · evento del ${formatShortDate(o.eventDate)}`,
-              },
-            ]
-          }),
+          ...dayEvents.flatMap((e) => (includeOnCalendar(e) ? [eventSheetCard(e)] : [])),
+          ...spillover.flatMap((o) =>
+            includeOnCalendar(o)
+              ? [
+                  eventSheetCard(
+                    {
+                      eventId: o.eventId,
+                      visibility: o.visibility,
+                      customerName: o.label,
+                      sellerName: o.sellerName,
+                      venueName: o.venueName,
+                      status: o.status,
+                    },
+                    `evento del ${formatShortDate(o.eventDate)}`,
+                  ),
+                ]
+              : [],
+          ),
           ...dayCitas.map(({ id, href, title, detail }) => ({ id, href, title, detail })),
         ]}
         blocks={dayBlocks.map((b) => ({
@@ -380,7 +391,7 @@ export default async function CalendarioPage({
     for (const m of monthMarkers) {
       if (!includeOnCalendar(m)) continue
       const list = labelsByDate.get(m.eventDate) ?? []
-      list.push(scheduleTitle(m))
+      list.push(m.customerName)
       labelsByDate.set(m.eventDate, list)
     }
     const days: MonthDay[] = []
@@ -390,10 +401,14 @@ export default async function CalendarioPage({
       const past = pastDay(iso, today)
       // Un día con un solo evento o una sola cita va directo a él; el resto abre la hoja (o la reserva si está libre).
       const target = dayTarget(
-        onDate.map((m) => ({
-          href:
-            m.kind === 'bloqueo' ? null : citaIds.has(m.id) ? `/citas/${m.id}` : `/eventos/${m.id}`,
-        })),
+        onDate.map((m) => {
+          if (m.kind === 'bloqueo') return { href: null }
+          if (citaIds.has(m.id)) return { href: `/citas/${m.id}` }
+          const marker = monthMarkers.find((e) => e.eventId === m.id)
+          const occupancy = monthOccupancies.find((o) => o.eventId === m.id)
+          const visibility = marker?.visibility ?? occupancy?.visibility
+          return { href: visibility === 'row' ? null : `/eventos/${m.id}` }
+        }),
         past,
       )
       days.push({
@@ -434,20 +449,20 @@ export default async function CalendarioPage({
             return [{ id: cita.id, href: cita.href, title: cita.title, detail: cita.detail }]
           const occupancy = monthOccupancies.find((o) => o.eventId === m.id)
           const marker = monthMarkers.find((e) => e.eventId === m.id)
-          const title = occupancy?.label ?? (marker ? scheduleTitle(marker) : undefined)
-          if (!title) return []
-          const statusLabel =
-            m.kind !== null ? CALENDAR_PAINT[m.kind].label : EVENT_STATUS_PAINT[m.status].label
-          return [
-            {
-              id: m.id,
-              href: `/eventos/${m.id}`,
-              title,
-              detail: [statusLabel, occupancy?.venueName ?? marker?.venueName]
-                .filter(Boolean)
-                .join(' · '),
-            },
-          ]
+          const source = marker
+            ? marker
+            : occupancy
+              ? {
+                  eventId: occupancy.eventId,
+                  visibility: occupancy.visibility,
+                  customerName: occupancy.label,
+                  sellerName: occupancy.sellerName,
+                  venueName: occupancy.venueName,
+                  status: occupancy.status,
+                }
+              : null
+          if (!source) return []
+          return [eventSheetCard(source)]
         })
         const blocks = todayMarks.flatMap((m) => {
           if (m.kind !== 'bloqueo') return []
@@ -506,9 +521,10 @@ export default async function CalendarioPage({
     const kind = calendarKindOf(row.status)
     agenda.push({
       id: row.eventId,
-      href: `/eventos/${row.eventId}`,
+      href: row.visibility === 'full' ? `/eventos/${row.eventId}` : null,
       day: row.eventDate,
-      title: scheduleTitle(row),
+      title: row.customerName,
+      aside: row.sellerName,
       meta: kind ? CALENDAR_PAINT[kind].label : EVENT_STATUS_PAINT[row.status].label,
       mark: kind ? CALENDAR_PAINT[kind].rail : EVENT_STATUS_PAINT[row.status].border,
       detail: row.venueName,

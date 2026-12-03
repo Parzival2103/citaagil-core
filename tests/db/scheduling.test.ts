@@ -145,6 +145,7 @@ describe('scheduling: occupancies', () => {
         status: 'HOLD',
         visibility: 'full',
         label: expect.any(String),
+        sellerName: expect.any(String),
         venueName: 'A',
         eventDate: '2030-03-16',
         dates: ['2030-03-16'],

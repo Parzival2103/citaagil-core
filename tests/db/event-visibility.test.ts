@@ -45,13 +45,14 @@ async function seed() {
 describe('fila de ocupación en listas (D-34)', () => {
   beforeEach(truncateAll)
 
-  it('el compañero recibe salón, fecha, horario, estado y vendedor, sin cliente', async () => {
+  it('el compañero recibe la tarjeta con el cliente y el vendedor, sin notas', async () => {
     const { event, peer, assigned } = await seed()
     const rows = await eventsQueries.listOnDate(peer, 'todos', '2026-12-02')
     expect(rows).toEqual([
       {
         visibility: 'row',
         eventId: event.id,
+        customerName: 'Cliente Secreto',
         sellerName: 'Ana',
         venueName: 'Jardín',
         eventDate: '2026-12-02',
@@ -61,7 +62,7 @@ describe('fila de ocupación en listas (D-34)', () => {
         endsNextDay: false,
       },
     ])
-    expect(JSON.stringify(rows)).not.toContain('Cliente Secreto')
+    expect(JSON.stringify(rows)).not.toContain('Nota interna')
     const own = await eventsQueries.listOnDate(assigned, 'todos', '2026-12-02')
     expect(own[0]).toMatchObject({ visibility: 'full', customerName: 'Cliente Secreto' })
   })

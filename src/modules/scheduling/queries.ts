@@ -21,7 +21,9 @@ export type EventOccupancyRow = {
   eventId: string
   status: EventStatus
   visibility: 'full' | 'row'
+  /** Nombre del cliente: la tarjeta del calendario lo muestra y pone al vendedor a la derecha. */
   label: string
+  sellerName: string
   venueName: string
   eventDate: LocalDate
   dates: LocalDate[]
@@ -167,12 +169,12 @@ export const schedulingQueries = {
     return rows.map((r) => {
       const access = eventVisibility(ctx, { venueId: r.venue_id, sellerId: r.seller_id })
       const visibility: 'full' | 'row' = access === 'full' ? 'full' : 'row'
-      const label = visibility === 'row' ? r.seller_name : r.customer_name
       return {
         eventId: r.event_id,
         status: r.status,
         visibility,
-        label,
+        label: r.customer_name,
+        sellerName: r.seller_name,
         venueName: r.venue_name,
         eventDate: r.event_date,
         dates: localDatesCovered({ start: r.start, end: r.end }, timeZone).filter(

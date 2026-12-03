@@ -115,6 +115,7 @@ export const eventsQueries = {
       return {
         visibility: 'row' as const,
         eventId: event.id,
+        customerName: event.customer.name,
         sellerName: event.seller.name,
         venueName: event.venue.name,
         eventDate: event.eventDate,

@@ -54,6 +54,7 @@ describe('eventVisibility (D-34)', () => {
       scheduleTitle({
         visibility: 'row',
         eventId: 'e',
+        customerName: 'Cliente',
         sellerName: 'Ana',
         venueName: 'Salón',
         eventDate: '2026-12-02',
