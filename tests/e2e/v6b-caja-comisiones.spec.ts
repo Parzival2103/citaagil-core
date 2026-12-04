@@ -201,8 +201,11 @@ async function sellerScopeFlow(page: Page, viewport: (typeof VIEWPORTS)[number])
   await expect(nav.getByRole('link', { name: /^Cobros$/ })).toHaveCount(0)
   const disabledCobros = nav.locator('[aria-disabled="true"]').filter({ hasText: 'Cobros' })
   if (viewport.width < 768) {
-    // Barra inferior del teléfono: Cobros se ve, apagado y sin enlace.
-    await expect(disabledCobros).toBeVisible()
+    // Barra inferior del teléfono: sin Cobros ni Más; Citas y Comisiones van en la barra.
+    await expect(disabledCobros).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Citas' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Comisiones' })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Más' })).toHaveCount(0)
   } else {
     // Barra lateral (md+): sin permiso de caja, Cobros no aparece (side-nav-model.ts).
     await expect(disabledCobros).toHaveCount(0)

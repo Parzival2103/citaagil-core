@@ -58,15 +58,15 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 
 ### Clientes
 
-| Acción (en palabras de la interfaz)                  | Propietario | Administrador            | Vendedor                         | Regla                |
-| ---------------------------------------------------- | ----------- | ------------------------ | -------------------------------- | -------------------- |
-| Buscar clientes y abrir una ficha                    | Permitido   | Permitido                | Permitido                        | CLI-RN-02, CLI-RN-03 |
-| Dar de alta un cliente («Crear cliente»)             | Permitido   | Permitido                | Permitido                        | CLI-RN-01, CLI-RN-04 |
-| Editar un cliente y su etapa («Guardar cambios»)     | Permitido   | Permitido                | Permitido                        | CLI-RN-05, CLI-RN-06 |
-| «Archivar» un cliente                                | Permitido   | Permitido                | Oculto                           | CLI-RN-08            |
-| Crear una reserva desde la ficha («Nueva reserva»)   | Permitido   | Permitido en sus salones | Permitido en sus salones         | CLI-RN-09            |
-| Ver los eventos y los abonos del cliente en su ficha | Permitido   | Permitido en sus salones | Evento propio con detalle; compañero en alcance, fila; abonos solo de eventos con detalle completo | CLI-RN-10            |
-| Ver las citas del cliente en su ficha y «Nueva cita» | Permitido   | Permitido en sus salones | Propias con detalle; compañero en alcance, fila | CIT-RN-15, CIT-RN-19, CIT-RN-23 |
+| Acción (en palabras de la interfaz)                  | Propietario | Administrador            | Vendedor                                                                                           | Regla                           |
+| ---------------------------------------------------- | ----------- | ------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Buscar clientes y abrir una ficha                    | Permitido   | Permitido                | Permitido                                                                                          | CLI-RN-02, CLI-RN-03            |
+| Dar de alta un cliente («Crear cliente»)             | Permitido   | Permitido                | Permitido                                                                                          | CLI-RN-01, CLI-RN-04            |
+| Editar un cliente y su etapa («Guardar cambios»)     | Permitido   | Permitido                | Permitido                                                                                          | CLI-RN-05, CLI-RN-06            |
+| «Archivar» un cliente                                | Permitido   | Permitido                | Oculto                                                                                             | CLI-RN-08                       |
+| Crear una reserva desde la ficha («Nueva reserva»)   | Permitido   | Permitido en sus salones | Permitido en sus salones                                                                           | CLI-RN-09                       |
+| Ver los eventos y los abonos del cliente en su ficha | Permitido   | Permitido en sus salones | Evento propio con detalle; compañero en alcance, fila; abonos solo de eventos con detalle completo | CLI-RN-10                       |
+| Ver las citas del cliente en su ficha y «Nueva cita» | Permitido   | Permitido en sus salones | Propias con detalle; compañero en alcance, fila                                                    | CIT-RN-15, CIT-RN-19, CIT-RN-23 |
 
 ### Calendario y reservas
 
@@ -90,7 +90,7 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | Acción (en palabras de la interfaz)                                                                   | Propietario | Administrador            | Vendedor                                                                                                       | Regla                           |
 | ----------------------------------------------------------------------------------------------------- | ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Abrir un evento y ver su cabecera y las pestañas Datos, Precio y Pagos                                | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado                                                                                | EVT-RN-05, EVT-RN-06, EVT-RN-23 |
-| Ver u abrir un evento de otro vendedor del mismo salón (fila de ocupación)                            | Permitido   | Permitido en sus salones | Permitido: tarjeta con cliente y vendedor a la derecha; sin detalle, dinero ni acciones                       | EVT-RN-23                       |
+| Ver u abrir un evento de otro vendedor del mismo salón (fila de ocupación)                            | Permitido   | Permitido en sus salones | Permitido: tarjeta con cliente y vendedor a la derecha; sin detalle, dinero ni acciones                        | EVT-RN-23                       |
 | Datos: guardar asistentes y notas («Guardar datos»)                                                   | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado                                                                                | EVT-RN-18, EVT-RN-23            |
 | Datos: cambiar el tipo de evento con el evento Confirmado                                             | Permitido   | Permitido en sus salones | Oculto                                                                                                         | EVT-RN-18, EVT-RN-23            |
 | Historial: ver la pestaña Historial del evento ⚠ H-39                                                 | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado ⚠ H-39                                                                         | EVT-RN-22, EVT-RN-23            |
@@ -116,8 +116,8 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 | «Devolución parcial»                                                                                                                 | Permitido   | Permitido en sus salones | Oculto                                                                                 | PAG-RN-21                       |
 | «Anular devolución»                                                                                                                  | Permitido   | Permitido en sus salones | Oculto                                                                                 | PAG-RN-23                       |
 | Registrar un abono con Transferencia o «Depósito u otro» (con comprobante)                                                           | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado (solo con fecha de hoy)                                | PAG-RN-30, PAG-RN-32            |
-| Abrir «Ver comprobante» de un abono                                                                                                  | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado; ajeno: «Comprobante no encontrado»                   | PAG-RN-37, EVT-RN-23            |
-| Abrir «Cobros» (`/cobros`)                                                                                                           | Permitido   | Permitido en sus salones | Bloqueado: página no encontrada (la barra dice «Cobros (pronto)»)                      | CAJ-RN-15                       |
+| Abrir «Ver comprobante» de un abono                                                                                                  | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado; ajeno: «Comprobante no encontrado»                    | PAG-RN-37, EVT-RN-23            |
+| Abrir «Cobros» (`/cobros`)                                                                                                           | Permitido   | Permitido en sus salones | Bloqueado: página no encontrada (no está en su barra)                                  | CAJ-RN-15                       |
 | «Movimientos»: resumen del mes de eventos y «Dinero de otros meses (liquidez)» (los gastos, la comisión y el resultado, solo en Max) | Permitido   | Permitido en sus salones | Oculto (no hay Cobros)                                                                 | CAJ-RN-19, CAJ-RN-20            |
 | Aceptar o rechazar un abono en revisión                                                                                              | Permitido   | Permitido en sus salones | Oculto (no hay Cobros)                                                                 | PAG-RN-33, PAG-RN-34            |
 | Comisiones: ver el aviso «Comisión sobre la base…» en la cabecera del evento                                                         | Permitido   | Permitido en sus salones | Oculto                                                                                 | COM-RN-09                       |
@@ -126,30 +126,30 @@ La columna «Regla» cita las reglas del catálogo donde se explica la acción: 
 
 La pestaña Documentos existe en Plus y Max. En Starter nadie la ve (CFG-RN-21, DCM-RN-17).
 
-| Acción (en palabras de la interfaz)                                          | Propietario | Administrador            | Vendedor                 | Regla                |
-| ---------------------------------------------------------------------------- | ----------- | ------------------------ | ------------------------ | -------------------- |
+| Acción (en palabras de la interfaz)                                          | Propietario | Administrador            | Vendedor                                                          | Regla                           |
+| ---------------------------------------------------------------------------- | ----------- | ------------------------ | ----------------------------------------------------------------- | ------------------------------- |
 | Ver, «Descargar» y «Compartir» recibos, contratos y estados de cuenta        | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado; ajeno: «Documento no encontrado» | DCM-RN-13, DCM-RN-16, EVT-RN-23 |
-| «Emitir contrato» a mano (Confirmado o Realizado, si no hay contrato) ⚠ H-29 | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado | DCM-RN-06, DCM-RN-07 |
-| «Nueva versión» del contrato (Confirmado, con motivo)                        | Permitido   | Permitido en sus salones | Oculto                   | DCM-RN-08            |
-| «Generar estado de cuenta» (cualquier estado menos Borrador) ⚠ H-29          | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado | DCM-RN-10            |
-| «Reintentar» un PDF que no se pudo generar                                   | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado | DCM-RN-13, DCM-RN-14 |
+| «Emitir contrato» a mano (Confirmado o Realizado, si no hay contrato) ⚠ H-29 | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado                                   | DCM-RN-06, DCM-RN-07            |
+| «Nueva versión» del contrato (Confirmado, con motivo)                        | Permitido   | Permitido en sus salones | Oculto                                                            | DCM-RN-08                       |
+| «Generar estado de cuenta» (cualquier estado menos Borrador) ⚠ H-29          | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado                                   | DCM-RN-10                       |
+| «Reintentar» un PDF que no se pudo generar                                   | Permitido   | Permitido en sus salones | Solo si es el vendedor asignado                                   | DCM-RN-13, DCM-RN-14            |
 
 ### Citas
 
 La lista vive en «Más» → «Citas» (`/citas`). Las citas no ocupan el salón ni aparecen en Calendario.
 
-| Acción (en palabras de la interfaz)                                                  | Propietario | Administrador            | Vendedor                                           | Regla                |
-| ------------------------------------------------------------------------------------ | ----------- | ------------------------ | -------------------------------------------------- | -------------------- |
-| Ver «Citas» (Día / Semana) y «Próximas citas» en Inicio                              | Permitido   | Permitido en sus salones | Propias con detalle; compañero en alcance, fila    | CIT-RN-15, CIT-RN-21, CIT-RN-23 |
-| «Nueva cita» → «Agendar cita» (o «Agendar de todos modos» con «Motivo para encimar») | Permitido   | Permitido en sus salones | Solo propias; sin «Motivo para encimar»            | CIT-RN-07, CIT-RN-08 |
-| Abrir una cita de otro vendedor                                                      | Permitido   | Permitido en sus salones | Compañero en alcance: fila, sin acciones; fuera de alcance: página no encontrada | CIT-RN-15, CIT-RN-23 |
-| «Reprogramar» → «Guardar nueva hora»                                                 | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-10            |
-| «Editar datos» → «Guardar datos»                                                     | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-11            |
-| «Cambiar vendedor» (con «Motivo del cambio»)                                         | Permitido   | Permitido en sus salones | Oculto                                             | CIT-RN-06            |
-| «Cancelar cita» → «Sí, cancelar la cita» (con motivo)                                | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-14            |
-| «Marcar realizada» / «No asistió» (desde la hora de inicio)                          | Permitido   | Permitido en sus salones | Solo propias                                       | CIT-RN-12            |
-| Filtrar la lista por «Vendedor» («Filtrar»)                                          | Permitido   | Permitido en sus salones | Oculto                                             | CIT-RN-21            |
-| Ver avisos de WhatsApp en el detalle de la cita                                      | Permitido   | Permitido en sus salones | Oculto                                             | MSG-RN-21            |
+| Acción (en palabras de la interfaz)                                                  | Propietario | Administrador            | Vendedor                                                                         | Regla                           |
+| ------------------------------------------------------------------------------------ | ----------- | ------------------------ | -------------------------------------------------------------------------------- | ------------------------------- |
+| Ver «Citas» (Día / Semana) y «Próximas citas» en Inicio                              | Permitido   | Permitido en sus salones | Propias con detalle; compañero en alcance, fila                                  | CIT-RN-15, CIT-RN-21, CIT-RN-23 |
+| «Nueva cita» → «Agendar cita» (o «Agendar de todos modos» con «Motivo para encimar») | Permitido   | Permitido en sus salones | Solo propias; sin «Motivo para encimar»                                          | CIT-RN-07, CIT-RN-08            |
+| Abrir una cita de otro vendedor                                                      | Permitido   | Permitido en sus salones | Compañero en alcance: fila, sin acciones; fuera de alcance: página no encontrada | CIT-RN-15, CIT-RN-23            |
+| «Reprogramar» → «Guardar nueva hora»                                                 | Permitido   | Permitido en sus salones | Solo propias                                                                     | CIT-RN-10                       |
+| «Editar datos» → «Guardar datos»                                                     | Permitido   | Permitido en sus salones | Solo propias                                                                     | CIT-RN-11                       |
+| «Cambiar vendedor» (con «Motivo del cambio»)                                         | Permitido   | Permitido en sus salones | Oculto                                                                           | CIT-RN-06                       |
+| «Cancelar cita» → «Sí, cancelar la cita» (con motivo)                                | Permitido   | Permitido en sus salones | Solo propias                                                                     | CIT-RN-14                       |
+| «Marcar realizada» / «No asistió» (desde la hora de inicio)                          | Permitido   | Permitido en sus salones | Solo propias                                                                     | CIT-RN-12                       |
+| Filtrar la lista por «Vendedor» («Filtrar»)                                          | Permitido   | Permitido en sus salones | Oculto                                                                           | CIT-RN-21                       |
+| Ver avisos de WhatsApp en el detalle de la cita                                      | Permitido   | Permitido en sus salones | Oculto                                                                           | MSG-RN-21                       |
 
 ### Mensajes de WhatsApp
 

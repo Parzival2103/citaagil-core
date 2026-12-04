@@ -81,11 +81,11 @@ async function CatalogSettings({ ctx }: { ctx: Ctx }) {
       <PageHeader
         title="Catálogo"
         description="Paquetes y servicios"
-        titleAction={
-          <div className="flex flex-row flex-nowrap items-center justify-end gap-2">
+        actions={
+          <>
             <NewCatalogItem kind="package" />
             <NewCatalogItem kind="service" variant="outline" />
-          </div>
+          </>
         }
       />
       <div className="grid gap-section">

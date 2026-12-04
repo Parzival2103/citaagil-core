@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { cn } from 'cn'
 import type { ConfigItem } from './config-items'
@@ -29,8 +30,16 @@ function links(items: readonly ConfigItem[], pathname: string | null) {
 
 export function ConfigNav({ items }: { items: readonly ConfigItem[] }) {
   const pathname = usePathname()
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = navRef.current
+    const current = nav?.querySelector('[aria-current="page"]')
+    if (!nav || !(current instanceof HTMLElement)) return
+    const left = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2
+    nav.scrollTo({ left: Math.max(0, left) })
+  }, [pathname])
   return (
-    <nav aria-label="Configuración" className={navClass}>
+    <nav ref={navRef} aria-label="Configuración" className={navClass}>
       {links(items, pathname)}
     </nav>
   )

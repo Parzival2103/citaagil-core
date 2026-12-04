@@ -30,6 +30,20 @@ describe('navegación', () => {
     ])
   })
 
+  it('el vendedor no ve Cobros ni Más: Citas y Comisiones ocupan esos puestos', () => {
+    expect(
+      navItems({
+        direct: [
+          { id: 'citas', href: '/citas', label: 'Citas' },
+          { id: 'comisiones', href: '/comisiones', label: 'Comisiones' },
+        ],
+      }).map((i) => i.id),
+    ).toEqual(['inicio', 'calendario', 'clientes', 'citas', 'comisiones'])
+    expect(navItems({ direct: [] }).map((i) => i.id)).toEqual(['inicio', 'calendario', 'clientes'])
+    expect(activeNav('/citas/abc', ['citas', 'comisiones'])).toBe('citas')
+    expect(activeNav('/comisiones', ['citas', 'comisiones'])).toBe('comisiones')
+  })
+
   it('marca la sección por ruta', () => {
     expect(activeNav('/inicio')).toBe('inicio')
     expect(activeNav('/eventos/abc')).toBe('calendario')

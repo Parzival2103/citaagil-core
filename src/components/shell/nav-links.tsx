@@ -2,17 +2,27 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { CalendarDays, House, Menu, Receipt, Users } from 'lucide-react'
+import {
+  BadgePercent,
+  CalendarClock,
+  CalendarDays,
+  House,
+  Menu,
+  Receipt,
+  Users,
+} from 'lucide-react'
 import { cn } from 'cn'
 import { MoreMenu } from './more-menu'
 import type { MoreItem } from './more-items'
-import { activeNav, navHref, navItems, type NavId } from './nav'
+import { activeNav, navHref, navItems, type DirectNav, type NavId } from './nav'
 
 const ICONS = {
   inicio: House,
   calendario: CalendarDays,
   clientes: Users,
   cobros: Receipt,
+  citas: CalendarClock,
+  comisiones: BadgePercent,
   mas: Menu,
 } as const
 
@@ -22,15 +32,21 @@ export function NavLinks({
   more,
   cobros,
   includeCobros,
+  direct,
 }: {
   venueCount: number
   more: MoreItem[]
   cobros: boolean
   includeCobros: boolean
+  /** Barra del vendedor: Citas y Comisiones en lugar de Cobros y Más. */
+  direct?: readonly DirectNav[]
 }) {
   const pathname = usePathname()
   const venue = useSearchParams().get('salon') ?? 'todos'
-  const current = activeNav(pathname)
+  const current = activeNav(
+    pathname,
+    (direct ?? []).map((item) => item.id),
+  )
   return renderItems({
     venueCount,
     venue,
@@ -39,6 +55,7 @@ export function NavLinks({
     more,
     cobros,
     includeCobros,
+    ...(direct ? { direct } : {}),
     pathname,
   })
 }
@@ -46,9 +63,11 @@ export function NavLinks({
 export function NavLinksFallback({
   cobros,
   includeCobros,
+  direct,
 }: {
   cobros: boolean
   includeCobros: boolean
+  direct?: readonly DirectNav[]
 }) {
   return renderItems({
     venueCount: 1,
@@ -58,6 +77,7 @@ export function NavLinksFallback({
     more: [],
     cobros,
     includeCobros,
+    ...(direct ? { direct } : {}),
     pathname: '/',
   })
 }
@@ -70,6 +90,7 @@ function renderItems({
   more,
   cobros,
   includeCobros,
+  direct,
   pathname,
 }: {
   venueCount: number
@@ -79,9 +100,10 @@ function renderItems({
   more: MoreItem[]
   cobros: boolean
   includeCobros: boolean
+  direct?: readonly DirectNav[]
   pathname: string
 }) {
-  return navItems({ cobros, includeCobros }).map((item) => {
+  return navItems({ cobros, includeCobros, ...(direct ? { direct } : {}) }).map((item) => {
     const Icon = ICONS[item.id]
     const active =
       withActive &&

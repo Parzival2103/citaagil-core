@@ -8,18 +8,18 @@ Cada reserva lleva su propia cuenta: cuánto se contrató, cuánto se ha cobrado
 
 ## Quién puede hacerlo
 
-| Acción                                                                     | Propietario | Administrador      | Vendedor                             |
-| -------------------------------------------------------------------------- | ----------- | ------------------ | ------------------------------------ |
-| Ver los abonos de un evento, su saldo y los abonos del cliente en su ficha | Sí          | Sí, en sus salones | Sí, solo en los eventos que tiene asignados |
+| Acción                                                                     | Propietario | Administrador      | Vendedor                                                      |
+| -------------------------------------------------------------------------- | ----------- | ------------------ | ------------------------------------------------------------- |
+| Ver los abonos de un evento, su saldo y los abonos del cliente en su ficha | Sí          | Sí, en sus salones | Sí, solo en los eventos que tiene asignados                   |
 | Registrar un abono (Apartado vigente, Confirmado o Realizado)              | Sí          | Sí, en sus salones | Sí, solo en los eventos que tiene asignados, con fecha de hoy |
-| Registrar un abono con fecha anterior a hoy                                | Sí          | Sí, en sus salones | No                                   |
-| «Apartar y abonar» (desde Borrador o Cotizado)                             | Sí          | Sí, en sus salones | Sí, en sus salones                   |
-| «Re-apartar y abonar» (desde Vencido, con motivo)                          | Sí          | Sí, en sus salones | No                                   |
-| «Extender y abonar» (Apartado, también si ya venció, con motivo)           | Sí          | Sí, en sus salones | No                                   |
-| Cobrar el cargo de un evento Cancelado                                     | Sí          | Sí, en sus salones | No                                   |
-| Anular un abono                                                            | Sí          | Sí, en sus salones | No                                   |
-| Devolver dinero de un abono                                                | Sí          | Sí, en sus salones | No                                   |
-| Anular una devolución                                                      | Sí          | Sí, en sus salones | No                                   |
+| Registrar un abono con fecha anterior a hoy                                | Sí          | Sí, en sus salones | No                                                            |
+| «Apartar y abonar» (desde Borrador o Cotizado)                             | Sí          | Sí, en sus salones | Sí, en sus salones                                            |
+| «Re-apartar y abonar» (desde Vencido, con motivo)                          | Sí          | Sí, en sus salones | No                                                            |
+| «Extender y abonar» (Apartado, también si ya venció, con motivo)           | Sí          | Sí, en sus salones | No                                                            |
+| Cobrar el cargo de un evento Cancelado                                     | Sí          | Sí, en sus salones | No                                                            |
+| Anular un abono                                                            | Sí          | Sí, en sus salones | No                                                            |
+| Devolver dinero de un abono                                                | Sí          | Sí, en sus salones | No                                                            |
+| Anular una devolución                                                      | Sí          | Sí, en sus salones | No                                                            |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
@@ -107,7 +107,7 @@ stateDiagram-v2
 
 - Detalle del evento (`/eventos/[id]`): la cabecera con Contratado, Cobrado, Pendiente y Saldo a favor y sus avisos; la pestaña Pagos con el botón «Registrar abono» —que abre el formulario en línea o en hoja—, «Anular abono», «Devolución parcial», «Anular devolución» y la sección «Reserva» con «Confirmar sin anticipo» y «Extender apartado»; la pestaña Acciones con «Reprogramar», «Marcar realizado» y «Cancelar evento».
 - Ficha del cliente (`/clientes/[id]`): sección Pagos.
-- Menú: «Cobros» está disponible para el Propietario y el Administrador; al Vendedor le aparece deshabilitado («Cobros (pronto)»).
+- Menú: «Cobros» está disponible para el Propietario y el Administrador. El Vendedor no lo ve: en el teléfono su barra lleva Citas y Comisiones en esos puestos.
 - Cobros (/cobros): la cola «Por revisar» para el Propietario y el Administrador (ver CAJ-RN-15).
 
 ## Referencias

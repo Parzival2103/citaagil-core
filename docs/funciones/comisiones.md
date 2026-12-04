@@ -59,7 +59,7 @@ Un asiento de comisión no tiene estados: una vez escrito no cambia ni se borra.
 
 ## Dónde se ve
 
-- Comisiones (`/comisiones`, en «Más» cuando el plan es Max): lista por rol (ver COM-RN-14).
+- Comisiones (`/comisiones`, en la barra del teléfono para el Vendedor y en «Más» para el Propietario y el Administrador, cuando el plan es Max): lista por rol (ver COM-RN-14).
 - Detalle del evento (`/eventos/[id]`): aviso de COM-RN-09 en la cabecera y «Ajustar comisión» (Propietario y Administrador), en Max.
 - Configuración → Equipo: «% de comisión por defecto» al crear o editar usuario (Propietario). El porcentaje se guarda en todos los planes; las pantallas de comisión son de Max (COM-RN-10).
 

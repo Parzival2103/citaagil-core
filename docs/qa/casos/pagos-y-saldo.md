@@ -678,7 +678,7 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Abre `/cobros` por su dirección.
 4. Mira la barra de navegación.
 
-**Resultado esperado:** Paso 1: el comprobante del Salón A se abre en un visor dentro de la aplicación, que se cierra con «Cerrar». Paso 2: una respuesta de texto con «Comprobante no encontrado», igual que si el abono no existiera; no se ve ninguna imagen. Paso 3: la página de no encontrada («404» y «No encontramos esta página.», con «Ir a Inicio»). Paso 4: «Cobros» está deshabilitado, con «(pronto)» en móvil y «(próximamente)» en escritorio.
+**Resultado esperado:** Paso 1: el comprobante del Salón A se abre en un visor dentro de la aplicación, que se cierra con «Cerrar». Paso 2: una respuesta de texto con «Comprobante no encontrado», igual que si el abono no existiera; no se ve ninguna imagen. Paso 3: la página de no encontrada («404» y «No encontramos esta página.», con «Ir a Inicio»). Paso 4: «Cobros» no está en la barra. En el teléfono se ven «Citas» y, en Max, «Comisiones», sin «Más».
 
 ### QA-PAG-29 — Cobros: vacío, saltar, error y contenido extenso
 

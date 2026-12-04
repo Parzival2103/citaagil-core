@@ -28,6 +28,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     if (await needsOnboarding(ctx)) redirect('/empezar')
   }
   const plan = currentPlan().name
+  const more = moreItems(ctx, plan)
+  const seller = ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER'
+  const direct = seller
+    ? more.filter(
+        (item): item is Extract<typeof item, { id: 'citas' | 'comisiones' }> =>
+          item.id === 'citas' || item.id === 'comisiones',
+      )
+    : undefined
   const [company, venues, landingPublished] = await Promise.all([
     settingsQueries.getCompany(),
     venuesQueries.listForCtx(ctx),
@@ -47,9 +55,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         userName={ctx.actor.kind === 'user' ? ctx.actor.name : 'sistema'}
         publicHref={landingPublished ? '/' : null}
         venues={venues.map(({ id, name }) => ({ id, name }))}
-        more={moreItems(ctx, plan)}
+        more={more}
         cobros={can(ctx, 'cash.read') && areaOn(plan, 'cobros')}
         includeCobros={areaOn(plan, 'cobros')}
+        {...(direct ? { direct } : {})}
       >
         <LockDocumentScroll />
         {children}

@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import { Building2 } from 'lucide-react'
 import type { MoreItem } from './more-items'
+import type { DirectNav } from './nav'
 import { NavLinks, NavLinksFallback } from './nav-links'
 import { shellIdentity } from './shell-identity'
 import { SideNav, SideNavFallback } from './side-nav'
@@ -40,6 +41,7 @@ export function AppShell({
   more,
   cobros,
   includeCobros,
+  direct,
   children,
 }: {
   /** Aviso de la ventana de actualización: fila propia dentro de la columna, sobre el header. */
@@ -53,6 +55,8 @@ export function AppShell({
   more: MoreItem[]
   cobros: boolean
   includeCobros: boolean
+  /** Barra inferior del vendedor. El escritorio sigue usando `more`. */
+  direct?: readonly DirectNav[]
   children: ReactNode
 }) {
   const identity = shellIdentity({ companyName, venues })
@@ -125,12 +129,21 @@ export function AppShell({
           aria-label="Principal"
           className="flex h-[var(--bottom-nav-h)] shrink-0 border-t border-border bg-card pb-[var(--bottom-nav-pb)] shadow-[0_-2px_8px_rgb(0_0_0/0.06)] dark:shadow-[0_-2px_10px_rgb(0_0_0/0.35)] touch-none md:hidden"
         >
-          <Suspense fallback={<NavLinksFallback cobros={cobros} includeCobros={includeCobros} />}>
+          <Suspense
+            fallback={
+              <NavLinksFallback
+                cobros={cobros}
+                includeCobros={includeCobros}
+                {...(direct ? { direct } : {})}
+              />
+            }
+          >
             <NavLinks
               venueCount={venues.length}
-              more={more}
+              more={direct ? [] : more}
               cobros={cobros}
               includeCobros={includeCobros}
+              {...(direct ? { direct } : {})}
             />
           </Suspense>
         </nav>

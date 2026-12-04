@@ -1,6 +1,9 @@
-export type NavId = 'inicio' | 'calendario' | 'clientes' | 'cobros' | 'mas'
+export type NavId = 'inicio' | 'calendario' | 'clientes' | 'cobros' | 'citas' | 'comisiones' | 'mas'
 /** `href` es null en «Más»: abre un menú flotante, no una pantalla. */
 export type NavItem = { id: NavId; href: string | null; label: string; enabled: boolean }
+
+/** Citas o Comisiones en la barra del vendedor, en los puestos de Cobros y Más. */
+export type DirectNav = { id: 'citas' | 'comisiones'; href: string; label: string }
 
 const NAV: readonly NavItem[] = [
   { id: 'inicio', href: '/inicio', label: 'Inicio', enabled: true },
@@ -12,20 +15,30 @@ const NAV: readonly NavItem[] = [
   { id: 'mas', href: null, label: 'Más', enabled: true },
 ]
 
-export function navItems(opts: { cobros?: boolean; includeCobros?: boolean } = {}): NavItem[] {
+export function navItems(
+  opts: { cobros?: boolean; includeCobros?: boolean; direct?: readonly DirectNav[] } = {},
+): NavItem[] {
   const cobros = opts.cobros ?? false
   const includeCobros = opts.includeCobros ?? true
+  if (opts.direct) {
+    return [
+      ...NAV.filter((item) => item.id !== 'cobros' && item.id !== 'mas'),
+      ...opts.direct.map((item) => ({ ...item, enabled: true })),
+    ]
+  }
   return NAV.filter((item) => includeCobros || item.id !== 'cobros').map((item) => ({
     ...item,
     enabled: item.id === 'cobros' ? cobros : item.enabled,
   }))
 }
 
-export function activeNav(pathname: string): NavId {
+export function activeNav(pathname: string, directIds: readonly string[] = []): NavId {
   const first = pathname.split('/')[1] ?? ''
   if (first === 'calendario' || first === 'eventos') return 'calendario'
   if (first === 'clientes') return 'clientes'
   if (first === 'cobros') return 'cobros'
+  if (first === 'citas' && directIds.includes('citas')) return 'citas'
+  if (first === 'comisiones' && directIds.includes('comisiones')) return 'comisiones'
   if (first === 'inicio' || first === '') return 'inicio'
   return 'mas'
 }

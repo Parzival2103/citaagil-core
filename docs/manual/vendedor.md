@@ -163,7 +163,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 **Para qué:** concertar una visita al salón o una llamada con un cliente, en tu agenda.
 **Quién:** Vendedor (solo como vendedor de la cita), Administrador y Propietario.
 
-1. En el menú, toca «Más» y luego «Citas», o en Inicio abre «Ver citas». También puedes partir de la ficha del cliente con «Nueva cita».
+1. En la barra de abajo toca «Citas», o en Inicio abre «Ver citas». También puedes partir de la ficha del cliente con «Nueva cita».
 2. Toca «Nueva cita».
 3. Elige o da de alta al «Cliente» (nombre y «Teléfono»; el teléfono se escribe como en «Dar de alta un cliente» y queda en 10 dígitos).
 4. En «Tipo» elige Visita o Llamada. Llena «Fecha» (hoy o un día posterior), «Hora» y «Duración (minutos)».
@@ -376,7 +376,7 @@ La pestaña «Documentos» del evento existe en Plus y Max. En Starter nadie la 
 **Para qué:** saber cuánto te corresponde por cobrar y qué pagos ya recibiste.
 **Quién:** Vendedor.
 
-1. Abre **Más → Comisiones** (en Max). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
+1. En la barra de abajo toca «Comisiones» (en Max). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
 2. No ves a otros vendedores ni puedes pagar comisiones.
 3. **Cobros** no está en tu menú: el estado de tus abonos lo ves en cada evento. No registras gastos ni ves movimientos de caja.
 
@@ -387,7 +387,7 @@ Detalle: [Comisiones](../funciones/comisiones.md) · [Caja, gastos y cobros](../
 **Para qué:** saber que las cifras del mes y el archivo CSV no son de tu pantalla.
 **Quién:** el Vendedor no tiene Reportes ([permisos](../qa/permisos.md)).
 
-1. Abre «Más». No aparece «Reportes».
+1. En la barra de abajo no aparece «Reportes». Tampoco hay un menú «Más».
 2. En Inicio no ves «Cobrado de eventos del mes», «Resultado del mes», «Pendiente a 7 y 30 días» ni la sección «Pendientes».
 3. Si escribes `/reportes` en la barra de direcciones, la página no existe.
 
