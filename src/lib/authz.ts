@@ -21,6 +21,7 @@ export type Action =
   | 'venue.read'
   | 'venue.block'
   | 'customer.write'
+  | 'customer.update'
   | 'customer.archive'
   | 'appointment.write'
   | 'appointment.manage'
@@ -70,6 +71,7 @@ const OWNER_ONLY: Action[] = [
 ]
 const ADMIN_PLUS: Action[] = [
   'venue.block',
+  'customer.update',
   'customer.archive',
   'appointment.manage',
   'event.manage',

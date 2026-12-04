@@ -28,8 +28,8 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 3. Toca «Buscar».
 4. Toca el nombre del cliente para abrir su ficha.
 
-**Al terminar ves:** hasta 50 clientes, ordenados por nombre, cada uno con su teléfono. En la ficha ves su nombre, teléfono, etapa, sus eventos y sus abonos, pero solo los de tus salones.
-**Si algo sale mal:** «Sin clientes que coincidan.» significa que nadie tiene ese nombre o teléfono; revisa cómo lo escribiste o dalo de alta ([regla CLI-RN-03](../funciones/clientes.md#reglas)). En la ficha, «Sin eventos registrados» y «Sin pagos registrados» significan que no hay nada en los salones que tienes asignados ([regla CLI-RN-10](../funciones/clientes.md#reglas)).
+**Al terminar ves:** hasta 50 clientes, ordenados por nombre, cada uno con su teléfono. En la ficha ves su nombre, teléfono, origen, notas y etapa. Los eventos de tus salones se listan; el de un compañero no se abre. En Pagos solo ves abonos de eventos que tienes asignados.
+**Si algo sale mal:** «Sin clientes que coincidan.» significa que nadie tiene ese nombre o teléfono; revisa cómo lo escribiste o dalo de alta ([regla CLI-RN-03](../funciones/clientes.md#reglas)). En la ficha, «Sin eventos registrados» y «Sin pagos registrados» significan que no hay eventos ni abonos que puedas abrir ([regla CLI-RN-10](../funciones/clientes.md#reglas)).
 
 ### Dar de alta un cliente
 
@@ -50,16 +50,10 @@ El plan lo fija quien opera la instalación. Tú no lo cambias ([regla CFG-RN-20
 
 ### Editar un cliente y su etapa
 
-**Para qué:** corregir sus datos o anotar en qué punto va la venta.
-**Quién:** Vendedor, Administrador y Propietario.
+**Para qué:** los datos del cliente los corrige un administrador o el propietario.
+**Quién:** el Vendedor no. Ves el nombre, el teléfono, el origen, las notas y la etapa, y no aparece «Editar». Si la dirección de guardar se llama igual, responde «No tienes permiso para esta acción» ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa sí puede cambiar sola cuando se cotiza, se abona o se cancela una reserva ([regla CLI-RN-07](../funciones/clientes.md#reglas)).
 
-1. Abre la ficha del cliente (ver «Buscar un cliente»).
-2. Toca «Editar» en «Información del cliente». Se abre la ventana «Editar cliente» (en el teléfono sube desde abajo; en la computadora sale al centro). Cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
-3. En «Etapa» elige Contactado, Cotizado, Ganado o Perdido. El sistema también la mueve sola (Ganado al registrar un abono, Perdido al cancelar una reserva), y aquí la corriges.
-4. Toca «Guardar cambios».
-
-**Al terminar ves:** la ventana se cierra, la tarjeta muestra los datos nuevos y un aviso al centro de la pantalla, «Cliente actualizado.», se va solo.
-**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» (la ventana sigue abierta hasta que guardes) ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo tu seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
+Los pasos para quien sí edita están en el [manual del administrador](administrador.md#editar-un-cliente-y-su-etapa).
 
 ### Ver el calendario
 

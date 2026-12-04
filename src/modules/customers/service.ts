@@ -134,7 +134,7 @@ export const customersService = {
     raw: CustomerUpdateInput,
     opts: { confirmDuplicate?: boolean } = {},
   ): Promise<UpdateCustomerResult> {
-    authorize(ctx, 'customer.write')
+    authorize(ctx, 'customer.update')
     const input = parseUpdate(raw)
     if (!opts.confirmDuplicate) {
       const matches = (await customersQueries.findDuplicatesByPhone(ctx, input.phone)).filter(

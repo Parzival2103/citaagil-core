@@ -16,7 +16,7 @@ Todo lo que hace el vendedor lo haces tú, sin las restricciones que a él le po
 | ---------------------------------------- | ------------------------------------------------------------------- |
 | Buscar un cliente                        | [vendedor.md](vendedor.md#buscar-un-cliente)                        |
 | Dar de alta un cliente                   | [vendedor.md](vendedor.md#dar-de-alta-un-cliente)                   |
-| Editar un cliente y su etapa             | [vendedor.md](vendedor.md#editar-un-cliente-y-su-etapa)             |
+| Editar un cliente y su etapa             | [más abajo](#editar-un-cliente-y-su-etapa)                          |
 | Ver el calendario                        | [vendedor.md](vendedor.md#ver-el-calendario)                        |
 | Guardar una reserva como borrador        | [vendedor.md](vendedor.md#guardar-una-reserva-como-borrador)        |
 | Abrir un evento                          | [vendedor.md](vendedor.md#abrir-un-evento)                          |
@@ -43,6 +43,21 @@ Lo que cambia para ti respecto al vendedor:
 - No te aparece el aviso «Sin acciones de reserva en este estado.» en un apartado o un confirmado, porque tienes las acciones de las tareas siguientes. Sí lo ves en un evento Realizado o Cancelado, donde ya no queda ninguna acción.
 - En «Citas» ves las de tus salones (y las sin salón de vendedores con los que compartes salón), puedes filtrar por «Vendedor», cambiar el vendedor de una cita y agendar aunque se encima escribiendo «Motivo para encimar».
 - Con Notificaciones encendido ves «Mensajes» en Más y los avisos en el detalle de cada cita.
+
+## Clientes
+
+### Editar un cliente y su etapa
+
+**Para qué:** corregir sus datos o anotar en qué punto va la venta.
+**Quién:** Administrador y Propietario. El vendedor ve la ficha y no ve «Editar».
+
+1. Abre la ficha del cliente (ver [Buscar un cliente](vendedor.md#buscar-un-cliente)).
+2. Toca «Editar» en «Información del cliente». Se abre la ventana «Editar cliente» (en el teléfono sube desde abajo; en la computadora sale al centro). Cambia lo que necesites: «Nombre», «Teléfono», «Origen» o «Notas».
+3. En «Etapa» elige Contactado, Cotizado, Ganado o Perdido. El sistema también la mueve sola (Ganado al registrar un abono, Perdido al cancelar una reserva), y aquí la corriges.
+4. Toca «Guardar cambios».
+
+**Al terminar ves:** la ventana se cierra, la tarjeta muestra los datos nuevos y un aviso al centro de la pantalla, «Cliente actualizado.», se va solo.
+**Si algo sale mal:** «Ese teléfono ya pertenece a otro cliente:» significa que el teléfono nuevo es de otra persona; revisa el número o toca «Guardar de todos modos» y luego «Guardar cambios» (la ventana sigue abierta hasta que guardes) ([regla CLI-RN-05](../funciones/clientes.md#reglas)). La etapa es solo el seguimiento de ventas: cambiarla no mueve ninguna reserva ni lo que el cliente debe ([regla CLI-RN-06](../funciones/clientes.md#reglas)).
 
 ## Citas y mensajes
 

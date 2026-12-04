@@ -110,9 +110,9 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Prioridad    | alta                                                                                                                                              |
 | Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas) · [CLI-RN-06](../../funciones/clientes.md#reglas)                                                 |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                      |
+| Rol          | Propietario                                                                                                                                       |
 | Dispositivo  | Ambos                                                                                                                                             |
-| Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano) · `tests/e2e/clientes-editar.spec.ts` (la ventana, el cierre y el aviso) |
+| Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano; el vendedor no edita) · `tests/e2e/clientes-editar.spec.ts` (la ventana, el cierre y el aviso) |
 
 **Precondición:** «Ana Ejemplo» creada y ningún otro cliente comparte su teléfono (si dejaste duplicados en otros casos, archívalos). Si no, al guardar aparece el aviso de QA-CLI-06.
 
@@ -130,6 +130,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 **Negativos:**
 
 - Borra el «Nombre» y deja el campo vacío → el navegador no deja enviar (campo obligatorio).
+- Como Vendedor, la ficha no muestra «Editar». Guardar por la acción del servidor responde «No tienes permiso para esta acción» y los datos no cambian.
 
 ### QA-CLI-06 — Editar el teléfono a uno que ya tiene otro cliente
 
@@ -137,7 +138,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Prioridad    | normal                                                                                                                                                 |
 | Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas)                                                                                                        |
-| Rol          | Vendedor (Salón Jardín Demo)                                                                                                                           |
+| Rol          | Propietario                                                                                                                                        |
 | Dispositivo  | Ambos                                                                                                                                                  |
 | Automatizado | parcial: `tests/db/customers.test.ts` (editar el teléfono a uno ajeno avisa) · `tests/e2e/clientes-editar.spec.ts` (el duplicado no cierra la ventana) |
 
@@ -284,7 +285,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 3. Repite como Vendedor Prueba.
 4. Toca un evento y un abono de la lista.
 
-**Resultado esperado:** El Propietario ve los dos eventos y los dos abonos. El Administrador y el Vendedor ven solo el del Jardín: ni el evento, ni el abono, ni un conteo, ni una pista del de Terraza. Cada evento muestra la fecha, el salón y el estado. Cada abono muestra su fecha, su importe y «Evento del <fecha> · <salón>». Los toques abren el evento. Si un rol no tiene nada, dice «Sin eventos registrados» o «Sin pagos registrados».
+**Resultado esperado:** El Propietario ve los dos eventos y los dos abonos. El Administrador ve solo el del Jardín: ni el evento, ni el abono, ni un conteo, ni una pista del de Terraza. El Vendedor ve el del Jardín solo si él es el vendedor asignado. Un evento del mismo salón asignado a otro vendedor sale en Eventos como fila, sin enlace y sin importe, y su abono no aparece en Pagos. Cada abono visible muestra su fecha, su importe y «Evento del <fecha> · <salón>». Los toques abren el evento. Si un rol no tiene nada, dice «Sin eventos registrados» o «Sin pagos registrados».
 
 ### QA-CLI-13 — La sección «Citas» de la ficha aún no está disponible
 

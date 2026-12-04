@@ -28,6 +28,9 @@ describe('authz', () => {
     expect(can(admin, 'venue.block')).toBe(true)
     expect(can(seller, 'venue.block')).toBe(false)
     expect(can(seller, 'customer.write')).toBe(true)
+    expect(can(seller, 'customer.update')).toBe(false)
+    expect(can(admin, 'customer.update')).toBe(true)
+    expect(can(owner, 'customer.update')).toBe(true)
   })
   it('citas: V las propias, A+ las de otros; solo P edita plantillas (V5)', () => {
     expect(can(seller, 'appointment.write')).toBe(true)

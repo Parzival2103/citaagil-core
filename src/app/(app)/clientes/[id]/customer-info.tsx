@@ -11,7 +11,9 @@ import { STAGE_LABEL, STAGE_TONE } from '../customers-table'
 
 export function CustomerInfo({
   customer,
+  canEdit,
 }: {
+  canEdit: boolean
   customer: {
     id: string
     name: string
@@ -50,15 +52,17 @@ export function CustomerInfo({
         <h2 id={titleId} className="text-base font-semibold">
           Información del cliente
         </h2>
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => setEditing(true)}
-          className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-on-page"
-        >
-          <Pencil className="size-4" aria-hidden="true" />
-          Editar
-        </button>
+        {canEdit ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setEditing(true)}
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-on-page"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            Editar
+          </button>
+        ) : null}
       </div>
       <dl>
         {rows.map(([label, value]) => (
@@ -80,9 +84,15 @@ export function CustomerInfo({
           </dd>
         </div>
       </dl>
-      <SheetOrDialog open={editing} onOpenChange={setEditing} title="Editar cliente">
-        <CustomerEditForm key={customer.id} customer={customer} onSaved={() => setEditing(false)} />
-      </SheetOrDialog>
+      {canEdit ? (
+        <SheetOrDialog open={editing} onOpenChange={setEditing} title="Editar cliente">
+          <CustomerEditForm
+            key={customer.id}
+            customer={customer}
+            onSaved={() => setEditing(false)}
+          />
+        </SheetOrDialog>
+      ) : null}
     </section>
   )
 }

@@ -200,6 +200,7 @@ export default async function ClienteFichaPage({ params }: { params: Promise<{ i
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <CustomerInfo
+          canEdit={can(ctx, 'customer.update')}
           customer={{
             id: customer.id,
             name: customer.name,

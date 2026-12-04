@@ -69,6 +69,21 @@ describe('customers', () => {
     expect(await customersQueries.search(owner, 'Pedro')).toHaveLength(0)
   })
 
+  it('el vendedor no edita los datos ni la etapa', async () => {
+    const created = await customersService.create(seller, { name: 'Ana Ruiz', phone: '6649998888' })
+    if (created.kind !== 'created') throw new Error('se esperaba created')
+    await expect(
+      customersService.update(seller, created.id, {
+        name: 'Otro nombre',
+        phone: '6649998888',
+        pipelineStage: 'GANADO',
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    const { customer } = await customersQueries.getWithEventsInScope(owner, created.id)
+    expect(customer.name).toBe('Ana Ruiz')
+    expect(customer.pipelineStage).toBe('CONTACTADO')
+  })
+
   it('editar actualiza etapa comercial manualmente', async () => {
     const created = await customersService.create(owner, { name: 'Ana Ruiz', phone: '6649998888' })
     if (created.kind !== 'created') throw new Error('se esperaba created')

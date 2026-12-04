@@ -200,8 +200,10 @@ export const paymentsQueries = {
   /** Ficha del cliente (§7.2): pagos de sus eventos en el alcance del usuario; nada fuera (D-20). */
   async listForCustomer(ctx: Ctx, customerId: string): Promise<CustomerPaymentRow[]> {
     authorize(ctx, 'venue.read')
+    const ownSeller =
+      ctx.actor.kind === 'user' && ctx.actor.role === 'SELLER' ? { sellerId: ctx.actor.id } : {}
     const rows = await prisma.payment.findMany({
-      where: { event: { customerId, ...scopeFilter(ctx) } },
+      where: { event: { customerId, ...scopeFilter(ctx), ...ownSeller } },
       orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
       include: {
         event: {
