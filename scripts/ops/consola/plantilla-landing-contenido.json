@@ -1,49 +1,53 @@
 {
   "version": 1,
-  "titulo": "Salón Jardín",
-  "subtitulo": "Eventos al aire libre en Tijuana",
+  "titulo": "Tu salón",
+  "subtitulo": "Eventos para bodas, XV años y celebraciones",
   "etiqueta": "Bodas, XV años y más",
+  "descripcion": "Salón para eventos. Consulta disponibilidad y arma tu cotización.",
+  "whatsapp": "5500000000",
   "mensajeWhatsapp": "Hola, me gustaría información[ para el {fecha}][ en {salon}].",
   "carrusel": [
-    { "archivo": "fotos/uno.jpg", "alt": "Jardín al atardecer" },
-    { "archivo": "fotos/dos.jpg", "alt": "Pista de baile iluminada" }
+    { "archivo": "fotos/1.jpg", "alt": "Vista del salón" },
+    { "archivo": "fotos/2.jpg", "alt": "Terraza del salón" }
   ],
   "salones": [
     {
-      "nombre": "Salón Jardín",
-      "descripcion": "Jardín amplio con pista y terraza.",
-      "foto": { "archivo": "fotos/uno.jpg", "alt": "Vista general del jardín" }
+      "nombre": "Salón principal",
+      "descripcion": "Salón para eventos, con terraza.",
+      "foto": { "archivo": "fotos/1.jpg", "alt": "Vista del salón" }
     }
   ],
   "disponibilidad": { "dias": ["vie", "sab", "dom"], "sugerencias": 5, "semanas": 4 },
   "paquetes": {
-    "nota": "Los precios pueden variar según la temporada.",
-    "extras": "Meseros adicionales, DJ y fotografía bajo cotización.",
+    "nota": "Precios de referencia; se cotiza según la fecha y el número de invitados.",
+    "extras": "Servicios extra bajo cotización.",
     "items": [
       {
-        "titulo": "Básico",
-        "desde": "15000",
-        "detalle": "Hasta 100 personas",
-        "incluye": ["Mesas y sillas", "Mantelería", "Seis horas de uso"]
-      },
-      {
-        "titulo": "Completo",
-        "desde": "28000.50",
-        "detalle": "Hasta 200 personas",
-        "incluye": ["Mesas y sillas", "Mantelería", "Iluminación", "Ocho horas de uso"]
+        "titulo": "Renta por persona",
+        "desde": "250",
+        "detalle": "Según la capacidad del salón",
+        "incluye": ["Renta del salón"]
       }
     ]
   },
-  "amenidades": {
-    "items": ["Estacionamiento", "Cocina equipada", "Aire acondicionado"],
-    "nota": "Todo incluido en el costo de la renta."
+  "vitrina": true,
+  "cotizacion": {
+    "paquetes": [{ "nombre": "Renta por persona", "precio": "250" }],
+    "servicios": [{ "nombre": "Servicio extra", "precio": "3500" }]
   },
-  "reservas": [
-    "Anticipo del 20 % para apartar la fecha",
-    "Liquidación una semana antes del evento"
+  "amenidades": {
+    "items": ["Estacionamiento", "Cocina"],
+    "nota": "Incluidas en la renta."
+  },
+  "reservas": ["Anticipo para apartar la fecha", "Liquidación antes del evento"],
+  "galeria": [
+    { "archivo": "fotos/1.jpg", "alt": "Vista del salón" },
+    { "archivo": "fotos/2.jpg", "alt": "Terraza del salón" }
   ],
-  "galeria": [{ "archivo": "fotos/tres.jpg", "alt": "Mesas montadas en el jardín" }],
-  "ubicacion": { "texto": "Zona Río, Tijuana", "consulta": "Zona Río Tijuana" },
+  "ubicacion": {
+    "texto": "Calle Ejemplo 123, tu colonia, tu ciudad",
+    "consulta": "Calle Ejemplo 123, tu ciudad"
+  },
   "cierre": {
     "titulo": "Reserva tu fecha",
     "texto": "Escríbenos por WhatsApp y te respondemos hoy."

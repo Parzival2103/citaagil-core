@@ -59,6 +59,8 @@ const publicar = (venueId: string, carruselId = 'a'.repeat(16)) =>
     ubicacion: null,
     cierre: null,
     descripcion: null,
+    vitrina: false,
+    cotizacion: null,
   } satisfies LandingContent)
 
 const futuro = () => new Date(Date.now() + 86_400_000 * 30)

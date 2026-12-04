@@ -36,7 +36,7 @@ Si el contenido guardado no pasa el esquema al leerlo, `getPublished()` lo regis
 
 ## Formato de `contenido.json` (versión 1)
 
-El operador arma una carpeta con `contenido.json` y un subdirectorio `fotos/`. Las rutas de las fotos son relativas a esa carpeta. El esquema es `landingInputSchema` (`src/modules/landing/schemas.ts`); el editor futuro del Propietario usará el mismo. Un ejemplo completo y válido está en `tests/fixtures/landing/contenido.json` (con textos inventados).
+El operador arma una carpeta con `contenido.json` y un subdirectorio `fotos/`. Las rutas de las fotos son relativas a esa carpeta. El esquema es `landingInputSchema` (`src/modules/landing/schemas.ts`); el editor futuro del Propietario usará el mismo. La consola descarga `scripts/ops/consola/plantilla-landing-contenido.json`: textos genéricos, `"vitrina": true` y `cotizacion` ya rellenados. `tests/fixtures/landing/contenido.json` sigue siendo el ejemplo de una instalación real, sin esa marca.
 
 ```json
 {
@@ -105,6 +105,8 @@ No se acepta HTML ni Markdown: React escapa el texto al pintarlo.
 ### Qué se guarda en `content`
 
 `landing load` convierte la entrada en `landingStoredSchema`: cada `archivo` pasa a ser `{ id, alt, ancho, alto }` (el `id` son 16 caracteres hexadecimales), los salones pasan a ser `{ venueId, descripcion, foto }` (el nombre se resuelve a su identificador al cargar; el nombre vivo se lee de `venues` al mostrarla) y `whatsapp` queda normalizado a 10 dígitos. Cambiar el nombre de un salón se refleja solo; archivarlo lo saca de la página.
+
+`vitrina` es opcional y por omisión `false`. Con `true`, «Arma tu cotización» no lee el catálogo: usa `cotizacion.paquetes` y `cotizacion.servicios` del mismo JSON (`nombre` y `precio` en pesos, como `desde`). Hace falta al menos un paquete. El precio se guarda en centavos y cada ítem recibe un id `p-1`, `s-1`, … Sin la marca, ese bloque se ignora y la página sigue leyendo el catálogo público. Un contenido ya publicado sin estas claves se lee como `vitrina: false`.
 
 ## Fotos
 

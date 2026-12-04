@@ -64,43 +64,68 @@ async function escribirAtomico(destino: string, datos: Uint8Array) {
   await rename(tmp, destino)
 }
 
-export async function escribirFotos(root: string, fotos: FotoPreparada[]): Promise<void> {
-  await mkdir(dir(root), { recursive: true })
+async function escribirEn(destino: string, fotos: FotoPreparada[]): Promise<void> {
+  await mkdir(destino, { recursive: true })
   for (const f of fotos) {
     for (const [w, datos] of [
       [800, f.v800],
       [1600, f.v1600],
     ] as const) {
-      const destino = path.join(dir(root), `${f.id}-${w}.webp`)
-      const existe = await stat(destino).then(
+      const archivo = path.join(destino, `${f.id}-${w}.webp`)
+      const existe = await stat(archivo).then(
         () => true,
         () => false,
       )
-      if (!existe) await escribirAtomico(destino, datos)
+      if (!existe) await escribirAtomico(archivo, datos)
     }
   }
 }
 
-export async function leerFoto(root: string, nombre: string): Promise<Uint8Array | null> {
+export async function escribirFotos(root: string, fotos: FotoPreparada[]): Promise<void> {
+  await escribirEn(dir(root), fotos)
+}
+
+/** Fotos de una vitrina: la carpeta ya es la de ese subdominio, no `landing/`. */
+export async function escribirFotosEn(destino: string, fotos: FotoPreparada[]): Promise<void> {
+  await escribirEn(destino, fotos)
+}
+
+async function leerEn(destino: string, nombre: string): Promise<Uint8Array | null> {
   if (!FOTO_NOMBRE.test(nombre)) return null
   try {
-    return new Uint8Array(await readFile(path.join(dir(root), nombre)))
+    return new Uint8Array(await readFile(path.join(destino, nombre)))
   } catch {
     return null
   }
 }
 
+export async function leerFoto(root: string, nombre: string): Promise<Uint8Array | null> {
+  return leerEn(dir(root), nombre)
+}
+
+export async function leerFotoEn(destino: string, nombre: string): Promise<Uint8Array | null> {
+  return leerEn(destino, nombre)
+}
+
 /** Borra las fotos cuyo id no está en `usadas` (y temporales de una escritura cortada). Devuelve cuántas fotos quitó. */
-export async function podarFotos(root: string, usadas: ReadonlySet<string>): Promise<number> {
-  const archivos = await readdir(dir(root)).catch(() => [] as string[])
+async function podarEn(destino: string, usadas: ReadonlySet<string>): Promise<number> {
+  const archivos = await readdir(destino).catch(() => [] as string[])
   const quitadas = new Set<string>()
   for (const a of archivos) {
     const m = FOTO_NOMBRE.exec(a)
     if (m && !usadas.has(m[1]!)) quitadas.add(m[1]!)
     if ((m && !usadas.has(m[1]!)) || a.endsWith('.tmp'))
-      await rm(path.join(dir(root), a), { force: true })
+      await rm(path.join(destino, a), { force: true })
   }
   return quitadas.size
+}
+
+export async function podarFotos(root: string, usadas: ReadonlySet<string>): Promise<number> {
+  return podarEn(dir(root), usadas)
+}
+
+export async function podarFotosEn(destino: string, usadas: ReadonlySet<string>): Promise<number> {
+  return podarEn(destino, usadas)
 }
 
 export function idsUsados(c: LandingContent): Set<string> {

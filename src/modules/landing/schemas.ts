@@ -20,13 +20,19 @@ const archivo = z
     'archivo: ruta relativa a jpg, png o webp',
   )
 const fotoEntrada = z.object({ archivo, alt: texto(3, 120) })
-const pesos = z.string().transform((v, ctx) => {
-  try {
-    return parseMoney(v).toString()
-  } catch {
-    ctx.addIssue({ code: 'custom', message: 'desde: importe inválido' })
-    return z.NEVER
-  }
+const importe = (etiqueta: string) =>
+  z.string().transform((v, ctx) => {
+    try {
+      return parseMoney(v).toString()
+    } catch {
+      ctx.addIssue({ code: 'custom', message: `${etiqueta}: importe inválido` })
+      return z.NEVER
+    }
+  })
+const pesos = importe('desde')
+const itemCotizacionEntrada = z.object({
+  nombre: texto(2, 120),
+  precio: importe('precio'),
 })
 
 export const landingInputSchema = z.object({
@@ -84,6 +90,22 @@ export const landingInputSchema = z.object({
     .optional()
     .transform((v) => v ?? null),
   descripcion: opcional(160),
+  // Con true, «Arma tu cotización» sale de `cotizacion` y no del catálogo.
+  vitrina: z.boolean().optional().default(false),
+  cotizacion: z
+    .object({
+      paquetes: z.array(itemCotizacionEntrada).min(1).max(12),
+      servicios: z.array(itemCotizacionEntrada).max(24).default([]),
+    })
+    .optional(),
+}).superRefine((v, ctx) => {
+  if (v.vitrina && !v.cotizacion) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['cotizacion'],
+      message: 'con vitrina: true hace falta cotizacion.paquetes',
+    })
+  }
 })
 export type LandingInput = z.output<typeof landingInputSchema>
 
@@ -94,6 +116,12 @@ const fotoGuardada = z.object({
   alto: z.number().int().positive(),
 })
 export type FotoGuardada = z.output<typeof fotoGuardada>
+
+const itemCotizacionGuardado = z.object({
+  id: z.string().min(1),
+  nombre: z.string(),
+  precio: z.string().regex(/^\d+$/),
+})
 
 export const landingStoredSchema = z.object({
   version: z.literal(1),
@@ -135,5 +163,28 @@ export const landingStoredSchema = z.object({
   ubicacion: z.object({ texto: z.string().nullable(), consulta: z.string() }).nullable(),
   cierre: z.object({ titulo: z.string(), texto: z.string().nullable() }).nullable(),
   descripcion: z.string().nullable(),
+  vitrina: z.boolean().default(false),
+  cotizacion: z
+    .object({
+      paquetes: z.array(itemCotizacionGuardado),
+      servicios: z.array(itemCotizacionGuardado),
+    })
+    .nullable()
+    .default(null),
 })
 export type LandingContent = z.output<typeof landingStoredSchema>
+
+/** Lista del JSON (`precio` ya en centavos) → el catálogo que pinta el cotizador. */
+export function catalogoDeCotizacion(
+  c: NonNullable<LandingInput['cotizacion']>,
+): NonNullable<LandingContent['cotizacion']> {
+  const fila = (prefijo: 'p' | 's') => (row: { nombre: string; precio: string }, i: number) => ({
+    id: `${prefijo}-${i + 1}`,
+    nombre: row.nombre,
+    precio: row.precio,
+  })
+  return {
+    paquetes: c.paquetes.map(fila('p')),
+    servicios: c.servicios.map(fila('s')),
+  }
+}

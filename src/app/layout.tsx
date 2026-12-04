@@ -54,12 +54,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const preview = decodePreview(jar.get(PREVIEW_COOKIE)?.value)
 
   let saved: AppearancePreview = { primaryColor: DEFAULT_PRIMARY, menuScheme: 'LIGHT' }
-  try {
-    const company = await settingsQueries.getCompany()
-    saved = { primaryColor: company.primaryColor, menuScheme: company.menuScheme }
-  } catch (error) {
-    unstable_rethrow(error)
-    saved = { primaryColor: DEFAULT_PRIMARY, menuScheme: 'LIGHT' }
+  // La vitrina no tiene base: el tema es el de fábrica y no se intenta leer la empresa.
+  if (process.env.VITRINA !== '1') {
+    try {
+      const company = await settingsQueries.getCompany()
+      saved = { primaryColor: company.primaryColor, menuScheme: company.menuScheme }
+    } catch (error) {
+      unstable_rethrow(error)
+      saved = { primaryColor: DEFAULT_PRIMARY, menuScheme: 'LIGHT' }
+    }
   }
 
   const painted = paintedAppearance(saved, preview)

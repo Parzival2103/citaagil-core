@@ -41,6 +41,7 @@ export function LandingPage({
   timeZone,
   siteUrl,
   cotizacion,
+  mostrarAcceso = true,
 }: {
   pub: LandingPublica
   conSesion: boolean
@@ -49,6 +50,8 @@ export function LandingPage({
   siteUrl: string
   /** Catálogo marcado como público (PUB-RN-16); `null` o sin paquetes, el bloque no se pinta. */
   cotizacion?: CatalogoPublico | null
+  /** `false` en una vitrina: no hay acceso del equipo. */
+  mostrarAcceso?: boolean
 }) {
   const { content: c, company, salones } = pub
   const hoy = instantToLocal(new Date(), timeZone).date
@@ -135,7 +138,13 @@ export function LandingPage({
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(datos) }} />
-      <Cabecera nombre={company.name} logoSrc={logoSrc} anclas={anclas} conSesion={conSesion} />
+      <Cabecera
+        nombre={company.name}
+        logoSrc={logoSrc}
+        anclas={anclas}
+        conSesion={conSesion}
+        mostrarAcceso={mostrarAcceso}
+      />
       <main>
         <HeroCarrusel fotos={c.carrusel}>
           <div className={cn(contenedor, 'pt-24 pb-36 md:pt-32 md:pb-44')}>

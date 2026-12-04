@@ -701,3 +701,49 @@ test('significado de grupo-prueba-remote.sh', () => {
   assert.equal(significado('grupo-prueba-remote.sh', 2), 'uso')
   assert.equal(significado('grupo-prueba-remote.sh', 3), 'no existe u otra operación en curso')
 })
+
+test('armar vitrina-publicar exige contenido.json y arma la imagen', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'consola-acc-'))
+  try {
+    const work = join(tmp, 'vitrina-work')
+    mkdirSync(join(work, 'luna'), { recursive: true })
+    const ctx = { ...ctxDe(join(tmp, 'ops')), vitrinaWork: work, existe: existsSync }
+    const campos = {
+      etiqueta: 'luna',
+      dominio: 'luna.prueba.test',
+      empresa: 'Jardín de Luna',
+      capacidad: '80',
+      zona: 'America/Monterrey',
+      version: 'main-26d6442',
+    }
+    const falta = armar('vitrina-publicar', campos, ctx)
+    assert.equal(falta.ok, false)
+    writeFileSync(join(work, 'luna', 'contenido.json'), '{}')
+    const pub = armar('vitrina-publicar', campos, ctx)
+    assert.equal(pub.ok, true)
+    assert.equal(pub.cliente, 'luna')
+    assert.ok(pub.pasos[0].script.endsWith('vitrina-publicar.sh'))
+    assert.deepEqual(pub.pasos[0].args, [
+      'luna',
+      'luna.prueba.test',
+      'Jardín de Luna',
+      '80',
+      'America/Monterrey',
+      'apply',
+      'consola',
+      'ghcr.io/parzival2103/citaagil:main-26d6442',
+    ])
+    const sim = armar('vitrina-publicar-simular', campos, ctx)
+    assert.equal(sim.pasos[0].args[5], 'dry-run')
+    assert.equal(
+      significado(pub.pasos[0].script, 3),
+      'simulación con avisos o el dominio no apunta',
+    )
+    assert.equal(
+      armar('vitrina-publicar', { ...campos, dominio: 'https://luna.test' }, ctx).ok,
+      false,
+    )
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

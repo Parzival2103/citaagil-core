@@ -4,6 +4,15 @@ import { prisma } from '@/lib/db'
 import { isMaintenance } from '@/lib/maintenance'
 
 export async function GET() {
+  if (process.env.VITRINA === '1') {
+    return NextResponse.json({
+      status: 'ok',
+      version: env.APP_VERSION,
+      maintenance: isMaintenance(),
+      db: 'omitida',
+      mode: 'vitrina',
+    })
+  }
   try {
     const [mig] = await prisma.$queryRaw<{ migration_name: string }[]>`
       SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1

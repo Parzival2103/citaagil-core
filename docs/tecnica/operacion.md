@@ -527,6 +527,32 @@ La consola tampoco arranca si `CONSOLA_DIRECCION` no es `127.0.0.1` ni `localhos
 
 **Seguridad.** Cualquier petición con un `Host` que no sea `localhost:3099` ni `127.0.0.1:3099` recibe 403 (contra el rebinding de DNS). Todo `POST` exige `Origin` propio y el token que la consola genera al arrancar y pone en sus formularios; si falta, 403 sin ejecutar nada. Las respuestas llevan `Cache-Control: no-store`, `X-Frame-Options: DENY` y una política de contenido que no permite estilos, scripts ni conexiones. Los argumentos van como arreglo, nunca dentro de una cadena de shell, y todo valor se escapa al pintarse.
 
+## Vitrina
+
+Una vitrina es la página pública de un salón que todavía no es cliente. No crea instalación,
+propietario, plan, worker ni base de datos. Todas las sirve un solo contenedor web, en
+`/srv/citaagil/vitrina`. El archivo `.vitrina` hace que el healthcheck, los respaldos y la lista de
+instalaciones no la traten como cliente. El calendario está vacío, así que «Consulta tu fecha»
+responde que el día está libre. No se muestra «Acceso del equipo».
+
+Desde la consola, tarjeta «Vitrinas de prueba»:
+
+1. Descarga la plantilla (`contenido.json` con textos genéricos, `"vitrina": true` y la cotización
+   ya rellenada), cámbiala y súbela con las fotos. Quedan en `/root/vitrina-work/<etiqueta>/`. El
+   formato es el de la página pública y el WhatsApp va en el contenido. El nombre del salón y la
+   capacidad se escriben en el formulario.
+2. El DNS del subdominio (por ejemplo `luna.citaagil.com`) tiene que apuntar a este VPS.
+3. Revisa y ejecuta. La simulación valida el contenido y no abre el dominio. Al publicar, si el
+   contenedor no existe lo crea con la versión de imagen indicada, carga el contenido y abre el
+   sitio en CloudPanel con su certificado.
+
+```bash
+vitrina-publicar.sh <etiqueta> <dominio> <empresa> <capacidad> <zona> <dry-run|apply> <operador> <imagen>
+```
+
+Salidas: 0 lista, 1 contenido inválido, 2 uso, 3 simulación con avisos o el dominio no apunta, 4
+falló a medias. La última línea es `RESULTADO: …`. La carpeta de trabajo no se borra.
+
 ## WhatsApp de una instalación
 
 Cada instalación manda sus avisos desde su propio número y usa un solo proveedor (`WHATSAPP_PROVIDER`: `fake`, `lebytek` o `greenapi`). El operador da de alta el proveedor, la instancia y el token desde la ficha de la instalación en la consola (acción «Configurar WhatsApp»); el Propietario vincula su teléfono con el QR en Configuración → WhatsApp (ver [mensajes de WhatsApp](../funciones/mensajes-whatsapp.md#reglas), MSG-RN-24 a MSG-RN-26). Diseño: `docs/superpowers/specs/2026-11-16-whatsapp-conexion-design.md`. Cita Ágil no crea ni borra instancias: eso se hace en el panel del proveedor. Además del proveedor, la instalación puede tener un **grupo de avisos** (`WHATSAPP_GROUP_ID`) al que van los avisos del sistema; ver [El grupo de avisos](#el-grupo-de-avisos).
@@ -646,7 +672,7 @@ Carga en la instalación de un cliente nuevo sus clientes, eventos, abonos y gas
 
 ## Página pública de un cliente
 
-Publica, actualiza o apaga la página que una instalación muestra en `/` a quien no tiene sesión (D-31; reglas en [Página pública](../funciones/pagina-publica.md), formato y rutas en [Página pública (técnica)](pagina-publica.md)). A diferencia del importador, se puede hacer en cualquier momento, también con la instalación operando. Cargar de nuevo reemplaza todo el contenido anterior.
+Publica, actualiza o apaga la página que una instalación muestra en `/` a quien no tiene sesión (D-31; reglas en [Página pública](../funciones/pagina-publica.md), formato y rutas en [Página pública (técnica)](pagina-publica.md)). A diferencia del importador, se puede hacer en cualquier momento, también con la instalación operando. Cargar de nuevo reemplaza todo el contenido anterior. Una muestra para un salón que todavía no es cliente no usa esta instalación: se registra como [vitrina](#vitrina).
 
 > **Desde la consola (recomendado cuando ya tienes el túnel):** en la ficha de la instalación, sección «Página pública»: descarga la plantilla, sube `contenido.json` y fotos a `/root/landing-work/<cliente>/`, **Simular** (trabajo dry-run) y **Publicar** (revisión con dry-run; código 3 con avisos sí permite Ejecutar). Apagar **no** está en la consola. Diseño: `docs/superpowers/specs/2026-11-12-consola-landing-design.md`.
 

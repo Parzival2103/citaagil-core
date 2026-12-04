@@ -330,6 +330,51 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (accion === 'vitrina-publicar' || accion === 'vitrina-publicar-simular') {
+    const etiqueta = campo(campos, 'etiqueta')
+    const dominio = campo(campos, 'dominio')
+    const empresa = campo(campos, 'empresa')
+    const capacidad = campo(campos, 'capacidad')
+    const zona = campo(campos, 'zona') || 'America/Monterrey'
+    const version = campo(campos, 'version')
+    const e = errorCliente(etiqueta)
+    if (e) return mal(e)
+    const ed = errorDominio(dominio)
+    if (ed) return mal(ed)
+    if (empresa.length < 1 || empresa.length > 120 || /[\r\n]/.test(empresa))
+      return mal('empresa inválida (1 a 120 caracteres, una línea)')
+    if (!/^\d{1,4}$/.test(capacidad) || Number(capacidad) < 1 || Number(capacidad) > 5000)
+      return mal('capacidad inválida (entero de 1 a 5000)')
+    if (!/^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+){1,2}$/.test(zona))
+      return mal(`zona inválida: «${zona}»`)
+    if (!VERSION.test(version)) return mal(`versión inválida: «${version}»`)
+    const work = ctx.vitrinaWork
+    if (!work || !ctx.existe?.(join(work, etiqueta, 'contenido.json')))
+      return mal(`falta contenido.json de «${etiqueta}»; súbelo antes de publicar`)
+    const modo = accion === 'vitrina-publicar' ? 'apply' : 'dry-run'
+    return {
+      ok: true,
+      cliente: etiqueta,
+      pasos: [
+        {
+          script: s('vitrina-publicar.sh'),
+          args: [
+            etiqueta,
+            dominio,
+            empresa,
+            capacidad,
+            zona,
+            modo,
+            'consola',
+            `${ctx.registro}:${version}`,
+          ],
+          largo: true,
+          secreto: false,
+        },
+      ],
+    }
+  }
+
   if (Object.hasOwn(MODO_PLANTILLAS, accion)) {
     const cliente = campo(campos, 'cliente')
     const tipo = campo(campos, 'tipo')
@@ -479,6 +524,13 @@ const SIGNIFICADOS = {
     1: 'error de contenido o candado',
     2: 'uso',
     3: 'lista con avisos',
+  },
+  'vitrina-publicar.sh': {
+    0: 'lista',
+    1: 'contenido inválido',
+    2: 'uso',
+    3: 'simulación con avisos o el dominio no apunta',
+    4: 'falló a medias',
   },
 }
 

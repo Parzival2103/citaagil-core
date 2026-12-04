@@ -43,6 +43,8 @@ const contenido = (venueId: string, fotoId: string): LandingContent => ({
   ubicacion: null,
   cierre: null,
   descripcion: null,
+  vitrina: false,
+  cotizacion: null,
 })
 
 describe('fotos del landing', () => {

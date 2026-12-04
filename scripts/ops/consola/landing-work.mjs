@@ -48,6 +48,14 @@ function bajo(raiz, ...partes) {
   return full
 }
 
+/** Etiquetas con carpeta propia. Ignora nombres que no pasarían `validar_cliente`. */
+export function listarEtiquetas(raizWork) {
+  if (!existsSync(raizWork)) return []
+  return readdirSync(raizWork)
+    .filter((n) => CLIENTE.test(n))
+    .sort()
+}
+
 /** Directorio de trabajo del cliente (sin crearlo). */
 export function dirTrabajo(raizWork, cliente) {
   const c = exigirCliente(cliente)

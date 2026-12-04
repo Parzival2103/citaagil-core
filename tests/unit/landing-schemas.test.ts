@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { landingInputSchema, landingStoredSchema } from '@/modules/landing/schemas'
 
@@ -81,7 +82,39 @@ describe('landingStoredSchema', () => {
       ubicacion: null,
       cierre: null,
       descripcion: null,
+      vitrina: false,
+      cotizacion: null,
     }
     expect(landingStoredSchema.parse(guardado)).toEqual(guardado)
+    const viejo = { ...guardado }
+    delete (viejo as { vitrina?: boolean }).vitrina
+    delete (viejo as { cotizacion?: unknown }).cotizacion
+    expect(landingStoredSchema.parse(viejo)).toEqual(guardado)
+  })
+  it('vitrina true exige la lista y guarda el precio en centavos', () => {
+    expect(landingInputSchema.safeParse({ ...minimo, vitrina: true }).success).toBe(false)
+    const r = landingInputSchema.parse({
+      ...minimo,
+      vitrina: true,
+      cotizacion: {
+        paquetes: [{ nombre: 'Renta por persona', precio: '250' }],
+        servicios: [{ nombre: 'DJ', precio: '3500' }],
+      },
+    })
+    expect(r.vitrina).toBe(true)
+    expect(r.cotizacion?.paquetes[0]?.precio).toBe('25000')
+    expect(r.cotizacion?.servicios[0]?.precio).toBe('350000')
+  })
+  it('la plantilla de la consola es válida y deja el cotizador en el JSON', () => {
+    const raw = JSON.parse(
+      readFileSync('scripts/ops/consola/plantilla-landing-contenido.json', 'utf8'),
+    )
+    const r = landingInputSchema.parse(raw)
+    expect(r.vitrina).toBe(true)
+    expect(r.cotizacion?.paquetes[0]).toMatchObject({
+      nombre: 'Renta por persona',
+      precio: '25000',
+    })
+    expect(r.cotizacion?.servicios[0]?.precio).toBe('350000')
   })
 })

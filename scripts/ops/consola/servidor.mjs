@@ -14,7 +14,12 @@ import {
   validarFicha,
 } from './fichas.mjs'
 import { hostPermitido, origenPermitido } from './html.mjs'
-import { escribirContenidoJson, escribirFotos, estadoTrabajo } from './landing-work.mjs'
+import {
+  escribirContenidoJson,
+  escribirFotos,
+  estadoTrabajo,
+  listarEtiquetas,
+} from './landing-work.mjs'
 import { boundaryDe, parseMultipart } from './multipart.mjs'
 import * as paginas from './paginas.mjs'
 import {
@@ -49,6 +54,7 @@ const SIMULACION = {
   alta: 'alta-simular',
   baja: 'baja-simular',
   'landing-publicar': 'landing-publicar-simular',
+  'vitrina-publicar': 'vitrina-publicar-simular',
   'plantillas-publicar': 'plantillas-publicar-simular',
 }
 const SOLO_SIMULACION = new Set(Object.values(SIMULACION))
@@ -168,8 +174,10 @@ export function crearServidor({
     raiz: cfg.raiz,
     existe: existsSync,
     instalaciones: metricas.ultima().instalaciones ?? [],
+    vitrinaWork: cfg.vitrinaWork ?? '/root/vitrina-work',
   })
   const landingWork = cfg.landingWork ?? '/root/landing-work'
+  const vitrinaWork = cfg.vitrinaWork ?? '/root/vitrina-work'
   const plantillasWork = cfg.plantillasWork ?? '/root/plantillas-work'
   const plantillasEjemplo = join(cfg.ops, 'consola/plantillas-ejemplo')
 
@@ -224,6 +232,13 @@ export function crearServidor({
         plantillasPorCliente[f.etiqueta] = null
       }
     }
+    const vitrinas = listarEtiquetas(vitrinaWork).map((etiqueta) => {
+      try {
+        return { etiqueta, estado: estadoTrabajo(vitrinaWork, etiqueta) }
+      } catch {
+        return { etiqueta, estado: { tieneJson: false, fotos: [] } }
+      }
+    })
     const html = paginas.principal({
       token,
       toma,
@@ -233,6 +248,7 @@ export function crearServidor({
       fichas: todas,
       landingWork: landingPorCliente,
       plantillasWork: plantillasPorCliente,
+      vitrinas,
       zona,
       error,
       campos,
@@ -328,9 +344,11 @@ export function crearServidor({
           s.code === 0
             ? accion === 'landing-publicar'
               ? 'pasaría la carga; nada cambió'
-              : accion === 'plantillas-publicar'
-                ? 'la plantilla es válida; nada cambió'
-                : 'pasaría las revisiones; nada cambió'
+              : accion === 'vitrina-publicar'
+                ? 'pasaría la carga; el dominio no se abre'
+                : accion === 'plantillas-publicar'
+                  ? 'la plantilla es válida; nada cambió'
+                  : 'pasaría las revisiones; nada cambió'
             : acciones.significado(sim.pasos[0].script, s.code)
         simulacion = { ...s, significado: que }
       } catch (e) {
@@ -594,6 +612,38 @@ export function crearServidor({
           escribirFotos(
             landingWork,
             cliente,
+            files.map((x) => ({ nombre: x.filename, cuerpo: x.data })),
+          )
+        } catch (err) {
+          return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
+        }
+        return redirigir(res, '/')
+      }
+      const etiquetaVitrina = (raw) => {
+        const c = String(raw ?? '').trim()
+        return accionesReales.errorCliente(c) ? null : c
+      }
+      if (ruta === '/vitrina/contenido') {
+        const etiqueta = etiquetaVitrina(params.get('etiqueta'))
+        if (!etiqueta) return pagina(res, 400, 'No se pudo', 'etiqueta inválida')
+        const file = (params.files ?? []).find((x) => x.field === 'contenido')
+        if (!file) return pagina(res, 400, 'No se pudo', 'falta el archivo contenido')
+        try {
+          escribirContenidoJson(vitrinaWork, etiqueta, file.data)
+        } catch (err) {
+          return pagina(res, 400, 'No se pudo', err?.message ?? String(err))
+        }
+        return redirigir(res, '/')
+      }
+      if (ruta === '/vitrina/fotos') {
+        const etiqueta = etiquetaVitrina(params.get('etiqueta'))
+        if (!etiqueta) return pagina(res, 400, 'No se pudo', 'etiqueta inválida')
+        const files = (params.files ?? []).filter((x) => x.field === 'fotos')
+        if (files.length === 0) return pagina(res, 400, 'No se pudo', 'falta al menos una foto')
+        try {
+          escribirFotos(
+            vitrinaWork,
+            etiqueta,
             files.map((x) => ({ nombre: x.filename, cuerpo: x.data })),
           )
         } catch (err) {

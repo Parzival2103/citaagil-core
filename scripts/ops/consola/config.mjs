@@ -33,6 +33,8 @@ export function config(env = process.env) {
     // Página pública: carpeta de trabajo y corridas (diseño consola-landing §2).
     landingWork: env.LANDING_WORK_ROOT ?? '/root/landing-work',
     landingRoot: env.LANDING_ROOT ?? '/root/landing',
+    // Páginas de muestra: una carpeta por subdominio, servidas por una sola web.
+    vitrinaWork: env.VITRINA_WORK_ROOT ?? '/root/vitrina-work',
     // Plantillas de documentos: carpeta de trabajo (diseño plantillas-documentos §7). Misma variable
     // que lee plantillas-remote.sh.
     plantillasWork: env.PLANTILLAS_WORK_ROOT ?? '/root/plantillas-work',

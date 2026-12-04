@@ -11,7 +11,31 @@ const SESSION_PATHS = [
 ]
 const READS = new Set(['GET', 'HEAD'])
 
+const VITRINA_PUBLICA = [
+  /^\/$/,
+  /^\/api\/health$/,
+  /^\/api\/disponibilidad$/,
+  /^\/api\/publico\/fotos\/[^/]+$/,
+  /^\/\.well-known\//,
+]
+
 export function proxy(request: NextRequest) {
+  // La vitrina solo sirve la página pública. El reto de certificado no se redirige.
+  if (process.env.VITRINA === '1') {
+    const path = request.nextUrl.pathname
+    if (!VITRINA_PUBLICA.some((re) => re.test(path))) {
+      if (!READS.has(request.method)) {
+        return NextResponse.json(
+          { code: 'NOT_FOUND', message: 'Esta dirección no existe en la página de muestra.' },
+          { status: 404 },
+        )
+      }
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+  }
   // §10 P-20: durante la ventana de actualización nada escribe; las consultas siguen.
   if (!READS.has(request.method) && isMaintenance()) {
     return NextResponse.json(

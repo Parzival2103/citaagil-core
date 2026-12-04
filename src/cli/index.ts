@@ -23,6 +23,12 @@ async function main() {
     process.exitCode = await importCommand(process.argv.slice(3))
     return
   }
+  // `vitrina` publica una página de muestra sin base (`--dir`, `--host`, `--empresa`, …).
+  if (process.argv[2] === 'vitrina') {
+    const { vitrinaCommand } = await import('./commands/vitrina')
+    process.exitCode = await vitrinaCommand(process.argv.slice(3))
+    return
+  }
   // `landing` tiene sus propias opciones (`--dir`, `--dry-run`, `--apply`); igual que `import`.
   if (process.argv[2] === 'landing') {
     const { landingCommand } = await import('./commands/landing')
@@ -119,7 +125,7 @@ async function main() {
     }
     default:
       console.error(
-        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|whatsapp status|seed|import|landing|templates> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
+        'Uso: cli <create-owner|reset-access|verify-restore|post-restore|render-pending|smoke|check|stats|whatsapp status|seed|import|landing|vitrina|templates> [--email --name --password --operator --allow-additional --expect-migration --backup-at --json]',
       )
       process.exit(1)
   }

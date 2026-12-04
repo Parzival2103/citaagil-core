@@ -166,6 +166,7 @@ export const CAMPOS = {
   baja: ['cliente'],
   'landing-simular': ['cliente'],
   'landing-publicar': ['cliente'],
+  'vitrina-publicar': ['etiqueta', 'dominio', 'empresa', 'capacidad', 'zona', 'version'],
   'plantillas-traer': ['cliente', 'tipo'],
   'plantillas-vista': ['cliente', 'tipo'],
   'plantillas-publicar': ['cliente', 'tipo'],
@@ -182,6 +183,7 @@ const REINTENTABLES = [
   'baja',
   'landing-publicar',
   'landing-simular',
+  'vitrina-publicar',
   'plantillas-traer',
   'plantillas-vista',
   'plantillas-publicar',
@@ -627,6 +629,7 @@ export function principal({
   fichas,
   landingWork = {},
   plantillasWork = {},
+  vitrinas = [],
   zona,
   error,
   campos,
@@ -710,7 +713,73 @@ export function principal({
         formAlta(token, campos?.accion === 'alta' ? campos : {}),
     ),
   )
+  out.push(tarjeta('Vitrinas de prueba', cuerpoVitrina(token, vitrinas, campos, enCurso)))
   return documento(out.join('\n'))
+}
+
+/** Carpeta de trabajo de una página de muestra y el alta de su subdominio. */
+function cuerpoVitrina(token, vitrinas, campos, enCurso) {
+  const v = campos?.accion === 'vitrina-publicar' ? campos : {}
+  const lista =
+    vitrinas.length === 0
+      ? '<p class="muted">Todavía no hay carpetas. Sube el contenido para crear la primera.</p>'
+      : `<ul>\n${vitrinas
+          .map((x) => {
+            const json = x.estado?.tieneJson ? 'con contenido.json' : 'sin contenido.json'
+            const fotos = x.estado?.fotos?.length ?? 0
+            return `<li><strong>${esc(x.etiqueta)}</strong> · ${esc(json)} · ${fotos} fotos</li>`
+          })
+          .join('\n')}\n</ul>`
+  return [
+    '<p>Una sola aplicación sirve todas. Cada una es solo la página pública, en su subdominio, sin base de datos, sin worker y sin acceso del equipo. El DNS del subdominio tiene que apuntar a este VPS antes de publicar.</p>',
+    '<p><a href="/landing/plantilla">Descargar plantilla</a></p>',
+    lista,
+    '<h3>Subir contenido</h3>',
+    formularioMulti(
+      '/vitrina/contenido',
+      token,
+      [
+        entrada('Etiqueta', 'etiqueta', v.etiqueta ?? '', ' required'),
+        '<p class="campo"><label>contenido.json<br><input type="file" name="contenido" accept="application/json,.json" required></label></p>',
+      ].join('\n'),
+      'Subir contenido.json',
+    ),
+    formularioMulti(
+      '/vitrina/fotos',
+      token,
+      [
+        entrada('Etiqueta', 'etiqueta', v.etiqueta ?? '', ' required'),
+        '<p class="campo"><label>Fotos<br><input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple required></label></p>',
+      ].join('\n'),
+      'Subir fotos',
+    ),
+    '<h3>Publicar</h3>',
+    enCurso ? `<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>` : '',
+    formulario(
+      '/revisar',
+      token,
+      [
+        oculto('accion', 'vitrina-publicar'),
+        entrada('Etiqueta', 'etiqueta', v.etiqueta ?? '', ' required'),
+        entrada('Subdominio (sin https://)', 'dominio', v.dominio ?? '', ' required'),
+        entrada('Nombre del salón', 'empresa', v.empresa ?? '', ' required'),
+        entrada(
+          'Capacidad (personas)',
+          'capacidad',
+          v.capacidad ?? '',
+          ' required inputmode="numeric"',
+        ),
+        entrada('Zona horaria', 'zona', v.zona ?? 'America/Monterrey', ' required'),
+        entrada(
+          'Versión de la imagen',
+          'version',
+          v.version ?? '',
+          ' required placeholder="1.2.0 o main-26d6442"',
+        ),
+      ].join('\n'),
+      'Revisar',
+    ),
+  ].join('\n')
 }
 
 /**
@@ -777,27 +846,34 @@ export function revision({
   const acciones = []
   const simBloquea =
     simulacion &&
-    !(simulacion.code === 0 || (accion === 'landing-publicar' && simulacion.code === 3))
+    !(
+      simulacion.code === 0 ||
+      ((accion === 'landing-publicar' || accion === 'vitrina-publicar') && simulacion.code === 3)
+    )
   if (simBloquea) {
     acciones.push(
       accion === 'alta'
         ? '<p class="error">La simulación no terminó bien: corrige el formulario antes de ejecutar.</p>'
         : '<p class="error">La simulación no terminó bien. No se puede ejecutar: revisa la salida de la simulación.</p>',
     )
-    if (accion === 'alta') {
+    if (accion === 'alta' || accion === 'vitrina-publicar') {
       acciones.push(
         formulario(
           '/corregir',
           token,
-          [oculto('accion', 'alta'), ...CAMPOS.alta.map((k) => oculto(k, campos[k] ?? ''))].join(
-            '\n',
-          ),
+          [
+            oculto('accion', accion),
+            ...(CAMPOS[accion] ?? []).map((k) => oculto(k, campos[k] ?? '')),
+          ].join('\n'),
           'Corregir los datos',
         ),
       )
     }
   } else {
-    if (accion === 'landing-publicar' && simulacion?.code === 3) {
+    if (
+      (accion === 'landing-publicar' || accion === 'vitrina-publicar') &&
+      simulacion?.code === 3
+    ) {
       acciones.push('<p class="error">Hay avisos; puedes publicar de todos modos.</p>')
     }
     acciones.push(

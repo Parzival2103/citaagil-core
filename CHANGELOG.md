@@ -12,6 +12,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - «Arma tu cotización»: quien visita la página pública de tu salón elige un paquete y, si quiere, servicios con cantidad, y ve un subtotal estimado al instante. «Cotizar por WhatsApp» abre el chat con la selección y el subtotal ya escritos. No se guarda nada del visitante ni de lo que cotiza. El bloque va debajo de las tarjetas de paquetes y solo aparece si marcaste algo como público.
 - «Cotizar evento aquí»: en el resultado de «Consulta tu fecha», debajo de «Apartar por WhatsApp» (y junto a cada fecha sugerida si la fecha está ocupada), un botón lleva esa fecha a «Arma tu cotización». Ahí aparece como «Fecha:» con «Quitar», y el mensaje de «Cotizar por WhatsApp» arranca «… para el <fecha>» (con el salón si tienes más de uno). La fecha solo vive en la pantalla del visitante; recargar la borra.
 - Tú decides qué se muestra: en Configuración → Catálogo, cada paquete y servicio tiene el interruptor «Mostrar en la página pública», apagado de fábrica. Al actualizar, nada se publica solo. Archivar un ítem lo saca de la página.
+- Si el contenido trae `"vitrina": true`, «Arma tu cotización» usa los paquetes y servicios escritos en ese archivo y no el catálogo. Sin esa marca, sigue igual.
 - El subtotal es estimado: sin impuestos, descuentos ni anticipo; el salón confirma el precio y la fecha. Las tarjetas de paquetes con «Desde» no cambian.
 - Portada más limpia en el celular: queda la etiqueta, el título y «Cotizar por WhatsApp»; la línea de color, el subtítulo y «Consultar fecha» ya no se ven en pantallas angostas (siguen en la página para Google). Las flechas y el contador del carrusel se cambian por indicadores compactos abajo, un punto por foto y la actual como una línea corta, que también se pulsan para ir a esa foto. En tableta y escritorio todo sigue igual.
 - «Consulta tu fecha»: con más de un salón, el resultado dice cuál; si la consulta falla o no hay fechas libres cerca, ofrece «Escríbenos por WhatsApp»; y cada tarjeta de salón (solo con más de un salón) tiene «Ver disponibilidad», que elige ese salón, sube a la consulta y deja el cursor en la fecha.
@@ -39,7 +40,8 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 ### Para el operador
 
 - **Hay 1 migración, por eso es una versión MENOR:** `catalogo_publico` agrega `is_public` (falso por omisión) a `packages` y `services`. Corre sola al actualizar y es aditiva. Sin variables nuevas ni scripts que subir.
-- Plan Starter: no tiene catálogo, así que la página no muestra la cotización.
+- Plan Starter: no tiene catálogo, así que la página no muestra la cotización, salvo que el contenido traiga `"vitrina": true`.
+- **Consola:** tarjeta «Vitrinas de prueba» para publicar varias páginas públicas en subdominios, sin base de datos ni acceso del equipo. La plantilla que se descarga ya trae `"vitrina": true` y los campos de ejemplo. Hay que subir los scripts con `subir-ops.sh` y publicar una imagen que incluya este cambio: la imagen anterior ignora `vitrina` y `cotizacion`, así que volver a subir el JSON no muestra el cotizador.
 
 ## 1.2.0 — 2026-11-21
 

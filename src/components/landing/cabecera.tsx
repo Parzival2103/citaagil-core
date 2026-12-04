@@ -13,11 +13,14 @@ export function Cabecera({
   logoSrc,
   anclas,
   conSesion,
+  mostrarAcceso = true,
 }: {
   nombre: string
   logoSrc: string | null
   anclas: Ancla[]
   conSesion: boolean
+  /** La vitrina no tiene equipo que entre: no se pinta el enlace a /login. */
+  mostrarAcceso?: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
   const boton = useRef<HTMLButtonElement>(null)
@@ -58,12 +61,14 @@ export function Cabecera({
               {a.etiqueta}
             </a>
           ))}
-          <a
-            href={acceso.href}
-            className="ml-2 inline-flex min-h-11 items-center rounded-full border-[1.5px] border-border-control px-4 text-sm font-semibold transition-colors hover:bg-muted"
-          >
-            {acceso.etiqueta}
-          </a>
+          {mostrarAcceso ? (
+            <a
+              href={acceso.href}
+              className="ml-2 inline-flex min-h-11 items-center rounded-full border-[1.5px] border-border-control px-4 text-sm font-semibold transition-colors hover:bg-muted"
+            >
+              {acceso.etiqueta}
+            </a>
+          ) : null}
         </nav>
 
         <button
@@ -97,14 +102,16 @@ export function Cabecera({
               </a>
             </li>
           ))}
-          <li className="mt-1 border-t border-border pt-2">
-            <a
-              href={acceso.href}
-              className="flex min-h-11 items-center rounded-control px-2 text-base font-semibold hover:bg-muted"
-            >
-              {acceso.etiqueta}
-            </a>
-          </li>
+          {mostrarAcceso ? (
+            <li className="mt-1 border-t border-border pt-2">
+              <a
+                href={acceso.href}
+                className="flex min-h-11 items-center rounded-control px-2 text-base font-semibold hover:bg-muted"
+              >
+                {acceso.etiqueta}
+              </a>
+            </li>
+          ) : null}
         </ul>
       </nav>
     </header>

@@ -13,6 +13,7 @@ import {
   type FotoPreparada,
 } from '@/modules/landing/photos'
 import {
+  catalogoDeCotizacion,
   landingInputSchema,
   type FotoGuardada,
   type LandingContent,
@@ -87,8 +88,11 @@ export async function landingLoad(
     }
     return { id: foto.id, alt: f.alt, ancho: foto.ancho, alto: foto.alto }
   }
+  const { vitrina, cotizacion: cotizacionIn, ...resto } = input
   const content: LandingContent = {
-    ...input,
+    ...resto,
+    vitrina,
+    cotizacion: vitrina && cotizacionIn ? catalogoDeCotizacion(cotizacionIn) : null,
     whatsapp,
     carrusel: await Promise.all(input.carrusel.map(guardar)),
     galeria: await Promise.all(input.galeria.map(guardar)),
