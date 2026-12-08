@@ -36,7 +36,8 @@ const common = {
       quantity: z.number().int(),
       unitAmount: money,
       amount: money,
-      // Igual que EventLineKind; ausente en fotos anteriores a la plantilla v2.
+      // Valores de EventLineKind; ausente en fotos anteriores a la plantilla v2. Con paquete en el
+      // evento, una línea `BASE` se guarda como `SERVICE` (ver `commonSnapshot`).
       kind: z.enum(['BASE', 'PACKAGE', 'SERVICE', 'DISCOUNT']).optional(),
     }),
   ),

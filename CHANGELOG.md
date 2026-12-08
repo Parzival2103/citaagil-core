@@ -7,6 +7,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ### Para el cliente
 
+**Documentos**
+
+- En un evento con paquete, las líneas de «Importe libre» ahora salen en los extras del contrato (y del estado de cuenta, si su plantilla los muestra), no en el total del paquete. Sin paquete no cambia nada. Los documentos ya emitidos se quedan como estaban: para corregir uno, emite una versión nueva.
+
 **Página pública**
 
 - «Arma tu cotización»: quien visita la página pública de tu salón elige un paquete y, si quiere, servicios con cantidad, y ve un subtotal estimado al instante. «Cotizar por WhatsApp» abre el chat con la selección y el subtotal ya escritos. No se guarda nada del visitante ni de lo que cotiza. El bloque va debajo de las tarjetas de paquetes y solo aparece si marcaste algo como público.

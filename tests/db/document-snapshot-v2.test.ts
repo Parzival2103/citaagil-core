@@ -150,7 +150,8 @@ describe('foto v2 del contrato (R8, R9)', () => {
     expect(doc.layoutVersion).toBe(2)
     const snap = parseSnapshot(doc.dataSnapshot)
     expect(snap.snapshotVersion).toBe(2)
-    expect(snap.lines.map((l) => l.kind)).toEqual(['BASE', 'PACKAGE', 'SERVICE', 'DISCOUNT'])
+    // Con paquete, el importe libre (`BASE`) se guarda como extra (DCM-RN-26).
+    expect(snap.lines.map((l) => l.kind)).toEqual(['SERVICE', 'PACKAGE', 'SERVICE', 'DISCOUNT'])
     if (snap.kind !== 'CONTRACT') throw new Error('no es contrato')
     expect(snap.payments?.map((p) => [p.concept, p.amount])).toEqual([
       ['Efectivo', '100000'],
@@ -158,9 +159,37 @@ describe('foto v2 del contrato (R8, R9)', () => {
     ])
     expect(snap.payments?.[0]?.dateLabel).toBe('10 oct 2026')
     const ctx = { snapshot: snap, folio: doc.folio }
-    expect(MARKERS['saldo.paquete']!(ctx)).toBe('$15,000.00')
-    expect(MARKERS['saldo.extras']!(ctx)).toBe('$2,000.00')
+    expect(MARKERS['saldo.paquete']!(ctx)).toBe('$5,000.00')
+    expect(MARKERS['saldo.extras']!(ctx)).toBe('$12,000.00')
     expect(MARKERS['saldo.descuentos']!(ctx)).toBe('$1,000.00')
     expect(MARKERS['evento.paquete']!(ctx)).toBe('Paquete Plata')
+  })
+
+  it('el importe libre agregado después entra solo en la versión nueva del contrato (CA-6)', async () => {
+    const venue = await seedVenue({ name: 'Salón Jardín' })
+    const event = await seedHeldEvent(venue.id, { holdExpiresAt: new Date(Date.now() + 3_600_000) })
+    const line = (kind: 'BASE' | 'PACKAGE', description: string, cents: bigint) =>
+      prisma.eventLine.create({
+        data: { eventId: event.id, kind, description, unitAmount: cents, amount: cents },
+      })
+    await line('PACKAGE', 'Paquete Plata', 500_000n)
+    v1Id = (await activateContractV2()).id
+    // El abono confirma el evento y emite el primer contrato.
+    await registerPayment(owner, event.id, pay('4500.00'))
+    const where = { eventId: event.id, kind: 'CONTRACT' as const }
+    const first = await prisma.issuedDocument.findFirstOrThrow({ where })
+
+    await line('BASE', 'Hora adicional', 150_000n)
+    await reissueContract(owner, event.id, { idempotencyKey: randomUUID(), reason: 'Extra' })
+
+    const kept = await prisma.issuedDocument.findUniqueOrThrow({ where: { id: first.id } })
+    expect(kept.dataSnapshot).toEqual(first.dataSnapshot)
+    const next = await prisma.issuedDocument.findFirstOrThrow({
+      where: { ...where, supersedesId: first.id },
+    })
+    expect(parseSnapshot(next.dataSnapshot).lines.map((l) => [l.description, l.kind])).toEqual([
+      ['Paquete Plata', 'PACKAGE'],
+      ['Hora adicional', 'SERVICE'],
+    ])
   })
 })

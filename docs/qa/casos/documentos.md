@@ -558,3 +558,26 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 3. En la consola, en la ficha de esa instalación, pulsa «Publicar» en Contrato y llega al trabajo.
 
 **Resultado esperado:** Paso 1: «La plantilla es válida» (la revisión no mira el plan). Paso 2: «Tu plan no incluye documentos», salida 1 y ninguna versión nueva. Paso 3: el trabajo termina con código 1 y la bitácora dice «Tu plan no incluye documentos».
+
+### QA-DCM-25 — El importe libre sale en los extras cuando hay paquete
+
+| Campo        | Valor                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                  |
+| Cubre        | [DCM-RN-26](../../funciones/documentos.md#reglas) · [DCM-RN-25](../../funciones/documentos.md#reglas) |
+| Rol          | Propietario                                                                                           |
+| Dispositivo  | Ambos                                                                                                 |
+| Automatizado | parcial: `tests/unit/document-snapshot-extras.test.ts`, `tests/db/document-snapshot-v2.test.ts`       |
+
+**Estado:** no ejecutado (1.3.0).
+
+**Precondición:** el contrato de ejemplo publicado (QA-DCM-21). Un evento Confirmado de «Ana Ejemplo» con un paquete, un servicio y su contrato ya emitido. Un segundo evento Confirmado sin paquete, con una línea de «Importe libre» `Renta del salón`. El worker corre.
+
+**Pasos:**
+
+1. En el primer evento, agrega un «Importe libre» `Hora adicional` de `1500`.
+2. Descarga el contrato que ya estaba emitido.
+3. Emite una versión nueva del contrato y descárgala.
+4. Emite el contrato del segundo evento y descárgalo.
+
+**Resultado esperado:** Paso 2: el contrato anterior sigue igual, sin `Hora adicional`. Paso 3: `Hora adicional` está en «Extras del evento» junto al servicio; en «Total», la parte de extras suma los dos y la del paquete solo el paquete. Paso 4: `Renta del salón` no está en los extras; cuenta como la parte del paquete en «Total».

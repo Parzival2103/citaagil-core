@@ -117,6 +117,10 @@ export async function commonSnapshot(
   })
   const min = minDeposit(depositRuleFor(event.venue, settings), contractedNow)
   const issued = instantToLocal(issuedAt, event.timeZone)
+  // El `kind` de la foto agrupa para el documento: con paquete, el «Importe libre» (`BASE`) es un
+  // extra; sin paquete es la renta base. Se decide aquí y no en el layout, así lo ya emitido se
+  // vuelve a pintar igual (I-05).
+  const hasPackage = event.lines.some((l) => l.kind === 'PACKAGE')
   return {
     snapshotVersion: version,
     issuedAtLocal: `${formatLongDate(issued.date)}, ${issued.time}`,
@@ -149,7 +153,9 @@ export async function commonSnapshot(
       quantity: l.quantity,
       unitAmount: l.unitAmount.toString(),
       amount: l.amount.toString(),
-      ...(version === 2 ? { kind: l.kind } : {}),
+      ...(version === 2
+        ? { kind: hasPackage && l.kind === 'BASE' ? ('SERVICE' as const) : l.kind }
+        : {}),
     })),
     balance: {
       contracted: balance.contracted.toString(),

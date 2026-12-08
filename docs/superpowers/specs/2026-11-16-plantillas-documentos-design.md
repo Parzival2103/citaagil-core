@@ -65,7 +65,7 @@ Texto UTF-8, ≤ 64 KB.
 |---|---|---|
 | `datosEvento` | Tabla de dos columnas con `datos.json → datosEvento` (etiqueta y valor con variables) | los tres |
 | `paquete` | «Contenido del paquete» con el texto de `paquetes[<paquete del evento>]`; si no hay entrada, no pinta nada | contrato |
-| `extras` | Tabla de líneas de servicio (artículo, precio, cantidad, total); sin servicios, la fila «Sin extras» | contrato, estado de cuenta |
+| `extras` | Tabla de líneas de servicio y, si el evento tiene paquete, de importe libre (artículo, precio, cantidad, total); sin ellas, la fila «Sin extras» | contrato, estado de cuenta |
 | `lineas` | Todas las líneas (paquete y servicios) con su total | contrato, estado de cuenta |
 | `abonos` | Historial de abonos (fecha, comentario, monto) | contrato, estado de cuenta |
 | `abono` | Datos del abono del recibo (importe, importe con letra, método, fecha, referencia, estado Pendiente/Aceptado/Rechazado) | recibo |
@@ -108,9 +108,9 @@ Un bloque que no aplica al tipo, o una `tabla:<clave>` que no existe en `datos.j
 ## 3. Cambios en la foto (snapshot) y variables nuevas
 
 - `snapshotVersion: 2` para documentos con plantilla v2 (la v1 se sigue leyendo igual).
-- `lines[]` suma `kind`, el mismo valor de `EventLineKind`: `BASE` (precio único de Starter), `PACKAGE`, `SERVICE` o `DISCOUNT`.
+- `lines[]` suma `kind`, con los valores de `EventLineKind`: `BASE` (precio único de Starter o «Importe libre»), `PACKAGE`, `SERVICE` o `DISCOUNT`. Si el evento tiene una línea `PACKAGE`, las líneas `BASE` se guardan en la foto como `SERVICE`: son extras del paquete. Sin paquete siguen como `BASE`, la renta base. La línea del evento no cambia y las fotos ya emitidas conservan su `kind` (cambio aprobado por el usuario, 2026-12-07).
 - El contrato y el recibo suman `payments: { dateLabel, concept, amount }[]` (abonos no anulados a la fecha de emisión; `concept` = método y referencia). El estado de cuenta ya trae `movements`.
-- Variables nuevas: `evento.paquete` (descripción de la primera línea `PACKAGE`, o `sin paquete`), `saldo.paquete` (suma de líneas `BASE` y `PACKAGE`), `saldo.extras` (suma de líneas `SERVICE`) y `saldo.descuentos` (suma de líneas `DISCOUNT`, en positivo). El bloque `extras` pinta solo las líneas `SERVICE`.
+- Variables nuevas: `evento.paquete` (descripción de la primera línea `PACKAGE`, o `sin paquete`), `saldo.paquete` (suma de líneas `BASE` y `PACKAGE`), `saldo.extras` (suma de líneas `SERVICE`) y `saldo.descuentos` (suma de líneas `DISCOUNT`, en positivo). El bloque `extras` pinta solo las líneas `SERVICE` de la foto.
 - La foto se arma igual que hoy, bajo el candado del evento (§8.2 fase 1). `datos.json` no va en la foto: va con la plantilla, que es inmutable por versión.
 
 ## 4. Base de datos
