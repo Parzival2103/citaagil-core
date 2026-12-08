@@ -4,6 +4,12 @@ import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
 import type { CommissionEntryKind, CommissionSourceType } from '@/generated/prisma/enums'
 import { isOverBase } from './domain/entries'
+import {
+  releaseState,
+  splitBalance,
+  type CommissionSplit,
+  type ReleaseState,
+} from './domain/release'
 import { commissionsService } from './service'
 
 function eventScope(ctx: Ctx, venueId?: string) {
@@ -23,6 +29,8 @@ export type CommissionEntryRow = {
   eventDate: string | null
   eventLabel: string | null
   venueName: string | null
+  /** D-36; `null` en pagos de comisión y sus anulaciones. */
+  release: ReleaseState | null
 }
 
 export type CommissionPaymentRow = {
@@ -80,11 +88,10 @@ export const commissionsQueries = {
     return { consumedBase, overBase: isOverBase(contracted, consumedBase) }
   },
 
-  async balances(ctx: Ctx): Promise<{ userId: string; name: string; balance: Cents }[]> {
+  async balances(ctx: Ctx): Promise<({ userId: string; name: string } & CommissionSplit)[]> {
     authorize(ctx, 'commission.pay')
     const grouped = await prisma.commissionEntry.groupBy({
       by: ['beneficiaryUserId'],
-      _sum: { amount: true },
     })
     if (grouped.length === 0) return []
     const users = await prisma.user.findMany({
@@ -95,12 +102,19 @@ export const commissionsQueries = {
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     })
-    const sumByUser = new Map(grouped.map((g) => [g.beneficiaryUserId, g._sum.amount ?? 0n]))
-    return users.map((u) => ({
-      userId: u.id,
-      name: u.name,
-      balance: sumByUser.get(u.id) ?? 0n,
-    }))
+    const now = new Date()
+    // Una tras otra: la transacción usa una sola conexión.
+    return withTx(async (tx) => {
+      const rows: ({ userId: string; name: string } & CommissionSplit)[] = []
+      for (const u of users) {
+        rows.push({
+          userId: u.id,
+          name: u.name,
+          ...(await commissionsService.split(tx, u.id, now)),
+        })
+      }
+      return rows
+    })
   },
 
   async generated(
@@ -116,14 +130,13 @@ export const commissionsQueries = {
         createdAt: { gte: range.from, lt: range.to },
         event: scope,
       },
-      select: { beneficiaryUserId: true, amount: true },
+      select: { beneficiaryUserId: true, amount: true, event: { select: { status: true } } },
     })
     const sumByUser = new Map<string, Cents>()
     for (const row of rows) {
-      sumByUser.set(
-        row.beneficiaryUserId,
-        (sumByUser.get(row.beneficiaryUserId) ?? 0n) + row.amount,
-      )
+      // D-36: un cancelado no suma; la persona sigue listada para poder ver el detalle.
+      const amount = row.event?.status === 'CANCELLED' ? 0n : row.amount
+      sumByUser.set(row.beneficiaryUserId, (sumByUser.get(row.beneficiaryUserId) ?? 0n) + amount)
     }
     if (sumByUser.size === 0) return []
     const users = await prisma.user.findMany({
@@ -138,27 +151,31 @@ export const commissionsQueries = {
     }))
   },
 
-  async own(ctx: Ctx): Promise<{
-    balance: Cents
-    entries: CommissionEntryRow[]
-    payments: CommissionPaymentRow[]
-  }> {
+  async own(ctx: Ctx): Promise<
+    CommissionSplit & {
+      entries: CommissionEntryRow[]
+      payments: CommissionPaymentRow[]
+    }
+  > {
     authorize(ctx, 'commission.read.own')
     if (ctx.actor.kind !== 'user') throw new ForbiddenError()
     const userId = ctx.actor.id
-    const [entries, payments, balance] = await Promise.all([
-      loadEntryRows({ beneficiaryUserId: userId }),
+    const now = new Date()
+    const [entries, payments, split] = await Promise.all([
+      loadEntryRows({ beneficiaryUserId: userId }, now),
       loadPayments(userId),
-      withTx((tx) => commissionsService.balance(tx, userId)),
+      withTx((tx) => commissionsService.split(tx, userId, now)),
     ])
-    return { balance, entries, payments }
+    return { ...split, entries, payments }
   },
 
   async entriesForBeneficiary(
     ctx: Ctx,
     userId: string,
     venueIds: string[],
-  ): Promise<{ balance: Cents; entries: CommissionEntryRow[]; payments: CommissionPaymentRow[] }> {
+  ): Promise<
+    CommissionSplit & { entries: CommissionEntryRow[]; payments: CommissionPaymentRow[] }
+  > {
     if (can(ctx, 'commission.pay')) {
       authorize(ctx, 'commission.pay')
     } else {
@@ -172,12 +189,16 @@ export const commissionsQueries = {
 
     const canPay = can(ctx, 'commission.pay')
     const eventFilter = entryEventFilter(ctx, venueIds)
-    const [entries, payments, balance] = await Promise.all([
-      loadEntryRows({ beneficiaryUserId: userId, ...eventFilter }),
+    const now = new Date()
+    const [entries, payments, split] = await Promise.all([
+      loadEntryRows({ beneficiaryUserId: userId, ...eventFilter }, now),
       canPay ? loadPayments(userId) : Promise.resolve([]),
-      canPay ? withTx((tx) => commissionsService.balance(tx, userId)) : Promise.resolve(0n),
+      // El Administrador no ve el saldo global del vendedor.
+      canPay
+        ? withTx((tx) => commissionsService.split(tx, userId, now))
+        : Promise.resolve(splitBalance([], now)),
     ])
-    return { balance, entries, payments }
+    return { ...split, entries, payments }
   },
 }
 
@@ -195,7 +216,7 @@ function entryEventFilter(ctx: Ctx, venueIds: string[]): { OR: object[] } | Reco
   }
 }
 
-async function loadEntryRows(where: object): Promise<CommissionEntryRow[]> {
+async function loadEntryRows(where: object, now: Date): Promise<CommissionEntryRow[]> {
   const rows = await prisma.commissionEntry.findMany({
     where,
     orderBy: [{ createdAt: 'desc' }],
@@ -208,7 +229,9 @@ async function loadEntryRows(where: object): Promise<CommissionEntryRow[]> {
       eventId: true,
       event: {
         select: {
+          status: true,
           eventDate: true,
+          timeZone: true,
           venue: { select: { name: true } },
           customer: { select: { name: true } },
         },
@@ -225,6 +248,7 @@ async function loadEntryRows(where: object): Promise<CommissionEntryRow[]> {
     eventDate: r.event?.eventDate ?? null,
     eventLabel: r.event?.customer.name ?? null,
     venueName: r.event?.venue.name ?? null,
+    release: r.event ? releaseState(r.event, now) : null,
   }))
 }
 

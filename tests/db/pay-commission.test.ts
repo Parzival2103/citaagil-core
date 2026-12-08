@@ -10,7 +10,7 @@ const k = () => randomUUID()
 
 async function seedAccrual(amount: bigint) {
   const venue = await seedVenue()
-  const event = await seedEvent(venue.id, { status: 'CONFIRMED' })
+  const event = await seedEvent(venue.id, { status: 'CONFIRMED', eventDate: '2026-01-17' })
   await prisma.commissionEntry.create({
     data: {
       eventId: event.id,
@@ -75,7 +75,10 @@ describe('payCommission', () => {
       idempotencyKey: k(),
       reason: 'Se pagó a otra persona',
     })
-    expect(await withTx((tx) => commissionsService.balance(tx, 'u-seller'))).toBe(24_000n)
+    expect(await withTx((tx) => commissionsService.split(tx, 'u-seller', new Date()))).toEqual({
+      available: 24_000n,
+      pending: 0n,
+    })
     const row = await prisma.commissionPayment.findUniqueOrThrow({ where: { id: paid.paymentId } })
     expect(row.status).toBe('VOIDED')
   })
@@ -98,6 +101,22 @@ describe('payCommission', () => {
       }),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' })
     expect(await prisma.commissionPayment.count()).toBe(1)
+  })
+
+  it('D-36: no paga lo de un evento que todavía no ocurre ni lo de uno cancelado', async () => {
+    await seedAccrual(24_000n)
+    const attempt = () =>
+      payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount: '240',
+        method: 'CASH',
+      })
+    await prisma.event.updateMany({ data: { eventDate: '2030-03-16' } })
+    await expect(attempt()).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' })
+    await prisma.event.updateMany({ data: { eventDate: '2026-01-17', status: 'CANCELLED' } })
+    await expect(attempt()).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' })
+    expect(await prisma.commissionPayment.count()).toBe(0)
   })
 
   it('el administrador no puede pagar comisión', async () => {

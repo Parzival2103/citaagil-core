@@ -166,6 +166,8 @@ async function adminExpenseFlow(page: Page) {
 async function ownerCommissionFlow(page: Page) {
   await page.goto(`/comisiones?vendedor=${sellerUserId}`)
   await expect(page.getByRole('button', { name: 'Pagar' })).toBeVisible()
+  await expect(page.getByText('Disponible', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/^Por liberar/).first()).toBeVisible()
   // Detalle por evento: el cliente es el título del evento (jerarquía, H-0014).
   await expect(
     page.getByRole('heading', { name: 'Cliente comisión E2E', level: 3 }).first(),

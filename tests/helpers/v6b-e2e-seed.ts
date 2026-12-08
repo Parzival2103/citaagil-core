@@ -43,8 +43,8 @@ async function main(): Promise<void> {
     seller = await prisma.user.findUniqueOrThrow({ where: { id: created.id } })
   }
 
-  const balance = await withTx((tx) => commissionsService.balance(tx, seller!.id))
-  if (balance < 20_000n) {
+  const { available } = await withTx((tx) => commissionsService.split(tx, seller!.id, new Date()))
+  if (available < 20_000n) {
     const customer = await prisma.customer.create({
       data: { name: 'Cliente comisión E2E', phone: '6645550998' },
     })
@@ -54,8 +54,9 @@ async function main(): Promise<void> {
         venueId: venue.id,
         sellerId: seller!.id,
         commissionRateBps: 1000,
-        status: 'CONFIRMED',
-        eventDate: '2030-06-15',
+        // D-36: ya ocurrido, para que haya disponible que pagar.
+        status: 'COMPLETED',
+        eventDate: '2026-01-17',
         timeZone: 'America/Tijuana',
       },
     })

@@ -2,6 +2,7 @@ import type { CommissionEntryKind, CommissionSourceType } from '@/generated/pris
 import type { Tx } from '@/lib/db'
 import type { Cents } from '@/lib/money'
 import type { EntryDraft } from './domain/entries'
+import { splitBalance, type CommissionSplit } from './domain/release'
 
 /** Único escritor de `commission_entries` (I-07b la protege la base). */
 export const commissionsService = {
@@ -10,12 +11,25 @@ export const commissionsService = {
     return r._sum.baseAmount ?? 0n
   },
 
-  async balance(tx: Tx, beneficiaryUserId: string): Promise<Cents> {
-    const r = await tx.commissionEntry.aggregate({
+  /** D-36: disponible para pagar y por liberar, según el estado y la fecha de cada evento. */
+  async split(tx: Tx, beneficiaryUserId: string, now: Date): Promise<CommissionSplit> {
+    const sums = await tx.commissionEntry.groupBy({
+      by: ['eventId'],
       where: { beneficiaryUserId },
       _sum: { amount: true },
     })
-    return r._sum.amount ?? 0n
+    const events = await tx.event.findMany({
+      where: { id: { in: sums.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
+      select: { id: true, status: true, eventDate: true, timeZone: true },
+    })
+    const byId = new Map(events.map((e) => [e.id, e]))
+    return splitBalance(
+      sums.map((s) => ({
+        amount: s._sum.amount ?? 0n,
+        event: s.eventId ? (byId.get(s.eventId) ?? null) : null,
+      })),
+      now,
+    )
   },
 
   async insert(

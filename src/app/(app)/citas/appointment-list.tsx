@@ -75,10 +75,11 @@ export function AppointmentList({
             <ul className="divide-y divide-border">
               {group.items.map((row) => {
                 const at = instantToLocal(row.startsAt, row.timeZone)
-                const sellerLabel =
-                  row.visibility === 'full' ? row.seller.name : row.sellerName
+                const sellerLabel = row.visibility === 'full' ? row.seller.name : row.sellerName
                 const venueLabel =
-                  row.visibility === 'full' ? (row.venue?.name ?? 'Sin salón') : (row.venueName ?? 'Sin salón')
+                  row.visibility === 'full'
+                    ? (row.venue?.name ?? 'Sin salón')
+                    : (row.venueName ?? 'Sin salón')
                 return (
                   <li key={row.id}>
                     <Link

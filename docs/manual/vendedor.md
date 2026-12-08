@@ -370,7 +370,7 @@ La pestaña «Documentos» del evento existe en Plus y Max. En Starter nadie la 
 **Para qué:** saber cuánto te corresponde por cobrar y qué pagos ya recibiste.
 **Quién:** Vendedor.
 
-1. En la barra de abajo toca «Comisiones» (en Max). La pantalla se llama «Mis comisiones»: saldo por cobrar, asientos por evento y pagos recibidos.
+1. En la barra de abajo toca «Comisiones» (en Max). La pantalla se llama «Mis comisiones»: «Disponible» (lo que ya se te puede pagar), «Por liberar» (lo de eventos que aún no ocurren), los asientos por evento y los pagos recibidos. Si un evento se cancela, su comisión no se paga.
 2. No ves a otros vendedores ni puedes pagar comisiones.
 3. **Cobros** no está en tu menú: el estado de tus abonos lo ves en cada evento. No registras gastos ni ves movimientos de caja.
 

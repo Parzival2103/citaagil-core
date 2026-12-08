@@ -44,10 +44,17 @@ export async function payCommission(
         },
       },
       async () => {
-        const balance = await commissionsService.balance(tx, input.beneficiaryUserId)
+        const { available } = await commissionsService.split(
+          tx,
+          input.beneficiaryUserId,
+          new Date(),
+        )
         const amount = input.amount
-        if (amount <= 0n || amount > balance) {
-          throw new ConflictError('INSUFFICIENT_BALANCE', 'El importe pasa del saldo por pagar')
+        if (amount <= 0n || amount > available) {
+          throw new ConflictError(
+            'INSUFFICIENT_BALANCE',
+            'El importe pasa de lo disponible para pagar',
+          )
         }
 
         const paidAt = resolveEffectiveDate({
@@ -77,7 +84,7 @@ export async function payCommission(
           sourceId: payment.id,
         })
 
-        const after = balance - amount
+        const after = available - amount
         const balanceStr = after.toString()
         await audit.record(tx, {
           actorId: actorId(ctx),

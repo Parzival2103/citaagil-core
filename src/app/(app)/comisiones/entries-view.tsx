@@ -4,6 +4,7 @@ import { formatShortDate } from '@/lib/calendar-format'
 import { formatMoney } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 import { commissionEntryLabel } from '@/modules/commissions/entry-labels'
+import type { CommissionSplit } from '@/modules/commissions/domain/release'
 import type { CommissionEntryRow, CommissionPaymentRow } from '@/modules/commissions/queries'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { VoidPaymentSheet } from './void-payment-sheet'
@@ -20,6 +21,32 @@ function amountClass(cents: bigint): string {
   return cents < 0n
     ? 'font-semibold tabular-nums text-[var(--danger)]'
     : 'font-semibold tabular-nums'
+}
+
+const RELEASE_LABEL = {
+  RELEASED: 'Disponible',
+  PENDING: 'Por liberar',
+  CANCELLED: 'Cancelado · no se paga',
+} as const
+
+export function SplitFigures({ available, pending }: CommissionSplit) {
+  return (
+    <div className="min-w-0 [overflow-wrap:anywhere]">
+      <p className="text-sm text-muted-foreground">Disponible</p>
+      <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
+        {formatMoney(available)}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Por liberar <span className="font-semibold tabular-nums">{formatMoney(pending)}</span> · se
+        libera el día de cada evento
+      </p>
+      {available < 0n ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Se descuenta de las siguientes comisiones.
+        </p>
+      ) : null}
+    </div>
+  )
 }
 
 function groupEntries(entries: CommissionEntryRow[]) {
@@ -124,6 +151,9 @@ export function EntriesDetail({
                         {secondary}
                       </p>
                     ) : null}
+                    {head?.release ? (
+                      <p className="text-sm font-semibold">{RELEASE_LABEL[head.release]}</p>
+                    ) : null}
                   </div>
                 </div>
                 <ul className="divide-y divide-border">
@@ -151,27 +181,24 @@ export function EntriesDetail({
 }
 
 export function SellerSummary({
-  balance,
+  available,
+  pending,
   entries,
   payments,
   timeZone,
-}: {
-  balance: bigint
+}: CommissionSplit & {
   entries: CommissionEntryRow[]
   payments: CommissionPaymentRow[]
   timeZone: string
 }) {
-  const empty = balance === 0n && entries.length === 0 && payments.length === 0
+  const empty = entries.length === 0 && payments.length === 0
   if (empty) {
     return <p className="text-muted-foreground">Aún no tienes comisiones.</p>
   }
   return (
     <div className="grid gap-4">
       <section className="rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
-        <p className="text-sm text-muted-foreground">Saldo pendiente</p>
-        <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
-          {formatMoney(balance)}
-        </p>
+        <SplitFigures available={available} pending={pending} />
       </section>
       <EntriesDetail
         entries={entries}
@@ -183,17 +210,7 @@ export function SellerSummary({
   )
 }
 
-export function BeneficiaryDetailHeader({
-  name,
-  balance,
-  backHref,
-  showBalance,
-}: {
-  name: string
-  balance?: bigint
-  backHref: string
-  showBalance: boolean
-}) {
+export function BeneficiaryDetailHeader({ name, backHref }: { name: string; backHref: string }) {
   return (
     <div className="mb-4">
       <Link
@@ -204,9 +221,6 @@ export function BeneficiaryDetailHeader({
         Vendedores
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{name}</h1>
-      {showBalance && balance !== undefined ? (
-        <p className="sr-only">Saldo pendiente {formatMoney(balance)}</p>
-      ) : null}
     </div>
   )
 }

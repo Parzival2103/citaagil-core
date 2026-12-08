@@ -106,12 +106,12 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 
 ### QA-CLI-05 — Editar un cliente y su etapa
 
-| Campo        | Valor                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prioridad    | alta                                                                                                                                              |
-| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas) · [CLI-RN-06](../../funciones/clientes.md#reglas)                                                 |
-| Rol          | Propietario                                                                                                                                       |
-| Dispositivo  | Ambos                                                                                                                                             |
+| Campo        | Valor                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                    |
+| Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas) · [CLI-RN-06](../../funciones/clientes.md#reglas)                                                                       |
+| Rol          | Propietario                                                                                                                                                             |
+| Dispositivo  | Ambos                                                                                                                                                                   |
 | Automatizado | parcial: `tests/db/customers.test.ts` (editar actualiza la etapa a mano; el vendedor no edita) · `tests/e2e/clientes-editar.spec.ts` (la ventana, el cierre y el aviso) |
 
 **Precondición:** «Ana Ejemplo» creada y ningún otro cliente comparte su teléfono (si dejaste duplicados en otros casos, archívalos). Si no, al guardar aparece el aviso de QA-CLI-06.
@@ -138,7 +138,7 @@ La sección «Citas» de la ficha es de V5 (En construcción): hoy solo se compr
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Prioridad    | normal                                                                                                                                                 |
 | Cubre        | [CLI-RN-05](../../funciones/clientes.md#reglas)                                                                                                        |
-| Rol          | Propietario                                                                                                                                        |
+| Rol          | Propietario                                                                                                                                            |
 | Dispositivo  | Ambos                                                                                                                                                  |
 | Automatizado | parcial: `tests/db/customers.test.ts` (editar el teléfono a uno ajeno avisa) · `tests/e2e/clientes-editar.spec.ts` (el duplicado no cierra la ventana) |
 

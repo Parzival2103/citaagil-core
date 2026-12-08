@@ -9,8 +9,7 @@ import {
 } from './status-paint'
 
 export type DayMark =
-  | { id: string; kind: CalendarKind }
-  | { id: string; kind: null; status: EventStatus }
+  { id: string; kind: CalendarKind } | { id: string; kind: null; status: EventStatus }
 
 /**
  * Qué se pinta en cada día (C-6). Un evento sin ocupación (pendiente) cuenta en su `eventDate`; uno

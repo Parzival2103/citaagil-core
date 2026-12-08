@@ -153,10 +153,8 @@ export function UpcomingAppointmentsSection({ rows }: { rows: AppointmentListRow
         <ScheduleList>
           {rows.map((a) => {
             const at = instantToLocal(a.startsAt, a.timeZone)
-            const seller =
-              a.visibility === 'full' ? a.seller.name : a.sellerName
-            const venue =
-              a.visibility === 'full' ? a.venue?.name : a.venueName
+            const seller = a.visibility === 'full' ? a.seller.name : a.sellerName
+            const venue = a.visibility === 'full' ? a.venue?.name : a.venueName
             return (
               <ScheduleRow
                 key={a.id}

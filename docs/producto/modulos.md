@@ -121,7 +121,8 @@ Detalle: [Mensajes de WhatsApp](../funciones/mensajes-whatsapp.md).
 
 - Con cada abono, anulación o devolución el sistema anota la comisión del vendedor.
 - La tasa se congela al asignar al vendedor; lo cobrado de más sobre lo contratado no genera comisión.
-- Pantalla por rol: mis comisiones, saldos, ajustes manuales y pago al vendedor (solo el Propietario paga y anula pagos).
+- La comisión se paga desde el día del evento; si el evento se cancela, no se paga.
+- Pantalla por rol: mis comisiones, disponible y por liberar, ajustes manuales y pago al vendedor (solo el Propietario paga y anula pagos).
 - El Propietario fija el porcentaje por defecto de cada usuario en Equipo (un usuario nuevo nace al 10 %).
 
 Detalle: [Comisiones](../funciones/comisiones.md).

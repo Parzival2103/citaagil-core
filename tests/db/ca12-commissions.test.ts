@@ -94,6 +94,19 @@ describe('CA-12 completo', () => {
       overBase: true,
     })
 
+    // D-36: mientras el evento no esté liberado no hay nada que pagar.
+    await expect(
+      payCommission(owner, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 's2',
+        amount: '240.00',
+        method: 'CASH',
+      }),
+    ).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' })
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { status: 'CONFIRMED', eventDate: '2026-01-17' },
+    })
     const ca12PayKey = k()
     const paid = await payCommission(owner, {
       idempotencyKey: ca12PayKey,
@@ -140,6 +153,10 @@ describe('CA-12 completo', () => {
       },
     })
     await pay(event.id, '3000.00')
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { status: 'CONFIRMED', eventDate: '2026-01-17' },
+    })
 
     const holder = new pg.Client({ connectionString: testDatabaseUrl })
     const observer = new pg.Client({ connectionString: testDatabaseUrl })

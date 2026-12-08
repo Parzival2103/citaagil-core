@@ -5,8 +5,14 @@ import { assertEventDetail, eventVisibility, scheduleTitle } from '@/modules/eve
 
 const event = { venueId: 'v1', sellerId: 'seller-a' }
 const owner: Ctx = { actor: { kind: 'user', id: 'o', role: 'OWNER', name: 'O' }, venueIds: 'ALL' }
-const adminIn: Ctx = { actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' }, venueIds: ['v1'] }
-const adminOut: Ctx = { actor: { kind: 'user', id: 'a2', role: 'ADMIN', name: 'A2' }, venueIds: ['v2'] }
+const adminIn: Ctx = {
+  actor: { kind: 'user', id: 'a', role: 'ADMIN', name: 'A' },
+  venueIds: ['v1'],
+}
+const adminOut: Ctx = {
+  actor: { kind: 'user', id: 'a2', role: 'ADMIN', name: 'A2' },
+  venueIds: ['v2'],
+}
 const assigned: Ctx = {
   actor: { kind: 'user', id: 'seller-a', role: 'SELLER', name: 'Ana' },
   venueIds: ['v1'],

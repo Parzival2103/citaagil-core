@@ -1,8 +1,8 @@
 # Casos de QA: comisiones
 
-> Estado: Disponible (V6b) · Revisado: 2026-10-24 contra `4bf9087` · Fuente: spec §4.2, §4.3, §5.6, D-19, D-24, CA-1, CA-12, CA-16; catálogo de [comisiones](../../funciones/comisiones.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
+> Estado: Disponible (V6b) · Revisado: 2026-12-07 contra `b1a97eb` · Fuente: spec §4.2, §4.3, §5.6, D-19, D-24, D-36, CA-1, CA-12, CA-16; catálogo de [comisiones](../../funciones/comisiones.md); [alcance de V6b](../../superpowers/plans/2026-10-24-v6b-caja-gastos-comisiones-scope.md)
 
-Datos comunes: los de [Preparación](../preparacion.md). «Vendedor Prueba» tiene 10 % de comisión por defecto **antes** de crear los eventos del caso (la tasa se congela al asignar al vendedor). Salvo que el caso diga otra cosa, el evento es de «Ana Ejemplo» en «Salón Jardín Demo», con contratado `$15,000.00` y vendedor «Vendedor Prueba». Un abono de `$4,500.00` deja una comisión de `$450.00`.
+Datos comunes: los de [Preparación](../preparacion.md). «Vendedor Prueba» tiene 10 % de comisión por defecto **antes** de crear los eventos del caso (la tasa se congela al asignar al vendedor). Salvo que el caso diga otra cosa, el evento es de «Ana Ejemplo» en «Salón Jardín Demo», con contratado `$15,000.00` y vendedor «Vendedor Prueba». Un abono de `$4,500.00` deja una comisión de `$450.00`. Para los casos que pagan comisión, el evento tiene fecha de hoy y está Confirmado (COM-RN-17); si no, la comisión queda «Por liberar».
 
 Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario completo de CA-12 con dos vendedores y devoluciones, dos pagos de comisión del mismo vendedor al mismo tiempo (CA-16) y la repetición del mismo envío con la misma clave.
 
@@ -47,7 +47,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 1. En «Más», abre «Comisiones».
 
-**Resultado esperado:** la pantalla se llama algo como «Mis comisiones». Muestra su saldo por cobrar (`$450.00`), el evento con el asiento «Comisión generada» de `$450.00` y una sección de pagos recibidos vacía. No muestra a otros vendedores ni el botón «Pagar».
+**Resultado esperado:** la pantalla se llama algo como «Mis comisiones». Muestra «Disponible» (`$450.00`) y «Por liberar» (`$0.00`), el evento con el asiento «Comisión generada» de `$450.00` y una sección de pagos recibidos vacía. No muestra a otros vendedores ni el botón «Pagar».
 
 **Negativos:**
 
@@ -72,7 +72,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 3. Cambia el importe a `300`, elige «Efectivo», deja la fecha de hoy y toca «Registrar pago».
 4. Abre «Cobros» → «Movimientos».
 
-**Resultado esperado:** Paso 1: la lista muestra a cada vendedor con su saldo. Paso 2: el importe propuesto es el saldo, `$450.00`. Paso 3: mientras se guarda, el botón no se puede volver a tocar; el saldo queda en `$150.00` y el pago aparece en la lista de pagos y en los asientos como «Pago». Paso 4: hay una salida «Pago de comisión · Vendedor Prueba» de `$300.00`. Como Vendedor, «Mis comisiones» muestra el pago recibido y el saldo de `$150.00`.
+**Resultado esperado:** Paso 1: la lista muestra a cada vendedor con su saldo. Paso 2: el importe propuesto es lo disponible, `$450.00`. Paso 3: mientras se guarda, el botón no se puede volver a tocar; el saldo queda en `$150.00` y el pago aparece en la lista de pagos y en los asientos como «Pago». Paso 4: hay una salida «Pago de comisión · Vendedor Prueba» de `$300.00`. Como Vendedor, «Mis comisiones» muestra el pago recibido y lo disponible, `$150.00`.
 
 **Negativos:**
 
@@ -95,11 +95,11 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 1. Toca «Pagar» y escribe `200`.
 2. Confirma.
 
-**Resultado esperado:** no se guarda; un mensaje en lenguaje llano dice que el importe pasa del saldo disponible. El saldo sigue en `$150.00` y no aparece ningún movimiento nuevo en la caja.
+**Resultado esperado:** no se guarda; un mensaje en lenguaje llano dice que el importe pasa de lo disponible. El saldo sigue en `$150.00` y no aparece ningún movimiento nuevo en la caja.
 
 **Negativos:**
 
-- Con saldo `$0.00`, «Pagar» está apagado o avisa que no hay saldo.
+- Con disponible `$0.00` no aparece el botón «Pagar».
 - Escribe `0` → no se guarda.
 - Una fecha de mañana no se permite.
 
@@ -199,7 +199,7 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 
 **Negativos:**
 
-- Con saldo negativo, «Pagar» no deja pagar nada.
+- Con disponible negativo no aparece el botón «Pagar».
 
 ### QA-COM-09 — Fuera de Max no hay pantalla, y el asiento se escribe igual
 
@@ -224,3 +224,27 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 **Negativos:**
 
 - Mientras el plan no es Max, la dirección `/comisiones` escrita a mano no muestra la pantalla.
+
+### QA-COM-10 — La comisión se libera el día del evento y un cancelado no se paga
+
+| Campo        | Valor                                                     |
+| ------------ | --------------------------------------------------------- |
+| Prioridad    | alta                                                      |
+| Cubre        | [COM-RN-17](../../funciones/comisiones.md#reglas) · CA-12 |
+| Rol          | Propietario                                               |
+| Dispositivo  | Ambos                                                     |
+| Automatizado | no                                                        |
+
+**Precondición:** un evento Confirmado con fecha de la próxima semana y un abono en efectivo de `4500`; sin otras comisiones.
+
+**Pasos:**
+
+1. En «Comisiones», mira a «Vendedor Prueba» y ábrelo.
+2. En el evento, reprograma la fecha a hoy y vuelve a «Comisiones».
+3. Crea otro evento igual para la próxima semana, cancélalo sin devolver el anticipo y vuelve a «Comisiones».
+
+**Resultado esperado:** Paso 1: Disponible `$0.00`, Por liberar `$450.00`, el evento dice «Por liberar» y no hay botón «Pagar». Paso 2: Disponible `$450.00`, el evento dice «Disponible» y aparece «Pagar». Paso 3: las cifras no cambian; el evento cancelado dice «Cancelado · no se paga».
+
+**Negativos:**
+
+- Un evento Apartado con fecha de hoy sigue «Por liberar» hasta confirmarlo.

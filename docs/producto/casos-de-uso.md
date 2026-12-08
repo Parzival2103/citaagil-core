@@ -88,7 +88,7 @@ Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargad
 
 **La situación:** Sofía quiere saber cuánto lleva ganado de comisión y qué le falta por cobrar.
 
-**En Cita Ágil:** en «Más», abre «Mis comisiones». Ve su saldo por cobrar, la comisión de cada evento (lo que generó cada abono, anulación o devolución) y los pagos que ya recibió.
+**En Cita Ágil:** en «Más», abre «Mis comisiones». Ve lo disponible, lo que está por liberar hasta el día de cada evento, la comisión de cada evento (lo que generó cada abono, anulación o devolución) y los pagos que ya recibió.
 
 **Lo que gana:** no tiene que llevar su propia cuenta ni preguntarle a la dueña. Las cuentas claras evitan discusiones.
 
@@ -98,7 +98,7 @@ Los personajes: **Laura**, dueña del salón (Propietario); **Miguel**, encargad
 
 **La situación:** es quincena y Laura le paga a Sofía parte de lo que tiene acumulado.
 
-**En Cita Ágil:** en Comisiones ve el saldo de cada vendedor. Abre el de Sofía, toca «Pagar», escribe el importe (puede ser menos que el saldo), la forma de pago y la fecha. El saldo baja y el pago aparece en la caja como una salida. Si se equivoca, anula el pago con un motivo y el saldo vuelve.
+**En Cita Ágil:** en Comisiones ve lo disponible de cada vendedor (de eventos que ya ocurrieron). Abre el de Sofía, toca «Pagar», escribe el importe (puede ser menos que lo disponible), la forma de pago y la fecha. Lo disponible baja y el pago aparece en la caja como una salida. Si se equivoca, anula el pago con un motivo y el saldo vuelve.
 
 **Lo que gana:** nunca paga de más, porque el sistema no deja pagar más que el saldo, ni dos veces el mismo pago aunque se toque el botón otra vez.
 

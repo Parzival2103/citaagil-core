@@ -35,78 +35,80 @@ const itemCotizacionEntrada = z.object({
   precio: importe('precio'),
 })
 
-export const landingInputSchema = z.object({
-  version: z.literal(1),
-  titulo: texto(3, 80),
-  subtitulo: opcional(160),
-  etiqueta: opcional(60),
-  whatsapp: z.string().trim().optional(),
-  mensajeWhatsapp: opcional(300),
-  carrusel: z.array(fotoEntrada).min(1).max(8),
-  salones: z
-    .array(
-      z.object({
-        nombre: texto(1, 120),
-        descripcion: opcional(200),
-        foto: fotoEntrada.optional(),
-      }),
-    )
-    .min(1),
-  disponibilidad: z
-    .object({
-      dias: z.array(z.enum(DIAS)).default(['vie', 'sab', 'dom']),
-      sugerencias: z.number().int().min(1).max(10).default(5),
-      semanas: z.number().int().min(1).max(8).default(4),
-    })
-    .default({ dias: ['vie', 'sab', 'dom'], sugerencias: 5, semanas: 4 }),
-  paquetes: z
-    .object({
-      nota: opcional(300),
-      extras: opcional(300),
-      items: z
-        .array(
-          z.object({
-            titulo: texto(1, 60),
-            desde: pesos.optional().transform((v) => v ?? null),
-            detalle: opcional(120),
-            incluye: z.array(texto(1, 80)).max(12).default([]),
-          }),
-        )
-        .max(12)
-        .default([]),
-    })
-    .default({ nota: null, extras: null, items: [] }),
-  amenidades: z
-    .object({ items: z.array(texto(1, 80)).max(24).default([]), nota: opcional(300) })
-    .default({ items: [], nota: null }),
-  reservas: z.array(texto(1, 160)).max(10).default([]),
-  galeria: z.array(fotoEntrada).max(24).default([]),
-  ubicacion: z
-    .object({ texto: opcional(300), consulta: texto(3, 200) })
-    .optional()
-    .transform((v) => v ?? null),
-  cierre: z
-    .object({ titulo: texto(1, 80), texto: opcional(300) })
-    .optional()
-    .transform((v) => v ?? null),
-  descripcion: opcional(160),
-  // Con true, «Arma tu cotización» sale de `cotizacion` y no del catálogo.
-  vitrina: z.boolean().optional().default(false),
-  cotizacion: z
-    .object({
-      paquetes: z.array(itemCotizacionEntrada).min(1).max(12),
-      servicios: z.array(itemCotizacionEntrada).max(24).default([]),
-    })
-    .optional(),
-}).superRefine((v, ctx) => {
-  if (v.vitrina && !v.cotizacion) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['cotizacion'],
-      message: 'con vitrina: true hace falta cotizacion.paquetes',
-    })
-  }
-})
+export const landingInputSchema = z
+  .object({
+    version: z.literal(1),
+    titulo: texto(3, 80),
+    subtitulo: opcional(160),
+    etiqueta: opcional(60),
+    whatsapp: z.string().trim().optional(),
+    mensajeWhatsapp: opcional(300),
+    carrusel: z.array(fotoEntrada).min(1).max(8),
+    salones: z
+      .array(
+        z.object({
+          nombre: texto(1, 120),
+          descripcion: opcional(200),
+          foto: fotoEntrada.optional(),
+        }),
+      )
+      .min(1),
+    disponibilidad: z
+      .object({
+        dias: z.array(z.enum(DIAS)).default(['vie', 'sab', 'dom']),
+        sugerencias: z.number().int().min(1).max(10).default(5),
+        semanas: z.number().int().min(1).max(8).default(4),
+      })
+      .default({ dias: ['vie', 'sab', 'dom'], sugerencias: 5, semanas: 4 }),
+    paquetes: z
+      .object({
+        nota: opcional(300),
+        extras: opcional(300),
+        items: z
+          .array(
+            z.object({
+              titulo: texto(1, 60),
+              desde: pesos.optional().transform((v) => v ?? null),
+              detalle: opcional(120),
+              incluye: z.array(texto(1, 80)).max(12).default([]),
+            }),
+          )
+          .max(12)
+          .default([]),
+      })
+      .default({ nota: null, extras: null, items: [] }),
+    amenidades: z
+      .object({ items: z.array(texto(1, 80)).max(24).default([]), nota: opcional(300) })
+      .default({ items: [], nota: null }),
+    reservas: z.array(texto(1, 160)).max(10).default([]),
+    galeria: z.array(fotoEntrada).max(24).default([]),
+    ubicacion: z
+      .object({ texto: opcional(300), consulta: texto(3, 200) })
+      .optional()
+      .transform((v) => v ?? null),
+    cierre: z
+      .object({ titulo: texto(1, 80), texto: opcional(300) })
+      .optional()
+      .transform((v) => v ?? null),
+    descripcion: opcional(160),
+    // Con true, «Arma tu cotización» sale de `cotizacion` y no del catálogo.
+    vitrina: z.boolean().optional().default(false),
+    cotizacion: z
+      .object({
+        paquetes: z.array(itemCotizacionEntrada).min(1).max(12),
+        servicios: z.array(itemCotizacionEntrada).max(24).default([]),
+      })
+      .optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.vitrina && !v.cotizacion) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cotizacion'],
+        message: 'con vitrina: true hace falta cotizacion.paquetes',
+      })
+    }
+  })
 export type LandingInput = z.output<typeof landingInputSchema>
 
 const fotoGuardada = z.object({

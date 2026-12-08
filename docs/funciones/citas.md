@@ -10,14 +10,14 @@ V5 está en `main`. Las reglas de abajo se escribieron desde el alcance y el pla
 
 ## Quién puede hacerlo
 
-| Acción                                                        | Propietario | Administrador          | Vendedor           |
-| ------------------------------------------------------------- | ----------- | ---------------------- | ------------------ |
+| Acción                                                        | Propietario | Administrador          | Vendedor                                                                  |
+| ------------------------------------------------------------- | ----------- | ---------------------- | ------------------------------------------------------------------------- |
 | Ver la lista de Citas                                         | Sí          | Sí, las de sus salones | Sí: las propias con detalle; las de un compañero en su alcance, solo fila |
-| Crear, editar, reprogramar, cancelar y cerrar una cita propia | Sí          | Sí                     | Sí                 |
-| Hacer lo mismo con la cita de otro vendedor                   | Sí          | Sí, en su alcance      | No; solo ve fila si comparten alcance |
-| Cambiar el vendedor de una cita (con motivo)                  | Sí          | Sí, en su alcance      | No                 |
-| Agendar de todos modos una cita que se encima, con motivo     | Sí          | Sí, en su alcance      | No                 |
-| Ver los avisos de WhatsApp de una cita                        | Sí          | Sí, en su alcance      | No                 |
+| Crear, editar, reprogramar, cancelar y cerrar una cita propia | Sí          | Sí                     | Sí                                                                        |
+| Hacer lo mismo con la cita de otro vendedor                   | Sí          | Sí, en su alcance      | No; solo ve fila si comparten alcance                                     |
+| Cambiar el vendedor de una cita (con motivo)                  | Sí          | Sí, en su alcance      | No                                                                        |
+| Agendar de todos modos una cita que se encima, con motivo     | Sí          | Sí, en su alcance      | No                                                                        |
+| Ver los avisos de WhatsApp de una cita                        | Sí          | Sí, en su alcance      | No                                                                        |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 

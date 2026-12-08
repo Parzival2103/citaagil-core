@@ -3,11 +3,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { authorize, can, inScope, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
-import {
-  appointmentScopeWhere,
-  appointmentVisibility,
-  sellerSharesScope,
-} from './access'
+import { appointmentScopeWhere, appointmentVisibility, sellerSharesScope } from './access'
 
 const listSelect = {
   id: true,
@@ -36,8 +32,7 @@ type AppointmentRowBase = {
 }
 
 export type AppointmentListRow =
-  | (ListDbRow & { visibility: 'full' })
-  | (AppointmentRowBase & { visibility: 'row' })
+  (ListDbRow & { visibility: 'full' }) | (AppointmentRowBase & { visibility: 'row' })
 
 const viewInclude = {
   customer: { select: { id: true, name: true, phone: true } },
@@ -49,9 +44,7 @@ type ViewDbRow = Prisma.AppointmentGetPayload<{ include: typeof viewInclude }>
 
 export type AppointmentViewRow = AppointmentRowBase & { visibility: 'row' }
 
-export type AppointmentView =
-  | (ViewDbRow & { visibility: 'full' })
-  | AppointmentViewRow
+export type AppointmentView = (ViewDbRow & { visibility: 'full' }) | AppointmentViewRow
 
 function presentAppointment(ctx: Ctx, row: ListDbRow): AppointmentListRow {
   const access = appointmentVisibility(ctx, row, true)

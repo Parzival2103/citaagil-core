@@ -89,6 +89,7 @@ async function fetchCommission(ctx: Ctx, range: LensRange): Promise<Cents> {
     FROM commission_entries ce
     JOIN events e ON e.id = ce.event_id
     WHERE ce.kind::text <> 'PAYOUT'
+      AND e.status::text <> 'CANCELLED'
       AND e.status::text IN (${Prisma.join([...LENS_EVENT_STATUSES])})
       AND e.event_date >= ${localDay(range.from)}
       AND e.event_date < ${localDay(range.to)}

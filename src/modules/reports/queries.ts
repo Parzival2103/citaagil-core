@@ -214,7 +214,8 @@ async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<Opera
            COALESCE((SELECT SUM(x.amount) FROM expenses x
                      WHERE x.event_id = e.id AND x.status::text = 'POSTED'), 0)::bigint AS expenses,
            COALESCE((SELECT SUM(ce.amount) FROM commission_entries ce
-                     WHERE ce.event_id = e.id AND ce.kind::text <> 'PAYOUT'), 0)::bigint AS commission
+                     WHERE ce.event_id = e.id AND ce.kind::text <> 'PAYOUT'
+                       AND e.status::text <> 'CANCELLED'), 0)::bigint AS commission
     FROM events e
     JOIN venues v ON v.id = e.venue_id
     JOIN customers c ON c.id = e.customer_id

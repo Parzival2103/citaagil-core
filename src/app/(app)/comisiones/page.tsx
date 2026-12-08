@@ -15,6 +15,7 @@ import {
   BeneficiaryDetailHeader,
   EntriesDetail,
   SellerSummary,
+  SplitFigures,
   moneyInputDefault,
 } from './entries-view'
 import { PaySheet } from './pay-sheet'
@@ -47,7 +48,7 @@ function SellerList({
   rows,
   empty,
 }: {
-  rows: { id: string; name: string; amount: string }[]
+  rows: { id: string; name: string; amount: string; note?: string }[]
   empty: string
 }) {
   if (rows.length === 0) return <p className="text-muted-foreground">{empty}</p>
@@ -61,6 +62,9 @@ function SellerList({
           >
             <span className="min-w-0 flex-1 text-base font-semibold [overflow-wrap:anywhere]">
               {row.name}
+              {row.note ? (
+                <span className="block text-sm font-normal text-muted-foreground">{row.note}</span>
+              ) : null}
             </span>
             <span className="shrink-0 text-lg font-semibold text-primary tabular-nums">
               {row.amount}
@@ -109,9 +113,13 @@ export default async function ComisionesPage({
     const own = await commissionsQueries.own(ctx)
     return (
       <Page>
-        <PageHeader title="Mis comisiones" description="Tu saldo y movimientos de comisión" />
+        <PageHeader
+          title="Mis comisiones"
+          description="Lo disponible, lo que falta por liberar y tus movimientos"
+        />
         <SellerSummary
-          balance={own.balance}
+          available={own.available}
+          pending={own.pending}
           entries={own.entries}
           payments={own.payments}
           timeZone={timeZone}
@@ -128,27 +136,19 @@ export default async function ComisionesPage({
     const name = seller?.name ?? 'Vendedor'
     return (
       <Page>
-        <BeneficiaryDetailHeader
-          name={name}
-          balance={detail.balance}
-          backHref={PATH}
-          showBalance={isOwner}
-        />
+        <BeneficiaryDetailHeader name={name} backHref={PATH} />
         {isOwner ? (
           <section className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 rounded-card bg-card p-4 shadow-sm ring-1 ring-foreground/10">
-            <div className="min-w-0 [overflow-wrap:anywhere]">
-              <p className="text-sm text-muted-foreground">Saldo pendiente</p>
-              <p className="text-3xl font-semibold tracking-tight text-primary tabular-nums">
-                {formatMoney(detail.balance)}
-              </p>
-            </div>
-            <PaySheet
-              beneficiaryUserId={vendedor}
-              beneficiaryName={name}
-              defaultAmount={moneyInputDefault(detail.balance)}
-              canBackdate={canBackdate}
-              today={today}
-            />
+            <SplitFigures available={detail.available} pending={detail.pending} />
+            {detail.available > 0n ? (
+              <PaySheet
+                beneficiaryUserId={vendedor}
+                beneficiaryName={name}
+                defaultAmount={moneyInputDefault(detail.available)}
+                canBackdate={canBackdate}
+                today={today}
+              />
+            ) : null}
           </section>
         ) : null}
         <EntriesDetail
@@ -165,9 +165,14 @@ export default async function ComisionesPage({
     const rows = await commissionsQueries.balances(ctx)
     return (
       <Page>
-        <PageHeader title="Comisiones" description="Saldo por pagar a cada vendedor" />
+        <PageHeader title="Comisiones" description="Disponible para pagar a cada vendedor" />
         <SellerList
-          rows={rows.map((r) => ({ id: r.userId, name: r.name, amount: formatMoney(r.balance) }))}
+          rows={rows.map((r) => ({
+            id: r.userId,
+            name: r.name,
+            amount: formatMoney(r.available),
+            note: `Por liberar ${formatMoney(r.pending)}`,
+          }))}
           empty="No hay comisiones pendientes."
         />
       </Page>

@@ -8,14 +8,14 @@ Cada persona que quiere rentar un salón se guarda una sola vez, aunque haga var
 
 ## Quién puede hacerlo
 
-| Acción                                             | Propietario | Administrador               | Vendedor                    |
-| -------------------------------------------------- | ----------- | --------------------------- | --------------------------- |
-| Buscar clientes y abrir su ficha                   | Sí          | Sí                          | Sí                          |
-| Dar de alta un cliente                             | Sí          | Sí                          | Sí                          |
-| Editar un cliente y su etapa                       | Sí          | Sí                          | No                          |
-| Archivar un cliente                                | Sí          | Sí                          | No                          |
-| Crear una reserva (borrador) desde la ficha        | Sí          | Sí, en sus salones          | Sí, en sus salones          |
-| Ver los eventos y abonos del cliente en la ficha   | Sí, todos   | Sí, solo los de sus salones | Evento propio con detalle y sus abonos; el de un compañero, fila sin abono |
+| Acción                                           | Propietario | Administrador               | Vendedor                                                                   |
+| ------------------------------------------------ | ----------- | --------------------------- | -------------------------------------------------------------------------- |
+| Buscar clientes y abrir su ficha                 | Sí          | Sí                          | Sí                                                                         |
+| Dar de alta un cliente                           | Sí          | Sí                          | Sí                                                                         |
+| Editar un cliente y su etapa                     | Sí          | Sí                          | No                                                                         |
+| Archivar un cliente                              | Sí          | Sí                          | No                                                                         |
+| Crear una reserva (borrador) desde la ficha      | Sí          | Sí, en sus salones          | Sí, en sus salones                                                         |
+| Ver los eventos y abonos del cliente en la ficha | Sí, todos   | Sí, solo los de sus salones | Evento propio con detalle y sus abonos; el de un compañero, fila sin abono |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 

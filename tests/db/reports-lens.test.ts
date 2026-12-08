@@ -160,6 +160,26 @@ describe('lensQueries.month (resultado del mes por fecha de evento)', { concurre
     expect(lens.otherMonths).toBe(100_000n)
   })
 
+  it('D-36: la comisión de un cancelado no cuenta en el resultado', async () => {
+    const { c } = await seedScenario()
+    await prisma.commissionEntry.create({
+      data: {
+        eventId: c.id,
+        beneficiaryUserId: 'u-seller',
+        rateBps: 1000,
+        kind: 'ACCRUAL',
+        amount: 6_000n,
+        baseAmount: 60_000n,
+        sourceType: 'PAYMENT',
+        sourceId: k(),
+      },
+    })
+    const { lens } = await lensQueries.month(owner, nov)
+    expect(lens.costs?.commission).toBe(20_000n)
+    const operating = await reportsQueries.operatingResults(owner, nov)
+    expect(operating.find((row) => row.eventId === c.id)?.commission).toBe(0n)
+  })
+
   it('diciembre: el anticipo de B pasa a ser lo cobrado de sus eventos', async () => {
     await seedScenario()
     const dec = { from: decStart, to: janStart }

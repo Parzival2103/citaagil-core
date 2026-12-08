@@ -43,10 +43,7 @@ export function EventRowView({ row }: { row: EventRowDetail }) {
           </Badge>
         </p>
         <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-          <Calendar
-            className="mt-0.5 size-3.5 shrink-0 text-primary-on-page"
-            aria-hidden="true"
-          />
+          <Calendar className="mt-0.5 size-3.5 shrink-0 text-primary-on-page" aria-hidden="true" />
           <span className="font-medium text-foreground">
             {formatLongDate(row.eventDate as LocalDate)}
           </span>
