@@ -25,6 +25,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 - Portada más limpia en el celular: queda la etiqueta, el título y «Cotizar por WhatsApp»; la línea de color, el subtítulo y «Consultar fecha» ya no se ven en pantallas angostas (siguen en la página para Google). Las flechas y el contador del carrusel se cambian por indicadores compactos abajo, un punto por foto y la actual como una línea corta, que también se pulsan para ir a esa foto. En tableta y escritorio todo sigue igual.
 - «Consulta tu fecha»: con más de un salón, el resultado dice cuál; si la consulta falla o no hay fechas libres cerca, ofrece «Escríbenos por WhatsApp»; y cada tarjeta de salón (solo con más de un salón) tiene «Ver disponibilidad», que elige ese salón, sube a la consulta y deja el cursor en la fecha.
 
+**Comisiones**
+
+- En un evento cancelado, «Ajustar comisión» ya no deja sumar: esa comisión nunca se podría pagar. Restar sigue permitido.
+
 **Cobros**
 
 - Cobros → Movimientos e Inicio ahora muestran lo que generaron los eventos del mes: lo cobrado de esos eventos, sus gastos y la comisión generada, con el resultado del mes (en el plan Max; en Plus, solo lo cobrado). Un anticipo de un evento de otro mes ya no infla el mes: se ve aparte, en «Dinero de otros meses (liquidez)». La caja real sigue en Cobros → Por día.

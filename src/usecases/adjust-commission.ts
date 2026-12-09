@@ -7,6 +7,7 @@ import { assertArea, currentPlan } from '@/lib/plan'
 import { audit } from '@/modules/audit/service'
 import { manualAdj } from '@/modules/commissions/domain/entries'
 import { adjustCommissionSchema, type AdjustCommissionInput } from '@/modules/commissions/schemas'
+import { assertAdjustable } from '@/modules/commissions/domain/release'
 import { commissionsService } from '@/modules/commissions/service'
 import { lockEventInScope } from '@/modules/events/lock'
 import { parseInput } from '@/modules/scheduling/schemas'
@@ -26,7 +27,7 @@ export async function adjustCommission(
 
     const event = await tx.event.findUniqueOrThrow({
       where: { id: eventId },
-      select: { sellerId: true, commissionRateBps: true },
+      select: { sellerId: true, commissionRateBps: true, status: true },
     })
 
     const beneficiaryOk =
@@ -56,6 +57,8 @@ export async function adjustCommission(
         },
       },
       async () => {
+        // Dentro de la clave: repetir un ajuste hecho antes de cancelar devuelve su respuesta.
+        assertAdjustable(event.status, input.amount)
         const sourceId = randomUUID()
         const draft = manualAdj({
           beneficiaryUserId: input.beneficiaryUserId,

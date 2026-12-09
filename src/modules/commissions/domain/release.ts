@@ -1,4 +1,5 @@
 import type { EventStatus } from '@/generated/prisma/enums'
+import { ValidationError } from '@/lib/errors'
 import type { Cents } from '@/lib/money'
 import { instantToLocal, type LocalDate } from '@/lib/time'
 
@@ -12,6 +13,16 @@ export function releaseState(event: ReleaseEvent, now: Date): ReleaseState {
   const settled = event.status === 'CONFIRMED' || event.status === 'COMPLETED'
   const arrived = event.eventDate <= instantToLocal(now, event.timeZone).date
   return settled && arrived ? 'RELEASED' : 'PENDING'
+}
+
+/** Lo que se sume a un cancelado nunca se podría pagar, así que solo se admite restar. */
+export function assertAdjustable(status: EventStatus, amount: Cents): void {
+  if (status === 'CANCELLED' && amount > 0n) {
+    throw new ValidationError(
+      'El evento está cancelado y su comisión no se paga: aquí solo se puede restar',
+      'amount',
+    )
+  }
 }
 
 export type CommissionSplit = { available: Cents; pending: Cents }

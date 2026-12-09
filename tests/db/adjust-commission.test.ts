@@ -66,4 +66,23 @@ describe('adjustCommission', { concurrent: false }, () => {
       }),
     ).rejects.toThrow(/comisiona/)
   })
+
+  it('en un evento cancelado rechaza sumar y permite restar (D-36)', async () => {
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id, { status: 'CANCELLED' })
+    const adjust = (amount: string) =>
+      adjustCommission(adminOf(venue.id), event.id, {
+        idempotencyKey: k(),
+        beneficiaryUserId: 'u-seller',
+        amount,
+        reason: 'Ajuste tras la cancelación',
+      })
+
+    await expect(adjust('100')).rejects.toMatchObject({ code: 'VALIDATION', field: 'amount' })
+    expect(await prisma.commissionEntry.count({ where: { eventId: event.id } })).toBe(0)
+
+    const { entryId } = await adjust('-100')
+    const entry = await prisma.commissionEntry.findUniqueOrThrow({ where: { id: entryId } })
+    expect(entry.amount).toBe(-10_000n)
+  })
 })

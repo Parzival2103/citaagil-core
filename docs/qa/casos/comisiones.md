@@ -248,3 +248,4 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): el escenario co
 **Negativos:**
 
 - Un evento Apartado con fecha de hoy sigue «Por liberar» hasta confirmarlo.
+- En el evento cancelado, «Ajustar comisión» rechaza un importe positivo («aquí solo se puede restar») y acepta uno negativo.

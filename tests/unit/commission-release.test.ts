@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { releaseState, splitBalance } from '@/modules/commissions/domain/release'
+import { assertAdjustable, releaseState, splitBalance } from '@/modules/commissions/domain/release'
 
 const TZ = 'America/Tijuana'
 /** 7 dic 2026, 12:00 en Tijuana. */
@@ -61,5 +61,20 @@ describe('splitBalance (D-36)', () => {
         NOW,
       ),
     ).toEqual({ available: -5_000n, pending: 0n })
+  })
+})
+
+describe('assertAdjustable (D-36)', () => {
+  it('un cancelado no admite sumar comisión', () => {
+    expect(() => assertAdjustable('CANCELLED', 1n)).toThrow(/cancelado/)
+  })
+
+  it('un cancelado sí admite restar', () => {
+    expect(() => assertAdjustable('CANCELLED', -1n)).not.toThrow()
+  })
+
+  it('los demás estados admiten sumar', () => {
+    expect(() => assertAdjustable('CONFIRMED', 1n)).not.toThrow()
+    expect(() => assertAdjustable('EXPIRED', 1n)).not.toThrow()
   })
 })
