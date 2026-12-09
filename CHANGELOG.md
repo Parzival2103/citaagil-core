@@ -7,6 +7,10 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ### Para el cliente
 
+**Eventos**
+
+- En un evento Realizado, la pestaña Datos tiene «Comentarios posteriores» para anotar cómo salió. Los escriben el Propietario y el Administrador; el vendedor del evento los lee. Cada uno queda con autor y fecha, y no se edita ni se borra.
+
 **Documentos**
 
 - En un evento con paquete, las líneas de «Importe libre» ahora salen en los extras del contrato (y del estado de cuenta, si su plantilla los muestra), no en el total del paquete. Sin paquete no cambia nada. Los documentos ya emitidos se quedan como estaban: para corregir uno, emite una versión nueva.

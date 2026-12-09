@@ -3,7 +3,12 @@ import { addLocalDays, type LocalDate } from '@/lib/time'
 import { prisma } from '@/lib/db'
 import { ForbiddenError, NotFoundError } from '@/lib/errors'
 import type { EventStatus } from '@/generated/prisma/enums'
-import { eventVisibility, presentSchedule, type EventScheduleItem } from './visibility'
+import {
+  assertEventDetail,
+  eventVisibility,
+  presentSchedule,
+  type EventScheduleItem,
+} from './visibility'
 
 /** Lo que se pinta en el calendario: interés (sin ocupación) y ocupación real. */
 export const CALENDAR_STATUSES = [
@@ -172,6 +177,28 @@ export const eventsQueries = {
       actorName: (row.actorId ? names.get(row.actorId) : undefined) ?? row.actorLabel,
       reason: row.reason,
       at: row.at,
+    }))
+  },
+  /** D-37: los ve quien ve el detalle (D-34); el más reciente primero. */
+  async listComments(ctx: Ctx, eventId: string) {
+    authorize(ctx, 'venue.read')
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { venueId: true, sellerId: true },
+    })
+    if (!event) throw new NotFoundError('Evento')
+    authorize(ctx, 'venue.read', event.venueId)
+    assertEventDetail(ctx, event)
+    const rows = await prisma.eventComment.findMany({
+      where: { eventId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, body: true, createdAt: true, author: { select: { name: true } } },
+    })
+    return rows.map((row) => ({
+      id: row.id,
+      body: row.body,
+      authorName: row.author.name,
+      at: row.createdAt,
     }))
   },
   /**

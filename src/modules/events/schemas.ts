@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { mxPhoneSchema } from '@/lib/phone-mx-zod'
 import { isValidLocalDate } from '@/lib/time'
+import { COMMENT_MAX_LENGTH } from './domain/comments'
 
 export const localDateSchema = z
   .string()
@@ -25,6 +26,15 @@ export const updateNonMonetarySchema = z.object({
   notes: z.string().trim().max(4000).nullable().optional(),
 })
 export type UpdateNonMonetaryInput = z.input<typeof updateNonMonetarySchema>
+
+export const addCommentSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Escribe el comentario')
+    .max(COMMENT_MAX_LENGTH, 'El comentario no puede pasar de 2000 caracteres'),
+})
+export type AddCommentInput = z.input<typeof addCommentSchema>
 
 export const changeSellerSchema = z.object({
   sellerId: z.string().min(1),

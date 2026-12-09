@@ -1,6 +1,6 @@
 # Eventos y cotizaciones
 
-> Estado: Disponible (V1, V2, V3) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §3.1, §3.2, §4.3, §5.6, §7.2, D-04, D-08, D-19, D-20, D-26
+> Estado: Disponible (V1, V2, V3) · Revisado: 2026-11-23 contra `bc01dc0` · Fuente: spec §3.1, §3.2, §4.3, §5.6, §7.2, D-04, D-08, D-19, D-20, D-26, D-37
 
 ## Qué resuelve
 
@@ -20,6 +20,8 @@ Una reserva empieza con tres datos: quién es el cliente, en qué salón y qué 
 | Agregar un descuento                                                       | Sí, sin tope                     | Sí, sin tope       | Sí, solo en los eventos que tiene asignados, hasta su tope (de fábrica, 5 %)                                                                 |
 | Quitar una línea                                                           | Sí                               | Sí, en sus salones | Sí, solo en los eventos que tiene asignados, salvo importes libres, líneas con abonos o con el evento confirmado (ver EVT-RN-12 y EVT-RN-14) |
 | Cambiar el vendedor del evento                                             | Sí                               | Sí, en sus salones | No                                                                                                                                           |
+| Agregar un comentario posterior en un evento realizado                     | Sí                               | Sí, en sus salones | No                                                                                                                                           |
+| Ver los comentarios posteriores                                            | Sí                               | Sí, en sus salones | Sí, solo en los eventos que tiene asignados                                                                                                  |
 | Editar el catálogo de paquetes y servicios                                 | Sí (sin pantalla, ver EVT-RN-08) | No                 | No                                                                                                                                           |
 
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
@@ -68,6 +70,7 @@ stateDiagram-v2
 - **EVT-RN-21** Al cambiar de vendedor, la tasa de comisión del evento pasa a ser la del vendedor nuevo; no hay forma de editarla a mano. Cambiar al mismo vendedor nunca reescribe la tasa. La comisión de abonos que ya se registraron conserva el vendedor y la tasa con que se registró. Fuente: spec §5.2 (I-07), D-19, CA-12.
 - **EVT-RN-22** ⚠ difiere del spec. La pestaña Historial lista, del más reciente al más antiguo, lo que pasó con el evento: quién, cuándo y el motivo cuando lo hubo, con textos como «Creado como borrador», «Línea agregada», «Línea quitada», «Datos actualizados» y «Vendedor cambiado». Lo ve quien puede abrir el evento; no hace falta ser Propietario. Si no hay hechos dice «Sin hechos registrados». El spec da la consulta de Auditoría solo al Propietario (§4.3). Ver H-39. Fuente: spec §5.2 (I-09), §7.2.
 - **EVT-RN-23** Otro vendedor del mismo salón ve el evento en la tarjeta del calendario, de Inicio y de la ficha: el nombre del cliente y, a la derecha, el del vendedor, con salón, fecha, horario y estado. Esa tarjeta no abre el detalle. No muestra precio, abonos ni documentos, y no puede guardar ni mutar (el servidor responde «No tienes permiso para esta acción»). Un PDF ajeno responde «Documento no encontrado»; un comprobante ajeno, «Comprobante no encontrado». Los vencidos y cancelados ajenos sí aparecen en esa tarjeta para el compañero, aunque el asignado no los vea en calendario ni en Inicio. Al cambiar el vendedor del evento, el detalle completo pasa al vendedor nuevo. Fuente: spec §4.2, §4.3, D-34.
+- **EVT-RN-24** En un evento Realizado, la pestaña Datos muestra «Comentarios posteriores»: cómo salió el evento, con autor y fecha, del más reciente al más antiguo. Los escriben el Propietario y el Administrador del salón (hasta 2000 caracteres); no se editan ni se borran, y una corrección es otro comentario. El vendedor asignado los lee. No cambian las notas del evento ni salen en documentos o mensajes; el Historial anota «Comentario agregado». Fuente: spec §4.3, D-37.
 
 ## Límites actuales
 
@@ -97,4 +100,5 @@ stateDiagram-v2
   - EVT-RN-15 y EVT-RN-16: `tests/db/line-idempotency.test.ts`, `tests/db/v1-mutations-lock.test.ts`.
   - EVT-RN-18: `tests/db/events-service.test.ts`, `tests/db/update-event-data.test.ts`, `tests/unit/non-monetary.test.ts`.
   - EVT-RN-20 y EVT-RN-21: `tests/db/events-service.test.ts`, `tests/unit/event-detail-seller-change.test.ts`.
+  - EVT-RN-24: `tests/unit/event-comments-policy.test.ts`, `tests/db/event-comments.test.ts`.
   - EVT-RN-06, EVT-RN-08, EVT-RN-19 y EVT-RN-22: sin prueba automática propia; QA las cubrirá.

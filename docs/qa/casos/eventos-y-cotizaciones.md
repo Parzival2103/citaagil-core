@@ -477,3 +477,27 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 5. Solo en tu base local de desarrollo (nunca en staging ni con datos reales), detén PostgreSQL con `docker compose --profile dev stop postgres`, recarga el evento y vuelve a levantarlo al terminar con `docker compose --profile dev start postgres`.
 
 **Resultado esperado:** Paso 1: una página no encontrada (404), sin datos de ningún evento. Paso 2: la página aparece completa al terminar de cargar, sin datos a medias. Paso 3: dice «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.», el botón vuelve a poder tocarse y la línea no se agrega. Paso 4: la línea se agrega una sola vez y «Contratado» sube solo `$100.00`. Paso 5: con la base detenida no se ve el evento a medias; se ve una pantalla de error. Hoy no es «Ocurrió un error» sino la pantalla de error por defecto de Next, porque el layout de la aplicación consulta la sesión fuera del límite de `error.tsx` (H-48); anota lo que ves. Al levantar la base y recargar vuelve el evento.
+
+### QA-EVT-21 — Comentarios posteriores de un evento realizado
+
+| Campo        | Valor                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| Prioridad    | normal                                                                                                  |
+| Cubre        | [EVT-RN-24](../../funciones/eventos-y-cotizaciones.md#reglas) · CA-30                                   |
+| Rol          | Propietario y Vendedor asignado                                                                         |
+| Dispositivo  | Ambos                                                                                                   |
+| Automatizado | parcial: `tests/unit/event-comments-policy.test.ts`, `tests/db/event-comments.test.ts`; la pantalla, no |
+
+**Precondición:** un evento Realizado asignado a Vendedor Prueba y un evento Confirmado.
+
+**Pasos:**
+
+1. Como Propietario, abre el Realizado. En «Datos» busca «Comentarios posteriores»: dice «Sin comentarios».
+2. Toca «Agregar comentario» sin escribir.
+3. Escribe un comentario de varias líneas, con una palabra de 80 letras sin espacios, y guárdalo. Agrega otro.
+4. Abre «Historial».
+5. Entra como el vendedor asignado y abre el mismo evento.
+6. Abre el evento Confirmado.
+7. Haz los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más). Repite el 3 sin conexión.
+
+**Resultado esperado:** El formulario no se envía vacío. Cada comentario aparece arriba de los anteriores con autor y fecha, respeta los saltos de línea y no se sale de la pantalla. Las «Notas» no cambian. El Historial dice «Comentario agregado». El vendedor los lee y no ve el formulario. El Confirmado no muestra la sección. Sin conexión dice que no se pudo completar y conserva lo escrito.

@@ -188,6 +188,17 @@ Lo que cambia para ti respecto al vendedor:
 **Al terminar ves:** el aviso «Evento marcado como realizado» al centro de la pantalla por unos segundos, la insignia Realizado y, en «Historial», «Marcado como realizado». La fecha sigue ocupada. Realizado no significa que el cliente haya liquidado: los pagos y las devoluciones siguen permitidos.
 **Si algo sale mal:** «Podrás marcarlo como realizado cuando termine la ocupación del salón.» significa que todavía no termina la ocupación (en «Por horario», con la limpieza incluida; en «Día completo», a la medianoche); el botón aparece cuando termine ([regla CAL-RN-18](../funciones/calendario-y-disponibilidad.md#reglas)).
 
+### Comentar un evento realizado
+
+**Para qué:** dejar anotado cómo salió el evento.
+**Quién:** Administrador (en sus salones) y Propietario. El vendedor del evento los lee.
+
+1. Abre el evento Realizado. En «Datos», baja a «Comentarios posteriores».
+2. Escribe en «¿Cómo salió el evento?» y toca «Agregar comentario».
+
+**Al terminar ves:** el aviso «Comentario guardado» y tu comentario arriba de la lista, con tu nombre y la fecha. No se puede editar ni borrar: para corregir, agrega otro ([regla EVT-RN-24](../funciones/eventos-y-cotizaciones.md#reglas)).
+**Si algo sale mal:** «Escribe el comentario» significa que lo dejaste en blanco; «Solo se comenta un evento realizado», que el evento no está Realizado.
+
 ### Cancelar un evento
 
 **Para qué:** dar de baja una reserva y liberar su fecha, con o sin un cargo para el cliente.

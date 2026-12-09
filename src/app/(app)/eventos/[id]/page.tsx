@@ -11,6 +11,7 @@ import { instantToLocal } from '@/lib/time'
 import { catalogQueries } from '@/modules/catalog/queries'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { documentsQueries, type ReceiptRow } from '@/modules/documents/queries'
+import { commentAccess } from '@/modules/events/domain/comments'
 import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
 import { eventsQueries } from '@/modules/events/queries'
 import { lineChangePolicy, paymentAvailability } from '@/modules/payments/domain/movements'
@@ -122,6 +123,8 @@ export default async function EventoPage({
     action: 'remove',
   })
   const dataFields = nonMonetaryFields(role, detail.status)
+  const commentRules = commentAccess(role, detail.status)
+  const comments = commentRules.visible ? await eventsQueries.listComments(ctx, detail.id) : []
   const tz = company.timeZone
   const today = localDay(now)
 
@@ -325,6 +328,19 @@ export default async function EventoPage({
               }
         }
         dataFields={dataFields}
+        comments={
+          commentRules.visible
+            ? {
+                canWrite: commentRules.canWrite,
+                rows: comments.map((c) => ({
+                  id: c.id,
+                  body: c.body,
+                  authorName: c.authorName,
+                  atLabel: formatInstant(c.at, company.timeZone),
+                })),
+              }
+            : null
+        }
         history={history.map((row) => ({
           id: row.id,
           atLabel: formatInstant(row.at, company.timeZone),

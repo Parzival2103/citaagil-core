@@ -25,6 +25,7 @@ model User {
   accounts             Account[]
   venueAssignments     UserVenueAssignment[]
   eventsAsSeller       Event[]
+  eventComments        EventComment[]    @relation("EventCommentAuthor")
   paymentsRegistered   Payment[]         @relation("PaymentRegisteredBy")
   paymentReversals     PaymentReversal[] @relation("PaymentReversalBy")
   paymentReviews       PaymentReview[]   @relation("PaymentReviewBy")
@@ -312,12 +313,27 @@ model Event {
   commissionEntries        CommissionEntry[]
   documents                IssuedDocument[]
   expenses                 Expense[]
+  comments                 EventComment[]
 
   @@unique([id, venueId])
   @@index([venueId, eventDate])
   @@index([customerId])
   @@index([status, holdExpiresAt])
   @@map("events")
+}
+
+// D-37: comentario posterior de un evento realizado; solo se agrega (I-10).
+model EventComment {
+  id        String   @id @default(uuid(7))
+  eventId   String   @map("event_id")
+  authorId  String   @map("author_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+  event     Event    @relation(fields: [eventId], references: [id])
+  author    User     @relation("EventCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([eventId, createdAt])
+  @@map("event_comments")
 }
 
 enum EventLineKind {

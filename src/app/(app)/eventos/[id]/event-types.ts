@@ -30,6 +30,13 @@ export type EventDetail = {
 }
 export type CatalogOption = { id: string; name: string; price: string }
 export type SellerOption = { id: string; name: string }
+export type CommentRow = {
+  id: string
+  body: string
+  authorName: string
+  atLabel: string
+}
+
 export type HistoryRow = {
   id: string
   atLabel: string

@@ -103,6 +103,7 @@ Al entrar, Inicio te recibe con la fecha de hoy en una tarjeta y con el alcance:
 2. Arriba ves la fecha, el cliente, el salón, el vendedor y una insignia de estado: Borrador, Cotizado, Apartado, Confirmado, Realizado, Cancelado o Vencido.
 3. Debajo ves cuatro cifras: «Contratado», «Cobrado», «Pendiente» y «Saldo a favor».
 4. Cambia de pestaña con «Datos», «Precio», «Pagos», «Documentos» e «Historial». La pestaña «Documentos» existe en Plus y Max.
+5. En un evento Realizado tuyo, «Datos» muestra además «Comentarios posteriores»: los lees, pero no escribes.
 
 **Al terminar ves:** la cabecera y la pestaña «Datos».
 **Si algo sale mal:** si te mandan la dirección de un evento de un salón que no tienes asignado, la página responde como si no existiera y no muestra nada del evento ([regla ACC-RN-04](../funciones/acceso-y-equipo.md#reglas)). Si necesitas ver ese evento, pide el cambio al propietario o a la persona responsable del sistema.

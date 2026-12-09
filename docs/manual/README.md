@@ -56,6 +56,7 @@ Si eres vendedor, «Cobros» se ve apagado en el celular porque ahí solo revisa
 | Bloquear fechas en el calendario                                              | No                 | Sí, en sus salones | Sí          |
 | Archivar un cliente                                                           | No                 | Sí                 | Sí          |
 | Cambiar el vendedor de una reserva                                            | No                 | Sí, en sus salones | Sí          |
+| Comentar un evento realizado                                                  | No                 | Sí, en sus salones | Sí          |
 | Agendar y cerrar citas (visita o llamada)                                     | Sí, solo las suyas | Sí, en sus salones | Sí          |
 | Ver Mensajes y reintentar o conciliar avisos de WhatsApp                      | No                 | Sí, en sus salones | Sí          |
 | Editar plantillas de WhatsApp y el teléfono de cada usuario                   | No                 | No                 | Sí          |

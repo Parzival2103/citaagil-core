@@ -3,13 +3,20 @@
 import { useState } from 'react'
 import { Tabs } from '@/components/ui/tabs'
 import { EventActions } from './event-actions'
+import { EventComments } from './event-comments'
 import { paymentEntryKind } from './payment-entry-kind'
 import { hasEventActions } from './event-action-rules'
 import { EventDataForm, EventDataSummary } from './event-data-tab'
 import { EventHeader } from './event-header'
 import { EventHistoryTab } from './event-history-tab'
 import { EventPriceTab } from './event-price-tab'
-import type { CatalogOption, EventDetail, HistoryRow, SellerOption } from './event-types'
+import type {
+  CatalogOption,
+  CommentRow,
+  EventDetail,
+  HistoryRow,
+  SellerOption,
+} from './event-types'
 import {
   PaymentsTab,
   type AvailabilityView,
@@ -58,6 +65,7 @@ export function EventDetailView({
   showDepositWarning = true,
   pricePolicy,
   dataFields,
+  comments = null,
   eventExpenses,
   commissionAdjust,
   showCommissionActions,
@@ -99,6 +107,8 @@ export function EventDetailView({
     message: string | null
   }
   dataFields: { editable: boolean; date: boolean; type: boolean }
+  /** D-37: solo en un evento realizado; `null` no pinta la sección. */
+  comments?: { canWrite: boolean; rows: CommentRow[] } | null
   eventExpenses: EventExpensesView | null
   commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
   showCommissionActions: boolean
@@ -161,7 +171,10 @@ export function EventDetailView({
               today={today}
             />
           ) : (
-            <EventDataSummary event={event} />
+            <div className="grid gap-6">
+              <EventDataSummary event={event} />
+              {comments ? <EventComments eventId={event.id} {...comments} /> : null}
+            </div>
           )
         ) : null}
         {current === 'precio' ? (

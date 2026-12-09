@@ -83,6 +83,7 @@ Todas son tablas de la única base de la instalación; ninguna lleva identificad
 - **`Package`, `Service`**: catálogo mínimo (nombre y precio). Lo cotizado copia el precio, así que cambiar el catálogo no cambia eventos existentes. Cada uno lleva `isPublic` (falso por omisión; migración `20261123120000_catalogo_publico`): con `true` y sin archivar, su `id`, nombre y precio salen en la cotización de la página pública (D-31). Solo `catalogService.setPackagePublic` y `setServicePublic` lo cambian, con auditoría.
 - **`Event`**: la reserva. Guarda cliente, salón, vendedor, tasa de comisión congelada, estado, fecha y horas locales, zona horaria congelada y los sellos de vencimiento, cancelación y realización.
 - **`EventLine`**: renglones de precio del evento (`BASE`, `PACKAGE`, `SERVICE`, `DISCOUNT`) con importe propio; se marcan como quitados (`removedAt`), no se borran.
+- **`EventComment`** (`event_comments`): comentario posterior de un evento realizado (texto de 1 a 2000 caracteres, autor y fecha). Es un hecho inmutable: un disparador impide editarlo o borrarlo (D-37).
 - **`Occupancy`**: el tramo de tiempo ocupado en un salón (rango de instantes). Es de tipo `EVENT` (una por evento vivo) o `ADMIN_BLOCK`. Una restricción de exclusión de PostgreSQL impide dos ocupaciones traslapadas en el mismo salón.
 
 ### Dinero

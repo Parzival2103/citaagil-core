@@ -112,6 +112,17 @@ export async function updateNonMonetaryAction(
   }
 }
 
+export async function addCommentAction(eventId: string, fd: FormData): Promise<Result<null>> {
+  try {
+    const ctx = await requireCtx()
+    await eventsService.addComment(ctx, eventId, { body: String(fd.get('body') ?? '') })
+    revalidatePath(`/eventos/${eventId}`)
+    return ok(null)
+  } catch (e) {
+    return formError(e)
+  }
+}
+
 export async function changeSellerAction(eventId: string, fd: FormData): Promise<Result<null>> {
   try {
     const ctx = await requireCtx()

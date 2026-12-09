@@ -5,10 +5,13 @@ import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/errors'
 import { assertNotPastDate } from '@/lib/past-date'
 import type { LocalDate } from '@/lib/time'
 import { audit } from '@/modules/audit/service'
+import { commentAccess } from './domain/comments'
 import { nonMonetaryFields } from './domain/non-monetary'
 import {
+  addCommentSchema,
   changeSellerSchema,
   updateNonMonetarySchema,
+  type AddCommentInput,
   type ChangeSellerInput,
   type UpdateNonMonetaryInput,
 } from './schemas'
@@ -185,6 +188,30 @@ export const eventsService = {
         after: input,
       })
       await hooks.afterUpdate?.(tx, before, after)
+    })
+  },
+  /** D-37: comentario posterior. Solo agrega; las notas y el resto del evento no cambian. */
+  async addComment(ctx: Ctx, id: string, raw: AddCommentInput): Promise<void> {
+    authorize(ctx, 'event.manage')
+    const input = parseWith(addCommentSchema, raw)
+    await withTx(async (tx) => {
+      const locked = await lockEventInScope(tx, ctx, id)
+      if (ctx.actor.kind !== 'user') throw new ForbiddenError()
+      if (!commentAccess(ctx.actor.role, locked.status).canWrite) {
+        throw new ValidationError('Solo se comenta un evento realizado')
+      }
+      const comment = await tx.eventComment.create({
+        data: { eventId: id, authorId: ctx.actor.id, body: input.body },
+        select: { id: true },
+      })
+      await audit.record(tx, {
+        actorId: actorId(ctx),
+        actorLabel: actorLabel(ctx),
+        action: 'event.comment',
+        entity: 'Event',
+        entityId: id,
+        after: { commentId: comment.id },
+      })
     })
   },
   async changeSeller(ctx: Ctx, id: string, raw: ChangeSellerInput): Promise<void> {

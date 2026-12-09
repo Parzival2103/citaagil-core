@@ -59,6 +59,7 @@ No se repiten aquí. Las tareas de corregir, cancelar y administrar la disponibi
 | Confirmar sin anticipo                                                     | [administrador.md](administrador.md#confirmar-sin-anticipo)                                 |
 | Reprogramar                                                                | [administrador.md](administrador.md#reprogramar)                                            |
 | Marcar un evento como realizado                                            | [administrador.md](administrador.md#marcar-un-evento-como-realizado)                        |
+| Comentar un evento realizado                                               | [administrador.md](administrador.md#comentar-un-evento-realizado)                           |
 | Cancelar un evento                                                         | [administrador.md](administrador.md#cancelar-un-evento)                                     |
 | Cambiar el vendedor de una reserva                                         | [administrador.md](administrador.md#cambiar-el-vendedor-de-una-reserva)                     |
 | Cotizar con importe libre o con descuento                                  | [administrador.md](administrador.md#cotizar-con-importe-libre-o-con-descuento)              |
