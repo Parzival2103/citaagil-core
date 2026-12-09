@@ -105,6 +105,31 @@ describe('landingStoredSchema', () => {
     expect(r.cotizacion?.paquetes[0]?.precio).toBe('25000')
     expect(r.cotizacion?.servicios[0]?.precio).toBe('350000')
   })
+  it('cotizacion admite 24 paquetes y, sin vitrina, una lista más larga no frena la carga', () => {
+    const paquetes = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ nombre: `Paquete ${i + 1}`, precio: '100' }))
+    expect(
+      landingInputSchema.safeParse({
+        ...minimo,
+        vitrina: true,
+        cotizacion: { paquetes: paquetes(24) },
+      }).success,
+    ).toBe(true)
+    expect(
+      landingInputSchema.safeParse({
+        ...minimo,
+        vitrina: true,
+        cotizacion: { paquetes: paquetes(25) },
+      }).success,
+    ).toBe(false)
+    const sinMarca = landingInputSchema.parse({
+      ...minimo,
+      vitrina: false,
+      cotizacion: { paquetes: paquetes(40) },
+    })
+    expect(sinMarca.vitrina).toBe(false)
+    expect(sinMarca.cotizacion).toBeUndefined()
+  })
   it('la plantilla de la consola es válida y deja el cotizador en el JSON', () => {
     const raw = JSON.parse(
       readFileSync('scripts/ops/consola/plantilla-landing-contenido.json', 'utf8'),

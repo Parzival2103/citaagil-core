@@ -10,6 +10,8 @@ OPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$OPS/lib/comun.sh"
 # shellcheck source=scripts/ops/lib/alta.sh
 source "$OPS/lib/alta.sh"
+# shellcheck source=scripts/ops/lib/vitrina.sh
+source "$OPS/lib/vitrina.sh"
 
 WORK="${VITRINA_WORK_ROOT:-/root/vitrina-work}"
 DIR="$CITAAGIL_ROOT/vitrina"
@@ -24,7 +26,8 @@ m="$(validar_dominio "$DOMINIO")" || fin "$m" 2
 [[ "$MODO" == dry-run || "$MODO" == apply ]] || fin "modo inválido: $MODO" 2
 [[ -n "$OPERADOR" ]] || fin "falta el operador" 2
 [[ "$EMPRESA" != *$'\n'* && ${#EMPRESA} -ge 1 && ${#EMPRESA} -le 120 ]] || fin "empresa inválida" 2
-[[ "$CAPACIDAD" =~ ^[0-9]{1,4}$ ]] && (( CAPACIDAD >= 1 && CAPACIDAD <= 5000 )) || fin "capacidad inválida" 2
+[[ "$CAPACIDAD" =~ ^[0-9]{1,4}$ ]] || fin "capacidad inválida" 2
+(( CAPACIDAD >= 1 && CAPACIDAD <= 5000 )) || fin "capacidad inválida" 2
 [[ "$ZONA" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){1,2}$ ]] || fin "zona inválida: $ZONA" 2
 [[ "$IMAGEN" =~ ^[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || fin "imagen inválida: $IMAGEN" 2
 CARPETA="$WORK/$ETIQUETA"
@@ -74,9 +77,9 @@ EOF
 levantar_web() {
   docker image inspect "$IMAGEN" > /dev/null 2>&1 || docker pull "$IMAGEN" > /dev/null
   (cd "$DIR" && docker compose -f docker-compose.vitrina.yml up -d web)
-  local puerto i
+  local puerto
   puerto="$(cd "$DIR" && envget WEB_PORT)"
-  for i in $(seq 1 30); do
+  for _ in $(seq 1 30); do
     curl -fsS "http://127.0.0.1:$puerto/api/health" > /dev/null 2>&1 && return 0
     sleep 2
   done
@@ -117,6 +120,13 @@ correr_cli() {
     _ "$DOMINIO" "$EMPRESA" "$CAPACIDAD" "$ZONA" "$OPERADOR")
 }
 
+# La tarjeta de la consola rellena el formulario con esto. No es el contenido publicado.
+guardar_ficha() {
+  node --input-type=module -e 'import {writeFileSync} from "node:fs"; const [dominio,empresa,capacidad,zona,version,dest]=process.argv.slice(1); writeFileSync(dest, JSON.stringify({dominio,empresa,capacidad,zona,version})+"\n");' \
+    "$DOMINIO" "$EMPRESA" "$CAPACIDAD" "$ZONA" "${IMAGEN##*:}" "$CARPETA/ficha.json" \
+    || echo "no se pudo guardar la ficha de $ETIQUETA" >&2
+}
+
 abrir_dominio() {
   local puerto m
   puerto="$(cd "$DIR" && envget WEB_PORT)"
@@ -135,6 +145,13 @@ tomar_candado() {
 [[ -n "${VITRINA_DOBLES:-}" ]] && source "$VITRINA_DOBLES"
 
 tomar_candado || fin "otra vitrina está en curso" 3
+
+# Un subdominio por vitrina: ni pisar la página de otra, ni dejar en línea la anterior.
+if otra="$(dominio_de_otra "$WORK" "$ETIQUETA" "$DOMINIO")"; then fin "$DOMINIO ya es de la vitrina «$otra»" 3; fi
+anterior="$(ficha_dominio "$CARPETA")"
+if [[ -n "$anterior" && "$anterior" != "$DOMINIO" ]] && sitio_existe "$anterior"; then
+  fin "«$ETIQUETA» sigue en línea en https://$anterior; dala de baja antes de cambiar de subdominio" 3
+fi
 
 echo "vitrina $ETIQUETA → https://$DOMINIO ($MODO, $IMAGEN)"
 if [[ "$MODO" == dry-run ]]; then
@@ -157,6 +174,7 @@ correr_cli
 rc=$?
 set -e
 if (( rc != 0 && rc != 3 )); then fin "la carga falló" "$rc"; fi
+guardar_ficha
 abrir_dominio || fin "el contenido quedó cargado, pero el dominio no se abrió" 4
 if (( rc == 3 )); then fin "publicada con avisos: https://$DOMINIO" 3; fi
 fin "publicada: https://$DOMINIO" 0

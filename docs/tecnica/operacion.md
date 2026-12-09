@@ -544,14 +544,29 @@ Desde la consola, tarjeta «Vitrinas de prueba»:
 2. El DNS del subdominio (por ejemplo `luna.citaagil.com`) tiene que apuntar a este VPS.
 3. Revisa y ejecuta. La simulación valida el contenido y no abre el dominio. Al publicar, si el
    contenedor no existe lo crea con la versión de imagen indicada, carga el contenido y abre el
-   sitio en CloudPanel con su certificado.
+   sitio en CloudPanel con su certificado. Cada vitrina queda en su propia tarjeta.
+
+Para cambiar una ya publicada, en su tarjeta se sube el `contenido.json` (las fotos que no cambian
+se quedan) y se publica otra vez con el mismo subdominio. Eso reemplaza la página. **Dar de baja**
+quita solo ese sitio y su contenido; el contenedor que sirve las demás sigue. Hay que escribir la
+etiqueta para confirmar. Si el dominio apunta a otra instalación, no se borra.
+
+Cada vitrina tiene un solo subdominio, el que consta en su `ficha.json` (se guarda al publicar):
+
+- La baja solo quita ese subdominio. Sin ficha no hace nada: hay que publicar una vez primero.
+- Publicar se detiene si el subdominio ya es de otra vitrina.
+- Para cambiar de subdominio, primero se da de baja (eso borra también su carpeta de trabajo, así
+  que el contenido y las fotos se suben otra vez). Si el subdominio anterior nunca llegó a abrirse,
+  basta con publicar con el correcto.
 
 ```bash
 vitrina-publicar.sh <etiqueta> <dominio> <empresa> <capacidad> <zona> <dry-run|apply> <operador> <imagen>
+vitrina-baja.sh <etiqueta> <dominio> <dry-run|apply> <operador>
 ```
 
-Salidas: 0 lista, 1 contenido inválido, 2 uso, 3 simulación con avisos o el dominio no apunta, 4
-falló a medias. La última línea es `RESULTADO: …`. La carpeta de trabajo no se borra.
+Salidas de publicar: 0 lista, 1 contenido inválido, 2 uso, 3 simulación con avisos o el dominio no
+apunta, 4 falló a medias. Salidas de la baja: 0 lista, 2 uso, 3 se detuvo sin cambiar nada, 4 falló
+a medias. La última línea es `RESULTADO: …`. Publicar no borra la carpeta de trabajo; la baja sí.
 
 ## WhatsApp de una instalación
 

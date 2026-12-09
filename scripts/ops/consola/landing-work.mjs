@@ -48,6 +48,31 @@ function bajo(raiz, ...partes) {
   return full
 }
 
+/** Lo que la última publicación guardó para rellenar la tarjeta. `null` si no hay. */
+export function leerFichaVitrina(raizWork, cliente) {
+  let texto
+  try {
+    texto = readFileSync(join(dirTrabajo(raizWork, cliente), 'ficha.json'), 'utf8')
+  } catch {
+    return null
+  }
+  let j
+  try {
+    j = JSON.parse(texto)
+  } catch {
+    return null
+  }
+  if (!j || typeof j !== 'object') return null
+  const textoDe = (k) => (typeof j[k] === 'string' ? j[k] : '')
+  return {
+    dominio: textoDe('dominio'),
+    empresa: textoDe('empresa'),
+    capacidad: textoDe('capacidad'),
+    zona: textoDe('zona'),
+    version: textoDe('version'),
+  }
+}
+
 /** Etiquetas con carpeta propia. Ignora nombres que no pasarían `validar_cliente`. */
 export function listarEtiquetas(raizWork) {
   if (!existsSync(raizWork)) return []

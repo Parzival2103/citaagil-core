@@ -35,7 +35,18 @@ const itemCotizacionEntrada = z.object({
   precio: importe('precio'),
 })
 
-export const landingInputSchema = z
+// Sin `vitrina: true` el bloque no se usa (PUB-RN-16). Si se validara igual, una lista larga
+// o un precio mal escrito frenaría la carga de una instalación que cotiza con el catálogo.
+function quitarCotizacionSiNoEsVitrina(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const fila = raw as Record<string, unknown>
+  if (fila.vitrina === true || !('cotizacion' in fila)) return raw
+  const resto = { ...fila }
+  delete resto.cotizacion
+  return resto
+}
+
+const landingObjeto = z
   .object({
     version: z.literal(1),
     titulo: texto(3, 80),
@@ -95,7 +106,7 @@ export const landingInputSchema = z
     vitrina: z.boolean().optional().default(false),
     cotizacion: z
       .object({
-        paquetes: z.array(itemCotizacionEntrada).min(1).max(12),
+        paquetes: z.array(itemCotizacionEntrada).min(1).max(24),
         servicios: z.array(itemCotizacionEntrada).max(24).default([]),
       })
       .optional(),
@@ -109,6 +120,7 @@ export const landingInputSchema = z
       })
     }
   })
+export const landingInputSchema = z.preprocess(quitarCotizacionSiNoEsVitrina, landingObjeto)
 export type LandingInput = z.output<typeof landingInputSchema>
 
 const fotoGuardada = z.object({

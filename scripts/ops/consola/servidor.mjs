@@ -18,6 +18,7 @@ import {
   escribirContenidoJson,
   escribirFotos,
   estadoTrabajo,
+  leerFichaVitrina,
   listarEtiquetas,
 } from './landing-work.mjs'
 import { boundaryDe, parseMultipart } from './multipart.mjs'
@@ -55,6 +56,7 @@ const SIMULACION = {
   baja: 'baja-simular',
   'landing-publicar': 'landing-publicar-simular',
   'vitrina-publicar': 'vitrina-publicar-simular',
+  'vitrina-baja': 'vitrina-baja-simular',
   'plantillas-publicar': 'plantillas-publicar-simular',
 }
 const SOLO_SIMULACION = new Set(Object.values(SIMULACION))
@@ -234,9 +236,13 @@ export function crearServidor({
     }
     const vitrinas = listarEtiquetas(vitrinaWork).map((etiqueta) => {
       try {
-        return { etiqueta, estado: estadoTrabajo(vitrinaWork, etiqueta) }
+        return {
+          etiqueta,
+          estado: estadoTrabajo(vitrinaWork, etiqueta),
+          ficha: leerFichaVitrina(vitrinaWork, etiqueta),
+        }
       } catch {
-        return { etiqueta, estado: { tieneJson: false, fotos: [] } }
+        return { etiqueta, estado: { tieneJson: false, fotos: [] }, ficha: null }
       }
     })
     const html = paginas.principal({
@@ -346,9 +352,11 @@ export function crearServidor({
               ? 'pasaría la carga; nada cambió'
               : accion === 'vitrina-publicar'
                 ? 'pasaría la carga; el dominio no se abre'
-                : accion === 'plantillas-publicar'
-                  ? 'la plantilla es válida; nada cambió'
-                  : 'pasaría las revisiones; nada cambió'
+                : accion === 'vitrina-baja'
+                  ? 'se quitaría solo ese subdominio'
+                  : accion === 'plantillas-publicar'
+                    ? 'la plantilla es válida; nada cambió'
+                    : 'pasaría las revisiones; nada cambió'
             : acciones.significado(sim.pasos[0].script, s.code)
         simulacion = { ...s, significado: que }
       } catch (e) {

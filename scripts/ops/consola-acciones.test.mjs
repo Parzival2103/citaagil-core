@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { armar, comoTexto, significado } from './consola/acciones.mjs'
+import { principal } from './consola/paginas.mjs'
 import { Trabajos, ultimaSalida } from './consola/trabajos.mjs'
 
 // Scripts dobles: anotan sus argumentos en $LLAMADAS/<script> e imprimen algo.
@@ -743,6 +744,60 @@ test('armar vitrina-publicar exige contenido.json y arma la imagen', () => {
       armar('vitrina-publicar', { ...campos, dominio: 'https://luna.test' }, ctx).ok,
       false,
     )
+    const bajaMal = armar('vitrina-baja', { etiqueta: 'luna', dominio: 'luna.prueba.test' }, ctx)
+    assert.equal(bajaMal.ok, false)
+    const baja = armar(
+      'vitrina-baja',
+      { etiqueta: 'luna', dominio: 'luna.prueba.test', confirmacion: 'luna' },
+      ctx,
+    )
+    assert.equal(baja.ok, true)
+    assert.ok(baja.pasos[0].script.endsWith('vitrina-baja.sh'))
+    assert.deepEqual(baja.pasos[0].args, ['luna', 'luna.prueba.test', 'apply', 'consola'])
+    assert.equal(
+      armar('vitrina-baja-simular', { etiqueta: 'luna', dominio: 'luna.prueba.test' }, ctx).pasos[0]
+        .args[2],
+      'dry-run',
+    )
+    assert.equal(significado(baja.pasos[0].script, 3), 'se detuvo sin cambiar nada')
+    const html = principal({
+      token: 't',
+      toma: { hora: null, tomando: false, error: null, filas: [] },
+      avisos: [],
+      enCurso: null,
+      historial: [],
+      fichas: {},
+      zona: 'America/Monterrey',
+      vitrinas: [
+        {
+          etiqueta: 'luna',
+          estado: { tieneJson: true, fotos: ['1.jpg'] },
+          ficha: {
+            dominio: 'luna.prueba.test',
+            empresa: 'Jardín de Luna',
+            capacidad: '80',
+            zona: 'America/Monterrey',
+            version: 'main-26d6442',
+          },
+        },
+      ],
+    })
+    assert.match(html, /luna\.prueba\.test/)
+    assert.match(html, /Dar de baja/)
+    assert.match(html, /Publicar de nuevo/)
+    assert.match(html, /name="accion" value="vitrina-baja"/)
+    const sinFicha = principal({
+      token: 't',
+      toma: { hora: null, tomando: false, error: null, filas: [] },
+      avisos: [],
+      enCurso: null,
+      historial: [],
+      fichas: {},
+      zona: 'America/Monterrey',
+      vitrinas: [{ etiqueta: 'sol', estado: { tieneJson: true, fotos: [] }, ficha: null }],
+    })
+    assert.doesNotMatch(sinFicha, /value="vitrina-baja"/)
+    assert.match(sinFicha, /Publícala una vez/)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

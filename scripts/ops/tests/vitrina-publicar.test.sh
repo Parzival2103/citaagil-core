@@ -46,14 +46,41 @@ grep -qx 'cli dry-run' "$TESTIGO" || falla "la simulación no corrió el CLI: $(
 grep -q levantar "$TESTIGO" && falla "la simulación levantó la web"
 grep -q abrir "$TESTIGO" && falla "la simulación abrió el dominio"
 grep -q 'simulación: el dominio no se abrió' "$tmp/out" || falla "falta el RESULTADO de la simulación"
+[[ ! -f "$VITRINA_WORK_ROOT/luna/ficha.json" ]] || falla "la simulación guardó la ficha"
 
 # Publicar: prepara, levanta, carga y abre, en ese orden.
 : > "$TESTIGO"
 bash "$SCRIPT" "${args[@]}" apply consola "$img" >"$tmp/out" 2>"$tmp/err"; rc=$?
 (( rc == 0 )) || falla "publicar salió $rc: $(cat "$tmp/out" "$tmp/err")"
 grep -q 'publicada: https://luna.prueba.test' "$tmp/out" || falla "falta el RESULTADO"
+grep -q '"dominio":"luna.prueba.test"' "$VITRINA_WORK_ROOT/luna/ficha.json" || falla "no guardó la ficha"
 printf 'base\nlevantar\ncli apply\nabrir\n' > "$tmp/esperado"
 cmp -s "$tmp/esperado" "$TESTIGO" || falla "orden: $(cat "$TESTIGO")"
+
+# Un subdominio por vitrina. luna ya está en luna.prueba.test.
+# shellcheck disable=SC2016  # se escribe literal en el doble
+echo 'sitio_existe() { [[ "$1" == "${SITIO:-}" ]]; }' >> "$tmp/dobles.sh"
+no_publica() { # nombre etiqueta dominio modo
+  : > "$TESTIGO"
+  bash "$SCRIPT" "$2" "$3" "Jardín" 80 America/Monterrey "$4" consola "$img" >"$tmp/out" 2>"$tmp/err"; rc=$?
+  (( rc == 3 )) || falla "$1 salió $rc: $(cat "$tmp/out")"
+  [[ ! -s "$TESTIGO" ]] || falla "$1 igual tocó: $(cat "$TESTIGO")"
+}
+export SITIO=luna.prueba.test
+no_publica "cambiar de subdominio con el anterior en línea" luna nueva.prueba.test apply
+no_publica "simular el cambio de subdominio" luna nueva.prueba.test dry-run
+grep -q 'luna.prueba.test' "$tmp/out" || falla "no dijo cuál sigue en línea"
+
+mkdir -p "$VITRINA_WORK_ROOT/sol"
+printf '{}\n' > "$VITRINA_WORK_ROOT/sol/contenido.json"
+no_publica "usar el subdominio de otra vitrina" sol luna.prueba.test apply
+grep -q '«luna»' "$tmp/out" || falla "no dijo de quién es el subdominio"
+
+# Si el anterior nunca llegó a abrirse, se puede corregir.
+export SITIO=
+bash "$SCRIPT" luna nueva.prueba.test "Jardín" 80 America/Monterrey apply consola "$img" >"$tmp/out" 2>"$tmp/err"; rc=$?
+(( rc == 0 )) || falla "corregir un subdominio sin sitio salió $rc: $(cat "$tmp/out" "$tmp/err")"
+grep -q '"dominio":"nueva.prueba.test"' "$VITRINA_WORK_ROOT/luna/ficha.json" || falla "no actualizó la ficha"
 
 # Sin DNS no se toca la web.
 cat > "$tmp/dobles.sh" <<'EOF'

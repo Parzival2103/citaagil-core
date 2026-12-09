@@ -167,6 +167,7 @@ export const CAMPOS = {
   'landing-simular': ['cliente'],
   'landing-publicar': ['cliente'],
   'vitrina-publicar': ['etiqueta', 'dominio', 'empresa', 'capacidad', 'zona', 'version'],
+  'vitrina-baja': ['etiqueta', 'dominio'],
   'plantillas-traer': ['cliente', 'tipo'],
   'plantillas-vista': ['cliente', 'tipo'],
   'plantillas-publicar': ['cliente', 'tipo'],
@@ -184,6 +185,7 @@ const REINTENTABLES = [
   'landing-publicar',
   'landing-simular',
   'vitrina-publicar',
+  'vitrina-baja',
   'plantillas-traer',
   'plantillas-vista',
   'plantillas-publicar',
@@ -206,6 +208,8 @@ const NOMBRE_ACCION = {
   enlace: 'Enlace de acceso del Propietario',
   dominio: 'Cambiar dominio o agregar alias',
   baja: 'Dar de baja',
+  'vitrina-publicar': 'Publicar vitrina',
+  'vitrina-baja': 'Dar de baja una vitrina',
   'plantillas-traer': 'Traer la plantilla actual',
   'plantillas-vista': 'Vista previa de la plantilla',
   'plantillas-publicar': 'Publicar plantilla',
@@ -717,24 +721,106 @@ export function principal({
   return documento(out.join('\n'))
 }
 
+function camposPublicarVitrina(v, etiquetaFija) {
+  return [
+    oculto('accion', 'vitrina-publicar'),
+    etiquetaFija
+      ? oculto('etiqueta', v.etiqueta ?? '')
+      : entrada('Etiqueta', 'etiqueta', v.etiqueta ?? '', ' required'),
+    entrada('Subdominio (sin https://)', 'dominio', v.dominio ?? '', ' required'),
+    entrada('Nombre del salón', 'empresa', v.empresa ?? '', ' required'),
+    entrada(
+      'Capacidad (personas)',
+      'capacidad',
+      v.capacidad ?? '',
+      ' required inputmode="numeric"',
+    ),
+    entrada('Zona horaria', 'zona', v.zona ?? 'America/Monterrey', ' required'),
+    entrada(
+      'Versión de la imagen',
+      'version',
+      v.version ?? '',
+      ' required placeholder="1.2.0 o main-b1a97eb"',
+    ),
+  ].join('\n')
+}
+
+/** Una vitrina ya creada: volver a publicar el JSON o quitar solo ese subdominio. */
+function tarjetaVitrina(token, x, campos, enCurso) {
+  const f = x.ficha ?? {}
+  const corregir =
+    campos?.accion === 'vitrina-publicar' && campos.etiqueta === x.etiqueta ? campos : {}
+  const v = {
+    etiqueta: x.etiqueta,
+    dominio: corregir.dominio || f.dominio || '',
+    empresa: corregir.empresa || f.empresa || '',
+    capacidad: corregir.capacidad || f.capacidad || '',
+    zona: corregir.zona || f.zona || 'America/Monterrey',
+    version: corregir.version || f.version || '',
+  }
+  const json = x.estado?.tieneJson ? 'con contenido.json' : 'sin contenido.json'
+  const fotos = x.estado?.fotos?.length ?? 0
+  const sitio = v.dominio ? ` · https://${esc(v.dominio)}` : ''
+  const ocupado = enCurso
+    ? `<p class="muted">Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>`
+    : ''
+  return [
+    `<details>\n<summary>${esc(x.etiqueta)}${sitio}</summary>`,
+    `<p>${esc(json)} · ${fotos} fotos. Sube el JSON corregido y publica otra vez con el mismo subdominio: la página se reemplaza.</p>`,
+    formularioMulti(
+      '/vitrina/contenido',
+      token,
+      [
+        oculto('etiqueta', x.etiqueta),
+        '<p class="campo"><label>contenido.json<br><input type="file" name="contenido" accept="application/json,.json" required></label></p>',
+      ].join('\n'),
+      'Subir contenido.json',
+    ),
+    formularioMulti(
+      '/vitrina/fotos',
+      token,
+      [
+        oculto('etiqueta', x.etiqueta),
+        '<p class="campo"><label>Fotos<br><input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple required></label></p>',
+      ].join('\n'),
+      'Subir fotos',
+    ),
+    '<h4>Publicar de nuevo</h4>',
+    ocupado,
+    enCurso ? '' : formulario('/revisar', token, camposPublicarVitrina(v, true), 'Revisar'),
+    '<h4>Dar de baja</h4>',
+    f.dominio
+      ? '<p>Quita este subdominio y su página. Las demás vitrinas siguen en el mismo contenedor.</p>'
+      : '<p class="muted">No consta su subdominio. Publícala una vez y después podrás darla de baja.</p>',
+    f.dominio ? ocupado : '',
+    enCurso || !f.dominio
+      ? ''
+      : formulario(
+          '/revisar',
+          token,
+          [
+            oculto('accion', 'vitrina-baja'),
+            oculto('etiqueta', x.etiqueta),
+            oculto('dominio', f.dominio),
+          ].join('\n'),
+          'Revisar',
+        ),
+    '</details>',
+  ].join('\n')
+}
+
 /** Carpeta de trabajo de una página de muestra y el alta de su subdominio. */
 function cuerpoVitrina(token, vitrinas, campos, enCurso) {
   const v = campos?.accion === 'vitrina-publicar' ? campos : {}
   const lista =
     vitrinas.length === 0
-      ? '<p class="muted">Todavía no hay carpetas. Sube el contenido para crear la primera.</p>'
-      : `<ul>\n${vitrinas
-          .map((x) => {
-            const json = x.estado?.tieneJson ? 'con contenido.json' : 'sin contenido.json'
-            const fotos = x.estado?.fotos?.length ?? 0
-            return `<li><strong>${esc(x.etiqueta)}</strong> · ${esc(json)} · ${fotos} fotos</li>`
-          })
-          .join('\n')}\n</ul>`
+      ? '<p class="muted">Todavía no hay vitrinas. La primera se crea abajo.</p>'
+      : vitrinas.map((x) => tarjetaVitrina(token, x, campos, enCurso)).join('\n')
   return [
     '<p>Una sola aplicación sirve todas. Cada una es solo la página pública, en su subdominio, sin base de datos, sin worker y sin acceso del equipo. El DNS del subdominio tiene que apuntar a este VPS antes de publicar.</p>',
     '<p><a href="/landing/plantilla">Descargar plantilla</a></p>',
     lista,
-    '<h3>Subir contenido</h3>',
+    '<h3>Nueva</h3>',
     formularioMulti(
       '/vitrina/contenido',
       token,
@@ -753,32 +839,9 @@ function cuerpoVitrina(token, vitrinas, campos, enCurso) {
       ].join('\n'),
       'Subir fotos',
     ),
-    '<h3>Publicar</h3>',
+    '<h4>Publicar</h4>',
     enCurso ? `<p>Hay un trabajo en curso: ${enlaceTrabajo(enCurso)}.</p>` : '',
-    formulario(
-      '/revisar',
-      token,
-      [
-        oculto('accion', 'vitrina-publicar'),
-        entrada('Etiqueta', 'etiqueta', v.etiqueta ?? '', ' required'),
-        entrada('Subdominio (sin https://)', 'dominio', v.dominio ?? '', ' required'),
-        entrada('Nombre del salón', 'empresa', v.empresa ?? '', ' required'),
-        entrada(
-          'Capacidad (personas)',
-          'capacidad',
-          v.capacidad ?? '',
-          ' required inputmode="numeric"',
-        ),
-        entrada('Zona horaria', 'zona', v.zona ?? 'America/Monterrey', ' required'),
-        entrada(
-          'Versión de la imagen',
-          'version',
-          v.version ?? '',
-          ' required placeholder="1.2.0 o main-26d6442"',
-        ),
-      ].join('\n'),
-      'Revisar',
-    ),
+    enCurso ? '' : formulario('/revisar', token, camposPublicarVitrina(v, false), 'Revisar'),
   ].join('\n')
 }
 
@@ -885,10 +948,10 @@ export function revision({
           ...(CAMPOS[accion] ?? []).map((k) => oculto(k, campos[k] ?? '')),
           ...(borrador ? [oculto('borrador', borrador)] : []),
           // La baja es irreversible: se escribe el nombre del cliente para poder ejecutar.
-          ...(accion === 'baja'
+          ...(accion === 'baja' || accion === 'vitrina-baja'
             ? [
                 entrada(
-                  `Escribe «${String(campos.cliente ?? '').trim()}» para confirmar`,
+                  `Escribe «${String((accion === 'vitrina-baja' ? campos.etiqueta : campos.cliente) ?? '').trim()}» para confirmar`,
                   'confirmacion',
                   '',
                   ' required autocomplete="off"',

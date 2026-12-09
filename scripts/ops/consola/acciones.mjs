@@ -330,6 +330,31 @@ export function armar(accion, campos, ctx) {
     }
   }
 
+  if (accion === 'vitrina-baja' || accion === 'vitrina-baja-simular') {
+    const etiqueta = campo(campos, 'etiqueta')
+    const dominio = campo(campos, 'dominio')
+    const e = errorCliente(etiqueta)
+    if (e) return mal(e)
+    const ed = errorDominio(dominio)
+    if (ed) return mal(ed)
+    const work = ctx.vitrinaWork
+    if (!work || !ctx.existe?.(join(work, etiqueta))) return mal(`no hay una vitrina «${etiqueta}»`)
+    if (accion === 'vitrina-baja' && String(campos?.confirmacion ?? '') !== etiqueta)
+      return mal(`escribe «${etiqueta}» para confirmar la baja`)
+    return {
+      ok: true,
+      cliente: etiqueta,
+      pasos: [
+        {
+          script: s('vitrina-baja.sh'),
+          args: [etiqueta, dominio, accion === 'vitrina-baja' ? 'apply' : 'dry-run', 'consola'],
+          largo: true,
+          secreto: false,
+        },
+      ],
+    }
+  }
+
   if (accion === 'vitrina-publicar' || accion === 'vitrina-publicar-simular') {
     const etiqueta = campo(campos, 'etiqueta')
     const dominio = campo(campos, 'dominio')
@@ -530,6 +555,12 @@ const SIGNIFICADOS = {
     1: 'contenido inválido',
     2: 'uso',
     3: 'simulación con avisos o el dominio no apunta',
+    4: 'falló a medias',
+  },
+  'vitrina-baja.sh': {
+    0: 'baja lista',
+    2: 'uso',
+    3: 'se detuvo sin cambiar nada',
     4: 'falló a medias',
   },
 }
