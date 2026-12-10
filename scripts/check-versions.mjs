@@ -3,6 +3,8 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 const all = { ...pkg.dependencies, ...pkg.devDependencies }
 const problems = []
 for (const [name, version] of Object.entries(all)) {
+  // Paquetes internos del monorepo (`workspace:*` / `workspace:0.1.0`); el resto sigue pinneado.
+  if (version.startsWith('workspace:')) continue
   if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version))
     problems.push(`${name}@${version} no es una versión exacta`)
 }
