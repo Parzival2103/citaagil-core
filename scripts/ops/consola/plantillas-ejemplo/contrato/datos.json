@@ -8,7 +8,10 @@
     { "etiqueta": "Nombre", "valor": "{{cliente.nombre}}" },
     { "etiqueta": "Fecha", "valor": "{{evento.fecha}} ({{evento.horario}})" },
     { "etiqueta": "Organizador", "valor": "{{evento.vendedor}}" },
-    { "etiqueta": "Total", "valor": "{{saldo.contratado}} ({{saldo.paquete}} + {{saldo.extras}})" },
+    {
+      "etiqueta": "Total",
+      "valor": "{{saldo.contratado}} ({{saldo.paquete}} + {{saldo.extras}} − {{saldo.descuentos}} de descuento)"
+    },
     { "etiqueta": "Paquete", "valor": "{{evento.paquete}}" },
     { "etiqueta": "Abonos", "valor": "{{saldo.cobrado}}" },
     { "etiqueta": "Tipo", "valor": "{{evento.tipo}}" },

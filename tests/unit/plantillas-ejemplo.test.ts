@@ -7,6 +7,7 @@ import {
   validateTemplateFiles,
   type TemplateKind,
 } from '@/modules/documents/domain/template-format'
+import { resolveMarkers } from '@/modules/documents/domain/markers'
 import { documentElement } from '@/modules/documents/layouts'
 import { renderIssued } from '@/modules/documents/render'
 
@@ -30,6 +31,28 @@ const CASOS: { dir: string; kind: TemplateKind; bloque?: string }[] = [
 ]
 
 describe('plantillas de ejemplo', () => {
+  it('el «Total» del contrato muestra el descuento, para que la suma cuadre', () => {
+    const json = readFileSync(path.join(BASE, 'contrato', 'datos.json'), 'utf8')
+    const data = JSON.parse(json) as { datosEvento: { etiqueta: string; valor: string }[] }
+    const total = data.datosEvento.find((d) => d.etiqueta === 'Total')!.valor
+    const line = (kind: 'PACKAGE' | 'SERVICE' | 'DISCOUNT', amount: string) => ({
+      description: kind,
+      quantity: 1,
+      unitAmount: amount,
+      amount,
+      kind,
+    })
+    const base = sampleSnapshot('CONTRACT', company, issuedAt)
+    const snapshot = {
+      ...base,
+      lines: [line('PACKAGE', '500000'), line('SERVICE', '200000'), line('DISCOUNT', '-100000')],
+      balance: { ...base.balance, contracted: '600000' },
+    }
+    expect(resolveMarkers(total, { snapshot, folio: 'C-1' })).toBe(
+      '$6,000.00 ($5,000.00 + $2,000.00 − $1,000.00 de descuento)',
+    )
+  })
+
   for (const { dir, kind, bloque } of CASOS) {
     const text = readFileSync(path.join(BASE, dir, 'plantilla.txt'), 'utf8')
     const json = readFileSync(path.join(BASE, dir, 'datos.json'), 'utf8')

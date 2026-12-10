@@ -51,6 +51,7 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 ### Para el operador
 
+- La plantilla de ejemplo del contrato ahora resta el descuento en el renglón «Total», para que la suma cuadre. Las plantillas ya publicadas no cambian: edita la de cada instalación y publícala.
 - **Hay 1 migración, por eso es una versión MENOR:** `catalogo_publico` agrega `is_public` (falso por omisión) a `packages` y `services`. Corre sola al actualizar y es aditiva. Sin variables nuevas ni scripts que subir.
 - Plan Starter: no tiene catálogo, así que la página no muestra la cotización, salvo que el contenido traiga `"vitrina": true`.
 - **Consola:** tarjeta «Vitrinas de prueba» para publicar varias páginas públicas en subdominios, sin base de datos ni acceso del equipo. Cada una tiene su tarjeta para volver a publicar el JSON o dar de baja solo ese subdominio. La plantilla que se descarga ya trae `"vitrina": true` y los campos de ejemplo. Hay que subir los scripts con `subir-ops.sh` y publicar una imagen que incluya este cambio: la imagen anterior ignora `vitrina` y `cotizacion`, así que volver a subir el JSON no muestra el cotizador.
