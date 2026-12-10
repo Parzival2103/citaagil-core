@@ -33,8 +33,10 @@ export function salesBySeller(
 
 export function operatingResult(row: {
   collected: Cents
+  /** Garantías de daños retenidas: ingreso que no es venta (D-38). */
+  retained: Cents
   expenses: Cents
   commission: Cents
 }): Cents {
-  return row.collected - row.expenses - row.commission
+  return row.collected + row.retained - row.expenses - row.commission
 }

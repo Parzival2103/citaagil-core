@@ -17,6 +17,8 @@ export type IssueRow = {
   kind: DocumentKind
   eventId: string
   paymentId: string | null
+  /** Solo en el recibo de una garantía sola (D-38). */
+  guaranteeId?: string | null
   issuedById: string
   issuedAt: Date
   snapshot: DocumentSnapshot
@@ -28,7 +30,7 @@ export type IssueRow = {
 
 function originalOf(p: IssueRow): string | null {
   if (p.supersedesId !== null) return null
-  if (p.kind === 'RECEIPT') return `RECEIPT:${p.paymentId}`
+  if (p.kind === 'RECEIPT') return `RECEIPT:${p.paymentId ?? p.guaranteeId}`
   if (p.kind === 'CONTRACT') return `CONTRACT:${p.eventId}`
   return null
 }
@@ -123,6 +125,7 @@ export const documentsService = {
         kind: p.kind,
         eventId: p.eventId,
         paymentId: p.paymentId,
+        guaranteeId: p.guaranteeId ?? null,
         templateId: template.id,
         templateVersion: template.version,
         layoutVersion: template.layoutVersion,

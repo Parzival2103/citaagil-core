@@ -58,7 +58,7 @@ describe('buildMonthLens', () => {
   }
 
   it('Max: resultado = cobrado − gastos − comisión generada', () => {
-    const lens = buildMonthLens({ totals, commission: 2_000n, withCosts: true })
+    const lens = buildMonthLens({ totals, commission: 2_000n, retained: 0n, withCosts: true })
     expect(lens.result).toBe(3_000n)
     expect(lens.costs).toEqual({
       eventExpenses: 25_000n,
@@ -69,8 +69,9 @@ describe('buildMonthLens', () => {
   })
 
   it('Plus: solo el cobrado; sin gastos ni resultado', () => {
-    const lens = buildMonthLens({ totals, commission: 2_000n, withCosts: false })
+    const lens = buildMonthLens({ totals, commission: 2_000n, retained: 500n, withCosts: false })
     expect(lens.collected).toBe(70_000n)
+    expect(lens.retained).toBe(500n)
     expect(lens.costs).toBeNull()
     expect(lens.result).toBeNull()
   })
@@ -78,9 +79,20 @@ describe('buildMonthLens', () => {
 
 describe('hasLensActivity', () => {
   it('un evento sin dinero, gastos ni comisión no cuenta', () => {
-    expect(hasLensActivity({ collected: 0n, expenses: 0n, commission: 0n })).toBe(false)
-    expect(hasLensActivity({ collected: 1n, expenses: 0n, commission: 0n })).toBe(true)
-    expect(hasLensActivity({ collected: 0n, expenses: 1n, commission: 0n })).toBe(true)
-    expect(hasLensActivity({ collected: 0n, expenses: 0n, commission: 1n })).toBe(true)
+    expect(hasLensActivity({ collected: 0n, retained: 0n, expenses: 0n, commission: 0n })).toBe(
+      false,
+    )
+    expect(hasLensActivity({ collected: 1n, retained: 0n, expenses: 0n, commission: 0n })).toBe(
+      true,
+    )
+    expect(hasLensActivity({ collected: 0n, retained: 0n, expenses: 1n, commission: 0n })).toBe(
+      true,
+    )
+    expect(hasLensActivity({ collected: 0n, retained: 0n, expenses: 0n, commission: 1n })).toBe(
+      true,
+    )
+    expect(hasLensActivity({ collected: 0n, retained: 1n, expenses: 0n, commission: 0n })).toBe(
+      true,
+    )
   })
 })

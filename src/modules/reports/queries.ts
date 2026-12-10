@@ -122,6 +122,7 @@ export type OperatingRow = {
   customerName: string
   sellerName: string | null
   collected: Cents
+  retained: Cents
   expenses: Cents
   commission: Cents
   result: Cents
@@ -146,6 +147,7 @@ type OperatingRaw = {
   customer_name: string
   seller_name: string | null
   collected: bigint
+  retained: bigint
   expenses: bigint
   commission: bigint
 }
@@ -163,10 +165,22 @@ function confirmedInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
     ${selectedVenueClause(ctx, range.venueId)}`
 }
 
-/** Mismo conjunto de eventos que el resultado del mes (D-33): apartados, confirmados, realizados y cancelados. */
+/**
+ * El evento `e` tiene una garantía de daños retenida: cuenta en el resultado aunque su estado no
+ * entre (un apartado que después venció).
+ */
+export const HAS_RETENTION = Prisma.sql`EXISTS (
+  SELECT 1 FROM damage_guarantee_settlements s
+  JOIN damage_guarantees g ON g.id = s.guarantee_id
+  WHERE g.event_id = e.id AND s.status::text = 'POSTED' AND s.retained_amount > 0)`
+
+/**
+ * Mismo conjunto de eventos que el resultado del mes (D-33): apartados, confirmados, realizados y
+ * cancelados, más los que tienen una garantía retenida.
+ */
 function lensEventsInRange(ctx: Ctx, range: SalesRange): Prisma.Sql {
   return Prisma.sql`
-    e.status::text IN (${Prisma.join([...LENS_EVENT_STATUSES])})
+    (e.status::text IN (${Prisma.join([...LENS_EVENT_STATUSES])}) OR ${HAS_RETENTION})
     AND e.event_date >= ${localDay(range.from)}
     AND e.event_date < ${localDay(range.to)}
     ${venueClause(ctx)}
@@ -211,6 +225,9 @@ async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<Opera
              - COALESCE((SELECT SUM(f.amount) FROM refunds f
                          WHERE f.event_id = e.id AND f.status::text = 'POSTED'), 0)
            )::bigint AS collected,
+           COALESCE((SELECT SUM(s.retained_amount) FROM damage_guarantee_settlements s
+                     JOIN damage_guarantees g ON g.id = s.guarantee_id
+                     WHERE g.event_id = e.id AND s.status::text = 'POSTED'), 0)::bigint AS retained,
            COALESCE((SELECT SUM(x.amount) FROM expenses x
                      WHERE x.event_id = e.id AND x.status::text = 'POSTED'), 0)::bigint AS expenses,
            COALESCE((SELECT SUM(ce.amount) FROM commission_entries ce
@@ -230,10 +247,12 @@ async function fetchOperatingResults(ctx: Ctx, range: SalesRange): Promise<Opera
       customerName: r.customer_name,
       sellerName: r.seller_name,
       collected: r.collected,
+      retained: r.retained,
       expenses: r.expenses,
       commission: r.commission,
       result: operatingResult({
         collected: r.collected,
+        retained: r.retained,
         expenses: r.expenses,
         commission: r.commission,
       }),

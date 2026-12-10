@@ -15,6 +15,8 @@ Para que nadie prometa lo que el producto no incluye. Las exclusiones vienen del
 - Sin automatizador genérico ni inventario avanzado.
 - Sin reservas ni pagos en línea desde la página pública: el visitante consulta y escribe por WhatsApp.
 
+**Sobre la garantía de daños:** el importe se escribe cada vez (no hay uno predeterminado), no se liga a la cláusula del contrato ni se exige antes del evento, no manda avisos por WhatsApp, no se aplica al saldo pendiente (se devuelve y se registra un abono), no cobra daños mayores que la garantía (se agrega al precio), la devolución y la retención no generan recibo y no aparece en el estado de cuenta ni en la ficha del cliente.
+
 ## Para más adelante
 
 Una línea por entrega posterior del spec (no forman parte del lanzamiento actual):

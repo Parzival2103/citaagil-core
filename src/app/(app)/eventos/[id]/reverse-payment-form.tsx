@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { formatMoney } from '@/lib/money'
 import { reversePaymentAction } from './actions'
+import { SEPARATE_VOID_NOTE } from './guarantee-rules'
 import { ConfirmDialog } from '@/components/ui/floating-dialog'
 import { useSubmit } from '../../use-submit'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,8 @@ export function ReversePaymentForm({
   eventId,
   paymentId,
   amount,
-}: ReversePaymentFormProps & { amount: string }) {
+  withGuarantee = false,
+}: ReversePaymentFormProps & { amount: string; withGuarantee?: boolean }) {
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const { onSubmit, pending, error } = useSubmit(
@@ -46,7 +48,7 @@ export function ReversePaymentForm({
         open={open}
         onOpenChange={setOpen}
         title={`Anular abono de ${formatted}`}
-        description={`El abono queda en la lista como anulado y el cobrado baja ${formatted}. El estado del evento no cambia.`}
+        description={`El abono queda en la lista como anulado y el cobrado baja ${formatted}. El estado del evento no cambia.${withGuarantee ? ` ${SEPARATE_VOID_NOTE}` : ''}`}
         confirmLabel="Confirmar anulación"
         pendingLabel="Anulando…"
         cancelLabel="No anular"

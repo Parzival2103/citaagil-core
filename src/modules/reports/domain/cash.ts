@@ -9,6 +9,10 @@ export type CashSource =
   | 'EXPENSE_VOID'
   | 'COMMISSION_PAYMENT'
   | 'COMMISSION_PAYMENT_VOID'
+  | 'GUARANTEE'
+  | 'GUARANTEE_VOID'
+  | 'GUARANTEE_REFUND'
+  | 'GUARANTEE_REFUND_VOID'
 
 export type ExpenseCategory =
   | 'STAFF'
@@ -40,6 +44,10 @@ const SIGN_BY_SOURCE: Record<CashSource, 1 | -1> = {
   EXPENSE_VOID: 1,
   COMMISSION_PAYMENT: -1,
   COMMISSION_PAYMENT_VOID: 1,
+  GUARANTEE: 1,
+  GUARANTEE_VOID: -1,
+  GUARANTEE_REFUND: -1,
+  GUARANTEE_REFUND_VOID: 1,
 }
 
 export function movementSign(source: CashSource): 1 | -1 {
@@ -68,6 +76,14 @@ export function movementLabel(row: {
       return `Pago de comisión · ${row.beneficiaryName ?? ''}`
     case 'COMMISSION_PAYMENT_VOID':
       return 'Anulación de pago de comisión'
+    case 'GUARANTEE':
+      return 'Garantía de daños recibida'
+    case 'GUARANTEE_VOID':
+      return 'Anulación de garantía de daños'
+    case 'GUARANTEE_REFUND':
+      return 'Devolución de garantía de daños'
+    case 'GUARANTEE_REFUND_VOID':
+      return 'Anulación de devolución de garantía de daños'
   }
 }
 

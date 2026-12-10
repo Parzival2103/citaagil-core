@@ -13,6 +13,7 @@ import { paymentsService } from '@/modules/payments/service'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { autoIssueContractInTx, reissueReceiptInTx } from './issue-document'
 import { EVENT_FOR_PAYMENT, settlePaymentInTx } from './post-payment'
+import { reviewLinkedGuaranteeInTx } from './review-linked-guarantee'
 import { notifyPaymentPostedInTx } from './system-notify'
 
 export type AcceptPaymentResult = { paymentId: string; eventId: string; confirmed: boolean }
@@ -90,6 +91,13 @@ export async function acceptPayment(
           decision: 'ACCEPTED',
           reason: null,
           byId: actor.id,
+        })
+        // La garantía que entró con el abono corre su misma suerte, antes de reemitir el recibo.
+        await reviewLinkedGuaranteeInTx(tx, ctx, {
+          eventId,
+          paymentId,
+          decision: 'ACCEPTED',
+          reason: null,
         })
         const confirmed = await settlePaymentInTx(tx, ctx, {
           eventId,

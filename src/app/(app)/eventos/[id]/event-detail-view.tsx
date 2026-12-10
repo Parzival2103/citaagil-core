@@ -17,6 +17,7 @@ import type {
   HistoryRow,
   SellerOption,
 } from './event-types'
+import type { GuaranteeBlockView } from './guarantee-rules'
 import {
   PaymentsTab,
   type AvailabilityView,
@@ -70,6 +71,7 @@ export function EventDetailView({
   commissionAdjust,
   showCommissionActions,
   initialTab,
+  guarantee,
 }: {
   event: EventDetail
   packages: CatalogOption[]
@@ -113,6 +115,7 @@ export function EventDetailView({
   commissionAdjust: { beneficiaries: readonly { id: string; name: string }[] } | null
   showCommissionActions: boolean
   initialTab?: TabId
+  guarantee?: { view: GuaranteeBlockView; allowWithPayment: boolean } | undefined
 }) {
   const [tab, setTab] = useState<TabId>(initialTab ?? 'datos')
   // I-04: el saldo viene del servidor (`paymentsQueries.forEvent`); aquí solo se formatea.
@@ -206,6 +209,7 @@ export function EventDetailView({
             today={today}
             eventExpenses={eventExpenses}
             requireProof={requireProof}
+            guarantee={guarantee}
             entry={{
               kind: entryKind,
               hold:
@@ -216,6 +220,7 @@ export function EventDetailView({
                       canBackdate,
                       today,
                       requireProof,
+                      allowGuarantee: guarantee?.allowWithPayment ?? false,
                     }
                   : null,
             }}
@@ -228,6 +233,7 @@ export function EventDetailView({
                 canBackdate={canBackdate}
                 today={today}
                 requireProof={requireProof}
+                allowGuarantee={guarantee?.allowWithPayment ?? false}
                 holdInEntry={entryKind === 'hold'}
               />
             }

@@ -61,7 +61,12 @@ describe('venta', () => {
   })
 
   it('el resultado puede ser negativo', () => {
-    expect(operatingResult({ collected: 100n, expenses: 40n, commission: 80n })).toBe(-20n)
+    expect(operatingResult({ collected: 100n, retained: 0n, expenses: 40n, commission: 80n })).toBe(
+      -20n,
+    )
+    expect(
+      operatingResult({ collected: 100n, retained: 30n, expenses: 40n, commission: 80n }),
+    ).toBe(10n)
   })
 })
 

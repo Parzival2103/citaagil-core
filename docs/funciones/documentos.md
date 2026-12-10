@@ -77,6 +77,8 @@ stateDiagram-v2
 - **DCM-RN-27** `datos.json` solo admite las claves que el formato conoce (título, campos, datos del evento, paquetes, tablas, firmas y pie de página); una clave de más, un texto demasiado largo, una tabla con filas de otro ancho o más tablas de las permitidas se rechaza al validar. El pie de página admite hasta 6 renglones y cada encabezado de columna de una tabla hasta 100 caracteres y 3 renglones, porque los dos se repiten en cada hoja y uno más alto que la hoja impediría generar el PDF. El contenido de un paquete se busca por el nombre del paquete del evento; si no hay entrada, ese bloque no pinta nada. Fuente: diseño de plantillas §2.2, D-32.
 - **DCM-RN-28** Antes de publicar, el operador ve un PDF de prueba hecho con datos ficticios y la empresa real de la instalación, y una revisión que lista los errores con su línea; solo si pasa puede publicar. Las instalaciones de Starter no pueden publicar plantillas (no tienen documentos). El contrato de ejemplo con las 17 cláusulas de referencia, el recibo y el estado de cuenta de ejemplo vienen en el repositorio y se descargan desde la consola. Fuente: diseño de plantillas §6 a §8, CA-1, CA-5 a CA-7 del diseño, D-24, D-32.
 
+- **DCM-RN-29** El recibo de un abono con garantía muestra los dos importes y el total entregado. La garantía recibida sola tiene su propio recibo con folio, que se emite de nuevo al aceptarla o rechazarla. La devolución y la retención no generan recibo, y los recibos ya emitidos no cambian. Fuente: D-38, CA-31.
+
 ## Límites actuales
 
 - **Editor de plantillas dentro de la app**: no existe; el operador cambia las plantillas desde la consola (DCM-RN-20 y DCM-RN-24). El Propietario no las cambia.

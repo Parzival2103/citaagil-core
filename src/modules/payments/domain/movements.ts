@@ -85,6 +85,8 @@ export function resolveEffectiveDate(p: {
   date: LocalDate | null
   timeZone: string
   now: Date
+  /** Lo que lee el vendedor si pone fecha pasada; por defecto habla de abonos. */
+  pastSellerMessage?: string
 }): Date {
   const today = instantToLocal(p.now, p.timeZone).date
   const date = p.date ?? today
@@ -95,7 +97,7 @@ export function resolveEffectiveDate(p: {
   if (p.role === 'SELLER') {
     throw new AppError(
       'PAID_AT_INVALID',
-      'Solo un administrador registra abonos con fecha anterior',
+      p.pastSellerMessage ?? 'Solo un administrador registra abonos con fecha anterior',
       422,
       'paidOn',
     )

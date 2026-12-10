@@ -8,6 +8,7 @@ import type { LocalDate } from '@/lib/time'
 import { commissionsQueries } from '@/modules/commissions/queries'
 import { DOCUMENT_TITLE } from '@/modules/documents/domain/labels'
 import { documentsQueries } from '@/modules/documents/queries'
+import { guaranteesQueries } from '@/modules/guarantees/queries'
 import { notificationsQueries } from '@/modules/notifications/queries'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { reviewQueries } from '@/modules/payments/review-queries'
@@ -70,16 +71,19 @@ export function describeHomePendings(input: {
 }
 
 /**
- * Solo P/A (decisión 5 de V6a): abonos por revisar y apartados vencidos con dinero solo en revisión.
+ * Solo P/A (decisión 5 de V6a): abonos y garantías por revisar, apartados vencidos con dinero solo
+ * en revisión o con garantía, y garantías por devolver.
  * Con un salón elegido, el enlace abre /cobros en ese mismo salón para que el N coincida.
  */
 export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomePending[]> {
   if (!can(ctx, 'payment.review')) return []
   const plan = currentPlan().name
   const cobros = areaOn(plan, 'cobros')
-  const [count, stuck, overBase, uncertain] = await Promise.all([
+  const [count, stuck, guaranteeHolds, toReturn, overBase, uncertain] = await Promise.all([
     cobros ? reviewQueries.count(ctx, venueId) : Promise.resolve(0),
     cobros ? reviewQueries.holdsExpiredInReview(ctx, venueId) : Promise.resolve([]),
+    guaranteesQueries.expiredHoldsWithOnlyGuarantee(ctx, venueId),
+    guaranteesQueries.pendingReturn(ctx, venueId),
     areaOn(plan, 'commissions') && can(ctx, 'commission.manage')
       ? commissionsQueries.countOverBaseEvents(ctx, venueId)
       : Promise.resolve(0),
@@ -91,7 +95,7 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
   if (count > 0) {
     items.push({
       id: 'abonos-por-revisar',
-      title: `Abonos por revisar (${count})`,
+      title: `Por revisar (${count})`,
       detail: 'Transferencias y depósitos esperando que los revises',
       href: queueHref(venueId ?? 'todos'),
       tone: 'warning',
@@ -106,6 +110,29 @@ export async function loadHomePending(ctx: Ctx, venueId?: string): Promise<HomeP
       when: formatShortDate(event.eventDate as LocalDate),
       href: `/eventos/${event.eventId}`,
       tone: 'danger',
+    })
+  }
+  for (const event of guaranteeHolds) {
+    const when = formatShortDate(event.eventDate as LocalDate)
+    items.push({
+      id: `apartado-con-garantia:${event.eventId}`,
+      title: 'Apartado vencido con garantía',
+      detail: `${event.customerName} · ${when}`,
+      person: event.customerName,
+      when,
+      href: `/eventos/${event.eventId}?tab=pagos`,
+      tone: 'danger',
+    })
+  }
+  const oldest = toReturn[0]
+  if (oldest) {
+    const when = formatShortDate(oldest.eventDate as LocalDate)
+    items.push({
+      id: 'garantias-por-devolver',
+      title: `Garantías por devolver (${toReturn.length})`,
+      detail: `La más antigua: ${oldest.customerName} · ${when}`,
+      href: `/eventos/${oldest.eventId}?tab=pagos`,
+      tone: 'warning',
     })
   }
   if (overBase > 0) {

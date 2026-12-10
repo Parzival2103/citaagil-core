@@ -81,6 +81,8 @@ Detalle: [Calendario y disponibilidad](../funciones/calendario-y-disponibilidad.
 
 Detalle: [Pagos y saldo](../funciones/pagos-y-saldo.md).
 
+**Garantía de daños** (Plus y Max): guarda el depósito que dejas en custodia, aparte de lo cobrado. Sabes cuál está por revisar, cuál sigue en tu poder y cuál devolviste o retuviste, y la caja cuadra con el dinero físico.
+
 ## Documentos
 
 **Etiqueta:** Disponible

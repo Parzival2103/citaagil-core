@@ -45,6 +45,12 @@ const ACTION_LABEL: Record<string, string> = {
   'payment.reverse': 'Abono anulado',
   'refund.register': 'Devolución registrada',
   'refund.void': 'Devolución anulada',
+  'guarantee.register': 'Garantía de daños recibida',
+  'guarantee.accept': 'Garantía de daños aceptada',
+  'guarantee.reject': 'Garantía de daños rechazada',
+  'guarantee.void': 'Garantía de daños anulada',
+  'guarantee.settle': 'Garantía de daños devuelta o retenida',
+  'guarantee.settlement.void': 'Resolución de garantía anulada',
 }
 
 /** Icono de cada hecho; lo que anula, cancela o vence va en tono warning. */
@@ -67,6 +73,12 @@ const ACTION_ICON: Record<string, { icon: LucideIcon; warn?: true }> = {
   'payment.reverse': { icon: Ban, warn: true },
   'refund.register': { icon: Undo2 },
   'refund.void': { icon: X, warn: true },
+  'guarantee.register': { icon: Banknote },
+  'guarantee.accept': { icon: CircleCheck },
+  'guarantee.reject': { icon: Ban, warn: true },
+  'guarantee.void': { icon: Ban, warn: true },
+  'guarantee.settle': { icon: Undo2 },
+  'guarantee.settlement.void': { icon: X, warn: true },
 }
 
 function HistoryLine({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {

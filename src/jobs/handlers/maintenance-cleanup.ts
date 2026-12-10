@@ -46,6 +46,7 @@ async function removeStagedProofs(now: Date): Promise<number> {
   const stale = await prisma.paymentProof.findMany({
     where: {
       paymentId: null,
+      guaranteeId: null,
       createdAt: { lt: new Date(now.getTime() - STAGED_PROOF_RETENTION_MS) },
     },
     select: { id: true, path: true },
@@ -53,7 +54,7 @@ async function removeStagedProofs(now: Date): Promise<number> {
   let removed = 0
   for (const proof of stale) {
     const deleted = await prisma.paymentProof.deleteMany({
-      where: { id: proof.id, paymentId: null },
+      where: { id: proof.id, paymentId: null, guaranteeId: null },
     })
     if (deleted.count !== 1) continue
     try {

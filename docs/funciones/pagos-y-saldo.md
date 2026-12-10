@@ -21,6 +21,8 @@ Cada reserva lleva su propia cuenta: cuánto se contrató, cuánto se ha cobrado
 | Devolver dinero de un abono                                                | Sí          | Sí, en sus salones | No                                                            |
 | Anular una devolución                                                      | Sí          | Sí, en sus salones | No                                                            |
 
+Garantía de daños: recibirla, quien puede registrar un abono en ese evento; revisarla, devolverla, retenerla o anularla, el Propietario y el Administrador en sus salones.
+
 Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 
 ## Estados y cambios de estado
@@ -90,6 +92,16 @@ stateDiagram-v2
 - **PAG-RN-37** Disponible (V6a). El enlace «Ver comprobante» lo ve quien ya ve los pagos de ese evento, incluido el Vendedor del salón asignado. Con un evento de un salón fuera de su alcance, la dirección responde como no encontrada. Fuente: CA-1; alcance de V6a (decisión 14).
 - **PAG-RN-38** Disponible (1.0.0). Cada persona sube como mucho 20 comprobantes cada 10 minutos. El que pasa de ahí no se guarda y la pantalla dice «Subiste muchos comprobantes seguidos. Vuelve a intentar en N minutos. No se guardó nada.». El servidor compacta como mucho dos imágenes a la vez; las demás esperan su turno. Fuente: spec §10 (seguridad, r14).
 
+### Garantía de daños
+
+- **PAG-RN-39** La garantía de daños es dinero del cliente en custodia, aparte de los abonos: no cuenta como cobrado, no confirma el apartado, no genera comisión y no aparece en el estado de cuenta. Se puede recibir en Plus y Max. El importe se captura cada vez. Fuente: D-38, CA-31.
+- **PAG-RN-40** Se recibe con la fecha apartada y vigente, Confirmada o Realizada; en un evento Cancelado no. Cada evento admite una sola: una rechazada o anulada deja recibir otra; una devuelta o retenida, no. Fuente: D-38, CA-31.
+- **PAG-RN-41** Puede entrar junto con un abono («Incluye garantía de daños»): mismo método, fecha y comprobante, y «Total que entrega» suma ambos. Se guardan las dos o ninguna, y se aceptan o rechazan juntas. Fuente: D-38, CA-31.
+- **PAG-RN-42** En Plus y Max, por transferencia o depósito pide comprobante y nace «En revisión»; en efectivo queda en custodia. La revisa quien revisa abonos, también si el evento ya se canceló. Fuente: D-27, D-38, CA-31.
+- **PAG-RN-43** El Propietario o el Administrador la devuelve completa o retiene una parte con motivo, entre cero y el total; si se devuelve algo se elige el método. En un evento Cancelado o Vencido se devuelve entera. No depende del plan: quien baja de paquete sigue pudiendo devolverla. Fuente: D-38, CA-31.
+- **PAG-RN-44** Una captura equivocada se anula con motivo mientras está en custodia; una devolución o retención se anula aparte y la garantía vuelve a custodia. Anular el abono no anula la garantía que entró con él, ni al revés. Fuente: D-38, CA-31.
+- **PAG-RN-45** Un apartado con una garantía en revisión o en custodia sin resolver no vence aunque pase su plazo; Inicio lo marca «Apartado vencido con garantía». Fuente: D-38, CA-31.
+
 ## Límites actuales
 
 - **Revisión de comprobantes**: un solo comprobante por abono, no se acepta el formato HEIC de algunos teléfonos y no hay lectura automática del comprobante: la persona lo compara a ojo con lo capturado.
@@ -139,3 +151,6 @@ stateDiagram-v2
   - PAG-RN-36: `tests/db/accept-payment.test.ts`.
   - PAG-RN-37: `tests/db/payment-proofs.test.ts`, `tests/db/review-queries.test.ts`.
   - PAG-RN-38 y el tope de 50 megapíxeles de PAG-RN-30: `tests/unit/limits.test.ts`, `tests/db/payment-proofs-route.test.ts`.
+  - PAG-RN-39 a PAG-RN-42: `tests/db/receive-guarantee.test.ts`, `tests/db/joint-guarantee.test.ts`, `tests/db/guarantee-queue.test.ts`.
+  - PAG-RN-43 y PAG-RN-44: `tests/db/settle-guarantee.test.ts`, `tests/unit/guarantee-block.test.ts`.
+  - PAG-RN-45: `tests/db/expire-guarantee.test.ts`.

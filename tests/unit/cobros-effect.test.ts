@@ -53,3 +53,11 @@ describe('lo que pasa al aceptar, en palabras', () => {
     ).toBe('Saldo después: pendiente $0.00 · a favor $500.00.')
   })
 })
+
+describe('al aceptar una garantía sola', () => {
+  it('queda en custodia y no habla del saldo', () => {
+    expect(
+      describeEffect({ kind: 'guarantee', eventStatus: 'HOLD', amount: 100_000n, effect: base }),
+    ).toBe('Queda en custodia. No cuenta como cobrado.')
+  })
+})

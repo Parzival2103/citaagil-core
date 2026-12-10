@@ -184,6 +184,7 @@ export async function buildReceiptSnapshot(
       reference: true,
       registeredBy: { select: { name: true } },
       event: { select: { timeZone: true } },
+      guarantee: { select: { amount: true } },
     },
   })
   if (payment.eventId !== p.eventId) throw new Error('El pago no pertenece a este evento')
@@ -204,6 +205,55 @@ export async function buildReceiptSnapshot(
       registeredByName: payment.registeredBy.name,
       reviewStatus: p.reviewStatus,
     },
+    ...(payment.guarantee
+      ? {
+          guarantee: {
+            amount: payment.guarantee.amount.toString(),
+            standalone: false,
+            totalDelivered: (payment.amount + payment.guarantee.amount).toString(),
+          },
+        }
+      : {}),
+  }
+}
+
+/** Recibo de una garantía que entró sola (D-38). Sin saldo en el PDF: no es un abono. */
+export async function buildGuaranteeReceiptSnapshot(
+  tx: Tx,
+  p: { eventId: string; guaranteeId: string; reviewStatus: ReviewStatusName },
+  issuedAt: Date,
+  version: SnapshotVersion = 1,
+): Promise<ReceiptSnapshot> {
+  const guarantee = await tx.damageGuarantee.findUniqueOrThrow({
+    where: { id: p.guaranteeId },
+    select: {
+      eventId: true,
+      amount: true,
+      method: true,
+      receivedAt: true,
+      reference: true,
+      registeredBy: { select: { name: true } },
+      event: { select: { timeZone: true } },
+    },
+  })
+  if (guarantee.eventId !== p.eventId) throw new Error('La garantía no pertenece a este evento')
+  const common = await commonSnapshot(tx, p.eventId, issuedAt, version)
+  return {
+    ...common,
+    kind: 'RECEIPT',
+    receipt: {
+      paymentId: null,
+      amount: guarantee.amount.toString(),
+      amountInWords: amountInWords(guarantee.amount),
+      methodLabel: METHOD_LABEL[guarantee.method],
+      paidOnLong: formatLongDate(
+        instantToLocal(guarantee.receivedAt, guarantee.event.timeZone).date,
+      ),
+      reference: guarantee.reference,
+      registeredByName: guarantee.registeredBy.name,
+      reviewStatus: p.reviewStatus,
+    },
+    guarantee: { amount: guarantee.amount.toString(), standalone: true, totalDelivered: null },
   }
 }
 

@@ -11,6 +11,12 @@ PARCHE = arreglos sin migración · MENOR = funciones nuevas o cualquier migraci
 
 - En un evento Realizado, la pestaña Datos tiene «Comentarios posteriores» para anotar cómo salió. Los escriben el Propietario y el Administrador; el vendedor del evento los lee. Cada uno queda con autor y fecha, y no se edita ni se borra.
 
+**Garantía de daños** (Plus y Max)
+
+- Recíbela sola o junto con un abono, sin que cuente como cobrado. En Pagos ves si está en revisión, en custodia, devuelta o retenida.
+- El Propietario y el Administrador la devuelven completa o retienen una parte con motivo. Inicio avisa las que falta devolver.
+- Entra y sale de caja; lo retenido aparece en el resultado del mes y en Reportes. Un apartado con garantía no vence solo.
+
 **Documentos**
 
 - En un evento con paquete, las líneas de «Importe libre» ahora salen en los extras del contrato (y del estado de cuenta, si su plantilla los muestra), no en el total del paquete. Sin paquete no cambia nada. Los documentos ya emitidos se quedan como estaban: para corregir uno, emite una versión nueva.

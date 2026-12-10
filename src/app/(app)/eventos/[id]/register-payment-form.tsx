@@ -19,6 +19,7 @@ export type RegisterEntryProps = {
   canBackdate: boolean
   today: string
   requireProof: boolean
+  allowGuarantee?: boolean | undefined
 }
 
 /** Importe escrito en centavos, o 0 si todavía no es un importe válido (solo para la vista previa). */
@@ -38,6 +39,7 @@ export function RegisterPaymentForm({
   canBackdate,
   today,
   requireProof,
+  allowGuarantee = false,
   inPanel = false,
   onDone,
 }: RegisterEntryProps & {
@@ -83,6 +85,7 @@ export function RegisterPaymentForm({
         canBackdate={canBackdate}
         today={today}
         requireProof={requireProof}
+        allowGuarantee={allowGuarantee}
       />
       {counts ? (
         <p aria-live="polite">

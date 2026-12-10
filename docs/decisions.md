@@ -91,3 +91,9 @@ Detalle de cada pregunta: spec §11.1.
 ## Aún diferibles (no son bloqueo de V0)
 
 O-02 `autoIssueContract` (V4) · O-04 formato de folio (V4) · O-05 destino externo de respaldos (cerrado en V9: hosting del operador, cifrado) · O-06 LTS exacta de Node 24 y versiones ESLint/Prettier (V0).
+
+## Garantía de daños (r35)
+
+| ID | Decisión | Motivo | Spec |
+|---|---|---|---|
+| D-38 | La garantía de daños es dinero en custodia, fuera del saldo: entra y sale de caja, solo lo retenido cuenta como ingreso y un apartado que la tiene en juego no vence. | Meterla como abono inflaba cobrado, anticipo y comisión; dejarla fuera de la app descuadraba la caja. | §3.4, §3.6, §5, §8.5, CA-31 |

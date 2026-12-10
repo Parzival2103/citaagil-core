@@ -422,3 +422,26 @@ Anular ese abono en noviembre y comprobar que el flujo de octubre no cambia no e
 **Negativos:**
 
 - En un mes sin eventos con dinero, gastos ni comisión, y sin gastos sin evento, el bloque dice «No hay resultado en este periodo» y no muestra el pie.
+
+### QA-REP-19 — Avisos de garantía y resultado operativo
+
+| Campo        | Valor                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                              |
+| Cubre        | [REP-RN-15](../../funciones/panel-y-reportes.md#reglas) · [REP-RN-16](../../funciones/panel-y-reportes.md#reglas) |
+| Rol          | Propietario                                                                                                       |
+| Dispositivo  | Ambos                                                                                                             |
+| Automatizado | parcial: `tests/db/guarantee-queue.test.ts`                                                                       |
+
+**Precondición:** una garantía en custodia de un evento de ayer y otra retenida en parte.
+
+**Pasos:**
+
+1. Abre Inicio.
+2. Abre «Reportes» y exporta «Resultado operativo».
+
+**Resultado esperado:** Inicio muestra «Garantías por devolver (1)»; el reporte y el CSV tienen la columna de garantías retenidas.
+
+**Negativos:**
+
+- El Vendedor no ve esos avisos.

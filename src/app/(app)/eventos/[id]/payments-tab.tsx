@@ -42,6 +42,8 @@ import type { PaymentEntryKind } from './payment-entry-kind'
 import type { HoldEntryProps } from './scheduling-actions'
 import { listStackClass } from '@/components/ui/surface'
 import { Field, controlClass } from '@/components/ui/field'
+import { GuaranteeBlock } from './guarantee-block'
+import type { GuaranteeBlockView } from './guarantee-rules'
 import { RefundPaymentForm } from './refund-payment-form'
 import { ReversePaymentForm } from './reverse-payment-form'
 import { expenseNoteLine } from '@/app/(app)/cobros/expense-note'
@@ -181,7 +183,9 @@ function PaymentItem({
   refundAllowed,
   canBackdate,
   today,
+  withGuarantee,
 }: {
+  withGuarantee: boolean
   eventId: string
   payment: PaymentView
   documents: DocumentsView
@@ -340,7 +344,12 @@ function PaymentItem({
             />
           ) : null}
           {showReverse ? (
-            <ReversePaymentForm eventId={eventId} paymentId={payment.id} amount={payment.amount} />
+            <ReversePaymentForm
+              eventId={eventId}
+              paymentId={payment.id}
+              amount={payment.amount}
+              withGuarantee={withGuarantee}
+            />
           ) : null}
         </div>
       ) : null}
@@ -437,6 +446,7 @@ export function PaymentsTab({
   requireProof,
   entry,
   reservation,
+  guarantee,
 }: {
   eventId: string
   status: EventStatus
@@ -455,6 +465,7 @@ export function PaymentsTab({
   entry?: { kind: PaymentEntryKind; hold: HoldEntryProps | null }
   /** Acciones de reserva que ahora viven en esta pestaña. */
   reservation?: ReactNode
+  guarantee?: { view: GuaranteeBlockView; allowWithPayment: boolean } | undefined
 }) {
   const [entryOpen, setEntryOpen] = useState(false)
   const kind: PaymentEntryKind = entry?.kind ?? (availability.allowed ? 'register' : 'none')
@@ -470,13 +481,29 @@ export function PaymentsTab({
         kind={effectiveKind}
         open={entryOpen}
         onOpenChange={setEntryOpen}
-        register={{ eventId, status, money, canBackdate, today, requireProof }}
+        register={{
+          eventId,
+          status,
+          money,
+          canBackdate,
+          today,
+          requireProof,
+          allowGuarantee: guarantee?.allowWithPayment ?? false,
+        }}
         hold={entry?.hold ?? null}
       />
     )
   const waiting =
     documents.enabled &&
-    payments.some((p) => p.receipt?.status === 'PENDING' || p.receipt?.status === 'MISSING')
+    [...payments, ...(guarantee?.view.rows ?? [])].some(
+      (p) => p.receipt?.status === 'PENDING' || p.receipt?.status === 'MISSING',
+    )
+  // El abono que entró con una garantía todavía viva avisa que anularlo no la toca.
+  const withGuarantee = new Set(
+    (guarantee?.view.rows ?? [])
+      .filter((g) => g.state !== 'REJECTED' && g.state !== 'VOIDED')
+      .map((g) => g.paymentId),
+  )
   const { timedOut, refresh } = useRefreshWhile(waiting)
   return (
     <div className="grid gap-6">
@@ -520,6 +547,7 @@ export function PaymentsTab({
                   refundAllowed={refundAllowed}
                   canBackdate={canBackdate}
                   today={today}
+                  withGuarantee={withGuarantee.has(payment.id)}
                 />
               ))}
             </ul>
@@ -537,6 +565,9 @@ export function PaymentsTab({
           <p className="text-muted-foreground">{availabilityMessage}</p>
         ) : null}
       </TabSection>
+      {guarantee ? (
+        <GuaranteeBlock eventId={eventId} view={guarantee.view} documents={documents} />
+      ) : null}
       {reservation}
       {eventExpenses ? <EventExpensesSection eventId={eventId} view={eventExpenses} /> : null}
     </div>

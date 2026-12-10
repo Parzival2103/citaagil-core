@@ -725,3 +725,74 @@ Los casos que dependen de un apartado vencido llevan «requiere esperar o datos 
 3. Abre el recibo del abono rechazado.
 
 **Resultado esperado:** Paso 1: «Revisión del abono: Aceptado». Paso 2: el recibo vigente dice «Aceptado» y la versión anterior dice «Pendiente». Paso 3: «Revisión del abono: Rechazado», sin el motivo. En un recibo «Pendiente» o «Rechazado» todavía sale «Saldo después del abono» (límite conocido).
+
+### QA-PAG-31 — Recibir la garantía junto con un abono y revisarla
+
+| Campo        | Valor                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                                                                                                                      |
+| Cubre        | [PAG-RN-39](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-40](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-41](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-42](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Vendedor y luego Administrador                                                                                                                                                                                            |
+| Dispositivo  | Ambos                                                                                                                                                                                                                     |
+| Automatizado | parcial: `tests/db/joint-guarantee.test.ts`                                                                                                                                                                               |
+
+**Precondición:** un evento Apartado vigente con la línea de `15000`, sin abonos.
+
+**Pasos:**
+
+1. Como Vendedor, en «Pagos» toca «Registrar abono», escribe `4500` y marca «Incluye garantía de daños» con `1000`.
+2. Elige «Transferencia», adjunta el comprobante y registra.
+3. Como Administrador, abre «Cobros» → «Por revisar» y acepta.
+
+**Resultado esperado:** se lee «Total que entrega: $5,500.00»; la cola muestra un solo elemento con «Abono $4,500.00 + Garantía $1,000.00»; al aceptar, el cobrado sube `$4,500.00` y la garantía queda «En custodia».
+
+**Negativos:**
+
+- Con una garantía ya registrada no vuelve a aparecer la casilla ni «Recibir garantía».
+
+### QA-PAG-32 — Devolver, retener y anular la resolución
+
+| Campo        | Valor                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                        |
+| Cubre        | [PAG-RN-43](../../funciones/pagos-y-saldo.md#reglas) · [PAG-RN-44](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Administrador                                                                                               |
+| Dispositivo  | Ambos                                                                                                       |
+| Automatizado | parcial: `tests/db/settle-guarantee.test.ts`                                                                |
+
+**Precondición:** un evento Confirmado con una garantía de `1000` en custodia.
+
+**Pasos:**
+
+1. En «Pagos», toca «Retener una parte», escribe `300` y un motivo, y confirma.
+2. Toca «Anular resolución» con motivo.
+3. Toca «Devolver completa».
+
+**Resultado esperado:** la confirmación dice «Sale de caja $700.00 · Se queda el salón $300.00»; la tarjeta pasa a «Retenida $300.00 (devuelto $700.00)», vuelve a «En custodia» y termina «Devuelta». El saldo del evento no cambia.
+
+**Negativos:**
+
+- Como Vendedor no aparecen los botones; en un evento Cancelado no aparece «Retener una parte».
+
+### QA-PAG-33 — Un apartado con garantía no vence (requiere esperar o datos preparados)
+
+| Campo        | Valor                                                |
+| ------------ | ---------------------------------------------------- |
+| Prioridad    | alta                                                 |
+| Cubre        | [PAG-RN-45](../../funciones/pagos-y-saldo.md#reglas) |
+| Rol          | Propietario                                          |
+| Dispositivo  | Ambos                                                |
+| Automatizado | parcial: `tests/db/expire-guarantee.test.ts`         |
+
+**Precondición:** un apartado con el plazo cumplido, sin abonos y con una garantía en custodia.
+
+**Pasos:**
+
+1. Deja correr el worker.
+2. Abre Inicio.
+
+**Resultado esperado:** el evento sigue Apartado e Inicio muestra «Apartado vencido con garantía», que lleva a Pagos.
+
+**Negativos:**
+
+- Después de devolver la garantía, el apartado vence en la siguiente pasada.

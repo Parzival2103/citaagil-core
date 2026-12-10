@@ -5,6 +5,7 @@ import { runMaintenanceCleanup } from '@/jobs/handlers/maintenance-cleanup'
 import { env } from '@/lib/config'
 import { prisma } from '@/lib/db'
 import { truncateAll } from '../helpers/db'
+import { resetScheduling, seedEvent, seedVenue } from '../helpers/scheduling-seed'
 
 const DAY = 86_400_000
 
@@ -99,5 +100,34 @@ describe('maintenance.cleanup (§8.3)', () => {
     await expect(stat(old)).rejects.toThrow()
     await expect(stat(fresh)).resolves.toBeTruthy()
     await rm(fresh)
+  })
+
+  it('un comprobante adjunto a una garantía no se borra aunque tenga más de un día', async () => {
+    await resetScheduling()
+    const venue = await seedVenue()
+    const event = await seedEvent(venue.id, { status: 'HOLD' })
+    const guarantee = await prisma.damageGuarantee.create({
+      data: {
+        eventId: event.id,
+        amount: 100_000n,
+        method: 'TRANSFER',
+        receivedAt: new Date(),
+        registeredById: 'u-seller',
+        status: 'PENDING_REVIEW',
+      },
+    })
+    const proof = await prisma.paymentProof.create({
+      data: {
+        guaranteeId: guarantee.id,
+        kind: 'PDF',
+        path: 'proofs/garantia.pdf',
+        contentHash: 'h',
+        bytes: 1,
+        uploadedById: 'u-seller',
+        createdAt: new Date(Date.now() - 2 * DAY),
+      },
+    })
+    await runMaintenanceCleanup(new Date())
+    await expect(prisma.paymentProof.count({ where: { id: proof.id } })).resolves.toBe(1)
   })
 })

@@ -17,6 +17,7 @@ export type DocumentRow = {
   reason: string | null
   supersededByFolio: string | null
   paymentId: string | null
+  guaranteeId: string | null
 }
 
 export type FailedHomeDocument = {
@@ -35,7 +36,7 @@ function eventScope(ctx: Ctx, venueId: string | undefined) {
 }
 
 export const documentsQueries = {
-  /** Recibo por pago para la pestaña Pagos, con el alcance del salón del evento (CA-1). */
+  /** Recibo por pago (o por garantía sola) para la pestaña Pagos, con el alcance del salón del evento (CA-1). */
   async receiptsForEvent(ctx: Ctx, eventId: string): Promise<Map<string, ReceiptRow>> {
     authorize(ctx, 'venue.read')
     const event = await prisma.event.findUnique({
@@ -47,13 +48,14 @@ export const documentsQueries = {
     const rows = await prisma.issuedDocument.findMany({
       where: { eventId, kind: 'RECEIPT' },
       orderBy: [{ issuedAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, folio: true, renderStatus: true, paymentId: true },
+      select: { id: true, folio: true, renderStatus: true, paymentId: true, guaranteeId: true },
     })
     const out = new Map<string, ReceiptRow>()
     // Orden de emisión: si V6 emite una versión nueva del recibo, la última gana.
     for (const r of rows) {
-      if (r.paymentId)
-        out.set(r.paymentId, { id: r.id, folio: r.folio, renderStatus: r.renderStatus })
+      // Clave: el abono o, si la garantía entró sola, la garantía.
+      const owner = r.paymentId ?? r.guaranteeId
+      if (owner) out.set(owner, { id: r.id, folio: r.folio, renderStatus: r.renderStatus })
     }
     return out
   },
@@ -80,6 +82,7 @@ export const documentsQueries = {
         issuedAt: true,
         reason: true,
         paymentId: true,
+        guaranteeId: true,
         supersededBy: { select: { folio: true } },
       },
     })

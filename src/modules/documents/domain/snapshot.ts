@@ -60,7 +60,8 @@ export const receiptSnapshotSchema = z.object({
   kind: z.literal('RECEIPT'),
   payments: paymentRows.optional(),
   receipt: z.object({
-    paymentId: z.string(),
+    /** Nulo en el recibo de una garantía sola (D-38). */
+    paymentId: z.string().nullable(),
     amount: money,
     amountInWords: z.string(),
     methodLabel: z.string(),
@@ -70,6 +71,10 @@ export const receiptSnapshotSchema = z.object({
     // D-27: el recibo original sale Pendiente (o Aceptado si es efectivo); al revisar se emite otro.
     reviewStatus: z.enum(['PENDING', 'ACCEPTED', 'REJECTED']),
   }),
+  /** Solo si hay garantía: sin ella el recibo se pinta igual que siempre (I-05). */
+  guarantee: z
+    .object({ amount: money, standalone: z.boolean(), totalDelivered: money.nullable() })
+    .optional(),
 })
 
 /** Decisión 10 de V4: la versión nueva guarda qué contrato sustituye. */
@@ -97,7 +102,7 @@ export type ReceiptSnapshot = z.infer<typeof receiptSnapshotSchema>
 export type ContractSnapshot = z.infer<typeof contractSnapshotSchema>
 export type StatementSnapshot = z.infer<typeof statementSnapshotSchema>
 export type DocumentSnapshot = z.infer<typeof documentSnapshotSchema>
-export type CommonSnapshot = Omit<ReceiptSnapshot, 'kind' | 'receipt'>
+export type CommonSnapshot = Omit<ReceiptSnapshot, 'kind' | 'receipt' | 'guarantee'>
 export type LogoRef = z.infer<typeof logoRef>
 
 export function parseSnapshot(json: unknown): DocumentSnapshot {

@@ -8,6 +8,10 @@ Los ejemplos usan datos inventados: «Salón Jardín Demo», «Ana Ejemplo» y e
 
 Para llegar a Configuración, abre **Más → Configuración** (índice con «Empresa», «Apariencia», «Políticas», «Salones», «Catálogo», «Equipo», «Plantillas WhatsApp» y, en Max, «WhatsApp»). Desde Inicio también ves enlaces directos a Empresa, Apariencia, Salones, Equipo y Plantillas WhatsApp; Políticas y Catálogo solo desde ese índice. Desde Calendario, Clientes o un evento el menú lateral de Configuración no aparece (⚠ hallazgo H-42). Tu nombre, correo, teléfono y contraseña están en el menú de la cuenta, en **Perfil**.
 
+## Garantía de daños
+
+La recibes, revisas, devuelves o retienes igual que el administrador ([sus pasos](administrador.md#devolver-o-retener-una-garantía-de-daños)). Lo retenido aparece en el resultado del mes como «Garantías retenidas».
+
 ## Empezar
 
 ### Dejar lista la instalación

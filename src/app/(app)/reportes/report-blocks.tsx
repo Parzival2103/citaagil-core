@@ -491,6 +491,9 @@ export function OperatingBlock({
           {row.eventDate} · {row.venueName} · {row.sellerName ?? 'Sin vendedor'}
         </span>
         <span className="tabular-nums">Cobrado {formatMoney(row.collected)}</span>
+        {row.retained !== 0n ? (
+          <span className="tabular-nums">Garantías retenidas {formatMoney(row.retained)}</span>
+        ) : null}
         <span className="tabular-nums">Gastos {formatMoney(row.expenses)}</span>
         <span className="tabular-nums">Comisión {formatMoney(row.commission)}</span>
       </span>
@@ -508,6 +511,7 @@ export function OperatingBlock({
       </Link>,
       row.sellerName ?? 'Sin vendedor',
       formatMoney(row.collected),
+      formatMoney(row.retained),
       formatMoney(row.expenses),
       formatMoney(row.commission),
       formatMoney(row.result),
@@ -554,6 +558,7 @@ export function OperatingBlock({
               'Cliente',
               'Vendedor',
               'Cobrado',
+              'Retenido',
               'Gastos',
               'Comisión',
               'Resultado',

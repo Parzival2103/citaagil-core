@@ -26,3 +26,20 @@ describe('campos de un abono en el formulario', () => {
     })
   })
 })
+
+describe('la garantía que viaja con el abono', () => {
+  it('se lee solo cuando viene, también en los formularios combinados', () => {
+    expect(
+      readPaymentFields(form({ amount: '10', method: 'CASH', guaranteeAmount: '1000' })),
+    ).toMatchObject({ guaranteeAmount: '1000' })
+    expect(
+      readPaymentFields(
+        form({ payAmount: '10', payMethod: 'CASH', payGuaranteeAmount: '500' }),
+        'pay',
+      ),
+    ).toMatchObject({ guaranteeAmount: '500' })
+    expect(readPaymentFields(form({ amount: '10', method: 'CASH' }))).not.toHaveProperty(
+      'guaranteeAmount',
+    )
+  })
+})

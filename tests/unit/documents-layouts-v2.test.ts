@@ -8,6 +8,7 @@ import { documentElement, type LayoutInput } from '@/modules/documents/layouts'
 import { makeResolver, NO_HYPHENATION } from '@/modules/documents/layouts/blocks'
 import { inlineSegments } from '@/modules/documents/domain/template-format'
 import { renderIssued } from '@/modules/documents/render'
+import { RECEIPT_BODY_V1, receiptSnapshot } from '../helpers/receipt-snapshot'
 
 const EJEMPLO = path.join(process.cwd(), 'scripts/ops/consola/plantillas-ejemplo/contrato')
 const issuedAt = new Date('2026-11-16T18:05:00.000Z')
@@ -99,6 +100,69 @@ describe('layouts v2', () => {
       }),
     )
     expect(pages(statement)).toBe(1)
+  })
+
+  it('el recibo sin garantía no cambió ni un byte (I-05)', async () => {
+    const pdf = await renderIssued(
+      v2('RECEIPT', '{{bloque:abono}}\n\n{{bloque:firmas}}', {
+        titulo: 'Recibo de abono',
+        firmas: ['Recibí'],
+      }),
+    )
+    expect(sha256(pdf)).toBe('f78a2fd5b53bad12f46b9d64e57fec6b0b221b687005b3181c207decb07aaf2b')
+  })
+
+  it('con garantía muestra los dos renglones aunque la plantilla no tenga abono (D-38)', () => {
+    const base = v2('RECEIPT', 'Gracias por su pago.', { titulo: 'Recibo' })
+    if (base.snapshot.kind !== 'RECEIPT') throw new Error('foto inesperada')
+    const input: LayoutInput = {
+      ...base,
+      snapshot: {
+        ...base.snapshot,
+        guarantee: { amount: '100000', standalone: false, totalDelivered: '600000' },
+      },
+    }
+    const shown = texts(documentElement(input)).join('\n')
+    expect(shown).toContain('Garantía de daños (reembolsable, no es abono): $1,000.00')
+    expect(shown).toContain('Total entregado: $6,000.00')
+  })
+
+  it('en el layout v1 los renglones salen y sigue siendo una hoja', async () => {
+    const input: LayoutInput = {
+      kind: 'RECEIPT',
+      layoutVersion: 1,
+      snapshot: {
+        ...receiptSnapshot,
+        guarantee: { amount: '100000', standalone: false, totalDelivered: '600000' },
+      },
+      folio: 'R-000124',
+      templateBody: RECEIPT_BODY_V1,
+      issuedAt,
+      logoPath: null,
+    }
+    expect(texts(documentElement(input))).toContain('Total entregado: $6,000.00')
+    expect(pages(await renderIssued(input))).toBe(1)
+  })
+
+  it('la garantía sola usa su propio recibo, sin saldo', async () => {
+    const input: LayoutInput = {
+      kind: 'RECEIPT',
+      layoutVersion: 2,
+      snapshot: {
+        ...receiptSnapshot,
+        receipt: { ...receiptSnapshot.receipt, paymentId: null },
+        guarantee: { amount: '100000', standalone: true, totalDelivered: null },
+      },
+      folio: 'R-000125',
+      templateBody: 'Texto que habla de un abono',
+      issuedAt,
+      logoPath: null,
+    }
+    const shown = texts(documentElement(input)).join('\n')
+    expect(shown).toContain('Recibo de garantía de daños')
+    expect(shown).not.toContain('Saldo')
+    expect(shown).not.toContain('Texto que habla de un abono')
+    expect(pages(await renderIssued(input))).toBe(1)
   })
 
   it('una plantilla inválida falla al renderizar con el mensaje del validador', () => {

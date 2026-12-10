@@ -29,14 +29,21 @@ export function MonthSummary({ title, lens }: { title: string; lens: MonthLens }
           {formatMoney(headline.value)}
         </p>
       </div>
-      {lens.costs ? (
+      {lens.costs || lens.retained !== 0n ? (
         <ul className="grid gap-2 text-sm">
           <Line label="Cobrado de eventos del mes" value={formatMoney(lens.collected)} />
-          <Line
-            label="Gastos del mes"
-            value={minus(lens.costs.eventExpenses + lens.costs.looseExpenses)}
-          />
-          <Line label="Comisión generada" value={minus(lens.costs.commission)} />
+          {lens.retained !== 0n ? (
+            <Line label="Garantías retenidas" value={formatMoney(lens.retained)} />
+          ) : null}
+          {lens.costs ? (
+            <>
+              <Line
+                label="Gastos del mes"
+                value={minus(lens.costs.eventExpenses + lens.costs.looseExpenses)}
+              />
+              <Line label="Comisión generada" value={minus(lens.costs.commission)} />
+            </>
+          ) : null}
         </ul>
       ) : null}
       <p className="text-sm text-muted-foreground">

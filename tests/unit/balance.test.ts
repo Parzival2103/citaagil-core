@@ -188,10 +188,24 @@ describe('isExpirable (D-14 con cobrado > 0, decisión 2)', () => {
   const due = new Date(now.getTime() - 1)
   it('HOLD vencido sin cobro → sí; con cobro, vigente u otro estado → no', () => {
     expect(
-      isExpirable({ status: 'HOLD', holdExpiresAt: due, collected: 0n, inReview: 0n, now }),
+      isExpirable({
+        status: 'HOLD',
+        holdExpiresAt: due,
+        collected: 0n,
+        inReview: 0n,
+        guaranteeInPlay: false,
+        now,
+      }),
     ).toBe(true)
     expect(
-      isExpirable({ status: 'HOLD', holdExpiresAt: due, collected: 1n, inReview: 0n, now }),
+      isExpirable({
+        status: 'HOLD',
+        holdExpiresAt: due,
+        collected: 1n,
+        inReview: 0n,
+        guaranteeInPlay: false,
+        now,
+      }),
     ).toBe(false)
     expect(
       isExpirable({
@@ -199,22 +213,58 @@ describe('isExpirable (D-14 con cobrado > 0, decisión 2)', () => {
         holdExpiresAt: new Date(now.getTime() + 1),
         collected: 0n,
         inReview: 0n,
+        guaranteeInPlay: false,
         now,
       }),
     ).toBe(false)
     expect(
-      isExpirable({ status: 'CONFIRMED', holdExpiresAt: null, collected: 0n, inReview: 0n, now }),
+      isExpirable({
+        status: 'CONFIRMED',
+        holdExpiresAt: null,
+        collected: 0n,
+        inReview: 0n,
+        guaranteeInPlay: false,
+        now,
+      }),
     ).toBe(false)
   })
 
   it('V6a: un abono en revisión impide expirar aunque el cobrado sea 0 (decisión 5)', () => {
     const due = new Date(now.getTime() - 1)
     expect(
-      isExpirable({ status: 'HOLD', holdExpiresAt: due, collected: 0n, inReview: 1n, now }),
+      isExpirable({
+        status: 'HOLD',
+        holdExpiresAt: due,
+        collected: 0n,
+        inReview: 1n,
+        guaranteeInPlay: false,
+        now,
+      }),
     ).toBe(false)
     expect(
-      isExpirable({ status: 'HOLD', holdExpiresAt: due, collected: 0n, inReview: 0n, now }),
+      isExpirable({
+        status: 'HOLD',
+        holdExpiresAt: due,
+        collected: 0n,
+        inReview: 0n,
+        guaranteeInPlay: false,
+        now,
+      }),
     ).toBe(true)
+  })
+})
+
+describe('isExpirable con garantía (D-38)', () => {
+  it('una garantía en juego impide expirar', () => {
+    const base = {
+      status: 'HOLD',
+      holdExpiresAt: new Date(now.getTime() - 1),
+      collected: 0n,
+      inReview: 0n,
+      now,
+    } as const
+    expect(isExpirable({ ...base, guaranteeInPlay: true })).toBe(false)
+    expect(isExpirable({ ...base, guaranteeInPlay: false })).toBe(true)
   })
 })
 

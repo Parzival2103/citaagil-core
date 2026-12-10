@@ -40,6 +40,9 @@ Detalle por estado: [matriz de permisos de QA](../qa/permisos.md) · spec §4.3.
 - **REP-RN-13** Lo que Inicio muestra depende del plan. En Starter: tarjeta de fecha, «Eventos del mes» y próximos eventos, y el pendiente de apartado vencido con abono si lo hay. No se muestran «Próximas citas», «Agendar cita», «Cobrado de eventos del mes», «Resultado del mes» ni «Pendiente a 30 días». En Plus se suman próximas citas, «Cobrado de eventos del mes» y los pendientes de abonos por revisar, anticipo insuficiente y PDF fallido. En Max se suman «Resultado del mes», «Pendiente a 30 días» y los pendientes de comisión y de mensajes inciertos. Un pendiente de un área que el plan no incluye no se muestra. Reportes es de Max: fuera de Max no está en el menú y abrirlo se rechaza con «Tu plan no incluye reportes». Fuente: spec §7.2, D-24. Ver CFG-RN-20.
 - **REP-RN-14** Disponible (r27). Debajo de los eventos, el bloque «Resultado operativo» muestra «Gastos sin evento del mes» y «Resultado del mes», que coincide con la tarjeta de Inicio y el resumen de Cobros. El bloque cuenta los eventos Apartado, Confirmado, Realizado y Cancelado con fecha en el mes que tengan dinero, gastos o comisión; «Venta contratada» sigue siendo solo de confirmados y realizados. Fuente: spec §8.5, D-33.
 
+- **REP-RN-15** Inicio avisa al Propietario y al Administrador: «Por revisar (n)» cuenta abonos y garantías; «Garantías por devolver (n)» lista las que siguen en custodia cuando el evento ya pasó, se canceló o venció; y «Apartado vencido con garantía». Fuente: D-38, CA-31.
+- **REP-RN-16** El resultado operativo y su CSV muestran lo retenido de garantías aparte de lo cobrado, y lo suman al resultado. Fuente: D-38, CA-31.
+
 ## Límites actuales
 
 - **Ventas por vendedor no está en Inicio**: esa cifra vive en Reportes (REP-RN-02).

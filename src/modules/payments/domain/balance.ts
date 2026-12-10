@@ -150,6 +150,8 @@ export function isExpirable(p: {
   holdExpiresAt: Date | null
   collected: Cents
   inReview: Cents
+  /** D-38: garantía en revisión o en custodia. Con dinero del cliente guardado no se libera. */
+  guaranteeInPlay: boolean
   now: Date
 }): boolean {
   return (
@@ -157,6 +159,7 @@ export function isExpirable(p: {
     p.holdExpiresAt !== null &&
     p.now >= p.holdExpiresAt &&
     p.collected === 0n &&
-    p.inReview === 0n
+    p.inReview === 0n &&
+    !p.guaranteeInPlay
   )
 }

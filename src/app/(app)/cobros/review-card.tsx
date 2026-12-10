@@ -29,8 +29,17 @@ export function ReviewCard({
   position: number
   total: number
 }) {
-  const proofHref = `/api/payment-proofs/${item.id}`
+  const guarantee = item.kind === 'guarantee'
+  const proofHref = `/api/${guarantee ? 'guarantee' : 'payment'}-proofs/${item.id}`
   const amount = formatMoney(item.amount)
+  // El abono con garantía se entrega y se revisa como una sola cantidad.
+  const joint = !guarantee && item.guaranteeAmount !== null ? item.guaranteeAmount : null
+  const proofLabel = `Comprobante ${guarantee ? 'de la garantía' : 'del abono'} de ${item.customerName}`
+  const subject = guarantee
+    ? `la garantía de ${amount}`
+    : joint === null
+      ? `el abono de ${amount}`
+      : `el abono de ${amount} y la garantía de ${formatMoney(joint)}`
   return (
     <Card className="px-4">
       <p className="mb-3 text-sm text-muted-foreground">
@@ -40,8 +49,17 @@ export function ReviewCard({
         <div className="min-w-0">
           <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">{item.customerName}</h2>
           <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{item.venueName}</p>
-          <p className="mt-2 text-sm text-muted-foreground">Importe a revisar</p>
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">{amount}</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {guarantee ? 'Garantía de daños' : joint === null ? 'Importe a revisar' : 'Total'}
+          </p>
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">
+            {joint === null ? amount : formatMoney(item.amount + joint)}
+          </p>
+          {joint !== null ? (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              Abono {amount} + Garantía {formatMoney(joint)}
+            </p>
+          ) : null}
         </div>
         <Badge tone="warning" filled>
           En revisión
@@ -50,12 +68,12 @@ export function ReviewCard({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
           {item.proofKind === 'IMAGE' ? (
-            <ProofImage href={proofHref} alt={`Comprobante del abono de ${item.customerName}`} />
+            <ProofImage href={proofHref} alt={proofLabel} />
           ) : item.proofKind === 'PDF' ? (
             <div className="flex flex-wrap gap-2">
               <ProofViewer
                 href={proofHref}
-                label={`Comprobante del abono de ${item.customerName}`}
+                label={proofLabel}
                 kind="pdf"
                 className={buttonVariants({ variant: 'outline' })}
               >
@@ -67,7 +85,9 @@ export function ReviewCard({
               </a>
             </div>
           ) : (
-            <Callout tone="warning">Este abono no tiene comprobante.</Callout>
+            <Callout tone="warning">
+              {guarantee ? 'Esta garantía' : 'Este abono'} no tiene comprobante.
+            </Callout>
           )}
         </div>
         <div className="grid min-w-0 content-start gap-4">
@@ -88,8 +108,9 @@ export function ReviewCard({
             {item.note ? <Row label="Nota" value={item.note} /> : null}
           </dl>
           <ReviewActions
-            paymentId={item.id}
-            amount={amount}
+            kind={item.kind}
+            id={item.id}
+            subject={subject}
             effectText={describeEffect(item)}
             blockedMessage={item.effect.blockedMessage}
             skipHref={skipHref}

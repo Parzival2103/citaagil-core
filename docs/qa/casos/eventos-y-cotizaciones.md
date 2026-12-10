@@ -501,3 +501,26 @@ Cambiar el importe de una línea ya guardada no existe (se quita y se agrega otr
 7. Haz los pasos 1 al 3 en móvil (390×844) y en escritorio (1280 o más). Repite el 3 sin conexión.
 
 **Resultado esperado:** El formulario no se envía vacío. Cada comentario aparece arriba de los anteriores con autor y fecha, respeta los saltos de línea y no se sale de la pantalla. Las «Notas» no cambian. El Historial dice «Comentario agregado». El vendedor los lee y no ve el formulario. El Confirmado no muestra la sección. Sin conexión dice que no se pudo completar y conserva lo escrito.
+
+### QA-EVT-22 — El historial del evento registra la garantía
+
+| Campo        | Valor                                                         |
+| ------------ | ------------------------------------------------------------- |
+| Prioridad    | alta                                                          |
+| Cubre        | [EVT-RN-25](../../funciones/eventos-y-cotizaciones.md#reglas) |
+| Rol          | Propietario                                                   |
+| Dispositivo  | Ambos                                                         |
+| Automatizado | parcial: `tests/db/expire-guarantee.test.ts`                  |
+
+**Precondición:** un evento Apartado.
+
+**Pasos:**
+
+1. Recibe una garantía y devuélvela.
+2. Abre «Historial».
+
+**Resultado esperado:** aparecen «Garantía de daños recibida» y «Garantía de daños devuelta o retenida», con quién y cuándo.
+
+**Negativos:**
+
+- El historial no muestra un cambio de estado del evento por la garantía.

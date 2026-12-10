@@ -86,6 +86,7 @@ export type HoldEntryProps = {
   canBackdate: boolean
   today: string
   requireProof: boolean
+  allowGuarantee?: boolean | undefined
 }
 
 /** Casilla y campos de "Registrar abono ahora" (D-15). Sin marcar, el formulario no envía abono. */
@@ -97,6 +98,7 @@ function PaymentOption({
   canBackdate,
   today,
   requireProof,
+  allowGuarantee,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -105,6 +107,7 @@ function PaymentOption({
   canBackdate: boolean
   today: string
   requireProof: boolean
+  allowGuarantee?: boolean | undefined
 }) {
   return (
     <>
@@ -129,6 +132,7 @@ function PaymentOption({
             canBackdate={canBackdate}
             today={today}
             requireProof={requireProof}
+            allowGuarantee={allowGuarantee}
           />
         </fieldset>
       ) : null}
@@ -142,6 +146,7 @@ export function HoldForm({
   canBackdate,
   today,
   requireProof,
+  allowGuarantee,
   defaultWithPayment = false,
   onDone,
 }: HoldEntryProps & { defaultWithPayment?: boolean; onDone?: () => void }) {
@@ -182,6 +187,7 @@ export function HoldForm({
           canBackdate={canBackdate}
           today={today}
           requireProof={requireProof}
+          allowGuarantee={allowGuarantee}
         />
       ) : null}
       {reHold && withPayment ? (
@@ -202,11 +208,13 @@ function ExtendForm({
   canBackdate,
   today,
   requireProof,
+  allowGuarantee,
 }: {
   eventId: string
   canBackdate: boolean
   today: string
   requireProof: boolean
+  allowGuarantee?: boolean | undefined
 }) {
   const [withPayment, setWithPayment] = useState(false)
   const [amount, setAmount] = useState('')
@@ -231,6 +239,7 @@ function ExtendForm({
         canBackdate={canBackdate}
         today={today}
         requireProof={requireProof}
+        allowGuarantee={allowGuarantee}
       />
       <FormError message={error} />
       <Button loading={pending} type="submit">
@@ -364,6 +373,7 @@ export function SchedulingActions({
   canBackdate,
   today,
   requireProof,
+  allowGuarantee,
   holdInEntry = false,
 }: {
   event: SchedulingEvent
@@ -372,6 +382,7 @@ export function SchedulingActions({
   canBackdate: boolean
   today: string
   requireProof: boolean
+  allowGuarantee?: boolean | undefined
   /** El apartado vive en el botón de Pagos: aquí solo quedan las acciones de gestión. */
   holdInEntry?: boolean
 }) {
@@ -392,6 +403,7 @@ export function SchedulingActions({
             canBackdate={canBackdate}
             today={today}
             requireProof={requireProof}
+            allowGuarantee={allowGuarantee}
           />
         ) : null}
         {showHoldManagement ? (
@@ -407,6 +419,7 @@ export function SchedulingActions({
               canBackdate={canBackdate}
               today={today}
               requireProof={requireProof}
+              allowGuarantee={allowGuarantee}
             />
           </>
         ) : null}

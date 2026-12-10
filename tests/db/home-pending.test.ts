@@ -48,7 +48,7 @@ describe('pendientes de Inicio para quien revisa abonos', () => {
       `apartado-en-revision:${stuck.id}`,
     ])
     expect(items[0]).toMatchObject({
-      title: 'Abonos por revisar (2)',
+      title: 'Por revisar (2)',
       href: '/cobros',
       tone: 'warning',
     })
@@ -75,7 +75,7 @@ describe('pendientes de Inicio para quien revisa abonos', () => {
     expect(await loadHomePending(sellerOf(mine.id))).toEqual([])
     const admin = await loadHomePending(adminOf(mine.id))
     expect(admin).toHaveLength(1)
-    expect(admin[0]!.title).toBe('Abonos por revisar (1)')
+    expect(admin[0]!.title).toBe('Por revisar (1)')
     expect(await loadHomePending(owner, theirs.id)).toHaveLength(1)
   })
 
@@ -94,12 +94,12 @@ describe('pendientes de Inicio para quien revisa abonos', () => {
     await pendingOn(b.id)
     // «Todos»: la cola completa, sin parámetro.
     expect((await loadHomePending(owner))[0]).toMatchObject({
-      title: 'Abonos por revisar (2)',
+      title: 'Por revisar (2)',
       href: '/cobros',
     })
     // Un salón: el N de Inicio es el de ese salón y /cobros abre filtrado al mismo (`?salon=`).
     expect((await loadHomePending(owner, theirs.id))[0]).toMatchObject({
-      title: 'Abonos por revisar (1)',
+      title: 'Por revisar (1)',
       href: `/cobros?salon=${theirs.id}`,
     })
   })

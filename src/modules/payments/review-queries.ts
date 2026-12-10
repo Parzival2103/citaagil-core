@@ -1,14 +1,19 @@
 import type { EventStatus } from '@/generated/prisma/enums'
-import { authorize, scopeFilter, type Ctx } from '@/lib/authz'
+import { authorize, type Ctx } from '@/lib/authz'
 import { prisma } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
 import { formatMoney, type Cents } from '@/lib/money'
+import { eventScope } from '@/modules/guarantees/queries'
 import { balanceOf, contracted, depositRuleFor, minDeposit } from './domain/balance'
 import { paymentAvailability } from './domain/movements'
 import { holdExpiredForReview, type PaymentMethodName } from './domain/review'
 import { paymentsQueries } from './queries'
 
 export type ReviewItem = {
+  /** Una garantía sola es su propio elemento; la que entró con un abono va dentro del abono. */
+  kind: 'payment' | 'guarantee'
+  /** La garantía que entró con este abono, o el importe de la garantía sola. */
+  guaranteeAmount: Cents | null
   id: string
   eventId: string
   venueId: string
@@ -37,41 +42,58 @@ export type ReviewItem = {
   }
 }
 
-/** Alcance del usuario más el filtro de salón de la URL, que nunca se confía por sí solo (CA-1). */
-function eventScope(ctx: Ctx, venueId: string | undefined) {
-  const scope = scopeFilter(ctx)
-  if (!venueId) return scope
-  if (ctx.venueIds === 'ALL') return { venueId }
-  return { venueId: { in: ctx.venueIds.filter((id) => id === venueId) } }
-}
+const reviewInclude = {
+  registeredBy: { select: { name: true } },
+  proof: { select: { kind: true } },
+  event: {
+    select: {
+      venueId: true,
+      status: true,
+      holdExpiresAt: true,
+      eventDate: true,
+      timeZone: true,
+      cancellationChargeAmount: true,
+      customer: { select: { name: true } },
+      venue: { select: { name: true, depositRuleType: true, depositRuleValue: true } },
+      lines: { where: { removedAt: null }, select: { amount: true } },
+    },
+  },
+} as const
 
 export const reviewQueries = {
-  /** Decisión 16: abonos `PENDING_REVIEW` en alcance, del más antiguo al más nuevo. */
+  /**
+   * Decisión 16: abonos y garantías solas `PENDING_REVIEW` en alcance, del más antiguo al más
+   * nuevo.
+   */
   async queue(ctx: Ctx, venueId?: string): Promise<ReviewItem[]> {
     authorize(ctx, 'payment.review')
     if (ctx.actor.kind !== 'user') throw new ForbiddenError()
     const role = ctx.actor.role
-    const rows = await prisma.payment.findMany({
-      where: { status: 'PENDING_REVIEW', event: eventScope(ctx, venueId) },
-      orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
-      include: {
-        registeredBy: { select: { name: true } },
-        proof: { select: { kind: true } },
-        event: {
-          select: {
-            venueId: true,
-            status: true,
-            holdExpiresAt: true,
-            eventDate: true,
-            timeZone: true,
-            cancellationChargeAmount: true,
-            customer: { select: { name: true } },
-            venue: { select: { name: true, depositRuleType: true, depositRuleValue: true } },
-            lines: { where: { removedAt: null }, select: { amount: true } },
-          },
-        },
-      },
-    })
+    const where = { status: 'PENDING_REVIEW' as const, event: eventScope(ctx, venueId) }
+    const [payments, guarantees] = await Promise.all([
+      prisma.payment.findMany({
+        where,
+        include: { ...reviewInclude, guarantee: { select: { amount: true, status: true } } },
+      }),
+      prisma.damageGuarantee.findMany({
+        where: { ...where, paymentId: null },
+        include: reviewInclude,
+      }),
+    ])
+    const rows = [
+      ...payments.map((p) => ({
+        ...p,
+        kind: 'payment' as const,
+        at: p.paidAt,
+        guaranteeAmount: p.guarantee?.status === 'PENDING_REVIEW' ? p.guarantee.amount : null,
+      })),
+      ...guarantees.map((g) => ({
+        ...g,
+        kind: 'guarantee' as const,
+        at: g.receivedAt,
+        guaranteeAmount: g.amount,
+      })),
+    ].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime() || a.id.localeCompare(b.id))
     if (rows.length === 0) return []
     const settings = await prisma.settings.findUniqueOrThrow({ where: { id: 1 } })
     const collectedByEvent = await paymentsQueries.collectedByEvents([
@@ -91,14 +113,19 @@ export const reviewQueries = {
       const holdExpired =
         e.status === 'HOLD' &&
         holdExpiredForReview({ holdExpiresAt: e.holdExpiresAt, now, recordedAt: r.recordedAt })
+      // La garantía sola no es un abono: se revisa en cualquier estado y no mueve el saldo.
+      const money = r.kind === 'payment' ? r.amount : 0n
       const availability = paymentAvailability({ role, status: e.status, holdExpired })
-      let blockedMessage = availability.allowed ? null : availability.message
-      if (availability.allowed && e.status === 'CANCELLED' && r.amount > balance.pending) {
+      let blockedMessage =
+        r.kind === 'guarantee' || availability.allowed ? null : availability.message
+      if (availability.allowed && e.status === 'CANCELLED' && money > balance.pending) {
         blockedMessage = `El abono pasa del cargo pendiente (${formatMoney(balance.pending)}). No se puede aceptar; puedes rechazarlo con motivo.`
       }
       const min = minDeposit(depositRuleFor(e.venue, settings), contractedNow)
-      const after = collectedNow + r.amount
+      const after = collectedNow + money
       return {
+        kind: r.kind,
+        guaranteeAmount: r.guaranteeAmount,
         id: r.id,
         eventId: r.eventId,
         venueId: e.venueId,
@@ -109,7 +136,7 @@ export const reviewQueries = {
         eventStatus: e.status,
         amount: r.amount,
         method: r.method,
-        paidAt: r.paidAt,
+        paidAt: r.at,
         recordedAt: r.recordedAt,
         reference: r.reference,
         note: r.note,
@@ -121,6 +148,7 @@ export const reviewQueries = {
           creditAfter: after > balance.exigible ? after - balance.exigible : 0n,
           minDeposit: min,
           confirms:
+            r.kind === 'payment' &&
             blockedMessage === null &&
             e.status === 'HOLD' &&
             !holdExpired &&
@@ -134,9 +162,12 @@ export const reviewQueries = {
 
   async count(ctx: Ctx, venueId?: string): Promise<number> {
     authorize(ctx, 'payment.review')
-    return prisma.payment.count({
-      where: { status: 'PENDING_REVIEW', event: eventScope(ctx, venueId) },
-    })
+    const where = { status: 'PENDING_REVIEW' as const, event: eventScope(ctx, venueId) }
+    const [payments, guarantees] = await Promise.all([
+      prisma.payment.count({ where }),
+      prisma.damageGuarantee.count({ where: { ...where, paymentId: null } }),
+    ])
+    return payments + guarantees
   },
 
   /** Pendientes de P/A en Inicio (decisión 5): HOLD vencido con dinero solo en revisión y cobrado 0. */

@@ -2,12 +2,14 @@ import type { EventStatus } from '@/generated/prisma/enums'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import type { Tx } from '@/lib/db'
 import { ForbiddenError } from '@/lib/errors'
-import { areaOn, currentPlan } from '@/lib/plan'
+import { areaOn, assertArea, currentPlan } from '@/lib/plan'
 import type { Cents } from '@/lib/money'
 import { audit } from '@/modules/audit/service'
 import { accrualFor } from '@/modules/commissions/domain/entries'
 import { commissionsService } from '@/modules/commissions/service'
 import { stateChanged } from '@/modules/events/lock'
+import { assertCanReceiveGuarantee } from '@/modules/guarantees/domain'
+import { guaranteesService } from '@/modules/guarantees/service'
 import {
   balanceOf,
   contracted,
@@ -23,7 +25,12 @@ import { autoIssueContractInTx, issueReceiptInTx } from './issue-document'
 import { notifyPaymentPostedInTx } from './system-notify'
 
 /** El abono en efectivo conserva la forma de siempre; el pendiente agrega `pendingReview`. */
-export type PostedPayment = { paymentId: string; confirmed: boolean; pendingReview?: true }
+export type PostedPayment = {
+  paymentId: string
+  confirmed: boolean
+  pendingReview?: true
+  guaranteeId?: string
+}
 
 /** Lo que leen el registro y la aceptación del evento, con el candado ya tomado. */
 export const EVENT_FOR_PAYMENT = {
@@ -169,6 +176,43 @@ export async function postPaymentInTx(
     })
   }
 
+  // D-38: la garantía entra con el abono (mismo método, fecha y revisión) pero fuera de su saldo.
+  // El comprobante se queda en el abono. Va antes del recibo para que salga en él.
+  let guaranteeId: string | undefined
+  if (draft.guaranteeAmount !== undefined) {
+    assertArea(plan, 'cobros')
+    assertCanReceiveGuarantee({ status: event.status, holdExpired })
+    const guaranteeStatus = status === 'POSTED' ? 'HELD' : 'PENDING_REVIEW'
+    guaranteeId = (
+      await guaranteesService.insert(tx, {
+        eventId,
+        amount: draft.guaranteeAmount,
+        method: draft.method,
+        receivedAt: paidAt,
+        reference: draft.reference,
+        note: draft.note,
+        registeredById: actor.id,
+        status: guaranteeStatus,
+        paymentId: payment.id,
+      })
+    ).id
+    await audit.record(tx, {
+      actorId: actorId(ctx),
+      actorLabel: actorLabel(ctx),
+      action: 'guarantee.register',
+      entity: 'Event',
+      entityId: eventId,
+      after: {
+        guaranteeId,
+        paymentId: payment.id,
+        amount: draft.guaranteeAmount,
+        method: draft.method,
+        receivedAt: paidAt,
+        status: guaranteeStatus,
+      },
+    })
+  }
+
   // D-13: registrar un abono (aunque nazca pendiente de revisión) deja al cliente en Ganado.
   await markCustomerWonInTx(tx, eventId)
 
@@ -216,5 +260,6 @@ export async function postPaymentInTx(
     paymentId: payment.id,
     confirmed,
     ...(status === 'PENDING_REVIEW' ? { pendingReview: true as const } : {}),
+    ...(guaranteeId ? { guaranteeId } : {}),
   }
 }

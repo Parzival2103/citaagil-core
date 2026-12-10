@@ -34,6 +34,7 @@ export type Action =
   | 'payment.reverse'
   | 'payment.review'
   | 'refund.manage'
+  | 'guarantee.manage'
   | 'commission.read.own'
   | 'commission.manage'
   | 'commission.pay'
@@ -79,6 +80,7 @@ const ADMIN_PLUS: Action[] = [
   'payment.reverse',
   'payment.review',
   'refund.manage',
+  'guarantee.manage',
   'commission.manage',
   'expense.venue',
   'document.reissue',

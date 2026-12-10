@@ -15,6 +15,7 @@ import { documentsService, type ActiveTemplate } from '@/modules/documents/servi
 import type { ReviewStatusName } from '@/modules/payments/domain/review'
 import {
   buildContractSnapshot,
+  buildGuaranteeReceiptSnapshot,
   buildReceiptSnapshot,
   buildStatementSnapshot,
   snapshotVersionOf,
@@ -42,6 +43,7 @@ async function issueInTx(
     kind: DocumentKind
     eventId: string
     paymentId: string | null
+    guaranteeId?: string
     snapshot: DocumentSnapshot
     template: ActiveTemplate
     supersedesId: string | null
@@ -63,6 +65,7 @@ async function issueInTx(
       folio: doc.folio,
       eventId: p.eventId,
       paymentId: p.paymentId,
+      ...(p.guaranteeId ? { guaranteeId: p.guaranteeId } : {}),
       supersedesId: p.supersedesId,
     },
     ...(p.reason ? { reason: p.reason } : {}),
@@ -127,6 +130,55 @@ export async function reissueReceiptInTx(
     reason: null,
     issuedAt,
   })
+}
+
+/** D-38: recibo propio de una garantía sola. Sin el área de documentos no se emite. */
+async function guaranteeReceipt(
+  tx: Tx,
+  ctx: Ctx,
+  p: { eventId: string; guaranteeId: string; reviewStatus: ReviewStatusName },
+  supersedesId: string | null,
+): Promise<IssuedRef> {
+  const issuedAt = new Date()
+  const template = await documentsService.lockActiveTemplate(tx, 'RECEIPT')
+  const snapshot = receiptSnapshotSchema.parse(
+    await buildGuaranteeReceiptSnapshot(tx, p, issuedAt, snapshotVersionOf(template.layoutVersion)),
+  )
+  return issueInTx(tx, ctx, {
+    kind: 'RECEIPT',
+    eventId: p.eventId,
+    paymentId: null,
+    guaranteeId: p.guaranteeId,
+    snapshot,
+    template,
+    supersedesId,
+    reason: null,
+    issuedAt,
+  })
+}
+
+export async function issueGuaranteeReceiptInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: { eventId: string; guaranteeId: string; reviewStatus: ReviewStatusName },
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
+  return guaranteeReceipt(tx, ctx, p, null)
+}
+
+/** Al aceptar o rechazar sale otro recibo que sustituye al vigente (D-27). */
+export async function reissueGuaranteeReceiptInTx(
+  tx: Tx,
+  ctx: Ctx,
+  p: { eventId: string; guaranteeId: string; reviewStatus: 'ACCEPTED' | 'REJECTED' },
+): Promise<IssuedRef | null> {
+  if (!areaOn(currentPlan().name, 'documents')) return null
+  const current = await tx.issuedDocument.findFirst({
+    where: { guaranteeId: p.guaranteeId, kind: 'RECEIPT', supersededBy: { is: null } },
+    orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
+    select: { id: true },
+  })
+  return guaranteeReceipt(tx, ctx, p, current?.id ?? null)
 }
 
 /** Contrato original (`supersedes` nulo) o versión nueva que sustituye al vigente (decisión 10). */

@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { ValidationError } from '@/lib/errors'
 import { paymentInputSchema, toPaymentDraft } from '@/modules/payments/schemas'
 
+describe('garantía en la entrada de un abono', () => {
+  it('llega en centavos solo cuando viene', () => {
+    const base = { amount: '10', method: 'CASH' } as const
+    expect(toPaymentDraft({ ...base, guaranteeAmount: '1,000' }).guaranteeAmount).toBe(100_000n)
+    expect(toPaymentDraft(base)).not.toHaveProperty('guaranteeAmount')
+    for (const guaranteeAmount of ['0', 'abc']) {
+      expect(() => toPaymentDraft({ ...base, guaranteeAmount })).toThrow(
+        expect.objectContaining({ field: 'guaranteeAmount' }),
+      )
+    }
+  })
+})
+
 describe('comprobante en la entrada de un abono', () => {
   it('un proofId vacío cuenta como ausente (el efectivo lo ignora)', () => {
     expect(

@@ -5,11 +5,13 @@ import { cn } from 'cn'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import type { CashSource } from '@/modules/reports/domain/cash'
 
-export type MovementTypeFilter = 'all' | 'payments' | 'refunds' | 'expenses' | 'commissions'
+export type MovementTypeFilter =
+  'all' | 'payments' | 'refunds' | 'guarantees' | 'expenses' | 'commissions'
 
 const SOURCE_GROUPS: Record<Exclude<MovementTypeFilter, 'all'>, readonly CashSource[]> = {
   payments: ['PAYMENT', 'PAYMENT_REVERSAL'],
   refunds: ['REFUND', 'REFUND_VOID'],
+  guarantees: ['GUARANTEE', 'GUARANTEE_VOID', 'GUARANTEE_REFUND', 'GUARANTEE_REFUND_VOID'],
   expenses: ['EXPENSE', 'EXPENSE_VOID'],
   commissions: ['COMMISSION_PAYMENT', 'COMMISSION_PAYMENT_VOID'],
 }
@@ -60,11 +62,13 @@ export function MovementsMethodFilter({
 export function MovementsTypeFilter({
   showExpenses,
   showCommissions = true,
+  showGuarantees = true,
   value,
   onChange,
 }: {
   showExpenses: boolean
   showCommissions?: boolean
+  showGuarantees?: boolean
   value: MovementTypeFilter
   onChange: (next: MovementTypeFilter) => void
 }) {
@@ -79,6 +83,7 @@ export function MovementsTypeFilter({
         <option value="all">Todos</option>
         <option value="payments">Abonos</option>
         <option value="refunds">Devoluciones</option>
+        {showGuarantees ? <option value="guarantees">Garantías</option> : null}
         {showExpenses ? <option value="expenses">Gastos</option> : null}
         {showCommissions ? <option value="commissions">Comisiones</option> : null}
       </select>

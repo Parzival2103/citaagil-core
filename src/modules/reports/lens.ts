@@ -12,7 +12,13 @@ import {
   type LensBucket,
   type MonthLens,
 } from '@/modules/reports/domain/lens'
-import { localDay, mapRow, type CashMovement, type MovementRow } from '@/modules/reports/queries'
+import {
+  HAS_RETENTION,
+  localDay,
+  mapRow,
+  type CashMovement,
+  type MovementRow,
+} from '@/modules/reports/queries'
 
 export type LensMovement = CashMovement & { eventDate: LocalDate | null; bucket: LensBucket }
 export type LensRange = { from: Date; to: Date; venueId?: string }
@@ -57,7 +63,8 @@ async function fetchRows(ctx: Ctx, range: LensRange, withCosts: boolean): Promis
              cm.venue_id, cm.event_id, cm.by_id, cm.category, cm.concept, cm.beneficiary_name,
              cm.fact_status, e.event_date,
              CASE
-               WHEN cm.event_id IS NOT NULL AND e.status::text IN (${statuses})
+               WHEN cm.event_id IS NOT NULL
+                    AND (e.status::text IN (${statuses}) OR ${HAS_RETENTION})
                     AND e.event_date >= ${localDay(range.from)}
                     AND e.event_date < ${localDay(range.to)}
                  THEN 'EVENT'
@@ -97,6 +104,20 @@ async function fetchCommission(ctx: Ctx, range: LensRange): Promise<Cents> {
   return row?.commission ?? 0n
 }
 
+/** Lo retenido de garantías de eventos del mes, cualquiera que sea su estado. */
+async function fetchRetained(ctx: Ctx, range: LensRange): Promise<Cents> {
+  const [row] = await prisma.$queryRaw<{ retained: bigint }[]>`
+    SELECT COALESCE(SUM(s.retained_amount), 0)::bigint AS retained
+    FROM damage_guarantee_settlements s
+    JOIN damage_guarantees g ON g.id = s.guarantee_id
+    JOIN events e ON e.id = g.event_id
+    WHERE s.status::text = 'POSTED'
+      AND e.event_date >= ${localDay(range.from)}
+      AND e.event_date < ${localDay(range.to)}
+      ${scopeSql(ctx, 'e.venue_id', range.venueId)}`
+  return row?.retained ?? 0n
+}
+
 export const lensQueries = {
   /**
    * Resultado del mes por fecha de evento (D-33). `rows` son las filas del mes de eventos y las del
@@ -106,10 +127,12 @@ export const lensQueries = {
     assertArea(currentPlan().name, 'cobros')
     authorize(ctx, 'cash.read')
     const withCosts = areaOn(currentPlan().name, 'expenses')
-    const [rows, commission] = await Promise.all([
+    const [rows, commission, retained] = await Promise.all([
       fetchRows(ctx, range, withCosts),
       withCosts ? fetchCommission(ctx, range) : Promise.resolve(0n),
+      fetchRetained(ctx, range),
     ])
-    return { lens: buildMonthLens({ totals: lensTotals(rows), commission, withCosts }), rows }
+    const totals = lensTotals(rows)
+    return { lens: buildMonthLens({ totals, commission, retained, withCosts }), rows }
   },
 }

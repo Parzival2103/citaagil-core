@@ -3,12 +3,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { MoneyField } from '@/components/money-field'
 import { Field, controlClass } from '@/components/ui/field'
+import { formatMoney, parseMoney } from '@/lib/money'
 import { PAYMENT_METHOD_LABEL } from '@/modules/payments/domain/labels'
 import { requiresProof, type PaymentMethodName } from '@/modules/payments/domain/review'
 import { paymentFieldName } from '../../payment-form'
 import { ProofField } from './proof-field'
 
-type FieldName = 'amount' | 'method' | 'paidOn' | 'reference' | 'note'
+type FieldName = 'amount' | 'method' | 'paidOn' | 'reference' | 'note' | 'guaranteeAmount'
+
+function cents(text: string): bigint {
+  try {
+    return parseMoney(text)
+  } catch {
+    return 0n
+  }
+}
 
 /**
  * Campos de un abono (§7.2). Los usan "Registrar abono" y los formularios combinados de Apartar y
@@ -24,6 +33,9 @@ export function PaymentFields({
   canBackdate,
   today,
   requireProof = true,
+  allowGuarantee = false,
+  idPrefix = 'payme',
+  noun = 'el abono',
 }: {
   prefix?: '' | 'pay'
   amount: string
@@ -33,10 +45,17 @@ export function PaymentFields({
   today: string
   /** Starter cobra sin comprobante; Plus y Max lo piden en transferencia y depósito. */
   requireProof?: boolean
+  /** La casilla para recibir la garantía de daños junto con el abono (D-38). */
+  allowGuarantee?: boolean | undefined
+  /** Distingue los ids cuando hay dos formularios en la misma pantalla. */
+  idPrefix?: string
+  noun?: 'el abono' | 'la garantía'
 }) {
   const name = (field: FieldName) => paymentFieldName(prefix, field)
   const [method, setMethod] = useState<PaymentMethodName>('CASH')
   const select = useRef<HTMLSelectElement>(null)
+  const [withGuarantee, setWithGuarantee] = useState(false)
+  const [guarantee, setGuarantee] = useState('')
 
   // `form.reset()` (tras un éxito) deja el `<select>` en Efectivo: el estado lo sigue.
   useEffect(() => {
@@ -45,6 +64,8 @@ export function PaymentFields({
     const reset = () => {
       setMethod('CASH')
       onMethodChange?.('CASH')
+      setWithGuarantee(false)
+      setGuarantee('')
     }
     form.addEventListener('reset', reset)
     return () => form.removeEventListener('reset', reset)
@@ -52,7 +73,7 @@ export function PaymentFields({
 
   return (
     <>
-      <Field label="Importe" htmlFor="payme-1">
+      <Field label="Importe" htmlFor={`${idPrefix}-1`}>
         <MoneyField
           name={name('amount')}
           required
@@ -61,7 +82,36 @@ export function PaymentFields({
           onValueChange={onAmountChange}
         />
       </Field>
-      <Field label="Método" htmlFor="payme-2">
+      {allowGuarantee ? (
+        <>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={withGuarantee}
+              onChange={(e) => setWithGuarantee(e.target.checked)}
+              className="size-5"
+            />
+            <span>Incluye garantía de daños</span>
+          </label>
+          {withGuarantee ? (
+            <>
+              <Field label="Importe de la garantía" htmlFor={`${idPrefix}-guarantee`}>
+                <MoneyField
+                  name={name('guaranteeAmount')}
+                  required
+                  placeholder="0.00"
+                  value={guarantee}
+                  onValueChange={setGuarantee}
+                />
+              </Field>
+              <p className="font-semibold tabular-nums" aria-live="polite">
+                Total que entrega: {formatMoney(cents(amount) + cents(guarantee))}
+              </p>
+            </>
+          ) : null}
+        </>
+      ) : null}
+      <Field label="Método" htmlFor={`${idPrefix}-2`}>
         <select
           ref={select}
           name={name('method')}
@@ -83,12 +133,12 @@ export function PaymentFields({
         <label className="grid gap-1">
           <span>Fecha efectiva</span>
           <input name={name('paidOn')} type="date" max={today} className={controlClass} />
-          <span className="text-sm text-muted-foreground">Déjala vacía si el abono es de hoy.</span>
+          <span className="text-sm text-muted-foreground">Déjala vacía si {noun} es de hoy.</span>
         </label>
       ) : (
         <p className="text-sm text-muted-foreground">Fecha efectiva: hoy.</p>
       )}
-      <Field label="Referencia (opcional)" htmlFor="payme-3">
+      <Field label="Referencia (opcional)" htmlFor={`${idPrefix}-3`}>
         <input
           name={name('reference')}
           maxLength={120}
@@ -96,7 +146,7 @@ export function PaymentFields({
           className={controlClass}
         />
       </Field>
-      <Field label="Nota (opcional)" htmlFor="payme-4">
+      <Field label="Nota (opcional)" htmlFor={`${idPrefix}-4`}>
         <input name={name('note')} maxLength={500} autoComplete="off" className={controlClass} />
       </Field>
     </>

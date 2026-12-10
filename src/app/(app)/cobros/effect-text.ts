@@ -3,8 +3,9 @@ import type { ReviewItem } from '@/modules/payments/review-queries'
 
 /** Lo que el revisor lee antes de aceptar: qué pasa con el apartado y cómo queda el saldo. */
 export function describeEffect(
-  item: Pick<ReviewItem, 'eventStatus' | 'amount' | 'effect'>,
+  item: Pick<ReviewItem, 'eventStatus' | 'amount' | 'effect'> & { kind?: ReviewItem['kind'] },
 ): string {
+  if (item.kind === 'guarantee') return 'Queda en custodia. No cuenta como cobrado.'
   const e = item.effect
   const parts: string[] = []
   if (e.confirms) {

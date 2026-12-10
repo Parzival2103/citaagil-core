@@ -32,6 +32,14 @@ export async function openPaymentProof(ctx: Ctx, paymentId: string): Promise<Pro
   if (!proof?.payment || eventVisibility(ctx, proof.payment.event) !== 'full') {
     throw new NotFoundError('Comprobante')
   }
+  return serveProof(proof, paymentId)
+}
+
+/** Lee el archivo, comprueba el hash y le pone nombre. El permiso ya lo revisó quien llama. */
+export async function serveProof(
+  proof: { kind: 'IMAGE' | 'PDF'; path: string; contentHash: string },
+  id: string,
+): Promise<ProofDownload> {
   const bytes = await readProofFile(env.FILES_DIR, proof.path)
   if (!bytes) {
     throw new AppError('PROOF_MISSING', 'El archivo del comprobante no está disponible', 404)
@@ -47,6 +55,6 @@ export async function openPaymentProof(ctx: Ctx, paymentId: string): Promise<Pro
   return {
     bytes,
     contentType: pdf ? 'application/pdf' : 'image/jpeg',
-    filename: `comprobante-${paymentId}.${pdf ? 'pdf' : 'jpg'}`,
+    filename: `comprobante-${id}.${pdf ? 'pdf' : 'jpg'}`,
   }
 }

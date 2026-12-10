@@ -31,6 +31,8 @@ export type LensTotals = {
 export type MonthLens = {
   /** Cobrado de eventos del mes: abonos aceptados menos devoluciones, de cualquier fecha. */
   collected: Cents
+  /** Garantías de daños retenidas de eventos del mes (D-38). */
+  retained: Cents
   /** `null` cuando el plan no incluye gastos y comisiones (Plus). */
   costs: { eventExpenses: Cents; looseExpenses: Cents; commission: Cents } | null
   /** `null` cuando `costs` es `null`. */
@@ -60,12 +62,14 @@ export function lensTotals(
 export function buildMonthLens(input: {
   totals: LensTotals
   commission: Cents
+  retained: Cents
   withCosts: boolean
 }): MonthLens {
-  const { totals } = input
+  const { totals, retained } = input
   if (!input.withCosts) {
     return {
       collected: totals.collected,
+      retained,
       costs: null,
       result: null,
       otherMonths: totals.otherMonths,
@@ -78,9 +82,11 @@ export function buildMonthLens(input: {
   }
   return {
     collected: totals.collected,
+    retained,
     costs,
     result: operatingResult({
       collected: totals.collected,
+      retained,
       expenses: costs.eventExpenses + costs.looseExpenses,
       commission: costs.commission,
     }),
@@ -91,8 +97,9 @@ export function buildMonthLens(input: {
 /** Un evento sin dinero, gastos ni comisión no aparece en el resultado operativo. */
 export function hasLensActivity(row: {
   collected: Cents
+  retained: Cents
   expenses: Cents
   commission: Cents
 }): boolean {
-  return row.collected !== 0n || row.expenses !== 0n || row.commission !== 0n
+  return row.collected !== 0n || row.retained !== 0n || row.expenses !== 0n || row.commission !== 0n
 }

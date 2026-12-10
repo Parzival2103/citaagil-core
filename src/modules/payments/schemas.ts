@@ -23,6 +23,8 @@ export const paymentInputSchema = z.object({
     .optional()
     // Vacío = ausente: el efectivo no manda comprobante (decisión 13) y el resto lo exige abajo.
     .transform((value) => value || undefined),
+  /** D-38: garantía de daños que entrega junto con el abono. */
+  guaranteeAmount: z.string().trim().optional(),
 })
 export type PaymentInput = z.input<typeof paymentInputSchema>
 
@@ -33,10 +35,25 @@ export type PaymentDraft = {
   reference: string | null
   note: string | null
   proofId: string | null
+  /** Solo existe cuando viene: así no cambia el hash de lo ya registrado (I-11). */
+  guaranteeAmount?: Cents
+}
+
+/** `parseMoney` con el error puesto en el campo que se capturó. */
+export function parseMoneyAt(text: string, field: string): Cents {
+  try {
+    return parseMoney(text)
+  } catch (err) {
+    if (err instanceof ValidationError) throw new ValidationError(err.message, field)
+    throw err
+  }
 }
 
 /** Importe en centavos (> 0) y campos opcionales normalizados; se usa también en el hash idempotente. */
-export function toPaymentDraft(raw: PaymentInput, opts?: { skipProof?: boolean }): PaymentDraft {
+export function toPaymentDraft(
+  raw: PaymentInput,
+  opts?: { skipProof?: boolean; proofMessage?: string },
+): PaymentDraft {
   const input = parseInput(paymentInputSchema, raw)
   const amount = parseMoney(input.amount)
   if (amount <= 0n) throw new ValidationError('El importe debe ser mayor que cero', 'amount')
@@ -44,9 +61,19 @@ export function toPaymentDraft(raw: PaymentInput, opts?: { skipProof?: boolean }
   // comprobante: la cuenta corta cobra al momento.
   const proofId = opts?.skipProof || !requiresProof(input.method) ? null : (input.proofId ?? null)
   if (!opts?.skipProof && requiresProof(input.method) && !proofId) {
-    throw new ValidationError('Adjunta el comprobante del abono', 'proofId')
+    throw new ValidationError(opts?.proofMessage ?? 'Adjunta el comprobante del abono', 'proofId')
+  }
+  const guaranteeAmount = input.guaranteeAmount
+    ? parseMoneyAt(input.guaranteeAmount, 'guaranteeAmount')
+    : null
+  if (guaranteeAmount !== null && guaranteeAmount <= 0n) {
+    throw new ValidationError(
+      'El importe de la garantía debe ser mayor que cero',
+      'guaranteeAmount',
+    )
   }
   return {
+    ...(guaranteeAmount === null ? {} : { guaranteeAmount }),
     amount,
     method: input.method,
     paidOn: input.paidOn ?? null,

@@ -394,3 +394,26 @@ Lo que no se prueba a mano (lo cubren las pruebas automáticas): que la suma de 
 2. Abre «Por día» en hoy y busca el pago.
 
 **Resultado esperado:** Paso 1: el pago de comisión no está en la lista y el resultado del mes no lo resta; lo que resta es la «Comisión generada» por los eventos. Paso 2: el pago aparece como salida de `$500.00` y cuenta en el neto de la caja del día.
+
+### QA-CAJ-18 — La garantía en Movimientos y en el resultado del mes
+
+| Campo        | Valor                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Prioridad    | alta                                                                                                                  |
+| Cubre        | [CAJ-RN-22](../../funciones/caja-gastos-cobros.md#reglas) · [CAJ-RN-23](../../funciones/caja-gastos-cobros.md#reglas) |
+| Rol          | Propietario                                                                                                           |
+| Dispositivo  | Ambos                                                                                                                 |
+| Automatizado | parcial: `tests/db/guarantee-cash.test.ts`                                                                            |
+
+**Precondición:** una garantía de `1000` en efectivo, devuelta en parte reteniendo `300`.
+
+**Pasos:**
+
+1. Abre «Cobros» → «Por día» en la fecha de cada movimiento y filtra por «Garantías».
+2. Mira el resumen del mes del evento.
+
+**Resultado esperado:** hay una entrada de `$1,000.00` y una salida de `$700.00`; el resumen muestra «Garantías retenidas $300.00» y lo cobrado no cambia.
+
+**Negativos:**
+
+- Una garantía en revisión no aparece en «Por día».

@@ -14,6 +14,7 @@ import { documentsQueries, type ReceiptRow } from '@/modules/documents/queries'
 import { commentAccess } from '@/modules/events/domain/comments'
 import { nonMonetaryFields } from '@/modules/events/domain/non-monetary'
 import { eventsQueries } from '@/modules/events/queries'
+import { guaranteesQueries } from '@/modules/guarantees/queries'
 import { lineChangePolicy, paymentAvailability } from '@/modules/payments/domain/movements'
 import { paymentsQueries } from '@/modules/payments/queries'
 import { schedulingQueries } from '@/modules/scheduling/queries'
@@ -69,7 +70,7 @@ export default async function EventoPage({
   const detail = event.event
   const plan = currentPlan().name
   const documentsArea = areaOn(plan, 'documents')
-  const [history, occupancy, sellers, paid, commission, settings] = await Promise.all([
+  const [history, occupancy, sellers, paid, commission, settings, held] = await Promise.all([
     eventsQueries.listHistory(ctx, detail.id),
     schedulingQueries.getEventOccupancy(ctx, detail.id),
     canManage ? eventsQueries.listSellerCandidates(ctx, detail.venueId) : Promise.resolve([]),
@@ -78,6 +79,7 @@ export default async function EventoPage({
       ? commissionsQueries.forEvent(ctx, detail.id)
       : Promise.resolve(null),
     settingsQueries.getSettings(ctx),
+    guaranteesQueries.forEvent(ctx, detail.id),
   ])
   const receipts = documentsArea
     ? await documentsQueries.receiptsForEvent(ctx, detail.id)
@@ -93,6 +95,28 @@ export default async function EventoPage({
     paid.payments.flatMap((p) => (p.reversal ? [[p.id, localDay(p.reversal.at)] as const] : [])),
   )
   const amountByPayment = new Map(paid.payments.map((p) => [p.id, formatMoney(p.amount)] as const))
+  // El recibo de una garantía sola no tiene abono: su importe y su anulación salen de la garantía.
+  const guaranteeById = new Map(held.guarantees.map((g) => [g.id, g] as const))
+  const receiptFacts = (d: {
+    kind: string
+    paymentId: string | null
+    guaranteeId: string | null
+  }) => {
+    const own = d.paymentId === null ? guaranteeById.get(d.guaranteeId ?? '') : undefined
+    if (own) {
+      return {
+        guarantee: true,
+        reversedOn: own.state === 'VOIDED' && own.closed ? localDay(own.closed.at) : null,
+        amount: formatMoney(own.amount),
+      }
+    }
+    const paymentId = d.kind === 'RECEIPT' ? d.paymentId : null
+    return {
+      guarantee: false,
+      reversedOn: paymentId ? (reversedOnByPayment.get(paymentId) ?? null) : null,
+      amount: paymentId ? (amountByPayment.get(paymentId) ?? null) : null,
+    }
+  }
   const documentViews: DocumentView[] = documentRows.map((d) => ({
     id: d.id,
     kind: d.kind,
@@ -101,9 +125,7 @@ export default async function EventoPage({
     issuedLabel: formatInstant(d.issuedAt, detail.timeZone),
     reason: d.reason,
     supersededByFolio: d.supersededByFolio,
-    reversedOn:
-      d.kind === 'RECEIPT' && d.paymentId ? (reversedOnByPayment.get(d.paymentId) ?? null) : null,
-    amount: d.kind === 'RECEIPT' && d.paymentId ? (amountByPayment.get(d.paymentId) ?? null) : null,
+    ...receiptFacts(d),
     version: d.kind === 'CONTRACT' ? contractRows.findIndex((c) => c.id === d.id) + 1 : null,
   }))
   const { balance, minDeposit, indicators } = paid.money
@@ -353,7 +375,51 @@ export default async function EventoPage({
           detail.status === 'CONFIRMED' && occupancy !== null && occupancy.end <= new Date()
         }
         venues={venueList.map((v) => ({ id: v.id, name: v.name, occupancyMode: v.occupancyMode }))}
-        initialTab={requestedTab === 'documentos' && documentsArea ? 'documentos' : 'datos'}
+        initialTab={
+          requestedTab === 'documentos' && documentsArea
+            ? 'documentos'
+            : requestedTab === 'pagos'
+              ? 'pagos'
+              : 'datos'
+        }
+        guarantee={{
+          allowWithPayment: cobrosArea && detail.status !== 'CANCELLED' && !held.live,
+          view: {
+            canReceive: held.canReceive,
+            canManage: held.canManage,
+            eventStatus: detail.status,
+            requireProof: plan !== 'starter',
+            canBackdate: role !== 'SELLER',
+            today,
+            rows: held.guarantees.map((g) => {
+              // La que entró con un abono comparte el recibo del abono.
+              const receipt = g.paymentId ? undefined : receipts.get(g.id)
+              return {
+                id: g.id,
+                amount: g.amount.toString(),
+                state: g.state,
+                retained: g.retained.toString(),
+                returned: g.returned.toString(),
+                method: g.method,
+                receivedOn: localDay(g.receivedAt),
+                registeredByName: g.registeredByName,
+                paymentId: g.paymentId,
+                closed: g.closed ? { on: localDay(g.closed.at), reason: g.closed.reason } : null,
+                settlement: g.settlement
+                  ? {
+                      id: g.settlement.id,
+                      reason: g.settlement.reason,
+                      on: localDay(g.settlement.settledAt),
+                    }
+                  : null,
+                proofKind: g.proofKind,
+                receipt: receipt
+                  ? { id: receipt.id, folio: receipt.folio, status: receipt.renderStatus }
+                  : null,
+              }
+            }),
+          },
+        }}
       />
     </Page>
   )

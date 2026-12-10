@@ -50,11 +50,16 @@ export const paymentsService = {
   /** Decisión 11: se adjunta una sola vez y solo si lo subió quien registra el abono. */
   async attachProof(
     tx: Tx,
-    p: { proofId: string; paymentId: string; uploadedById: string },
+    p: { proofId: string; uploadedById: string } & (
+      { paymentId: string } | { guaranteeId: string }
+    ),
   ): Promise<void> {
     const updated = await tx.paymentProof.updateMany({
-      where: { id: p.proofId, paymentId: null, uploadedById: p.uploadedById },
-      data: { paymentId: p.paymentId, attachedAt: new Date() },
+      where: { id: p.proofId, paymentId: null, guaranteeId: null, uploadedById: p.uploadedById },
+      data: {
+        ...('paymentId' in p ? { paymentId: p.paymentId } : { guaranteeId: p.guaranteeId }),
+        attachedAt: new Date(),
+      },
     })
     if (updated.count !== 1) {
       throw new ValidationError('El comprobante ya no está disponible. Súbelo de nuevo', 'proofId')

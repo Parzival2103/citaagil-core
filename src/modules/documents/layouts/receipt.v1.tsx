@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { formatMoney } from '@/lib/money'
 import { PDF_INK, PDF_MUTED, PDF_RULE } from '@/lib/theme/pdf'
+import { guaranteeLines } from '../domain/guarantee-lines'
 import { REVIEW_STATUS_LABEL } from '../domain/labels'
 import type { ReceiptSnapshot } from '../domain/snapshot'
 import { pdfMeta } from '../meta'
@@ -103,6 +104,9 @@ export function ReceiptV1({
             />
             <Cell label="Registró" value={r.registeredByName} />
           </View>
+          {guaranteeLines(snapshot).map((line) => (
+            <Text key={line}>{line}</Text>
+          ))}
           <Text style={s.review}>Revisión del abono: {REVIEW_STATUS_LABEL[r.reviewStatus]}</Text>
           <View style={s.cut} />
         </View>

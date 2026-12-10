@@ -59,3 +59,16 @@ describe('caja', () => {
     expect(collectedInPeriod(rows)).toBe(500_000n)
   })
 })
+
+describe('garantía de daños (D-38)', () => {
+  it.each([
+    ['GUARANTEE', 1, 'Garantía de daños recibida'],
+    ['GUARANTEE_VOID', -1, 'Anulación de garantía de daños'],
+    ['GUARANTEE_REFUND', -1, 'Devolución de garantía de daños'],
+    ['GUARANTEE_REFUND_VOID', 1, 'Anulación de devolución de garantía de daños'],
+  ] as const)('%s tiene signo y nombre, y no es cobrado', (source, sign, label) => {
+    expect(movementSign(source)).toBe(sign)
+    expect(movementLabel({ source, category: null, beneficiaryName: null })).toBe(label)
+    expect(collectedInPeriod([{ source, signedAmount: 100n }])).toBe(0n)
+  })
+})

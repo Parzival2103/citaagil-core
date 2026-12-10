@@ -90,6 +90,7 @@ export function MovementsView({
         <MovementsTypeFilter
           showExpenses={showExpensesFilter}
           showCommissions={mode === 'day'}
+          showGuarantees={mode === 'day'}
           value={tipo}
           onChange={setTipo}
         />

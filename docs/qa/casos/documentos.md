@@ -581,3 +581,26 @@ Que dos abonos lleguen a la vez y confirmen una sola vez, la clave repetida y el
 4. Emite el contrato del segundo evento y descárgalo.
 
 **Resultado esperado:** Paso 2: el contrato anterior sigue igual, sin `Hora adicional`. Paso 3: `Hora adicional` está en «Extras del evento» junto al servicio; en «Total», la parte de extras suma los dos y la del paquete solo el paquete. Paso 4: `Renta del salón` no está en los extras; cuenta como la parte del paquete en «Total».
+
+### QA-DCM-26 — Recibos con garantía
+
+| Campo        | Valor                                             |
+| ------------ | ------------------------------------------------- |
+| Prioridad    | alta                                              |
+| Cubre        | [DCM-RN-29](../../funciones/documentos.md#reglas) |
+| Rol          | Propietario                                       |
+| Dispositivo  | Ambos                                             |
+| Automatizado | parcial: `tests/db/guarantee-receipt.test.ts`     |
+
+**Precondición:** plan Max y el worker corriendo.
+
+**Pasos:**
+
+1. Registra un abono con garantía y descarga su recibo.
+2. En otro evento, recibe solo la garantía y abre «Documentos».
+
+**Resultado esperado:** el primer recibo muestra los dos importes y el total; el segundo es «Recibo de garantía de daños».
+
+**Negativos:**
+
+- Devolver la garantía no genera un recibo nuevo.

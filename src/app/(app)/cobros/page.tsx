@@ -83,7 +83,7 @@ export default async function CobrosPage({
     <Page>
       <PageHeader
         title="Cobros"
-        description="Movimientos de caja y abonos por revisar"
+        description="Movimientos de caja y dinero por revisar"
         titleAction={
           canRegisterExpense ? (
             <ExpenseSheet
@@ -143,7 +143,7 @@ export default async function CobrosPage({
                 </div>
                 <h2 className="text-xl font-semibold">¡Todo en orden!</h2>
                 <p className="mx-auto mt-2 max-w-sm text-muted-foreground">
-                  No hay abonos por revisar. Ya terminaste las revisiones pendientes.
+                  No hay nada por revisar. Ya terminaste las revisiones pendientes.
                 </p>
                 <p className="mx-auto mt-4 max-w-sm text-sm text-muted-foreground">
                   Cuando alguien registre una transferencia o un depósito con comprobante, aparecerá
@@ -154,8 +154,8 @@ export default async function CobrosPage({
               <EmptyState
                 title={
                   queue.length === 1
-                    ? 'Saltaste el abono. Sigue en la cola.'
-                    : `Saltaste los ${queue.length} abonos. Siguen en la cola.`
+                    ? 'Saltaste lo que había por revisar. Sigue en la cola.'
+                    : `Saltaste los ${queue.length} pendientes. Siguen en la cola.`
                 }
                 action={
                   <Link href={restartHref(venue)} className={buttonVariants()}>

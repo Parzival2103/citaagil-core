@@ -72,6 +72,8 @@ stateDiagram-v2
 - **EVT-RN-23** Otro vendedor del mismo salón ve el evento en la tarjeta del calendario, de Inicio y de la ficha: el nombre del cliente y, a la derecha, el del vendedor, con salón, fecha, horario y estado. Esa tarjeta no abre el detalle. No muestra precio, abonos ni documentos, y no puede guardar ni mutar (el servidor responde «No tienes permiso para esta acción»). Un PDF ajeno responde «Documento no encontrado»; un comprobante ajeno, «Comprobante no encontrado». Los vencidos y cancelados ajenos sí aparecen en esa tarjeta para el compañero, aunque el asignado no los vea en calendario ni en Inicio. Al cambiar el vendedor del evento, el detalle completo pasa al vendedor nuevo. Fuente: spec §4.2, §4.3, D-34.
 - **EVT-RN-24** En un evento Realizado, la pestaña Datos muestra «Comentarios posteriores»: cómo salió el evento, con autor y fecha, del más reciente al más antiguo. Los escriben el Propietario y el Administrador del salón (hasta 2000 caracteres); no se editan ni se borran, y una corrección es otro comentario. El vendedor asignado los lee. No cambian las notas del evento ni salen en documentos o mensajes; el Historial anota «Comentario agregado». Fuente: spec §4.3, D-37.
 
+- **EVT-RN-25** Una garantía de daños en revisión o en custodia impide que el apartado venza solo; la regla está en PAG-RN-45. Fuente: D-38.
+
 ## Límites actuales
 
 - **Catálogo**: solo nombre y precio, sin categorías, variantes ni imágenes, y sin pantalla para editarlo (H-12).

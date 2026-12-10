@@ -62,6 +62,11 @@ describe('authz', () => {
     expect(() => authorize(admin, 'payment.review', 'v2')).toThrow(ForbiddenError)
     expect(() => authorize(admin, 'payment.review', 'v1')).not.toThrow()
   })
+  it('D-38: solo P y A devuelven, retienen o anulan una garantía', () => {
+    expect(can(owner, 'guarantee.manage')).toBe(true)
+    expect(can(admin, 'guarantee.manage')).toBe(true)
+    expect(can(seller, 'guarantee.manage')).toBe(false)
+  })
   it('alcance define salones', () => {
     expect(inScope(owner, 'v9')).toBe(true)
     expect(inScope(admin, 'v1')).toBe(true)

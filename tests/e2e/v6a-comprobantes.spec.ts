@@ -246,7 +246,7 @@ test('V6a: si otra persona ya revisó el abono, el aviso se queda y la cola se a
   // sin recargar (era la última: «Saltar» no existía).
   await expect(page.getByText(/Ya fue revisado por E2E/)).toHaveCount(1)
   await expect(page.getByRole('heading', { name: 'Cliente Doble Revisión' })).toHaveCount(0)
-  await expect(page.getByText('No hay abonos por revisar.')).toBeVisible()
+  await expect(page.getByText('No hay nada por revisar.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmar aceptación' })).toHaveCount(0)
   // «Entendido» descarta el aviso.
   await page.getByRole('button', { name: 'Entendido' }).click()

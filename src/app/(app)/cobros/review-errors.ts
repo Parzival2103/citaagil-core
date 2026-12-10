@@ -5,5 +5,5 @@ import type { ResultError } from '@/lib/result'
  * servidor responde `PAYMENT_ALREADY_REVIEWED` («Ya fue revisado por …»); la cola se vuelve a leer.
  */
 export function isAlreadyReviewed(error: ResultError): boolean {
-  return error.code === 'PAYMENT_ALREADY_REVIEWED'
+  return error.code === 'PAYMENT_ALREADY_REVIEWED' || error.code === 'GUARANTEE_ALREADY_REVIEWED'
 }

@@ -144,9 +144,10 @@ describe('reportsQueries (venta y resultado)', { concurrent: false }, () => {
         customerName: customer.name,
         sellerName: 'Admin',
         collected,
+        retained: 0n,
         expenses: 0n,
         commission: 200_000n,
-        result: operatingResult({ collected, expenses: 0n, commission: 200_000n }),
+        result: operatingResult({ collected, retained: 0n, expenses: 0n, commission: 200_000n }),
       },
     ])
 

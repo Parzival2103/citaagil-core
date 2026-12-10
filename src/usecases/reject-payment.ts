@@ -9,6 +9,7 @@ import { rejectPaymentSchema, type RejectPaymentInput } from '@/modules/payments
 import { paymentsService } from '@/modules/payments/service'
 import { parseInput } from '@/modules/scheduling/schemas'
 import { reissueReceiptInTx } from './issue-document'
+import { reviewLinkedGuaranteeInTx } from './review-linked-guarantee'
 
 export type RejectPaymentResult = { paymentId: string; eventId: string }
 
@@ -48,6 +49,12 @@ export async function rejectPayment(
           decision: 'REJECTED',
           reason: input.reason,
           byId: actor.id,
+        })
+        await reviewLinkedGuaranteeInTx(tx, ctx, {
+          eventId,
+          paymentId,
+          decision: 'REJECTED',
+          reason: input.reason,
         })
         await reissueReceiptInTx(tx, ctx, { eventId, paymentId, reviewStatus: 'REJECTED' })
         await audit.record(tx, {

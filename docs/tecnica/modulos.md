@@ -53,6 +53,8 @@ Notas:
 - **`src/seed/` no es un módulo.** Es la semilla y el vaciado de desarrollo: escribe tablas de varios módulos a propósito y se ejecuta solo desde `scripts/dev/` y, en V9, desde `src/cli`. La aplicación (`src/app`, `src/modules`, `src/usecases`) no la importa. Ver [operación](operacion.md#semilla-y-vaciado-locales).
 - **Quién importa a quién.** Entre módulos solo hay importaciones de `audit.record` (cada servicio audita) y de esquemas o reglas puras: `payments/schemas` y `scheduling/schemas` importan `events/schemas`; `payments/schemas` y `documents/schemas` importan `scheduling/schemas`; `appearance/logo` importa `documents/assets`. Ningún servicio importa el servicio de otro módulo. `events/service.ts` no consulta otros módulos: el cambio de fecha en Datos revisa la fecha libre por un gancho que le pasa el caso de uso `update-event-data`.
 
+El módulo `guarantees` posee las cinco tablas `damage_guarantee*` (`guaranteesService` es su único escritor; `guaranteesQueries` lee). Casos de uso: `receive-guarantee`, `review-guarantee`, `review-linked-guarantee`, `settle-guarantee`, `void-guarantee`, `void-guarantee-settlement` y `open-guarantee-proof`.
+
 ## Plantillas v2 del módulo `documents`
 
 Contrato: [Documentos](../funciones/documentos.md#reglas) (DCM-RN-20, DCM-RN-24 a DCM-RN-28) y el diseño `docs/superpowers/specs/2026-11-16-plantillas-documentos-design.md` (D-32).

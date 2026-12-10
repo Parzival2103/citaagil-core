@@ -6,6 +6,7 @@ import type { DocumentSnapshot } from '../domain/snapshot'
 import { parseTemplate } from '../domain/template-format'
 import { ContractV1 } from './contract.v1'
 import { ContractV2 } from './contract.v2'
+import { GuaranteeReceiptV1 } from './guarantee-receipt.v1'
 import { ReceiptV1 } from './receipt.v1'
 import { ReceiptV2 } from './receipt.v2'
 import { StatementV1 } from './statement.v1'
@@ -25,6 +26,16 @@ export type LayoutInput = {
 
 /** Registro de layouts publicados. Una versión nueva se agrega aquí; las viejas se quedan (I-05). */
 export function documentElement(input: LayoutInput): ReactElement<DocumentProps> {
+  const { snapshot } = input
+  // Garantía sola: layout propio, sea cual sea la plantilla de recibo publicada (D-38).
+  if (snapshot.kind === 'RECEIPT' && snapshot.guarantee?.standalone) {
+    return GuaranteeReceiptV1({
+      snapshot,
+      folio: input.folio,
+      issuedAt: input.issuedAt,
+      logoPath: input.logoPath,
+    })
+  }
   if (input.layoutVersion === 2) return documentElementV2(input)
   const body = resolveMarkers(input.templateBody, { snapshot: input.snapshot, folio: input.folio })
   const common = { folio: input.folio, body, issuedAt: input.issuedAt, logoPath: input.logoPath }

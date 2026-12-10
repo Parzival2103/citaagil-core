@@ -10,7 +10,12 @@ import { Field, controlClass } from '@/components/ui/field'
 import { FormError } from '@/components/ui/form-alert'
 import type { ResultError } from '@/lib/result'
 import { useSubmit } from '../use-submit'
-import { acceptPaymentAction, rejectPaymentAction } from './actions'
+import {
+  acceptGuaranteeAction,
+  acceptPaymentAction,
+  rejectGuaranteeAction,
+  rejectPaymentAction,
+} from './actions'
 import { isAlreadyReviewed } from './review-errors'
 import { useReviewNotice } from './review-notice'
 
@@ -20,14 +25,17 @@ import { useReviewNotice } from './review-notice'
  * a pintar con el siguiente abono. Saltar es un enlace: no cambia nada.
  */
 export function ReviewActions({
-  paymentId,
-  amount,
+  kind,
+  id,
+  subject,
   effectText,
   blockedMessage,
   skipHref,
 }: {
-  paymentId: string
-  amount: string
+  kind: 'payment' | 'guarantee'
+  id: string
+  /** «el abono de $…», «la garantía de $…» o ambos: lo que se está decidiendo. */
+  subject: string
   effectText: string
   blockedMessage: string | null
   skipHref: string | null
@@ -50,8 +58,15 @@ export function ReviewActions({
       return true
     },
   }
-  const accept = useSubmit((fd) => acceptPaymentAction(paymentId, fd), common)
-  const reject = useSubmit((fd) => rejectPaymentAction(paymentId, fd), common)
+  const guarantee = kind === 'guarantee'
+  const accept = useSubmit<unknown>(
+    (fd) => (guarantee ? acceptGuaranteeAction(id, fd) : acceptPaymentAction(id, fd)),
+    common,
+  )
+  const reject = useSubmit<unknown>(
+    (fd) => (guarantee ? rejectGuaranteeAction(id, fd) : rejectPaymentAction(id, fd)),
+    common,
+  )
   return (
     <div className="grid gap-3">
       {blockedMessage ? <Callout tone="warning">{blockedMessage}</Callout> : null}
@@ -79,7 +94,7 @@ export function ReviewActions({
       ) : null}
       {mode === 'accept' ? (
         <form onSubmit={accept.onSubmit} className="grid gap-2 border border-border p-3">
-          <p className="font-semibold">Aceptar el abono de {amount}</p>
+          <p className="font-semibold">Aceptar {subject}</p>
           <p className="text-sm">{effectText}</p>
           <FormError message={accept.error} />
           <div className="flex flex-wrap gap-2">
@@ -94,10 +109,12 @@ export function ReviewActions({
       ) : null}
       {mode === 'reject' ? (
         <form onSubmit={reject.onSubmit} className="grid gap-2 border border-destructive p-3">
-          <p className="font-semibold">Rechazar el abono de {amount}</p>
+          <p className="font-semibold">Rechazar {subject}</p>
           <p className="text-sm">
-            El abono no cuenta como cobrado y queda en el historial. El motivo es interno: no se
-            imprime en el recibo.
+            {guarantee
+              ? 'La garantía no queda en custodia y queda en el historial.'
+              : 'El abono no cuenta como cobrado y queda en el historial.'}{' '}
+            El motivo es interno: no se imprime en el recibo.
           </p>
           <Field label="Motivo del rechazo" htmlFor="review-reason" required>
             <input

@@ -272,6 +272,16 @@ Si el abono llevó comprobante, aparece «En revisión · todavía no cuenta com
 - «No se pudo completar. Revisa tu conexión e inténtalo de nuevo.» significa que se cortó la conexión. Vuelve a tocar el botón: no se duplica el abono ([regla PAG-RN-11](../funciones/pagos-y-saldo.md#reglas)).
 - Los abonos no se editan ni se borran. Si capturaste mal, pídele a un administrador que lo anule.
 
+### Recibir una garantía de daños
+
+Plus y Max. Es dinero del cliente en custodia: no cuenta como abono.
+
+1. Abre el evento y la pestaña «Pagos».
+2. Si la entrega junto con un abono, marca «Incluye garantía de daños» y escribe su importe; si la entrega sola, toca «Recibir garantía».
+3. Con transferencia o depósito adjunta el comprobante: quedará «En revisión».
+
+Devolverla o retener una parte le toca a un administrador. Reglas: [PAG-RN-39 a PAG-RN-42](../funciones/pagos-y-saldo.md#reglas).
+
 ### Ver lo cobrado y lo que falta
 
 **Para qué:** decirle al cliente cuánto lleva pagado y cuánto debe.

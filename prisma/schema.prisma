@@ -27,6 +27,11 @@ model User {
   eventsAsSeller       Event[]
   eventComments        EventComment[]    @relation("EventCommentAuthor")
   paymentsRegistered   Payment[]         @relation("PaymentRegisteredBy")
+  guaranteesRegistered      DamageGuarantee[]               @relation("GuaranteeRegisteredBy")
+  guaranteeReviews          DamageGuaranteeReview[]         @relation("GuaranteeReviewBy")
+  guaranteeVoids            DamageGuaranteeVoid[]           @relation("GuaranteeVoidBy")
+  guaranteeSettlements      DamageGuaranteeSettlement[]     @relation("GuaranteeSettlementBy")
+  guaranteeSettlementVoids  DamageGuaranteeSettlementVoid[] @relation("GuaranteeSettlementVoidBy")
   paymentReversals     PaymentReversal[] @relation("PaymentReversalBy")
   paymentReviews       PaymentReview[]   @relation("PaymentReviewBy")
   paymentProofs        PaymentProof[]    @relation("PaymentProofUploadedBy")
@@ -309,6 +314,7 @@ model Event {
   lines                    EventLine[]
   occupancies              Occupancy[]
   payments                 Payment[]
+  guarantees               DamageGuarantee[]
   refunds                  Refund[]
   commissionEntries        CommissionEntry[]
   documents                IssuedDocument[]
@@ -393,6 +399,7 @@ model Payment {
   documents      IssuedDocument[]
   review         PaymentReview?
   proof          PaymentProof?
+  guarantee      DamageGuarantee?
 
   @@index([eventId])
   @@index([paidAt])
@@ -441,6 +448,7 @@ enum ProofKind {
 model PaymentProof {
   id           String    @id @default(uuid(7))
   paymentId    String?   @unique @map("payment_id")
+  guaranteeId  String?   @unique @map("guarantee_id")
   kind         ProofKind
   path         String
   contentHash  String    @map("content_hash")
@@ -449,6 +457,7 @@ model PaymentProof {
   createdAt    DateTime  @default(now()) @map("created_at")
   attachedAt   DateTime? @map("attached_at")
   payment      Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  guarantee    DamageGuarantee? @relation(fields: [guaranteeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   uploadedBy   User      @relation("PaymentProofUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([createdAt])
@@ -665,6 +674,7 @@ model IssuedDocument {
   kind            DocumentKind
   eventId         String           @map("event_id")
   paymentId       String?          @map("payment_id")
+  guaranteeId     String?          @map("guarantee_id")
   templateId      String           @map("template_id")
   templateVersion Int              @map("template_version")
   layoutVersion   Int              @map("layout_version")
@@ -674,7 +684,7 @@ model IssuedDocument {
   issuedById      String           @map("issued_by_id")
   supersedesId    String?          @unique @map("supersedes_id")
   reason          String?
-  /// 'RECEIPT:<paymentId>' o 'CONTRACT:<eventId>' en el original; nulo en versiones y estados de cuenta.
+  /// 'RECEIPT:<paymentId o guaranteeId>' o 'CONTRACT:<eventId>' en el original; nulo en versiones y estados de cuenta.
   originalOf      String?          @unique @map("original_of")
   renderStatus    RenderStatus     @default(PENDING) @map("render_status")
   renderAttempts  Int              @default(0) @map("render_attempts")
@@ -684,6 +694,7 @@ model IssuedDocument {
   readyAt         DateTime?        @map("ready_at")
   event           Event            @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   payment         Payment?         @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  guarantee       DamageGuarantee? @relation(fields: [guaranteeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   template        DocumentTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   issuedBy        User             @relation("DocumentIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
   supersedes      IssuedDocument?  @relation("DocumentSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -894,4 +905,98 @@ model FakeWhatsAppMessage {
   createdAt         DateTime @default(now()) @map("created_at")
 
   @@map("fake_whatsapp_messages")
+}
+
+/// D-38: garantía de daños. Dinero del cliente en custodia, fuera del saldo del evento.
+enum GuaranteeStatus {
+  PENDING_REVIEW
+  HELD
+  REJECTED
+  VOIDED
+}
+
+enum SettlementStatus {
+  POSTED
+  VOIDED
+}
+
+model DamageGuarantee {
+  id             String                      @id @default(uuid(7))
+  eventId        String                      @map("event_id")
+  amount         BigInt
+  method         PaymentMethod
+  receivedAt     DateTime                    @map("received_at")
+  recordedAt     DateTime                    @default(now()) @map("recorded_at")
+  reference      String?
+  note           String?
+  registeredById String                      @map("registered_by_id")
+  paymentId      String?                     @unique @map("payment_id")
+  status         GuaranteeStatus
+  event          Event                       @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  registeredBy   User                        @relation("GuaranteeRegisteredBy", fields: [registeredById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payment        Payment?                    @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  review         DamageGuaranteeReview?
+  voided         DamageGuaranteeVoid?
+  settlements    DamageGuaranteeSettlement[]
+  proof          PaymentProof?
+  documents      IssuedDocument[]
+
+  @@index([eventId])
+  @@index([status, recordedAt])
+  @@map("damage_guarantees")
+}
+
+model DamageGuaranteeReview {
+  id          String          @id @default(uuid(7))
+  guaranteeId String          @unique @map("guarantee_id")
+  decision    ReviewDecision
+  reason      String?
+  byId        String          @map("by_id")
+  at          DateTime        @default(now())
+  guarantee   DamageGuarantee @relation(fields: [guaranteeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  by          User            @relation("GuaranteeReviewBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("damage_guarantee_reviews")
+}
+
+model DamageGuaranteeVoid {
+  id          String          @id @default(uuid(7))
+  guaranteeId String          @unique @map("guarantee_id")
+  reason      String
+  byId        String          @map("by_id")
+  at          DateTime        @default(now())
+  guarantee   DamageGuarantee @relation(fields: [guaranteeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  by          User            @relation("GuaranteeVoidBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("damage_guarantee_voids")
+}
+
+model DamageGuaranteeSettlement {
+  id             String                         @id @default(uuid(7))
+  guaranteeId    String                         @map("guarantee_id")
+  retainedAmount BigInt                         @map("retained_amount")
+  method         PaymentMethod?
+  reason         String?
+  settledAt      DateTime                       @map("settled_at")
+  recordedAt     DateTime                       @default(now()) @map("recorded_at")
+  byId           String                         @map("by_id")
+  status         SettlementStatus               @default(POSTED)
+  guarantee      DamageGuarantee                @relation(fields: [guaranteeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  by             User                           @relation("GuaranteeSettlementBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  voided         DamageGuaranteeSettlementVoid?
+
+  @@index([guaranteeId])
+  @@map("damage_guarantee_settlements")
+}
+
+model DamageGuaranteeSettlementVoid {
+  id           String                    @id @default(uuid(7))
+  settlementId String                    @unique @map("settlement_id")
+  reason       String
+  byId         String                    @map("by_id")
+  at           DateTime                  @default(now())
+  settlement   DamageGuaranteeSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  by           User                      @relation("GuaranteeSettlementVoidBy", fields: [byId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("damage_guarantee_settlement_voids")
 }

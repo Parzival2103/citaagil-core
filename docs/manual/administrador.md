@@ -375,6 +375,14 @@ Lo que cambia para ti respecto al vendedor:
 **Al terminar ves:** el aviso «Nueva versión emitida», el contrato nuevo en la tarjeta «Contrato vigente», con «Versión 2», y el anterior dentro de «Versiones anteriores» con «Sustituido por C-…».
 **Si algo sale mal:** «Una nueva versión del contrato solo se emite con el evento confirmado» significa que el evento no está Confirmado; «Este evento aún no tiene contrato. Emítelo primero.» significa que primero se emite el contrato ([regla DCM-RN-08](../funciones/documentos.md#reglas)). Los documentos ya emitidos no cambian por sí solos: la nueva versión es la manera de reflejar el cambio ([regla DCM-RN-09](../funciones/documentos.md#reglas)).
 
+### Devolver o retener una garantía de daños
+
+1. Abre el evento y la pestaña «Pagos». Inicio avisa en «Garantías por devolver».
+2. Toca «Devolver completa» o «Retener una parte» (con motivo) y elige el método de la devolución.
+3. Si te equivocaste, usa «Anular resolución». Una garantía capturada por error se quita con «Anular».
+
+Reglas: [PAG-RN-43 a PAG-RN-45](../funciones/pagos-y-saldo.md#reglas).
+
 ## Revisar abonos
 
 ### Revisar los abonos en Cobros

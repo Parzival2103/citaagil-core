@@ -3,6 +3,7 @@ import { prisma, withTx } from '@/lib/db'
 import { withIdempotency } from '@/lib/idempotency'
 import { audit } from '@/modules/audit/service'
 import { lockEvent, stateChanged } from '@/modules/events/lock'
+import { guaranteesService } from '@/modules/guarantees/service'
 import { isExpirable } from '@/modules/payments/domain/balance'
 import { paymentsService } from '@/modules/payments/service'
 import { schedulingService } from '@/modules/scheduling/service'
@@ -52,6 +53,7 @@ export async function expireHoldIfDue(ctx: Ctx, eventId: string): Promise<Expire
         holdExpiresAt: current.holdExpiresAt,
         collected: collectedNow,
         inReview: inReviewNow,
+        guaranteeInPlay: await guaranteesService.inPlayFor(tx, eventId),
         now,
       })
     ) {

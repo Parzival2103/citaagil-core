@@ -66,6 +66,8 @@ Este es el camino de una mutación monetaria, tal como está en el código. Cada
 
 Qué lo hace seguro: el candado del evento va antes de las escrituras de negocio; la idempotencia reclama la clave insertando su fila y solo entonces corre el abono (pago, saldo, confirmación, comisión, recibo, trabajo y auditoría) en la misma transacción (o todo o nada); y la repetición con la misma clave devuelve el resultado anterior sin repetir efectos. Contrato: [spec §3.6](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#36-pago-anulación-y-devolución-caso-de-uso-registerpayment-64) y [§5.4](../superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md#54-concurrencia-y-fronteras-transaccionales-p-06).
 
+La garantía de daños que llega junto con un abono se escribe en la misma transacción (`postPaymentInTx`) y se revisa con él. Devolver, retener y anular usan el permiso `guarantee.manage` y no exigen el área del plan.
+
 ## Permisos
 
 `src/lib/authz.ts` define tres roles (`OWNER`, `ADMIN`, `SELLER`), la lista cerrada de acciones (`Action`) y la matriz de qué rol puede cuál. Los grupos son acumulativos: lo del vendedor lo puede el administrador, y lo del administrador, el propietario. Las acciones `system.*` solo las tiene el actor de sistema (worker y CLI).

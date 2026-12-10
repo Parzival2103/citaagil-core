@@ -158,6 +158,8 @@ Para el desvío al asistente, lo obligatorio cuenta como hecho cuando están las
 
 Dos migraciones más de V8 solo cambian valores por defecto de columnas, sin tocar filas existentes: `20261029230306_brand_default_blue` (`company.primary_color` a `#366EDD`) y `20261102190918_policy_defaults` (`deposit_rule_value` 2000, `settlement_days_before` 14, `seller_max_discount_bps` 500).
 
+- **`DamageGuarantee`** (`damage_guarantees`), con `damage_guarantee_reviews`, `damage_guarantee_voids`, `damage_guarantee_settlements` y `damage_guarantee_settlement_voids`: la garantía de daños y sus hechos. Una sola viva por evento y una sola resolución vigente (índices únicos parciales; disparadores impiden editar o borrar). «Devuelta» y «Retenida» se derivan de la resolución. `payment_proofs` e `issued_documents` ganan `guarantee_id`. La vista `cash_movements` suma cuatro orígenes `GUARANTEE*`.
+
 ## Lo que el esquema de Prisma no muestra
 
 Estas garantías están en SQL de las migraciones, no en `schema.prisma`:

@@ -41,6 +41,8 @@ export type DocumentView = {
   reason: string | null
   supersededByFolio: string | null
   reversedOn: string | null
+  /** El recibo es de una garantía de daños recibida sola. */
+  guarantee?: boolean
   /** Importe formateado del abono (solo recibos), igual que lo muestra Pagos al compartir. */
   amount: string | null
   version: number | null
@@ -121,9 +123,11 @@ function DocumentRow({
       <div className="grid min-w-0 flex-1 gap-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="font-semibold [overflow-wrap:anywhere]">
-            {doc.kind === 'RECEIPT' && doc.reversedOn
-              ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
-              : `${TITLE[doc.kind]} ${doc.folio}`}
+            {doc.guarantee
+              ? `Recibo de garantía de daños${doc.reversedOn ? ` anulada el ${formatShortDate(doc.reversedOn as LocalDate)} ·` : ''} ${doc.folio}`
+              : doc.kind === 'RECEIPT' && doc.reversedOn
+                ? `Recibo de pago anulado el ${formatShortDate(doc.reversedOn as LocalDate)} · ${doc.folio}`
+                : `${TITLE[doc.kind]} ${doc.folio}`}
           </p>
           {doc.kind === 'CONTRACT' && doc.version !== null ? (
             <Badge tone="neutral" filled>
