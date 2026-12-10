@@ -29,7 +29,15 @@ export function LoginForm({
     })
     setPending(false)
     if (signInError) {
-      setError('Incorrect email or password')
+      const code = signInError.code ?? ''
+      const message = signInError.message ?? ''
+      setError(
+        code === 'INVALID_ORIGIN' || /invalid origin/i.test(message)
+          ? 'Sign-in blocked by origin check (proxy port). Retry after refresh.'
+          : message && !/invalid email or password/i.test(message)
+            ? message
+            : 'Incorrect email or password',
+      )
       return
     }
     router.replace('/')

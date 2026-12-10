@@ -5,11 +5,17 @@ import { prismaAdapter } from '@better-auth/prisma-adapter'
 import { env } from '@/lib/env'
 import { prisma } from '@/lib/db'
 
+/** Try Live / cloud desktop proxies hit random localhost ports — trust them in rehearsal/dev. */
+const rehearsalOrigins =
+  env.APP_MODE === 'production'
+    ? []
+    : ['http://localhost:*', 'http://127.0.0.1:*', 'http://[::1]:*']
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  trustedOrigins: [env.APP_URL],
+  trustedOrigins: [env.APP_URL, env.BETTER_AUTH_URL, ...rehearsalOrigins],
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
