@@ -1,6 +1,6 @@
 # Comisiones
 
-> Estado: Disponible (V3: asientos internos; V6a: devengo al aceptar; V6b: pantallas, ajustes y pagos; r31: pago desde el día del evento) · Revisado: 2026-12-07 contra `b1a97eb` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, D-27, D-36, CA-12, alcance de V6a y V6b
+> Estado: Disponible (V3: asientos internos; V6a: devengo al aceptar; V6b: pantallas, ajustes y pagos; r31: pago desde el día del evento) · Revisado: 2026-12-07 contra `b1a97eb` · Fuente: spec §2.1 (fila Comisiones), §3.6, §4.2, §4.3, §5.2, §5.6, D-19, D-27, D-36, r34, CA-12, alcance de V6a y V6b
 
 ## Qué resuelve
 
