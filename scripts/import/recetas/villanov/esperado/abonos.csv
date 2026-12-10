@@ -1,6 +1,0 @@
-clave,evento,importe,metodo,fecha,referencia,estado
-201,101,"10,000.00",efectivo,2025-01-10 13:00,,11
-202,101,"9,000.00",transferencia,2025-03-01 11:20,TRF-0001,11
-203,102,"2,000.00",transferencia,2026-06-02 17:45,TRF-0002,1
-204,102,500.00,transferencia,2026-06-03 08:00,Depósito dudoso,12
-205,104,"1,000.00",efectivo,2026-03-01 10:30,,11

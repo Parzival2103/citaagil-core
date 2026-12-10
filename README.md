@@ -1,28 +1,27 @@
-# Cita Ágil
+# citaagil-core
 
-Cita Ágil organiza reservas, clientes y pagos de salones, jardines y espacios de eventos. Una instalación es una empresa. Este repositorio es esa aplicación: Next.js, PostgreSQL y un worker.
+Shared **platform** package for Cita Ágil products — not a salones/eventos product repo.
 
-## Requisitos
+## Layout
 
-- Node.js 24 (`.nvmrc`)
-- pnpm 12
-- Docker, para PostgreSQL de desarrollo
+```
+packages/platform/   # @citaagil/platform (UI, RBAC helpers, DB kit, money/time, …)
+src/                 # thin Next.js demo that consumes the package
+prisma/              # demo schema = platform auth fragment only
+```
 
-## Arranque
+Product domains (Venue/Event/Occupancy/Payments, landing/vitrina, onboarding, WhatsApp/PDF ops, salones Actions matrices, commercial plan, business calendar) live in product apps such as `citaagil-single`, not here.
+
+## Commands
 
 ```bash
-cp .env.example .env
 pnpm install
-pnpm db:up
-pnpm db:migrate
-OPERATOR=tu-nombre pnpm cli create-owner --email tu@correo.local --name "Tu nombre" --password 'ContraseñaLarga123'
+pnpm typecheck
+pnpm test
+pnpm build
 pnpm dev
 ```
 
-La aplicación queda en http://localhost:3000. En otro proceso: `pnpm worker`.
+## Package
 
-## Documentación
-
-- Toda la documentación, por audiencia: [docs/README.md](docs/README.md)
-- Protocolo de trabajo: [AGENTS.md](AGENTS.md)
-- Especificación: [docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md](docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md)
+See [`packages/platform/README.md`](packages/platform/README.md).

@@ -51,7 +51,9 @@ export function PlatformShell({
         {banner}
         <header className="shrink-0 border-b border-border bg-card shadow-[0_2px_8px_rgb(0_0_0/0.04)] md:bg-transparent md:shadow-none dark:shadow-[0_2px_10px_rgb(0_0_0/0.35)] md:dark:shadow-none">
           <div className="grid gap-2.5 px-4 py-3 md:hidden">{headerMobile}</div>
-          <div className="hidden items-center justify-end gap-3 px-8 py-3 md:flex">{headerDesktop}</div>
+          <div className="hidden items-center justify-end gap-3 px-8 py-3 md:flex">
+            {headerDesktop}
+          </div>
         </header>
         <main
           id="contenido"

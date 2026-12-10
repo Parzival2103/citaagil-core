@@ -3,18 +3,12 @@ import { IdempotencyMismatchError } from './errors'
 
 /** Cliente de transacción mínimo para idempotencia (tabla `idempotency_records`). */
 export type IdempotencyTx = {
-  $queryRaw: <T = unknown>(
-    query: TemplateStringsArray,
-    ...values: unknown[]
-  ) => Promise<T>
+  $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>
   idempotencyRecord: {
     findUniqueOrThrow: (args: {
       where: { scope_key: { scope: string; key: string } }
     }) => Promise<{ requestHash: string; responseJson: unknown }>
-    update: (args: {
-      where: { id: string }
-      data: { responseJson: object }
-    }) => Promise<unknown>
+    update: (args: { where: { id: string }; data: { responseJson: object } }) => Promise<unknown>
   }
 }
 
