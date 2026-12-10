@@ -9,6 +9,14 @@ This repository is the **shared platform base** (`@citaagil/platform`) plus a th
 
 Do not reintroduce salones niche code here. Do not touch `citaagil-single` from this repo’s work unless the user explicitly asks.
 
+## Local demo
+
+```bash
+cp .env.demo .env && pnpm db:up && pnpm db:deploy && pnpm seed:demo && pnpm dev
+```
+
+Demo login: `demo@citaagil.local` / `DemoPass123!` (`APP_MODE=rehearsal`). Details: `docs/demo.md`.
+
 ## Verify before claiming done
 
 - `pnpm typecheck`
@@ -18,6 +26,16 @@ Do not reintroduce salones niche code here. Do not touch `citaagil-single` from 
 
 ## Docs
 
-- Root README describes the repo shape.
+- Root README describes the repo shape and local demo.
 - Package details: `packages/platform/README.md`
 - Product/spec docs for salones belong in the product app, not here.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

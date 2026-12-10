@@ -3,10 +3,15 @@ on:
   pull_request: {}
   workflow_dispatch: {}
 concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
+env:
+  DATABASE_URL: postgresql://x:x@localhost:5432/x
+  BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
+  BETTER_AUTH_URL: http://localhost:3000
+  APP_URL: http://localhost:3000
+  APP_MODE: rehearsal
 jobs:
   quality:
     runs-on: ubuntu-latest
-    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,7 +27,6 @@ jobs:
       - run: pnpm test
   build:
     runs-on: ubuntu-latest
-    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
