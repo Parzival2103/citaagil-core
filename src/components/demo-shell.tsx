@@ -6,6 +6,7 @@ import { SignOutButton } from '@/app/sign-out-button'
 
 const NAV = [
   { href: '/', label: 'Inicio' },
+  { href: '/componentes', label: 'Componentes' },
   { href: '/usuario', label: 'Mi usuario' },
   { href: '/configuracion', label: 'Configuración' },
 ] as const
@@ -85,8 +86,8 @@ export function DemoShell({
       bottomNav={
         <NavLinks
           pathname={pathname}
-          className="grid h-full w-full grid-cols-3"
-          itemClassName="h-full justify-center rounded-none px-1 text-center text-xs"
+          className="grid h-full w-full grid-cols-4"
+          itemClassName="h-full justify-center rounded-none px-0.5 text-center text-[0.6875rem] leading-tight sm:text-xs"
         />
       }
     >
