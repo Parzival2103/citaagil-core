@@ -1,73 +1,79 @@
 import { redirect } from 'next/navigation'
+import { CalendarDays, CircleDollarSign, Users } from 'lucide-react'
 import { formatMoney, parseMoney } from '@citaagil/platform/money'
 import { Page } from '@citaagil/platform/layout'
-import { PlatformShell } from '@citaagil/platform/shell'
-import { Amount } from '@citaagil/platform/ui/amount'
-import { Button } from '@citaagil/platform/ui/button'
 import { Callout } from '@citaagil/platform/ui/callout'
+import { KpiCard } from '@citaagil/platform/ui/kpi'
 import { PageHeader } from '@citaagil/platform/ui/page-header'
-import { Surface } from '@citaagil/platform/ui/surface'
-import { can, type Role } from '@/lib/authz'
+import { Section } from '@citaagil/platform/ui/section'
+import { DemoShell } from '@/components/demo-shell'
 import { getSession } from '@/lib/session'
-import { SignOutButton } from './sign-out-button'
 
 /** Session via cookies/headers — no static shell. */
 export const instant = false
 
-const sample = parseMoney('1,250.50')
+/** Placeholder figures so Inicio is never empty without product data. */
+const DEMO_KPIS = [
+  {
+    label: 'Ingresos del mes',
+    value: formatMoney(parseMoney('128,450.00')),
+    tone: 'success' as const,
+    icon: <CircleDollarSign className="size-5" />,
+    note: 'Ejemplo — sin datos reales',
+  },
+  {
+    label: 'Eventos activos',
+    value: '12',
+    tone: 'primary' as const,
+    icon: <CalendarDays className="size-5" />,
+    note: 'Placeholder',
+  },
+  {
+    label: 'Clientes',
+    value: '48',
+    tone: 'lilac' as const,
+    icon: <Users className="size-5" />,
+    note: 'Placeholder',
+  },
+  {
+    label: 'Por cobrar',
+    value: formatMoney(parseMoney('23,900.00')),
+    tone: 'warning' as const,
+    icon: <CircleDollarSign className="size-5" />,
+    note: 'Ejemplo',
+  },
+]
 
 export default async function HomePage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const role = (session.user.role as Role | undefined) ?? 'OWNER'
-  const demoCanRead = can(
-    {
-      actor: { kind: 'user', id: session.user.id, role, name: session.user.name },
-      venueIds: 'ALL',
-    },
-    'demo.read',
-  )
-
   return (
-    <PlatformShell
-      brand={<div className="px-2 py-3 text-lg font-semibold tracking-tight">citaagil-core</div>}
-      sideNav={
-        <p className="px-2 text-sm text-muted-foreground">
-          Skeleton demo. Product apps live elsewhere.
-        </p>
-      }
-      headerMobile={<div className="font-semibold">citaagil-core</div>}
-      headerDesktop={
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-          <span>
-            {session.user.name} · {session.user.email}
-          </span>
-          <SignOutButton />
-        </div>
-      }
-      bottomNav={<div className="flex flex-1 items-center justify-center text-sm">Demo</div>}
-    >
-      <Page className="motion-reveal space-y-6 py-8">
+    <DemoShell pathname="/" userName={session.user.name} userEmail={session.user.email}>
+      <Page className="motion-reveal space-y-8 py-6 md:py-8">
         <PageHeader
-          title="@citaagil/platform"
-          description="UI, RBAC helpers, DB kit, money/time, and shared utilities — without salones domain."
+          title="Inicio"
+          description="Resumen de ejemplo del skeleton. Los productos reales llenan estos KPIs con datos propios."
         />
         <Callout tone="info">
-          Signed in as <strong>{session.user.email}</strong> (role {role}). This repo is the shared
-          platform base — not a salones product.
+          Demo sin dominio salones: las cifras son placeholders para que Inicio siempre muestre
+          algo.
         </Callout>
-        <Surface className="space-y-4 p-6">
-          <p className="text-sm text-muted-foreground">
-            Money helpers: <Amount value={sample} /> ({formatMoney(sample)})
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Demo authz <code className="text-foreground">demo.read</code>:{' '}
-            {demoCanRead ? 'allowed' : 'denied'}
-          </p>
-          <Button type="button">Primary button</Button>
-        </Surface>
+        <Section id="inicio-kpis" title="Indicadores">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {DEMO_KPIS.map((kpi) => (
+              <KpiCard
+                key={kpi.label}
+                label={kpi.label}
+                value={kpi.value}
+                tone={kpi.tone}
+                icon={kpi.icon}
+                note={kpi.note}
+              />
+            ))}
+          </div>
+        </Section>
       </Page>
-    </PlatformShell>
+    </DemoShell>
   )
 }
