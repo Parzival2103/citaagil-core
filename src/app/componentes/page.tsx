@@ -16,7 +16,7 @@ export default async function ComponentesPage() {
       <Page className="motion-reveal space-y-6 py-6 md:py-8">
         <PageHeader
           title="Componentes"
-          description="Muestra de elementos de @citaagil/platform (UI kit, layout patterns, toast, sheet)."
+          description="Cobertura amplia del kit: variantes, tamaños, estados y tokens de @citaagil/platform."
         />
         <ShowcaseGallery />
       </Page>
