@@ -1,135 +1,79 @@
-import type { Metadata } from 'next'
-import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { connection } from 'next/server'
-import { cache } from 'react'
-import { srcsetFoto } from '@/components/landing/foto'
-import { LandingPage } from '@/components/landing/landing-page'
-import { env } from '@/lib/config'
-import { logoDataUrl } from '@/modules/appearance/logo-src'
-import { landingQueries } from '@/modules/landing/queries'
-import { hostDe, leerVitrina, vitrinaActiva, type VitrinaLista } from '@/modules/landing/vitrina'
+import { CalendarDays, CircleDollarSign, Users } from 'lucide-react'
+import { formatMoney, parseMoney } from '@citaagil/platform/money'
+import { Page } from '@citaagil/platform/layout'
+import { Callout } from '@citaagil/platform/ui/callout'
+import { KpiCard } from '@citaagil/platform/ui/kpi'
+import { PageHeader } from '@citaagil/platform/ui/page-header'
+import { Section } from '@citaagil/platform/ui/section'
+import { DemoShell } from '@/components/demo-shell'
+import { getSession } from '@/lib/session'
 
-type PedidoVitrina = { host: string; lista: VitrinaLista | null }
-import { settingsQueries } from '@/modules/settings/queries'
+/** Session via cookies/headers — no static shell. */
+export const instant = false
 
-const SESSION_COOKIES = ['better-auth.session_token', '__Secure-better-auth.session_token']
+/** Placeholder figures so Inicio is never empty without product data. */
+const DEMO_KPIS = [
+  {
+    label: 'Ingresos del mes',
+    value: formatMoney(parseMoney('128,450.00')),
+    tone: 'success' as const,
+    icon: <CircleDollarSign className="size-5" />,
+    note: 'Ejemplo — sin datos reales',
+  },
+  {
+    label: 'Eventos activos',
+    value: '12',
+    tone: 'primary' as const,
+    icon: <CalendarDays className="size-5" />,
+    note: 'Placeholder',
+  },
+  {
+    label: 'Clientes',
+    value: '48',
+    tone: 'lilac' as const,
+    icon: <Users className="size-5" />,
+    note: 'Placeholder',
+  },
+  {
+    label: 'Por cobrar',
+    value: formatMoney(parseMoney('23,900.00')),
+    tone: 'warning' as const,
+    icon: <CircleDollarSign className="size-5" />,
+    note: 'Ejemplo',
+  },
+]
 
-/** Una lectura por petición, compartida entre los metadatos y la página. */
-const publicada = cache(() => landingQueries.getPublished())
+export default async function HomePage() {
+  const session = await getSession()
+  if (!session) redirect('/login')
 
-/** En el contenedor de muestras, la página sale de la carpeta del host, no de la base. */
-const vitrinaDeEsta = cache(async (): Promise<PedidoVitrina | null> => {
-  if (!vitrinaActiva()) return null
-  const h = await headers()
-  const host = hostDe(h.get('x-forwarded-host') ?? h.get('host'))
-  if (!host) return { host: '', lista: null }
-  return { host, lista: await leerVitrina(env.FILES_DIR, host) }
-})
-
-export async function generateMetadata(): Promise<Metadata> {
-  await connection()
-  if (vitrinaActiva()) {
-    const v = await vitrinaDeEsta()
-    const pub = v?.lista?.pub
-    if (!v?.host || !pub) return { title: { absolute: 'Página de muestra' } }
-    const og = srcsetFoto(pub.content.carrusel[0]!)
-    const description = pub.content.descripcion ?? pub.content.subtitulo ?? undefined
-    return {
-      metadataBase: new URL(`https://${v.host}`),
-      title: { absolute: `${pub.company.name} · ${pub.content.titulo}` },
-      description,
-      alternates: { canonical: '/' },
-      openGraph: {
-        type: 'website',
-        locale: 'es_MX',
-        title: pub.company.name,
-        description,
-        images: [
-          {
-            url: og.src,
-            width: og.width,
-            height: og.height,
-            alt: pub.content.carrusel[0]!.alt,
-          },
-        ],
-      },
-    }
-  }
-  const pub = await publicada()
-  if (!pub) return {}
-  const og = srcsetFoto(pub.content.carrusel[0]!)
-  const description = pub.content.descripcion ?? pub.content.subtitulo ?? undefined
-  return {
-    metadataBase: new URL(env.APP_URL),
-    title: { absolute: `${pub.company.name} · ${pub.content.titulo}` },
-    description,
-    alternates: { canonical: '/' },
-    openGraph: {
-      type: 'website',
-      locale: 'es_MX',
-      title: pub.company.name,
-      description,
-      images: [
-        { url: og.src, width: og.width, height: og.height, alt: pub.content.carrusel[0]!.alt },
-      ],
-    },
-  }
-}
-
-/**
- * D-31: con página publicada, `/` la muestra sin sesión; sin ella, `redirect('/inicio')` como antes
- * (el proxy lleva a `/login`). Con Cache Components la respuesta ya empezó a transmitirse cuando
- * corre el `redirect`: llega como 200 con `NEXT_REDIRECT` en la carga RSC y la hace el navegador
- * (igual que `/calendario` sin sesión), no como un 307 con `Location`.
- */
-function muestraVacia() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-3 px-6">
-      <h1 className="text-2xl font-semibold">Esta página de muestra no está publicada</h1>
-      <p className="text-muted-foreground">Este subdominio todavía no tiene contenido.</p>
-    </main>
-  )
-}
-
-export default async function Index() {
-  await connection()
-  if (vitrinaActiva()) {
-    const v = await vitrinaDeEsta()
-    if (!v?.host || !v.lista) return muestraVacia()
-    return (
-      <LandingPage
-        pub={v.lista.pub}
-        conSesion={false}
-        mostrarAcceso={false}
-        logoSrc={null}
-        timeZone={v.lista.zona}
-        siteUrl={`https://${v.host}/`}
-        cotizacion={v.lista.pub.content.cotizacion}
-      />
-    )
-  }
-  const pub = await publicada()
-  if (!pub) redirect('/inicio')
-  const [jar, company, logoSrc] = await Promise.all([
-    cookies(),
-    // Ya la lee el layout raíz (misma `cache` por petición): solo se usa la zona para «hoy».
-    settingsQueries.getCompany(),
-    logoDataUrl(pub.company.logoPath),
-  ])
-  // Con vitrina en el contenido, el cotizador sale del JSON y no del catálogo.
-  const cotizacion = pub.content.vitrina
-    ? pub.content.cotizacion
-    : await landingQueries.getPublicCatalog()
-  const conSesion = SESSION_COOKIES.some((n) => jar.has(n))
-  return (
-    <LandingPage
-      pub={pub}
-      conSesion={conSesion}
-      logoSrc={logoSrc}
-      timeZone={company.timeZone}
-      siteUrl={new URL('/', env.APP_URL).toString()}
-      cotizacion={cotizacion}
-    />
+    <DemoShell pathname="/" userName={session.user.name} userEmail={session.user.email}>
+      <Page className="motion-reveal space-y-8 py-6 md:py-8">
+        <PageHeader
+          title="Inicio"
+          description="Resumen de ejemplo del skeleton. Los productos reales llenan estos KPIs con datos propios."
+        />
+        <Callout tone="info">
+          Demo sin dominio salones: las cifras son placeholders para que Inicio siempre muestre
+          algo.
+        </Callout>
+        <Section id="inicio-kpis" title="Indicadores">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {DEMO_KPIS.map((kpi) => (
+              <KpiCard
+                key={kpi.label}
+                label={kpi.label}
+                value={kpi.value}
+                tone={kpi.tone}
+                icon={kpi.icon}
+                note={kpi.note}
+              />
+            ))}
+          </div>
+        </Section>
+      </Page>
+    </DemoShell>
   )
 }

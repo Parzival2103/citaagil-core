@@ -1,9 +1,0 @@
-{{bloque:datosEvento}}
-
-Estado de cuenta del evento de {{cliente.nombre}} del {{evento.fecha}} en {{evento.salon}}. Importes en pesos mexicanos al {{documento.emitido}}.
-
-{{bloque:lineas}}
-
-{{bloque:movimientos}}
-
-{{bloque:firmas}}

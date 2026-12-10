@@ -6,12 +6,9 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
-  sharp: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
   - zod@4.6.7
   - '@vitest/mocker@5.0.4'
   - '@vitest/spy@5.0.4'
   - vitest@5.0.4
-patchedDependencies:
-  '@react-pdf/hyphenate@0.1.0': patches/@react-pdf__hyphenate@0.1.0.patch

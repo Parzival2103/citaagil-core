@@ -1,26 +1,17 @@
 name: ci
-# Solo en PR: lo que se prueba es lo que se mergea. La imagen de `main` no espera a esta CI (imagen.yml).
-# `workflow_dispatch` permite correr todo a mano sobre cualquier rama (sin base, `changes` activa todo).
 on:
   pull_request: {}
   workflow_dispatch: {}
 concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
 env:
+  DATABASE_URL: postgresql://x:x@localhost:5432/x
   BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
   BETTER_AUTH_URL: http://localhost:3000
   APP_URL: http://localhost:3000
-  APP_MODE: dev
-  PLAN: max
-  MAX_VENUES: '5'
-  MAX_USERS: '20'
-  FILES_DIR: ./files
-  WHATSAPP_PROVIDER: fake
+  APP_MODE: rehearsal
 jobs:
-  # Lint, tipos, formato y pruebas unitarias corren siempre (son baratos); lo demás, según `changes`.
   quality:
-    needs: [changes]
     runs-on: ubuntu-latest
-    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -34,47 +25,8 @@ jobs:
       - run: pnpm tsc --noEmit
       - run: pnpm format
       - run: pnpm test
-      - if: needs.changes.outputs.scripts == 'true'
-        run: node --test scripts/ops/*.test.mjs
-      - if: needs.changes.outputs.scripts == 'true'
-        run: sudo apt-get install -y shellcheck rclone php-cli
-      - if: needs.changes.outputs.scripts == 'true'
-        run: shellcheck scripts/ops/*.sh scripts/ops/lib/*.sh scripts/ops/tests/*.sh scripts/ops/hosting/*.sh scripts/import/*.sh scripts/import/tests/*.sh
-      - if: needs.changes.outputs.scripts == 'true'
-        run: bash scripts/ops/tests/run.sh
-      - if: needs.changes.outputs.scripts == 'true'
-        run: bash scripts/import/tests/run.sh
-      - if: needs.changes.outputs.scripts == 'true'
-        run: php -l scripts/ops/hosting/vigia.php
-      - if: needs.changes.outputs.scripts == 'true'
-        run: bash scripts/ops/hosting/vigia.test.sh
-  db:
-    needs: [changes]
-    if: needs.changes.outputs.db == 'true'
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_USER: citaagil, POSTGRES_PASSWORD: citaagil, POSTGRES_DB: citaagil_test }
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U citaagil" --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      DATABASE_URL: postgresql://citaagil:citaagil@localhost:5432/citaagil_test
-      TEST_DATABASE_URL: postgresql://citaagil:citaagil@localhost:5432/citaagil_test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with: { version: 12.11.2 }
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm prisma generate
-      - run: pnpm test:db
   build:
-    needs: [changes]
-    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
-    env: { DATABASE_URL: 'postgresql://x:x@localhost:5432/x' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -83,45 +35,3 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-  # ¿Qué partes de la CI aplican a este cambio? `ci-cambios-ops.sh`: ¿toca algo que ops-smoke prueba
-  # (imagen, instalación, actualización, respaldo, restauración, CLI, semilla, documentos o salud)?
-  # `ci-cambios-app.sh`: ¿toca lo que compila `build` (app), lo que prueba `db` o los scripts
-  # (shellcheck y pruebas de ops)? Un cambio solo de documentos o de pruebas E2E no activa ninguno.
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      ops: ${{ steps.f.outputs.ops }}
-      app: ${{ steps.f.outputs.app }}
-      db: ${{ steps.f.outputs.db }}
-      scripts: ${{ steps.f.outputs.scripts }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - id: f
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          bash scripts/ops/ci-cambios-ops.sh "$BASE" >> "$GITHUB_OUTPUT"
-          bash scripts/ops/ci-cambios-app.sh "$BASE" >> "$GITHUB_OUTPUT"
-  ops-smoke:
-    # Corre si el cambio toca ops o el PR lleva la etiqueta «ops», y solo si `quality` pasó y `db` no
-    # falló (puede estar omitida: un cambio de Dockerfile no activa las pruebas de base de datos).
-    if: >-
-      ${{ !cancelled() && needs.quality.result == 'success' && needs.db.result != 'failure' &&
-      (needs.changes.outputs.ops == 'true' || contains(github.event.pull_request.labels.*.name, 'ops')) }}
-    runs-on: ubuntu-24.04
-    needs: [changes, quality, db]
-    steps:
-      - uses: actions/checkout@v4
-      # El caso 4 de ci-upgrade exige que healthcheck.sh no avise de nada (avisa con menos de 15 %
-      # de disco libre) y el runner llega con ~17 %. Se borran herramientas del runner que no se usan.
-      - run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
-      # ci-smoke usa rclone (remoto cifrado local) y sudo (volumen de Docker).
-      - run: sudo apt-get install -y rclone
-      - run: bash scripts/ops/ci-smoke.sh
-      # Reusa la imagen que ci-smoke acaba de construir: ci-upgrade no compila la app otra vez.
-      - run: bash scripts/ops/ci-upgrade.sh
-        env: { CI_UPGRADE_BASE: 'citaagil:ci' }

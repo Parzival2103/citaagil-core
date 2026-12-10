@@ -1,84 +1,20 @@
-name: citaagil
+name: citaagil-core
 services:
   postgres:
     image: postgres:16
-    profiles: ['dev']
     environment:
       POSTGRES_USER: citaagil
       POSTGRES_PASSWORD: citaagil
-      POSTGRES_DB: citaagil_dev
+      POSTGRES_DB: citaagil_core_dev
     ports:
       - '127.0.0.1:5433:5432'
     volumes:
       - pgdata_dev:/var/lib/postgresql/data
-      - ./scripts/db/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U citaagil -d citaagil_dev']
+      test: ['CMD-SHELL', 'pg_isready -U citaagil -d citaagil_core_dev']
       interval: 3s
       timeout: 3s
       retries: 20
-  # Topes por instalación en db, web y worker: que una no tumbe a las demás ni a otros sitios del
-  # VPS (revisión de seguridad A4); ver docs/tecnica/operacion.md → Compose. NODE_OPTIONS deja a V8
-  # en unos dos tercios del tope, para que recolecte antes de que el kernel mate el proceso.
-  db:
-    image: postgres:16
-    profiles: ['prod']
-    restart: unless-stopped
-    mem_limit: 512m
-    memswap_limit: 512m
-    pids_limit: 200
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-citaagil}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-citaagil}
-      POSTGRES_DB: ${POSTGRES_DB:-citaagil}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-citaagil} -d ${POSTGRES_DB:-citaagil}']
-      interval: 5s
-      timeout: 3s
-      retries: 30
-  web:
-    image: ${CITAAGIL_IMAGE:-citaagil:dev}
-    profiles: ['prod']
-    env_file: .env
-    environment:
-      NODE_OPTIONS: --max-old-space-size=512
-    mem_limit: 768m
-    memswap_limit: 768m
-    cpus: 1.0
-    pids_limit: 256
-    depends_on:
-      db: { condition: service_healthy }
-    ports:
-      - '127.0.0.1:${WEB_PORT:-3000}:3000'
-    volumes:
-      - files:/app/files
-    restart: unless-stopped
-  worker:
-    image: ${CITAAGIL_IMAGE:-citaagil:dev}
-    profiles: ['prod']
-    env_file: .env
-    environment:
-      NODE_OPTIONS: --max-old-space-size=448
-    mem_limit: 640m
-    memswap_limit: 640m
-    cpus: 1.0
-    pids_limit: 128
-    command: ['pnpm', 'worker']
-    # No sirve HTTP: el HEALTHCHECK de la imagen (/api/health) lo daría siempre por enfermo.
-    healthcheck:
-      test: ['CMD', 'node', 'src/jobs/healthcheck.mjs']
-      interval: 30s
-      timeout: 10s
-      start_period: 60s
-      retries: 3
-    depends_on:
-      db: { condition: service_healthy }
-    volumes:
-      - files:/app/files
-    restart: unless-stopped
+
 volumes:
   pgdata_dev:
-  pgdata:
-  files:

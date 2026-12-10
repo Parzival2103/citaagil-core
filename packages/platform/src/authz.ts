@@ -46,8 +46,7 @@ export function createAuthz<Role extends string, Action extends string>(
 
   function authorize(ctx: Ctx<Role>, action: Action, venueId?: string | null): void {
     if (!can(ctx, action)) throw forbidden()
-    if (venueId !== undefined && !inScope(ctx, venueId))
-      throw forbidden('Este salón está fuera de tu alcance')
+    if (venueId !== undefined && !inScope(ctx, venueId)) throw forbidden('Fuera de tu alcance')
   }
 
   function scopeFilter(ctx: Ctx<Role>): { venueId?: { in: string[] } } {
@@ -55,7 +54,9 @@ export function createAuthz<Role extends string, Action extends string>(
   }
 
   function visibleVenueIds(ctx: Ctx<Role>, all: string[]): string[] {
-    return ctx.venueIds === 'ALL' ? all : all.filter((id) => (ctx.venueIds as string[]).includes(id))
+    return ctx.venueIds === 'ALL'
+      ? all
+      : all.filter((id) => (ctx.venueIds as string[]).includes(id))
   }
 
   function systemCtx(name: string, operator?: string): Ctx<Role> {

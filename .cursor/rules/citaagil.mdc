@@ -1,10 +1,8 @@
 ---
-description: Normas del proyecto Cita Ágil
+description: Normas de citaagil-core (platform)
 alwaysApply: true
 ---
 
-Lee y cumple `AGENTS.md` (normativo único). No dupliques sus reglas aquí.
+Lee y cumple `AGENTS.md`. Este repo es la base compartida `@citaagil/platform` + demo delgada.
 
-Continuidad: `docs/status.md`, `docs/decisions.md`.
-Spec: `docs/superpowers/specs/2026-10-12-cita-agil-single-tenant-design.md`.
-Planes: `docs/superpowers/plans/`.
+No reintroduzcas dominio salones/eventos. No toques `citaagil-single` salvo pedido explícito del usuario.
