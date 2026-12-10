@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto'
-import { mkdir, open, rename } from 'node:fs/promises'
 import path from 'node:path'
+import { writeFileAtomically } from '@citaagil/platform/files'
 import { actorId, actorLabel, authorize, type Ctx } from '@/lib/authz'
 import { env } from '@/lib/config'
 import { prisma, withTx } from '@/lib/db'
@@ -13,6 +12,8 @@ import type { LayoutInput } from '@/modules/documents/layouts'
 import { renderIssued } from '@/modules/documents/render'
 import { documentsService } from '@/modules/documents/service'
 
+export { writeFileAtomically }
+
 export const RENDER_ACTOR = 'worker:documents.render'
 /** §8.3: retryLimit 3 → cuatro intentos; al cuarto fallo, FAILED con "Reintentar". */
 export const MAX_RENDER_ATTEMPTS = 4
@@ -22,24 +23,6 @@ type Renderer = (input: LayoutInput) => Promise<Buffer>
 
 export function pdfRelativePath(documentId: string): string {
   return path.join('documents', `${documentId}.pdf`)
-}
-
-/**
- * §8.2: `.tmp` → `fsync` → `rename` atómico. Un lector nunca ve un PDF a medias. El temporal es
- * único por intento: el worker y `cli render-pending` pueden generar el mismo documento a la vez, y
- * con un nombre fijo uno truncaría el temporal del otro antes del `rename`.
- */
-export async function writeFileAtomically(target: string, bytes: Uint8Array): Promise<void> {
-  await mkdir(path.dirname(target), { recursive: true })
-  const tmp = `${target}.${randomUUID()}.tmp`
-  const handle = await open(tmp, 'w')
-  try {
-    await handle.writeFile(bytes)
-    await handle.sync()
-  } finally {
-    await handle.close()
-  }
-  await rename(tmp, target)
 }
 
 /**

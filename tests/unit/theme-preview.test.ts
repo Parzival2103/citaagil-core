@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import * as contrast from '@/lib/theme/contrast'
+import * as contrast from '@citaagil/platform/theme/contrast'
 import { decodePreview, encodePreview, paintedAppearance, paintStyle } from '@/lib/theme/preview'
 
 describe('paintStyle', () => {

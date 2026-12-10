@@ -1,1 +1,1 @@
-export { cn } from 'cn'
+export * from '@citaagil/platform/utils'

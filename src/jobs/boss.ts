@@ -1,4 +1,4 @@
-import { PgBoss, fromPrisma, type SendOptions } from 'pg-boss'
+import { createBossManager, type PgBoss, type SendOptions } from '@citaagil/platform/boss'
 import { env } from '@/lib/config'
 import type { Tx } from '@/lib/db'
 import { logger } from '@/lib/logger'
@@ -10,25 +10,6 @@ import {
   SYSTEM_STATUS_RETRY_LIMIT,
 } from './queues'
 export { QUEUES }
-
-let instance: Promise<PgBoss> | null = null
-
-export function getBoss(): Promise<PgBoss> {
-  if (!instance) {
-    instance = (async () => {
-      const boss = new PgBoss({
-        connectionString: env.DATABASE_URL,
-        schema: 'pgboss',
-        application_name: 'citaagil-boss',
-      })
-      boss.on('error', (e) => logger.error({ err: e }, 'pg-boss error'))
-      await boss.start()
-      await ensureQueues(boss)
-      return boss
-    })()
-  }
-  return instance
-}
 
 export async function ensureQueues(boss: PgBoss): Promise<void> {
   await boss.createQueue(QUEUES.ping, {
@@ -83,17 +64,16 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
   })
 }
 
-/** Detiene la instancia (si la hay) y permite crear otra. Pruebas y CLI; el worker usa su `stop`. */
-export async function stopBoss(): Promise<void> {
-  const current = instance
-  instance = null
-  if (!current) return
-  try {
-    await (await current).stop({ graceful: false })
-  } catch {
-    // Ya detenida por `worker.stop()` o nunca arrancó: no hay nada que cerrar.
-  }
-}
+const bossManager = createBossManager({
+  connectionString: env.DATABASE_URL,
+  schema: 'pgboss',
+  applicationName: 'citaagil-boss',
+  logger,
+  ensureQueues,
+})
+
+export const getBoss = bossManager.getBoss
+export const stopBoss = bossManager.stopBoss
 
 /** Encola dentro de la transacción Prisma: si la transacción hace rollback, el trabajo también. */
 export function enqueueInTx(
@@ -102,5 +82,5 @@ export function enqueueInTx(
   data: object,
   opts: SendOptions = {},
 ): Promise<string | null> {
-  return getBoss().then((boss) => boss.send(queue, data, { ...opts, db: fromPrisma(tx) }))
+  return bossManager.enqueueInTx(tx, queue, data, opts)
 }

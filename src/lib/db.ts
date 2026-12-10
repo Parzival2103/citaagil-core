@@ -1,8 +1,8 @@
 import { PrismaClient, Prisma } from '@/generated/prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { createWithTx } from '@citaagil/platform/db'
 import { env } from './config'
 import { logger } from './logger'
-import { isRetryableTxError, pgErrorCode } from './pg-error'
 
 export type Tx = Prisma.TransactionClient
 
@@ -29,26 +29,11 @@ if (env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
  * `retries` veces, repitiendo `fn` completa en una transacción nueva. El intento fallido se revirtió
  * entero —incluido su `IdempotencyRecord`—, así que el reintento usa la misma clave sin conflicto.
  */
-export async function withTx<T>(
-  fn: (tx: Tx) => Promise<T>,
-  opts: { timeoutMs?: number; retries?: number } = {},
-): Promise<T> {
-  const retries = opts.retries ?? 2
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await prisma.$transaction(fn, {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        timeout: opts.timeoutMs ?? 15_000,
-        maxWait: 5_000,
-      })
-    } catch (e) {
-      if (attempt >= retries || !isRetryableTxError(e)) throw e
-      logger.warn(
-        { attempt: attempt + 1, sqlstate: pgErrorCode(e) },
-        'transacción reintentada por bloqueo mutuo o serialización',
-      )
-    }
-  }
-}
+export const withTx = createWithTx<Tx>({
+  // Prisma sobrecarga `$transaction`; el runner de plataforma tipa solo la firma de callback.
+  prisma: prisma as unknown as import('@citaagil/platform/db').TransactionRunner<Tx>,
+  isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+  logger,
+})
 
 export { Prisma }

@@ -15,6 +15,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Workspace package: Next debe transpilar el TypeScript de `@citaagil/platform`.
+  transpilePackages: ['@citaagil/platform'],
   // pg-boss encola desde las Server Actions (V4a) y sharp (V6a) carga un binario nativo: ambos se
   // cargan de node_modules, sin empaquetarlos.
   serverExternalPackages: ['pg-boss', 'sharp'],

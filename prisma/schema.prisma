@@ -7,6 +7,9 @@ datasource db {
   provider = "postgresql"
 }
 
+// Fragmento de referencia (auth + idempotency + audit): packages/platform/prisma/platform-auth.prisma
+// Esta app posee las migraciones; el User de abajo añade relaciones de dominio salones.
+
 // ---------- Better Auth (modelos estándar + campos propios) ----------
 model User {
   id                   String    @id

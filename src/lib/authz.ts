@@ -1,14 +1,8 @@
+import { createAuthz, type Ctx as PlatformCtx } from '@citaagil/platform/authz'
 import { ForbiddenError } from './errors'
 
 export const ROLES = ['OWNER', 'ADMIN', 'SELLER'] as const
 export type Role = (typeof ROLES)[number]
-export const isRole = (x: unknown): x is Role =>
-  typeof x === 'string' && (ROLES as readonly string[]).includes(x)
-
-export type Actor =
-  | { kind: 'user'; id: string; role: Role; name: string }
-  | { kind: 'system'; name: string; operator?: string }
-export type Ctx = { actor: Actor; venueIds: 'ALL' | string[] }
 
 export type Action =
   | 'settings.manage'
@@ -58,6 +52,11 @@ export type Action =
   | 'system.import'
   | 'system.landing'
   | 'system.templates'
+
+export type Actor =
+  | { kind: 'user'; id: string; role: Role; name: string }
+  | { kind: 'system'; name: string; operator?: string }
+export type Ctx = PlatformCtx<Role>
 
 const OWNER_ONLY: Action[] = [
   'settings.manage',
@@ -122,43 +121,20 @@ const MATRIX: Record<Role, ReadonlySet<Action>> = {
 }
 const SYSTEM_SET: ReadonlySet<Action> = new Set(SYSTEM)
 
-export function can(ctx: Ctx, action: Action): boolean {
-  return ctx.actor.kind === 'system' ? SYSTEM_SET.has(action) : MATRIX[ctx.actor.role].has(action)
-}
+const authz = createAuthz<Role, Action>({
+  roles: ROLES,
+  matrix: MATRIX,
+  systemActions: SYSTEM_SET,
+  forbidden: (message) =>
+    message === undefined ? new ForbiddenError() : new ForbiddenError(message),
+})
 
-/** venueId null = ámbito global (p. ej. gastos generales): solo quien tiene todos los salones. */
-export function inScope(ctx: Ctx, venueId: string | null): boolean {
-  if (ctx.venueIds === 'ALL') return true
-  if (venueId === null) return false
-  return ctx.venueIds.includes(venueId)
-}
-
-export function authorize(ctx: Ctx, action: Action, venueId?: string | null): void {
-  if (!can(ctx, action)) throw new ForbiddenError()
-  if (venueId !== undefined && !inScope(ctx, venueId))
-    throw new ForbiddenError('Este salón está fuera de tu alcance')
-}
-
-export function scopeFilter(ctx: Ctx): { venueId?: { in: string[] } } {
-  return ctx.venueIds === 'ALL' ? {} : { venueId: { in: ctx.venueIds } }
-}
-
-export function visibleVenueIds(ctx: Ctx, all: string[]): string[] {
-  return ctx.venueIds === 'ALL' ? all : all.filter((id) => (ctx.venueIds as string[]).includes(id))
-}
-
-export function systemCtx(name: string, operator?: string): Ctx {
-  return {
-    actor: operator ? { kind: 'system', name, operator } : { kind: 'system', name },
-    venueIds: 'ALL',
-  }
-}
-
-export const actorId = (ctx: Ctx): string | null =>
-  ctx.actor.kind === 'user' ? ctx.actor.id : null
-export const actorLabel = (ctx: Ctx): string =>
-  ctx.actor.kind === 'user'
-    ? `user:${ctx.actor.id}`
-    : ctx.actor.operator
-      ? `${ctx.actor.name} (${ctx.actor.operator})`
-      : ctx.actor.name
+export const isRole = authz.isRole
+export const can = authz.can
+export const inScope = authz.inScope
+export const authorize = authz.authorize
+export const scopeFilter = authz.scopeFilter
+export const visibleVenueIds = authz.visibleVenueIds
+export const systemCtx = authz.systemCtx
+export const actorId = authz.actorId
+export const actorLabel = authz.actorLabel
